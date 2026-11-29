@@ -133,15 +133,10 @@ class NothingSettingsActivity : AppCompatActivity() {
 
         fun pickChoice(titleRes: Int, labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
             dialog?.dismiss()
-            dialog = android.app.AlertDialog.Builder(this)
-                .setTitle(titleRes)
-                .setSingleChoiceItems(labels.toTypedArray(), selected) { dlg, which ->
-                    dlg.dismiss()
-                    onPick(which)
-                    refreshAll()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            dialog = Sheets.showChoice(this, getString(titleRes), labels, selected) { which ->
+                onPick(which)
+                refreshAll()
+            }
         }
 
         fun gestureLabel(a: NothingPrefs.GestureAction): String = getString(
@@ -362,6 +357,14 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), getString(R.string.nt_desk_subtitle), prefs.deskKeepAwake) {
                 prefs.deskKeepAwake = it
             }
+            SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_focus_auto_sound),
+                getString(R.string.nt_setting_focus_auto_sound_sub),
+                prefs.focusAutoSound
+            ) {
+                prefs.focusAutoSound = it
+            }
             dynamicRow(card, getString(R.string.nt_setting_world_zone), subProvider = { prefs.worldClockZoneId }) {
                 val zones = listOf(
                     "UTC", "America/New_York", "America/Los_Angeles", "Europe/London",
@@ -434,14 +437,15 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.actionRow(card, getString(R.string.nt_setting_advanced), getString(R.string.nt_setting_advanced_sub)) {
                 Intents.start(this, Intent(this, com.android.launcher3.settings.SettingsActivity::class.java))
             }
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "15.6" }))
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "16" }))
         }
         refreshAll()
     }
 
     private fun tintAllSectionDots(root: View) {
-        if (root.id == R.id.sectionDot) {
-            AccentTheme.tintDot(root, this)
+        when (root) {
+            is com.nothinglauncher.NothingSwitch -> root.refreshAccent()
+            else -> if (root.id == R.id.sectionDot) AccentTheme.tintDot(root, this)
         }
         if (root is android.view.ViewGroup) {
             for (i in 0 until root.childCount) {
@@ -468,9 +472,9 @@ class NothingSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
         val titleMatrix = DotMatrixView(this).apply {
-            text = "STUDIO 15.6"
+            text = "STUDIO 16"
             dotColor = getColor(R.color.dot_on)
-            accentIndices = setOf(7, 8, 9, 10)
+            accentIndices = setOf(7, 8)
             dotScale = 0.40f
             layoutParams = LinearLayout.LayoutParams(0, (20 * d).toInt(), 1f)
         }

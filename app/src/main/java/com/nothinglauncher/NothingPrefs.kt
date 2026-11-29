@@ -361,6 +361,27 @@ class NothingPrefs private constructor(context: Context) {
         putStr(K_WIDGET_SURFACES, encoded)
     }
 
+    fun clearAllWidgetSurfaces() {
+        cacheWidgetSurfaces = ParsedCache("", emptyMap())
+        putStr(K_WIDGET_SURFACES, "")
+    }
+
+    var focusAutoSound: Boolean
+        get() = getBool(K_FOCUS_AUTO_SOUND, false)
+        set(value) = putBool(K_FOCUS_AUTO_SOUND, value)
+
+    var focusSessionsDate: String
+        get() = getStr(K_FOCUS_SESSIONS_DATE)
+        set(value) = putStr(K_FOCUS_SESSIONS_DATE, value.trim())
+
+    var focusSessionsCount: Int
+        get() = getInt(K_FOCUS_SESSIONS_COUNT, 0).coerceIn(0, 500)
+        set(value) = putInt(K_FOCUS_SESSIONS_COUNT, value.coerceIn(0, 500))
+
+    var focusMinutesToday: Int
+        get() = getInt(K_FOCUS_MINUTES_TODAY, 0).coerceIn(0, 1440)
+        set(value) = putInt(K_FOCUS_MINUTES_TODAY, value.coerceIn(0, 1440))
+
     var deskKeepAwake: Boolean
         get() = getBool(K_DESK_KEEP_AWAKE, true)
         set(value) = putBool(K_DESK_KEEP_AWAKE, value)
@@ -410,7 +431,7 @@ class NothingPrefs private constructor(context: Context) {
             .orEmpty()
         val safeFolderApps = quickFolderApps.filter { it.substringBefore('/') !in hidden }
 
-        put("version", 15)
+        put("version", 16)
         put("background", background.name)
         put("visualQuality", visualQuality.name)
         put("accentPalette", accentPalette.name)
@@ -444,6 +465,10 @@ class NothingPrefs private constructor(context: Context) {
         put("deskMode", deskMode)
         put("kineticMode", kineticMode)
         put("soundscapePreset", soundscapePreset)
+        put("focusAutoSound", focusAutoSound)
+        put("focusSessionsDate", focusSessionsDate)
+        put("focusSessionsCount", focusSessionsCount)
+        put("focusMinutesToday", focusMinutesToday)
         if (vaultPassphrase != null && vaultPassphrase.isNotEmpty()) {
             val hiddenLabels = customAppLabels.filterKeys { it.substringBefore('/') in hidden }
             put(
@@ -615,6 +640,13 @@ class NothingPrefs private constructor(context: Context) {
             if (o.has("deskMode")) deskMode = o.optInt("deskMode", deskMode).coerceIn(0, 3)
             if (o.has("kineticMode")) kineticMode = o.optInt("kineticMode", kineticMode).coerceIn(0, 2)
             if (o.has("soundscapePreset")) soundscapePreset = o.optInt("soundscapePreset", soundscapePreset).coerceIn(1, 3)
+            if (o.has("focusAutoSound")) focusAutoSound = o.optBoolean("focusAutoSound", focusAutoSound)
+            if (o.has("focusSessionsDate")) {
+                val d = o.optString("focusSessionsDate", "").trim()
+                if (d.isEmpty() || HABIT_DATE_REGEX.matches(d)) focusSessionsDate = d
+            }
+            if (o.has("focusSessionsCount")) focusSessionsCount = o.optInt("focusSessionsCount", focusSessionsCount).coerceIn(0, 500)
+            if (o.has("focusMinutesToday")) focusMinutesToday = o.optInt("focusMinutesToday", focusMinutesToday).coerceIn(0, 1440)
             ImportStatus.SUCCESS
         } catch (_: Exception) {
             ImportStatus.INVALID_FORMAT
@@ -691,6 +723,10 @@ class NothingPrefs private constructor(context: Context) {
         private const val K_WIDGET_SURFACES = "v13_widget_surfaces"
         private const val K_KINETIC_MODE = "v14_kinetic_mode"
         private const val K_SOUNDSCAPE_PRESET = "v14_soundscape_preset"
+        private const val K_FOCUS_AUTO_SOUND = "v16_focus_auto_sound"
+        private const val K_FOCUS_SESSIONS_DATE = "v16_focus_sessions_date"
+        private const val K_FOCUS_SESSIONS_COUNT = "v16_focus_sessions_count"
+        private const val K_FOCUS_MINUTES_TODAY = "v16_focus_minutes_today"
 
         private const val MAX_IMPORT_JSON_CHARS = 512 * 1024
         private val HABIT_DATE_REGEX = Regex("""^\d{4}-\d{2}-\d{2}$""")

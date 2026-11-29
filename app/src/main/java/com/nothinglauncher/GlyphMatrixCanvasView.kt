@@ -151,6 +151,9 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
     private val innerX = FloatArray(INNER_DOTS)
     private val innerY = FloatArray(INNER_DOTS)
     private var gInnerDotR = 0f
+    private val coreX = FloatArray(CORE_DOTS)
+    private val coreY = FloatArray(CORE_DOTS)
+    private var gCoreDotR = 0f
     private val tickX = FloatArray(4)
     private val tickY = FloatArray(4)
     private var gBarX = 0f
@@ -209,6 +212,12 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         for (i in 0 until INNER_DOTS) {
             innerX[i] = cx + innerR * COS_24[i]
             innerY[i] = cy + innerR * SIN_24[i]
+        }
+        val coreR = size * 0.11f
+        gCoreDotR = gOuterDotR * 0.65f
+        for (i in 0 until CORE_DOTS) {
+            coreX[i] = cx + coreR * COS_12[i]
+            coreY[i] = cy + coreR * SIN_12[i]
         }
         val tickR = outerR + gOuterDotR * 3.1f
         for (cardinal in 0 until 4) {
@@ -313,6 +322,19 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
             canvas.drawCircle(innerX[i], innerY[i], if (lit) innerDotR else innerDimR, p)
         }
 
+        // Core Reactor Ring (12 LEDs)
+        val coreDotR = gCoreDotR
+        val activeCoreIdx = ((phase * 2.2f).toInt() % CORE_DOTS + CORE_DOTS) % CORE_DOTS
+        for (i in 0 until CORE_DOTS) {
+            val lead = i == activeCoreIdx || (isAudioActive && i == (activeCoreIdx + 6) % CORE_DOTS)
+            val coreP = when {
+                lead -> accentPaint
+                i % 3 == 0 -> onPaint
+                else -> offPaint
+            }
+            canvas.drawCircle(coreX[i], coreY[i], if (lead) coreDotR * 1.25f else coreDotR, coreP)
+        }
+
         // Cardinal calibration ticks around outer hardware bezel
         val tickDotR = outerDotR * 0.72f
         for (cardinal in 0 until 4) {
@@ -327,6 +349,7 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
     private companion object {
         const val OUTER_DOTS = 48
         const val INNER_DOTS = 24
+        const val CORE_DOTS = 12
         val OUTER_GAP_MASK = BooleanArray(OUTER_DOTS) { i ->
             val angleDeg = -90.0 + i * (360.0 / OUTER_DOTS)
             val normDeg = (angleDeg + 360.0) % 360.0
@@ -336,6 +359,8 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         val SIN_48 = FloatArray(OUTER_DOTS) { i -> sin(Math.toRadians(-90.0 + i * (360.0 / OUTER_DOTS))).toFloat() }
         val COS_24 = FloatArray(INNER_DOTS) { i -> cos(Math.toRadians(-90.0 + i * (360.0 / INNER_DOTS))).toFloat() }
         val SIN_24 = FloatArray(INNER_DOTS) { i -> sin(Math.toRadians(-90.0 + i * (360.0 / INNER_DOTS))).toFloat() }
+        val COS_12 = FloatArray(CORE_DOTS) { i -> cos(Math.toRadians(-90.0 + i * (360.0 / CORE_DOTS))).toFloat() }
+        val SIN_12 = FloatArray(CORE_DOTS) { i -> sin(Math.toRadians(-90.0 + i * (360.0 / CORE_DOTS))).toFloat() }
         val COS_4 = FloatArray(4) { c -> cos(Math.toRadians(c * 90.0)).toFloat() }
         val SIN_4 = FloatArray(4) { c -> sin(Math.toRadians(c * 90.0)).toFloat() }
     }

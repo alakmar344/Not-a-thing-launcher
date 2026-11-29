@@ -166,19 +166,19 @@ class V15FeaturesTest {
     }
 
     @Test
-    fun nothingPrefsExportsVersion15AndClampsSoundscapePreset() {
+    fun nothingPrefsExportsVersion16AndClampsSoundscapePreset() {
         val obj = JSONObject(prefs.exportToJson())
-        assertEquals(15, obj.getInt("version"))
+        assertEquals(16, obj.getInt("version"))
 
         val lowPayload = JSONObject().apply {
-            put("version", 15)
+            put("version", 16)
             put("soundscapePreset", 0)
         }.toString()
         assertTrue(prefs.importFromJson(lowPayload))
         assertEquals(1, prefs.soundscapePreset)
 
         val highPayload = JSONObject().apply {
-            put("version", 15)
+            put("version", 16)
             put("soundscapePreset", 99)
         }.toString()
         assertTrue(prefs.importFromJson(highPayload))
@@ -221,7 +221,7 @@ class V15FeaturesTest {
 
     @Test
     @Config(sdk = [34], qualifiers = "w840dp-h640dp")
-    fun settingsActivityDisplaysStudio15AndSyncsIconStyleAndAccentSwatches() {
+    fun settingsActivityDisplaysStudio16AndSyncsIconStyleAndAccentSwatches() {
         NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.DOTS)
         val activity = launchActivity(NothingSettingsActivity::class.java)
         val rightCol = activity.findViewById<LinearLayout>(R.id.settingsListRight)
@@ -235,7 +235,7 @@ class V15FeaturesTest {
         }
         val dotTexts = mutableListOf<String>()
         collectDotTitles(rightCol, dotTexts)
-        assertTrue("Expected STUDIO 15.6 hero header", dotTexts.any { it == "STUDIO 15.6" })
+        assertTrue("Expected STUDIO 16 hero header", dotTexts.any { it == "STUDIO 16" })
         assertEquals(NothingPrefs.IconStyle.DOTS, NothingIconLogic.currentStyle(activity))
     }
 

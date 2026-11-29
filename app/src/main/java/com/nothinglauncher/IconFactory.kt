@@ -80,8 +80,10 @@ object IconFactory {
         val paintBitmap = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         val paintLegacy = Paint(Paint.FILTER_BITMAP_FLAG)
         val paintDotOn = Paint(Paint.ANTI_ALIAS_FLAG)
+        val paintDotMid = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintDotOff = Paint(Paint.ANTI_ALIAS_FLAG)
         val canvas = Canvas()
+        val auxCanvas = Canvas()
 
         val dotProbe: Bitmap = Bitmap.createBitmap(DOT_GRID, DOT_GRID, Bitmap.Config.ARGB_8888)
         val dotPixels = IntArray(DOT_GRID * DOT_GRID)
@@ -348,12 +350,17 @@ object IconFactory {
         }
         val avgLum = if (lumCount > 0) lumSum / lumCount else 128f
 
-        val pad = size * 0.18f
+        val pad = size * 0.17f
         val pitch = (size - 2f * pad) / grid
-        val dotR = pitch * 0.36f
-        val offR = dotR * 0.68f
+        val dotR = pitch * 0.38f
+        val midR = dotR * 0.84f
+        val offR = dotR * 0.56f
+        val onColor = if (isLight) GLYPH_COLOR_LIGHT else GLYPH_COLOR_DARK
         val onPaint = s.paintDotOn
-        onPaint.color = if (isLight) GLYPH_COLOR_LIGHT else GLYPH_COLOR_DARK
+        onPaint.color = onColor
+        val midPaint = s.paintDotMid
+        midPaint.color = onColor
+        midPaint.alpha = 168
         val offPaint = s.paintDotOff
         offPaint.color = if (isLight) RIM_COLOR_LIGHT else RIM_COLOR_DARK
         offPaint.alpha = 110
@@ -367,13 +374,29 @@ object IconFactory {
                 if (DOT_MASK_13[idx]) {
                     val p = pixels[idx]
                     val a = Color.alpha(p)
-                    val lit = if (maskMode) {
-                        a > 0x48
-                    } else {
+                    val tier = if (maskMode) {
+                        when {
+                            a > 0x90 -> 2
+                            a > 0x38 -> 1
+                            else -> 0
+                        }
+                    } else if (a > 0x60) {
                         val l = 0.299f * Color.red(p) + 0.587f * Color.green(p) + 0.114f * Color.blue(p)
-                        a > 0x60 && kotlin.math.abs(l - avgLum) > 22f && (if (avgLum > 128f) l < avgLum + 10f else l > avgLum - 10f)
+                        val diff = kotlin.math.abs(l - avgLum)
+                        val polarityOk = if (avgLum > 128f) l < avgLum + 10f else l > avgLum - 10f
+                        when {
+                            polarityOk && diff > 32f -> 2
+                            polarityOk && diff > 16f -> 1
+                            else -> 0
+                        }
+                    } else {
+                        0
                     }
-                    canvas.drawCircle(cx, cy, if (lit) dotR else offR, if (lit) onPaint else offPaint)
+                    when (tier) {
+                        2 -> canvas.drawCircle(cx, cy, dotR, onPaint)
+                        1 -> canvas.drawCircle(cx, cy, midR, midPaint)
+                        else -> canvas.drawCircle(cx, cy, offR, offPaint)
+                    }
                 }
                 cx += pitch
             }
@@ -418,7 +441,8 @@ object IconFactory {
         val inner = (size * 0.70f).toInt().coerceAtLeast(1)
         val offset = (size - inner) / 2
         val tmp = s.acquireBitmap(size)
-        val tc = Canvas(tmp)
+        val tc = s.auxCanvas
+        tc.setBitmap(tmp)
         val d = source.mutate()
         d.setBounds(offset, offset, offset + inner, offset + inner)
         d.draw(tc)
@@ -430,7 +454,8 @@ object IconFactory {
         val probe = SPARSE_PROBE
         val tmp = s.sparseProbe
         tmp.eraseColor(Color.TRANSPARENT)
-        val tc = Canvas(tmp)
+        val tc = s.auxCanvas
+        tc.setBitmap(tmp)
         val extra = probe / 4
         val d = layer.mutate()
         d.setBounds(-extra, -extra, probe + extra, probe + extra)

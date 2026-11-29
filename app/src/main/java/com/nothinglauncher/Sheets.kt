@@ -11,6 +11,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import androidx.core.content.ContextCompat
 import com.nothinglauncher.databinding.DialogConfirmBinding
 import com.nothinglauncher.databinding.DialogEditNoteBinding
 import com.nothinglauncher.perf.VisualTier
@@ -101,6 +102,113 @@ object Sheets {
         b.confirmOk.setText(ok)
         b.confirmCancel.setOnClickListener { dialog.dismiss() }
         b.confirmOk.setOnClickListener { dialog.dismiss(); onOk() }
+        showSafely(context, dialog)
+        return dialog
+    }
+
+    /** Bottom-sheet single-choice picker styled natively in the Nothing sheet language. */
+    fun showChoice(
+        context: Context,
+        title: String,
+        labels: List<String>,
+        selected: Int,
+        onPick: (Int) -> Unit
+    ): Dialog {
+        val d = context.resources.displayMetrics.density
+        val pad = (18 * d).toInt()
+        val container = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(pad, (16 * d).toInt(), pad, pad)
+        }
+        val titleView = DotMatrixView(context).apply {
+            text = title.uppercase()
+            dotColor = ContextCompat.getColor(context, R.color.dot_on)
+            dotScale = 0.38f
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                (18 * d).toInt()
+            )
+        }
+        container.addView(titleView)
+
+        val scroll = androidx.core.widget.NestedScrollView(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (14 * d).toInt() }
+        }
+        val card = SettingsUi.card(scroll)
+        container.addView(scroll)
+
+        val dialog = create(context, container)
+        val accent = AccentTheme.accentColor(context)
+        val primaryText = ContextCompat.getColor(context, R.color.text_primary)
+        val secondaryText = ContextCompat.getColor(context, R.color.text_secondary)
+        val mono = try {
+            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.space_mono_regular)
+        } catch (_: Exception) {
+            null
+        }
+
+        labels.forEachIndexed { idx, label ->
+            if (idx > 0) {
+                card.addView(View(context).apply {
+                    setBackgroundColor(ContextCompat.getColor(context, R.color.hairline))
+                }, android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    (1 * d).toInt().coerceAtLeast(1)
+                ).apply { marginStart = (18 * d).toInt() })
+            }
+            val row = android.widget.LinearLayout(context).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.fg_ripple_card)
+                setPadding((16 * d).toInt(), (13 * d).toInt(), (16 * d).toInt(), (13 * d).toInt())
+                isClickable = true
+                isFocusable = true
+            }
+            val isSel = idx == selected
+            val tv = android.widget.TextView(context).apply {
+                text = label
+                textSize = 14f
+                setTextColor(if (isSel) primaryText else secondaryText)
+            }
+            val dot = View(context).apply {
+                val r = (7 * d).toInt()
+                layoutParams = android.widget.LinearLayout.LayoutParams(r, r)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(if (isSel) accent else ContextCompat.getColor(context, R.color.dot_off))
+                }
+            }
+            row.addView(tv, android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(dot)
+            row.setOnClickListener {
+                Tactile.tick(it)
+                dialog.dismiss()
+                onPick(idx)
+            }
+            card.addView(row)
+        }
+
+        val cancelBtn = android.widget.TextView(context).apply {
+            setText(android.R.string.cancel)
+            typeface = mono
+            isAllCaps = true
+            textSize = 11f
+            letterSpacing = 0.08f
+            gravity = Gravity.CENTER
+            setTextColor(secondaryText)
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+            setOnClickListener { dialog.dismiss() }
+        }
+        container.addView(cancelBtn)
         showSafely(context, dialog)
         return dialog
     }

@@ -7,7 +7,7 @@ An independent, minimalist dot-matrix Android home screen built for phones first
 
 Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
 
-**Version 15.5** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 16** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
@@ -16,13 +16,13 @@ Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the No
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
 </p>
 
-## What you get in v15.5
+## What you get in v16
 
-- **Deep Performance, Memory & Battery Overhaul:** Zero-allocation custom dot rendering and physics (`AnalogDotClockView`, `DotRingGaugeView`, `BatteryDotsView`, `WeatherDotsView`, `MediaDotsView`, `GlyphMatrixCanvasView`, `KineticMatrixView`, `DotMatrixView`, `HabitPegboardView`), pooled thread-local `IconFactory` buffers + `VisualTier`-sized eviction, in-memory `ParsedCache` snapshots in `NothingPrefs`/`WeatherRepository`/TTL-cached `HardwareControlRepository`, allocation-free `FocusSoundEngine` DSP and `CommandEngine` fuzzy app scoring, ViewHolder-cached drawer/search rows with fast-path icon hits before Binder IPC, event-driven overlay/HUD timers, and an AOT ART **Baseline Profile** (`app/src/main/baseline-prof.txt`).
-- **Smaller, Tighter Release Binary (`5.01 MB` APK):** Enabled R8 helper obfuscation + debug log stripping, `shrinkResources true`, and non-runtime packaging exclusions (`5,099,967` B -> `5,014,407` B APK; `-98 KB` in `com.*` DEX code) while preserving every widget and reflection contract.
-- **Live Cross-Surface Telemetry & Inline Hardware Accent Studio:** 1-tap inline 5-dot Hardware Accent Swatch strips right inside `CustomizeSheet` and Settings (**Studio 15.5**) with real-time home & widget synchronization (`Focus`, `Caffeine`, `AccentPalette`, `WidgetSurface`, `DrawerLayoutMode`, and labels sync instantaneously across Home, Drawer, `-1` Dock Space, and all 13 widgets).
-- **World Clock, Smart Work-Tab Drawer & Fail-Closed Vault:** `DotMatrixClockView` timezone clocks across Home, Desk HUD, and StandBy Dream; isolated Personal, Work, and Search drawer adapters; 1-tap Vault **UNHIDE** pills + custom labels; and light/dark `LauncherEntryActivity` with Import/Export JSON (`not-a-thing-v15.5-setup.json`).
-- **Android StandBy Screensaver (`NothingDreamService`), 4-Stage Desk HUD, 13 Widgets & On-Device Digest:** Charging/docked OLED StandBy clock console, **Gravity / Life / Snake** Kinetic Matrix widget, App Stack Max Icon mode, `Open-Meteo` rain/wind sparklines, procedural ambient soundscapes, and offline Command Search (`/`).
+- **Live In-Place Theme Engine & Studio Polish:** Switching Hardware Accents, Night-Dim Dots, or Focus Mode inside Customize or Command Search propagates immediately across `DotGridDrawable`, `DrawerHeader` (with mode-active highlights), `HotseatSearchPill` (with live accent dot), and attached home widgets with zero launcher activity recreation. Settings selectors use native Nothing bottom sheets (`Sheets.showChoice`), and `NothingSwitch` renders an active hardware accent pinhole.
+- **Upscaled Dot-Matrix Craft & Segmented `DotBarView` Telemetry:** Added [`DotBarView`](app/src/main/java/com/nothinglauncher/DotBarView.kt) segmented LED bars for Storage and RAM inside `-1` Dock Space + battery status badges, upgraded `AnalogDotClockView` with a 60-dot bezel dial & jewel hub, `DotRingGaugeView` with inner cardinal calibration pips & lead halos, `GlyphMatrixCanvasView` with a 12-dot core reactor ring, `KineticMatrixView` with Rich-tier LED glow halos, and `IconFactory` with dual-intensity `13×13` `DOTS` symbols and pooled `auxCanvas` reuse.
+- **Daily Pomodoro Focus Sessions, Auto-Soundscapes & Battery Telemetry:** `FocusTimerRepository` tracks daily completed sessions & focus minutes (surfaced in Dock Space and Desk HUD) with optional `focusAutoSound` stream lifecycle, `VitalsWidget` cycles `Storage → RAM → Battery → Screen Time`, `QuickTogglesWidget` gains Obsidian/Paper/Glass surface support + 3-step ringer cycling, and Notification Digest rows display compact relative timestamps (`NOW`, `12M`, `3H`, `2D`).
+- **Batch Surface Studio Presets & Expanded Dev Command Search:** Apply 1-tap surface presets (**Default**, **Studio Mix**, **All Obsidian**, **All Paper**, **All Glass**) across all 14 elements from Customize or Settings, and run radix conversions (`255 to hex`, `0xff to dec`, `10 to bin`), bill split/tip math (`split 120 by 4`, `tip 18% on 50`), calendar queries (`week`, `days until YYYY-MM-DD`), and live look/sound actions (`accent cobalt`, `bg black`, `rain`, `sessions`, `hub`) directly in Search (`/`).
+- **Hardened Vault Isolation & Compact R8 Release (`3.17 MB` APK):** Biometric/`DeviceAuthGate`-locked JSON backup export/import (`not-a-thing-v16-setup.json`), optional `PBKDF2` + `AES-256-GCM` Hidden Vault encryption, `FLAG_SECURE` vault/confirm dialogs, `allowBackup="false"`, and ART Baseline Profile (`baseline-prof.txt`).
 
 Full guide: [`docs/FEATURES.md`](docs/FEATURES.md).
 
@@ -33,7 +33,7 @@ and set it as your home app (or launch **Not a Thing** from the drawer to open t
 Every push to `main` or matching `v*` tag builds signed APKs that install over the previous build.
 See [`docs/RELEASING.md`](docs/RELEASING.md) for signing and upgrade details.
 
-> Upgrading from v14 or earlier? Uninstall once before installing v15.5: builds since v14.1 use the secret-managed release signing key.
+> Upgrading from v14 or earlier? Uninstall once before installing v16: builds since v14.1 use the secret-managed release signing key.
 
 ## Build
 
@@ -49,21 +49,21 @@ Requires JDK 17 and Android SDK (`compileSdk 35`, `minSdk 26`, `targetSdk 36`).
 On Windows use `gradlew.bat`. Paparazzi screenshots run on JVM layoutlib without an emulator
 (note: Windows Application Control environments that block `libicuuc_stubdata.dll` can still
 run non-Paparazzi unit/Robolectric tests such as `VisualTierTest`, `LauncherRuntimeTest`,
-`V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`, and
-`V15_5OptimizationTest`).
+`V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`,
+`V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, and `V16UpscaleTest`).
 
 ## Docs
 
 | | |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, AOSP extension points, v15.5 subsystems, baseline profile, and R8 reflection contract |
-| [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to v15.5 optimizations, StandBy Screensaver, Kinetic Matrix, Digest, Soundscapes, Matrix Desk HUD, 13 widgets & Settings |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, AOSP extension points, v16 subsystems, baseline profile, and R8 reflection contract |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to v16 UI/UX upscale, telemetry, StandBy Screensaver, Kinetic Matrix, Digest, Soundscapes, Matrix Desk HUD, 13 widgets & Settings |
 | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Visual golden tests (phone & tablet) and host notes |
 | [`docs/RELEASING.md`](docs/RELEASING.md) | How builds are published and installed as updates; GitHub secret signing |
-| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v15.5 |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v16 |
 | [`NOTICE`](NOTICE) | Third-party copyrights, AOSP Apache 2.0 & font attributions, and trademark disclaimer |
 | [`AGENTS.md`](AGENTS.md) | Rules for AI coding agents working in this repo |
-| [`docs/archive/`](docs/archive/) | Archived documentation for v15, v13, v12, and pre-v11.0 releases |
+| [`docs/archive/`](docs/archive/) | Archived documentation for v15.6, v15, v13, v12, and pre-v11.0 releases |
 
 ## Project layout
 

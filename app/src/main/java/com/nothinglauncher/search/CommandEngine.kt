@@ -12,20 +12,26 @@ import android.provider.ContactsContract
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DeskHudActivity
+import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.HardwareControlRepository
 import com.nothinglauncher.Intents
+import com.nothinglauncher.LauncherEntryActivity
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.SetupBackupManager
 import com.nothinglauncher.settings.NothingSettingsActivity
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.pow
 
@@ -276,6 +282,72 @@ object CommandEngine {
             low == "settings" || low == "launcher settings" || low == "config" -> CommandResult(
                 Kind.ACTION, "SYS", "Not a Thing Settings", "Grid, icon style, gestures, quality"
             ) { Intents.start(it, Intent(it, NothingSettingsActivity::class.java)) }
+            low == "hub" || low == "setup" -> CommandResult(
+                Kind.ACTION, "HUB", "Open Setup & Permissions Hub", "Presets, permissions & JSON backup"
+            ) { Intents.start(it, Intent(it, LauncherEntryActivity::class.java)) }
+            low == "noise" || low == "soundscape" -> CommandResult(
+                Kind.ACTION, "SOUND",
+                if (FocusSoundEngine.isPlaying()) "Cycle Ambient Soundscape" else "Play Focus Soundscape",
+                "Current: ${context.getString(FocusSoundEngine.current.labelRes)}"
+            ) {
+                val next = FocusSoundEngine.cycle()
+                Toast.makeText(it, it.getString(next.labelRes), Toast.LENGTH_SHORT).show()
+            }
+            low == "brown" -> CommandResult(
+                Kind.ACTION, "SOUND", "Play Brown Noise", "Warm low-frequency focus noise"
+            ) { FocusSoundEngine.setProfile(FocusSoundEngine.Profile.BROWN) }
+            low == "rain" -> CommandResult(
+                Kind.ACTION, "SOUND", "Play Rain Soundscape", "Gentle procedural rainfall"
+            ) { FocusSoundEngine.setProfile(FocusSoundEngine.Profile.RAIN) }
+            low == "40hz" || low == "gamma" -> CommandResult(
+                Kind.ACTION, "SOUND", "Play 40Hz Gamma Focus", "Binaural-inspired cognitive pulse"
+            ) { FocusSoundEngine.setProfile(FocusSoundEngine.Profile.GAMMA_40HZ) }
+            low == "noise off" || low == "sound off" -> CommandResult(
+                Kind.ACTION, "SOUND", "Stop Ambient Soundscape", "Silence focus audio stream"
+            ) { FocusSoundEngine.stop() }
+            low == "sessions" || low == "stats" -> {
+                val (count, mins) = FocusTimerRepository.todayStats(context)
+                CommandResult(
+                    Kind.ANSWER, "FOCUS",
+                    "$count session${if (count == 1) "" else "s"} · ${mins}m today",
+                    "Tap to copy summary",
+                    "$count sessions · ${mins}m today"
+                ) { ctx -> copyToClipboard(ctx, "$count sessions · ${mins}m today") }
+            }
+            low.startsWith("accent ") -> {
+                val target = low.removePrefix("accent ").trim()
+                val palette = when {
+                    target.startsWith("red") || target.startsWith("sig") -> AccentTheme.Palette.RED
+                    target.startsWith("amb") || target.startsWith("ora") -> AccentTheme.Palette.AMBER
+                    target.startsWith("grn") || target.startsWith("gre") || target.startsWith("pho") -> AccentTheme.Palette.PHOSPHOR
+                    target.startsWith("blu") || target.startsWith("cob") -> AccentTheme.Palette.COBALT
+                    target.startsWith("mon") || target.startsWith("whi") -> AccentTheme.Palette.MONO
+                    else -> null
+                }
+                palette?.let { pal ->
+                    CommandResult(
+                        Kind.ACTION, "LOOK",
+                        "Set Accent: ${context.getString(pal.labelRes)}",
+                        "Applies immediately across dot-matrix hardware UI"
+                    ) { ctx -> NothingPrefs.get(ctx).accentPalette = pal }
+                }
+            }
+            low.startsWith("bg ") -> {
+                val target = low.removePrefix("bg ").trim()
+                val bg = when {
+                    target.startsWith("dot") -> NothingPrefs.Background.DOTS
+                    target.startsWith("bla") || target.startsWith("amo") -> NothingPrefs.Background.BLACK
+                    target.startsWith("wal") -> NothingPrefs.Background.WALLPAPER
+                    else -> null
+                }
+                bg?.let { b ->
+                    CommandResult(
+                        Kind.ACTION, "LOOK",
+                        "Set Backdrop: ${b.name}",
+                        "Switch home screen surface"
+                    ) { ctx -> NothingPrefs.get(ctx).background = b }
+                }
+            }
             else -> null
         }
     }
@@ -284,6 +356,10 @@ object CommandEngine {
     private val HEX_COLOR_RE = Regex("""^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$""")
     private val RGB_COLOR_RE = Regex("""^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$""", RegexOption.IGNORE_CASE)
     private val DICE_RE = Regex("""^roll\s+(\d*)d(\d+)$""", RegexOption.IGNORE_CASE)
+    private val RADIX_RE = Regex("""^\s*(0x[0-9a-fA-F]+|0b[01]+|-?\d+)\s+(?:to|in)\s+(hex|dec|decimal|bin|binary|oct|octal)\s*$""", RegexOption.IGNORE_CASE)
+    private val SPLIT_RE = Regex("""^split\s+(\d+(?:\.\d+)?)\s+(?:by|/)\s+(\d+)\s*$""", RegexOption.IGNORE_CASE)
+    private val TIP_RE = Regex("""^tip\s+(\d+(?:\.\d+)?)\s*%\s+(?:on|of)\s+(\d+(?:\.\d+)?)\s*$""", RegexOption.IGNORE_CASE)
+    private val DAYS_UNTIL_RE = Regex("""^(?:days\s+until|until|since)\s+(\d{4})-(\d{2})-(\d{2})$""", RegexOption.IGNORE_CASE)
 
     internal fun evalColor(q: String): Triple<String, String, String>? {
         HEX_COLOR_RE.matchEntire(q.trim())?.let { m ->
@@ -345,6 +421,71 @@ object CommandEngine {
             val sum = rolls.sum()
             val detail = if (count == 1) "d$sides · Tap to copy" else "${rolls.joinToString(" + ")} (${count}d$sides)"
             return List4("RNG", sum.toString(), detail, sum.toString())
+        }
+        RADIX_RE.matchEntire(low)?.let { m ->
+            val src = m.groupValues[1].lowercase(Locale.US)
+            val target = m.groupValues[2].lowercase(Locale.US)
+            val parsed: Long? = when {
+                src.startsWith("0x") -> src.drop(2).toLongOrNull(16)
+                src.startsWith("0b") -> src.drop(2).toLongOrNull(2)
+                else -> src.toLongOrNull(10)
+            }
+            if (parsed != null) {
+                val out = when (target) {
+                    "hex" -> "0x${parsed.toString(16).uppercase(Locale.US)}"
+                    "bin", "binary" -> "0b${parsed.toString(2)}"
+                    "oct", "octal" -> "0o${parsed.toString(8)}"
+                    else -> parsed.toString(10)
+                }
+                return List4("DEV", out, "${src.uppercase(Locale.US)} → ${target.uppercase(Locale.US)} · Tap to copy", out)
+            }
+        }
+        SPLIT_RE.matchEntire(low)?.let { m ->
+            val total = m.groupValues[1].toDoubleOrNull()
+            val ways = m.groupValues[2].toIntOrNull()
+            if (total != null && ways != null && ways > 0) {
+                val each = fmtNum(total / ways)
+                return List4("MATH", "$each / person", "${fmtNum(total)} ÷ $ways · Tap to copy", each)
+            }
+        }
+        TIP_RE.matchEntire(low)?.let { m ->
+            val pct = m.groupValues[1].toDoubleOrNull()
+            val base = m.groupValues[2].toDoubleOrNull()
+            if (pct != null && base != null) {
+                val tipAmt = base * (pct / 100.0)
+                val totalStr = fmtNum(base + tipAmt)
+                return List4("MATH", "$totalStr total (${fmtNum(tipAmt)} tip)", "${fmtNum(pct)}% on ${fmtNum(base)} · Tap to copy", totalStr)
+            }
+        }
+        if (low == "week" || low == "day of year") {
+            val cal = Calendar.getInstance()
+            val week = cal.get(Calendar.WEEK_OF_YEAR)
+            val doy = cal.get(Calendar.DAY_OF_YEAR)
+            val out = String.format(Locale.US, "W%02d · Day %d", week, doy)
+            return List4("DATE", out, "${cal.get(Calendar.YEAR)} calendar · Tap to copy", out)
+        }
+        DAYS_UNTIL_RE.matchEntire(low)?.let { m ->
+            val y = m.groupValues[1].toIntOrNull() ?: return null
+            val mo = m.groupValues[2].toIntOrNull() ?: return null
+            val d = m.groupValues[3].toIntOrNull() ?: return null
+            if (mo in 1..12 && d in 1..31) {
+                val nowCal = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                }
+                val targetCal = Calendar.getInstance().apply {
+                    set(y, mo - 1, d, 12, 0, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                val diffDays = TimeUnit.MILLISECONDS.toDays(targetCal.timeInMillis - nowCal.timeInMillis)
+                val title = when {
+                    diffDays == 0L -> "Today"
+                    diffDays > 0L -> "$diffDays day${if (diffDays == 1L) "" else "s"} left"
+                    else -> "${abs(diffDays)} day${if (abs(diffDays) == 1L) "" else "s"} ago"
+                }
+                val dateStr = String.format(Locale.US, "%04d-%02d-%02d", y, mo, d)
+                return List4("DATE", title, "$dateStr · Tap to copy", title)
+            }
         }
         return null
     }

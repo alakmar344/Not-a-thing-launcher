@@ -6,6 +6,35 @@ dates.
 
 ## [Unreleased]
 
+## [16] — UI, UX & Inner-Layer Telemetry Studio
+
+### Added
+- **Allocation-Free Segmented Dot Telemetry ([`DotBarView`](app/src/main/java/com/nothinglauncher/DotBarView.kt)) & `-1` Dock Space Upgrade:**
+  - Added segmented 16-dot LED bars (`spaceStorageBar`, `spaceRamBar`) + live charging/low-battery status badge (`spaceBatteryBadge`) across phone and tablet `-1` Dock Space layouts, daily Pomodoro focus tally banner (`spaceFocusStats`), and chronological relative age badges (`NOW`, `12M`, `3H`, `2D` via `NotificationDigestRepository.formatRelativeAge()`) on Notification Digest rows.
+- **Daily Pomodoro Focus Sessions & Auto-Soundscape Ownership ([`FocusTimerRepository`](app/src/main/java/com/nothinglauncher/FocusTimerRepository.kt)):**
+  - Automatically records completed Pomodoro countdown sessions and focus minutes per calendar day (`focusSessionsDate`, `focusSessionsCount`, `focusMinutesToday`), rolls over daily stats cleanly across midnight, surfaces progress in Dock Space and Desk HUD Focus ring subtitles, and adds `Auto soundscape on timer` (`focusAutoSound` in Settings → Dock Space & Privacy) to start/stop your active `FocusSoundEngine` profile alongside countdown runs.
+- **Batch Surface Studio Presets & Hardware Toggle Surface Support ([`AccentTheme`](app/src/main/java/com/nothinglauncher/AccentTheme.kt), [`CustomizeSheet`](app/src/main/java/com/nothinglauncher/home/CustomizeSheet.kt), [`QuickTogglesWidget`](app/src/main/java/com/nothinglauncher/widgets/QuickTogglesWidget.kt)):**
+  - Added 1-tap batch surface presets (**Default**, **Studio Mix**, **All Obsidian**, **All Paper**, **All Glass**) across all 14 elements (`WIDGET_SURFACE_KEYS` now including `"toggles"`), plus `AccentTheme.applySurfaceTile()` contrast-safe tile styling for `QuickTogglesWidget`.
+- **Battery Telemetry & 3-Step Ringer Cycle ([`HardwareControlRepository`](app/src/main/java/com/nothinglauncher/HardwareControlRepository.kt), [`VitalsWidget`](app/src/main/java/com/nothinglauncher/widgets/VitalsWidget.kt)):**
+  - Added cached `readBattery()` telemetry (`levelPct`, `charging`, `tempCelsius`, `powerSaveMode`), upgraded `VitalsWidget` to cycle `Storage → RAM → Battery → Screen Time`, and expanded `cycleRingerOrOpenSettings()` to cycle `Normal → Vibrate → Silent → Normal` with graceful DND-restricted fallback.
+- **Developer, Split/Tip, Calendar & Studio Commands ([`CommandEngine`](app/src/main/java/com/nothinglauncher/search/CommandEngine.kt)):**
+  - Added offline number base conversions (`255 to hex`, `255 to bin`, `0xff to dec`), bill splits & tips (`split 120 by 4`, `tip 20% on 50`), calendar calculations (`week`, `days until YYYY-MM-DD`), and direct look/soundscape/launcher commands (`accent cobalt`, `bg black`, `noise`/`brown`/`rain`/`40hz`/`noise off`, `sessions`, `hub`).
+- **Native Nothing Sheet Choice Picker ([`Sheets.showChoice`](app/src/main/java/com/nothinglauncher/Sheets.kt)):**
+  - Replaced platform `AlertDialog` pickers in [`NothingSettingsActivity`](app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt) with frosted Nothing bottom sheets featuring `DotMatrixView` headers and accent selection indicators.
+- **Docs & Tests:** Added [`V16UpscaleTest`](app/src/test/java/com/nothinglauncher/V16UpscaleTest.kt) (7 tests), updated `V14_1AuditFixesTest`, `V15FeaturesTest`, `ScreensTest`, and `BigScreenScreensTest`, archived v15.6 snapshot docs (`RELEASE_V15_6.md`, `ARCHITECTURE.v15_6.md`, `FEATURES.v15_6.md`), and updated current documentation (`README.md`, `ARCHITECTURE.md`, `FEATURES.md`, `SCREENSHOTS.md`, `RELEASING.md`).
+
+### Changed
+- **Live In-Place Theme Propagation ([`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`HotseatSearchPill`](app/src/main/java/com/nothinglauncher/home/HotseatSearchPill.kt), [`DrawerHeader`](app/src/main/java/com/nothinglauncher/drawer/DrawerHeader.kt)):**
+  - Eliminated unnecessary launcher activity `recreate()` calls when changing `accentPalette`, `nightDimDots`, or `focusMode`; backdrop grids, search pill telemetry dot (`pillAccentDot`), drawer header mode highlights, and Settings switches (`NothingSwitch.refreshAccent()`) update live in place.
+- **Custom View Craft & Icon Fidelity (`AnalogDotClockView`, `DotRingGaugeView`, `NothingSwitch`, `GlyphMatrixCanvasView`, `KineticMatrixView`, `IconFactory`):**
+  - `AnalogDotClockView`: added 60-dot precision bezel ticks + cardinal accent anchor & jewel center ring hub.
+  - `DotRingGaugeView`: added 4 inner cardinal calibration pips + active lead dot halo.
+  - `NothingSwitch`: added hardware accent indicator pinhole inside checked pill thumbs while preserving light/dark track contrast.
+  - `GlyphMatrixCanvasView`: added innermost 12-dot core reactor LED ring synced to audio/timer phase.
+  - `KineticMatrixView`: added subtle Rich-tier LED glow halos on Snake food/head and accent Gravity beads.
+  - `IconFactory`: upgraded `DOTS` mode with dual-intensity `13×13` LED brightness quantization and isolated scratch `auxCanvas` reuse (`drawLegacy`/`isSparse`) so zero per-icon temp `Canvas` allocations occur.
+- **Version 16 Identity & Measured Artifacts:** Bumped `versionName` to `"16"` (`app/build.gradle`), setup backup schema to `version: 16` (`not-a-thing-v16-setup.json`), **STUDIO 16**, `NOT A THING 16`, `Telemetry v16`, and updated `baseline-prof.txt` (`2,152` B). Measured release output: `app-release.apk` `3,172,517` B (`19,195` defined DEX methods, `resources.arsc` `814,920` B).
+
 ## [15.6] — Security Hardening, Encrypted Backup Locks & App Bundle Size Reduction
 
 ### Security

@@ -1,13 +1,15 @@
 package com.nothinglauncher
 
 import android.content.Context
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
  * Shared state machine for the Focus Pomodoro Timer & Stopwatch across Essential Space and
- * [com.nothinglauncher.widgets.FocusTimerWidget]. Persists timestamps in [NothingPrefs] so
- * state survives activity recreation with zero background services or wakeups.
+ * [com.nothinglauncher.widgets.FocusTimerWidget]. Persists timestamps and daily session tallies
+ * in [NothingPrefs] so state survives activity recreation with zero background services or wakeups.
  */
 object FocusTimerRepository {
 
@@ -17,10 +19,63 @@ object FocusTimerRepository {
         val display: String,
         val progress01: Float,
         val finished: Boolean,
-        val durationMinutes: Int
+        val durationMinutes: Int,
+        val completedToday: Int = 0,
+        val focusMinutesToday: Int = 0
     )
 
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
+    private val sessionLock = Any()
+
+    @Volatile
+    private var autoSoundStartedByTimer = false
+
+    private val DATE_FMT_TL = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    }
+
+    fun todayKey(nowMs: Long = System.currentTimeMillis()): String =
+        DATE_FMT_TL.get()!!.format(Date(nowMs))
+
+    fun todayStats(context: Context, nowMs: Long = System.currentTimeMillis()): Pair<Int, Int> {
+        val p = NothingPrefs.get(context)
+        val today = todayKey(nowMs)
+        return if (p.focusSessionsDate == today) {
+            p.focusSessionsCount to p.focusMinutesToday
+        } else {
+            0 to 0
+        }
+    }
+
+    private fun recordCompletedSession(p: NothingPrefs, minutes: Int, nowMs: Long) {
+        val today = todayKey(nowMs)
+        if (p.focusSessionsDate != today) {
+            p.focusSessionsDate = today
+            p.focusSessionsCount = 1
+            p.focusMinutesToday = minutes
+        } else {
+            p.focusSessionsCount = p.focusSessionsCount + 1
+            p.focusMinutesToday = p.focusMinutesToday + minutes
+        }
+    }
+
+    private fun startAutoSoundIfEnabled(p: NothingPrefs) {
+        if (!p.focusAutoSound) return
+        val profile = when (p.soundscapePreset) {
+            2 -> FocusSoundEngine.Profile.RAIN
+            3 -> FocusSoundEngine.Profile.GAMMA_40HZ
+            else -> FocusSoundEngine.Profile.BROWN
+        }
+        FocusSoundEngine.setProfile(profile)
+        autoSoundStartedByTimer = true
+    }
+
+    private fun stopAutoSoundIfOwned() {
+        if (autoSoundStartedByTimer) {
+            autoSoundStartedByTimer = false
+            FocusSoundEngine.stop()
+        }
+    }
 
     fun addListener(listener: () -> Unit) { listeners += listener }
     fun removeListener(listener: () -> Unit) { listeners -= listener }
@@ -39,25 +94,42 @@ object FocusTimerRepository {
             val secs = sec % 60
             val text = String.format(Locale.US, "%02d:%02d", mins.coerceAtMost(999), secs)
             val progress = ((sec % 60) / 60f)
-            return State(true, p.timerRunning, text, progress, false, 0)
+            val (sessions, focusMins) = todayStats(context, nowMs)
+            return State(true, p.timerRunning, text, progress, false, 0, sessions, focusMins)
         }
 
         val duration = p.timerDurationMs
-        val rem = if (p.timerRunning) {
-            (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
-        } else {
-            p.timerRemainingMs.coerceIn(0L, duration)
-        }
-        if (p.timerRunning && rem == 0L) {
-            p.timerRunning = false
-            p.timerRemainingMs = 0L
+        val rem: Long
+        synchronized(sessionLock) {
+            rem = if (p.timerRunning) {
+                (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
+            } else {
+                p.timerRemainingMs.coerceIn(0L, duration)
+            }
+            if (p.timerRunning && rem == 0L) {
+                p.timerRunning = false
+                p.timerRemainingMs = 0L
+                val sessionMins = (duration / 60_000L).toInt().coerceAtLeast(1)
+                recordCompletedSession(p, sessionMins, nowMs)
+                stopAutoSoundIfOwned()
+            }
         }
         val totalSec = ((rem + 999L) / 1000L).toInt()
         val mins = totalSec / 60
         val secs = totalSec % 60
         val text = String.format(Locale.US, "%02d:%02d", mins.coerceAtMost(999), secs)
         val progress = (rem.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-        return State(false, p.timerRunning, text, progress, rem == 0L, (duration / 60_000L).toInt())
+        val (sessions, focusMins) = todayStats(context, nowMs)
+        return State(
+            isStopwatch = false,
+            running = p.timerRunning,
+            display = text,
+            progress01 = progress,
+            finished = rem == 0L,
+            durationMinutes = (duration / 60_000L).toInt(),
+            completedToday = sessions,
+            focusMinutesToday = focusMins
+        )
     }
 
     fun toggleStartPause(context: Context, nowMs: Long = System.currentTimeMillis()) {
@@ -68,6 +140,7 @@ object FocusTimerRepository {
                 p.stopwatchAccumMs += add
                 p.stopwatchStartMs = 0L
                 p.timerRunning = false
+                stopAutoSoundIfOwned()
             } else {
                 p.stopwatchStartMs = nowMs
                 p.timerRunning = true
@@ -76,11 +149,13 @@ object FocusTimerRepository {
             if (p.timerRunning) {
                 p.timerRemainingMs = (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
                 p.timerRunning = false
+                stopAutoSoundIfOwned()
             } else {
                 val base = if (p.timerRemainingMs <= 0L) p.timerDurationMs else p.timerRemainingMs
                 p.timerRemainingMs = base
                 p.timerEndAtMs = nowMs + base
                 p.timerRunning = true
+                startAutoSoundIfEnabled(p)
             }
         }
         notifyListeners()
@@ -89,6 +164,7 @@ object FocusTimerRepository {
     fun reset(context: Context) {
         val p = NothingPrefs.get(context)
         p.timerRunning = false
+        stopAutoSoundIfOwned()
         if (p.timerStopwatchMode) {
             p.stopwatchAccumMs = 0L
             p.stopwatchStartMs = 0L
@@ -114,6 +190,7 @@ object FocusTimerRepository {
             else -> 5
         }
         p.timerRunning = false
+        stopAutoSoundIfOwned()
         p.timerDurationMs = nextMin * 60_000L
         p.timerRemainingMs = p.timerDurationMs
         p.timerEndAtMs = 0L
@@ -123,6 +200,7 @@ object FocusTimerRepository {
     fun toggleMode(context: Context) {
         val p = NothingPrefs.get(context)
         p.timerRunning = false
+        stopAutoSoundIfOwned()
         p.timerStopwatchMode = !p.timerStopwatchMode
         if (!p.timerStopwatchMode && p.timerRemainingMs <= 0L) {
             p.timerRemainingMs = p.timerDurationMs

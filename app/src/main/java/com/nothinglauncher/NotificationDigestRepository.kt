@@ -251,6 +251,17 @@ object NotificationDigestRepository {
     private fun sanitizeText(cs: CharSequence?, maxLen: Int): String =
         cs?.toString()?.replace(WHITESPACE_RE, " ")?.trim()?.take(maxLen).orEmpty()
 
+    fun formatRelativeAge(postTimeMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+        if (postTimeMs <= 0L || nowMs <= postTimeMs) return "NOW"
+        val deltaMin = ((nowMs - postTimeMs) / 60_000L).toInt()
+        return when {
+            deltaMin < 1 -> "NOW"
+            deltaMin < 60 -> "${deltaMin}M"
+            deltaMin < 24 * 60 -> "${deltaMin / 60}H"
+            else -> "${deltaMin / (24 * 60)}D"
+        }
+    }
+
     internal fun aggregateRaw(permissionGranted: Boolean, raw: List<RawNotification>): Snapshot {
         val filtered = raw.filter {
             !it.ongoing && !it.isGroupSummary && (it.title.isNotBlank() || it.text.isNotBlank())

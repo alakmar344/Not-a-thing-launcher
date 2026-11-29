@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
+import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.BigScreenUi
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
@@ -45,15 +46,21 @@ class HotseatSearchPill @JvmOverloads constructor(
         }
         findViewById<View>(R.id.pillApps).setOnClickListener { openDrawer(search = false) }
         refreshVisibility()
+        refreshAccent()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         refreshVisibility()
+        refreshAccent()
     }
 
     fun refreshVisibility() {
         isVisible = NothingPrefs.get(context).showSearchPill
+    }
+
+    fun refreshAccent() {
+        findViewById<View?>(R.id.pillAccentDot)?.let { AccentTheme.tintDot(it, context) }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

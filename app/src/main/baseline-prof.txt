@@ -1,4 +1,4 @@
-# ART Baseline Profile for Not a Thing Launcher v15.6
+# ART Baseline Profile for Not a Thing Launcher v16
 # Targets hot cold-start, workspace/drawer scroll, icon rendering, and dot-matrix draw paths.
 
 Lcom/nothinglauncher/NothingApplication;
@@ -23,6 +23,10 @@ Lcom/nothinglauncher/DotRingGaugeView;
 HSPLcom/nothinglauncher/DotRingGaugeView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/BatteryDotsView;
 HSPLcom/nothinglauncher/BatteryDotsView;->onDraw(Landroid/graphics/Canvas;)V
+Lcom/nothinglauncher/DotBarView;
+HSPLcom/nothinglauncher/DotBarView;->onDraw(Landroid/graphics/Canvas;)V
+Lcom/nothinglauncher/NothingSwitch;
+HSPLcom/nothinglauncher/NothingSwitch;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/MediaDotsView;
 HSPLcom/nothinglauncher/MediaDotsView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/MediaArtDotsView;

@@ -41,7 +41,15 @@ class NothingSwitch @JvmOverloads constructor(
     private val thumbOn = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.pill_active_text)
     }
+    private val accentPinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = AccentTheme.accentColor(context)
+    }
     private val rect = RectF()
+
+    fun refreshAccent() {
+        accentPinPaint.color = AccentTheme.accentColor(context)
+        invalidate()
+    }
 
     private var progress = 0f
     private var animator: ValueAnimator? = null
@@ -86,6 +94,11 @@ class NothingSwitch @JvmOverloads constructor(
         if (notify) onCheckedChange?.invoke(checked)
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        accentPinPaint.color = AccentTheme.accentColor(context)
+    }
+
     override fun onDetachedFromWindow() {
         // Finish instead of leaking a running animator that references this view.
         animator?.cancel()
@@ -115,8 +128,13 @@ class NothingSwitch @JvmOverloads constructor(
         val startX = rect.left + r
         val endX = rect.right - r
         val cx = startX + (endX - startX) * progress
-        val paint = if (progress > 0.5f) thumbOn else thumbOff
-        canvas.drawCircle(cx, rect.centerY(), thumbR, paint)
+        val cy = rect.centerY()
+        val checked = progress > 0.5f
+        canvas.drawCircle(cx, cy, thumbR, if (checked) thumbOn else thumbOff)
+        if (checked) {
+            accentPinPaint.alpha = ((progress - 0.5f) * 2f * 255f).toInt().coerceIn(0, 255)
+            canvas.drawCircle(cx, cy, thumbR * 0.36f, accentPinPaint)
+        }
     }
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {

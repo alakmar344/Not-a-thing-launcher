@@ -28,3 +28,6 @@ and [`../FEATURES.md`](../FEATURES.md) instead.
 | `RELEASE_V15.md` | Release notes & baseline metrics for v15 |
 | `ARCHITECTURE.v15.md` | Architecture snapshot as of v15 |
 | `FEATURES.v15.md` | Feature catalog snapshot as of v15 |
+| `RELEASE_V15_6.md` | Release notes, security hardening & APK/AAB metrics for v15.6 |
+| `ARCHITECTURE.v15_6.md` | Architecture snapshot as of v15.6 |
+| `FEATURES.v15_6.md` | Feature catalog snapshot as of v15.6 |
