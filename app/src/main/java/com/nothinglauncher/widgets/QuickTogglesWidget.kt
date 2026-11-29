@@ -41,15 +41,11 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
 
         fun bind() {
             val accent = AccentTheme.accentColor(ctx)
-            val normal = ctx.getColor(R.color.text_primary)
-            val muted = ctx.getColor(R.color.text_secondary)
 
             fun style(btn: View, iconId: Int, labelId: Int, active: Boolean) {
-                btn.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
-                btn.findViewById<ImageView>(iconId).setColorFilter(if (active) accent else normal)
-                btn.findViewById<TextView>(labelId).setTextColor(
-                    if (active) ctx.getColor(R.color.pill_active_text) else muted
-                )
+                val sc = AccentTheme.applySurfaceTile(btn, ctx, "toggles", active, defaultLight = false)
+                btn.findViewById<ImageView>(iconId).setColorFilter(if (active) accent else sc.textPrimary)
+                btn.findViewById<TextView>(labelId).setTextColor(if (active) sc.textPrimary else sc.textSecondary)
             }
 
             style(torchBtn, R.id.wtTorchIcon, R.id.wtTorchLabel, HardwareControlRepository.torchOn)

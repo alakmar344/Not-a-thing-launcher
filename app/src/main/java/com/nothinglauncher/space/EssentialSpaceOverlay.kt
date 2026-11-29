@@ -38,6 +38,7 @@ import com.android.systemui.plugins.shared.LauncherOverlayManager
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayCallbacks
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayTouchProxy
 import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.DotBarView
 import com.nothinglauncher.DotGridDrawable
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.FocusSoundEngine
@@ -765,6 +766,12 @@ class EssentialSpaceOverlay(
         view.findViewById<TextView>(R.id.spaceTimerToggle).setText(
             if (timer.running) R.string.timer_pause else R.string.timer_start
         )
+        view.findViewById<TextView?>(R.id.spaceFocusStats)?.apply {
+            isVisible = timer.completedToday > 0
+            if (timer.completedToday > 0) {
+                text = launcher.getString(R.string.nt_focus_sessions_fmt, timer.completedToday, timer.focusMinutesToday)
+            }
+        }
         if (VoiceMemoRepository.isRecording) {
             val bars = ((VoiceMemoRepository.amplitude01() * 6).toInt()).coerceIn(1, 6)
             view.findViewById<TextView>(R.id.spaceVoiceBtn).text =
@@ -775,6 +782,8 @@ class EssentialSpaceOverlay(
     private fun bindVitals() {
         val view = rootView ?: return
         val v = HardwareControlRepository.readVitals(launcher)
+        val bat = HardwareControlRepository.readBattery(launcher)
+        val accent = AccentTheme.accentColor(launcher)
         val storage = String.format(Locale.US, "STORAGE %.1f / %.0f GB", v.freeStorageGb, v.totalStorageGb)
         val ram = String.format(Locale.US, "RAM %.1f / %.1f GB", v.availRamGb, v.totalRamGb)
         val screen = v.screenTimeMinutesToday?.let { mins ->
@@ -783,6 +792,18 @@ class EssentialSpaceOverlay(
             "   •   SCREEN ${h}H ${m}M"
         } ?: ""
         view.findViewById<TextView>(R.id.spaceVitalsText).text = "$storage   •   $ram$screen"
+        view.findViewById<TextView?>(R.id.spaceBatteryBadge)?.apply {
+            text = if (bat.charging) "⚡ ${bat.levelPct}%" else launcher.getString(R.string.nt_vitals_battery_fmt, bat.levelPct)
+            setTextColor(if (bat.charging || bat.levelPct <= 20) accent else launcher.getColor(R.color.text_secondary))
+        }
+        view.findViewById<DotBarView?>(R.id.spaceStorageBar)?.apply {
+            accentColor = accent
+            progress01 = v.storageUsedPct / 100f
+        }
+        view.findViewById<DotBarView?>(R.id.spaceRamBar)?.apply {
+            accentColor = accent
+            progress01 = v.ramUsedPct / 100f
+        }
     }
 
     private fun bindHabit() {
@@ -985,6 +1006,14 @@ class EssentialSpaceOverlay(
             })
             row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginStart = (10 * d).toInt()
+            })
+            val age = NotificationDigestRepository.formatRelativeAge(entry.postTime)
+            row.addView(TextView(launcher).apply {
+                text = age
+                textSize = 9f
+                letterSpacing = 0.08f
+                setTextColor(launcher.getColor(R.color.text_secondary))
+                setPadding((8 * d).toInt(), 0, 0, 0)
             })
             row.setOnClickListener { clicked ->
                 Tactile.tick(clicked)

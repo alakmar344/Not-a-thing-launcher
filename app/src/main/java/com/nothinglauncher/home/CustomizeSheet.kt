@@ -149,46 +149,84 @@ object CustomizeSheet {
             )
         }
         container.addView(title)
+
+        // v16 Batch Surface Studio Preset strip
+        val presetHeader = TextView(context).apply {
+            setText(R.string.nt_surface_preset_title)
+            textSize = 9.5f
+            letterSpacing = 0.08f
+            setTextColor(context.getColor(R.color.text_secondary))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (10 * d).toInt() }
+        }
+        container.addView(presetHeader)
+
+        val presetScroll = android.widget.HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (6 * d).toInt() }
+        }
+        val presetRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        presetScroll.addView(presetRow)
+        container.addView(presetScroll)
+
         val scroll = androidx.core.widget.NestedScrollView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (380 * d).toInt()
-            ).apply { topMargin = (12 * d).toInt() }
+                (350 * d).toInt()
+            ).apply { topMargin = (10 * d).toInt() }
         }
         val inner = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(inner)
         container.addView(scroll)
 
-        val widgets = listOf(
-            "clock" to R.string.element_clock,
-            "battery" to R.string.battery,
-            "calendar" to R.string.calendar_widget,
-            "weather" to R.string.element_weather,
-            "media" to R.string.element_media,
-            "timer" to R.string.element_timer,
-            "note" to R.string.element_note,
-            "habit" to R.string.element_habit,
-            "vitals" to R.string.element_vitals,
-            "compass" to R.string.element_compass,
-            "folder" to R.string.element_folder,
-            "desk" to R.string.element_desk,
-            "kinetic" to R.string.element_kinetic
-        )
         val surfaces = AccentTheme.WidgetSurface.entries
         val surfaceLabels = surfaces.map { context.getString(it.labelRes) }
         val card = SettingsUi.card(inner)
-        widgets.forEach { (key, labelRes) ->
-            SettingsUi.choiceRow(
-                card,
-                context.getString(labelRes),
-                null,
-                surfaceLabels,
-                surfaces.indexOf(prefs.widgetSurface(key)).coerceAtLeast(0)
-            ) { idx ->
-                prefs.setWidgetSurface(key, surfaces[idx])
-                onChanged()
+        fun rebuildSurfaceRows() {
+            card.removeAllViews()
+            AccentTheme.WIDGET_SURFACE_KEYS.forEach { (key, labelRes) ->
+                SettingsUi.choiceRow(
+                    card,
+                    context.getString(labelRes),
+                    null,
+                    surfaceLabels,
+                    surfaces.indexOf(prefs.widgetSurface(key)).coerceAtLeast(0)
+                ) { idx ->
+                    prefs.setWidgetSurface(key, surfaces[idx])
+                    onChanged()
+                }
             }
         }
+        AccentTheme.SurfacePreset.entries.forEachIndexed { idx, preset ->
+            val chip = TextView(context).apply {
+                setText(preset.labelRes)
+                textSize = 10f
+                isAllCaps = true
+                letterSpacing = 0.06f
+                setTextColor(context.getColor(R.color.text_primary))
+                setBackgroundResource(R.drawable.bg_pill_outline)
+                setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                Tactile.press(this)
+                setOnClickListener {
+                    Tactile.tick(it)
+                    AccentTheme.applySurfacePreset(context, preset)
+                    rebuildSurfaceRows()
+                    onChanged()
+                }
+            }
+            presetRow.addView(chip, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { if (idx > 0) marginStart = (6 * d).toInt() })
+        }
+        rebuildSurfaceRows()
         val dialog = Sheets.create(context, container)
         track(dialog)
         Sheets.showSafely(context, dialog)

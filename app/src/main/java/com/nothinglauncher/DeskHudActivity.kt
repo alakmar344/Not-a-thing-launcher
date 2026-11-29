@@ -765,7 +765,7 @@ class DeskHudActivity : AppCompatActivity() {
     private fun bindTimer() {
         val st = FocusTimerRepository.snapshot(this)
         val accent = AccentTheme.accentColor(this)
-        val sig = "${st.display}|${st.running}|${st.finished}|${st.isStopwatch}|${st.durationMinutes}|$accent"
+        val sig = "${st.display}|${st.running}|${st.finished}|${st.isStopwatch}|${st.durationMinutes}|${st.completedToday}|$accent"
         if (sig == lastTimerSig) return
         lastTimerSig = sig
 
@@ -777,6 +777,7 @@ class DeskHudActivity : AppCompatActivity() {
         ring.subtitle = when {
             st.finished -> getString(R.string.timer_done)
             st.running -> getString(R.string.timer_running)
+            st.completedToday > 0 -> getString(R.string.nt_desk_focus_sessions_fmt, st.completedToday, st.focusMinutesToday)
             else -> getString(R.string.timer_tap)
         }
         glyphCanvas.timerProgress01 = st.progress01

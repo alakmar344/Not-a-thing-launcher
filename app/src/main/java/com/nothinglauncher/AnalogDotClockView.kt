@@ -46,6 +46,13 @@ class AnalogDotClockView @JvmOverloads constructor(
     private val cal = Calendar.getInstance()
     private val bezelX = FloatArray(12)
     private val bezelY = FloatArray(12)
+    private val tickX = FloatArray(60)
+    private val tickY = FloatArray(60)
+    private val hubHaloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.4f * density
+        color = ContextCompat.getColor(context, R.color.dot_on)
+    }
     private var geomW = -1
     private var geomH = -1
     private var geomCx = 0f
@@ -73,6 +80,10 @@ class AnalogDotClockView @JvmOverloads constructor(
             bezelX[i] = cx + radius * COS_12[i]
             bezelY[i] = cy + radius * SIN_12[i]
         }
+        for (i in 0 until 60) {
+            tickX[i] = cx + radius * COS_60[i]
+            tickY[i] = cy + radius * SIN_60[i]
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -82,13 +93,28 @@ class AnalogDotClockView @JvmOverloads constructor(
         if (radius <= 0f) return
         val cx = geomCx
         val cy = geomCy
-        val majorR = 2.2f * density
-        val minorR = 1.4f * density
+        val majorR = 2.4f * density
+        val minorR = 1.45f * density
+        val tickR = 0.85f * density
 
-        // 12-hour bezel markers
+        hubHaloPaint.color = onPaint.color
+
+        // 60-dot peripheral precision minute/second ticks
+        for (i in 0 until 60) {
+            if (i % 5 != 0) {
+                canvas.drawCircle(tickX[i], tickY[i], tickR, offPaint)
+            }
+        }
+
+        // 12-hour bezel markers with cardinal emphasis
         for (i in 0 until 12) {
-            val major = i % 3 == 0
-            canvas.drawCircle(bezelX[i], bezelY[i], if (major) majorR else minorR, if (major) onPaint else offPaint)
+            val cardinal = i % 3 == 0
+            canvas.drawCircle(
+                bezelX[i],
+                bezelY[i],
+                if (cardinal) majorR else minorR,
+                if (cardinal) (if (i == 0) accentPaint else onPaint) else offPaint
+            )
         }
 
         cal.timeInMillis = System.currentTimeMillis()
@@ -99,7 +125,8 @@ class AnalogDotClockView @JvmOverloads constructor(
         drawDotHand(canvas, cx, cy, radius, cos(hr * 30.0 * DEG_TO_RAD - HALF_PI).toFloat(), sin(hr * 30.0 * DEG_TO_RAD - HALF_PI).toFloat(), 0.54f, 4, 2.2f * density, onPaint)
         drawDotHand(canvas, cx, cy, radius, cos(min * 6.0 * DEG_TO_RAD - HALF_PI).toFloat(), sin(min * 6.0 * DEG_TO_RAD - HALF_PI).toFloat(), 0.78f, 6, 1.8f * density, onPaint)
         drawDotHand(canvas, cx, cy, radius, COS_60[sec], SIN_60[sec], 0.86f, 7, 1.25f * density, accentPaint)
-        canvas.drawCircle(cx, cy, 3f * density, accentPaint)
+        canvas.drawCircle(cx, cy, 4.4f * density, hubHaloPaint)
+        canvas.drawCircle(cx, cy, 2.8f * density, accentPaint)
     }
 
     private fun drawDotHand(

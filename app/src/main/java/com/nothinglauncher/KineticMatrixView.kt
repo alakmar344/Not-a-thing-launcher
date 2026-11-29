@@ -68,10 +68,20 @@ class KineticMatrixView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.dot_on)
         alpha = 115
     }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.nothing_red)
+        alpha = 68
+    }
+    private val dotGlowEnabled = com.nothinglauncher.perf.VisualTier.effects(context).dotGlow
 
     var accentColor: Int
         get() = accentPaint.color
-        set(value) { accentPaint.color = value; invalidate() }
+        set(value) {
+            accentPaint.color = value
+            glowPaint.color = value
+            glowPaint.alpha = 68
+            invalidate()
+        }
 
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
@@ -714,6 +724,9 @@ class KineticMatrixView @JvmOverloads constructor(
                             isBody -> bodyR
                             else -> dimR
                         }
+                        if (dotGlowEnabled && (isFood || (snakeGameOver && isHead))) {
+                            canvas.drawCircle(cx, cy, rad * 1.55f, glowPaint)
+                        }
                         canvas.drawCircle(cx, cy, rad, p)
                     }
                 }
@@ -723,11 +736,16 @@ class KineticMatrixView @JvmOverloads constructor(
         if (mode == Mode.GRAVITY) {
             val beadR = min(cellW, cellH) * 0.42f
             val accentBeadR = beadR * 1.12f
+            val glowBeadR = accentBeadR * 1.5f
             for (i in 0 until BEAD_COUNT) {
                 val px = beadX[i] * cellW
                 val py = beadY[i] * cellH
-                val paint = if (i < 3) accentPaint else onPaint
-                canvas.drawCircle(px, py, if (i < 3) accentBeadR else beadR, paint)
+                val isAccentBead = i < 3
+                if (dotGlowEnabled && isAccentBead) {
+                    canvas.drawCircle(px, py, glowBeadR, glowPaint)
+                }
+                val paint = if (isAccentBead) accentPaint else onPaint
+                canvas.drawCircle(px, py, if (isAccentBead) accentBeadR else beadR, paint)
             }
         }
     }

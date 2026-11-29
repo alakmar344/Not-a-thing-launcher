@@ -30,7 +30,7 @@ object SetupBackupManager {
     const val REQ_EXPORT_BACKUP = 1301
     const val REQ_IMPORT_BACKUP = 1302
 
-    private const val EXPORT_FILENAME = "not-a-thing-v15.6-setup.json"
+    private const val EXPORT_FILENAME = "not-a-thing-v16-setup.json"
     private const val OP_EXPORT = "backup_export"
     private const val OP_IMPORT = "backup_import"
 

@@ -161,7 +161,7 @@
     <string name="nt_entry_launch_home">GO TO HOME SCREEN</string>
     <string name="nt_presets_title">CURATED PRESETS</string>
     <string name="nt_presets_short">Presets</string>
-    <string name="nt_preset_telemetry">Telemetry v15</string>
+    <string name="nt_preset_telemetry">Telemetry v16</string>
     <string name="nt_preset_telemetry_sub">Dot grid, Signal Red, monochrome icons, seconds &amp; recents</string>
     <string name="nt_preset_monolith">Monolith Minimal</string>
     <string name="nt_preset_monolith_sub">Pure black, dot-glyph icons, hidden labels &amp; search, focus dim</string>
@@ -267,8 +267,8 @@
     <string name="nt_folder_pick_title">APP STACK APPS</string>
     <string name="nt_folder_pick_sub">Pick 1 app for Max Icon mode, or up to 4 for Stack</string>
     <string name="nt_folder_configure">Configure apps</string>
-    <string name="nt_entry_title_v14">NOT A THING 15.6</string>
-    <string name="nt_preset_telemetry_v14">Telemetry v15.6</string>
+    <string name="nt_entry_title_v14">NOT A THING 16</string>
+    <string name="nt_preset_telemetry_v14">Telemetry v16</string>
     <string name="nt_desk_shift_note">AMBIENT PIXEL SHIFT</string>
     <string name="nt_desk_mode_cockpit">COCKPIT</string>
     <string name="nt_desk_mode_clock">CLOCK</string>
@@ -329,4 +329,19 @@
     <string name="nt_import_summary_vault_kept">\n\nYour existing Hidden Vault will remain protected and unchanged.</string>
     <string name="nt_import_summary_legacy_ignored">\n\nUnencrypted hidden apps in this legacy file will be ignored for security.</string>
     <string name="nt_password_copied">Password copied to clipboard (hidden)</string>
+
+    <!-- v16 Telemetry Studio, Batch Surface Presets & Focus Sessions -->
+    <string name="nt_surface_preset_title">BATCH SURFACE PRESET</string>
+    <string name="nt_surface_preset_default">Default</string>
+    <string name="nt_surface_preset_contrast">Studio Mix</string>
+    <string name="nt_surface_preset_dark">All Obsidian</string>
+    <string name="nt_surface_preset_paper">All Paper</string>
+    <string name="nt_surface_preset_glass">All Glass</string>
+    <string name="nt_setting_focus_auto_sound">Auto soundscape on timer</string>
+    <string name="nt_setting_focus_auto_sound_sub">Plays your selected ambient noise when starting Focus countdown</string>
+    <string name="nt_setting_search_hint">Filter settings…</string>
+    <string name="nt_focus_sessions_fmt">%1$d SESSIONS · %2$d MIN TODAY</string>
+    <string name="nt_focus_goal_fmt">GOAL %1$d/4</string>
+    <string name="nt_vitals_battery_fmt">BAT %1$d%%</string>
+    <string name="nt_desk_focus_sessions_fmt">%1$d FOCUS · %2$dM</string>
 </resources>

@@ -104,24 +104,18 @@ class NothingLauncher : Launcher() {
                 appliedDrawerMode = prefs.drawerLayoutMode
                 (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
             }
-            NothingPrefs.K_FOCUS_MODE -> applyBackdrop()
+            NothingPrefs.K_FOCUS_MODE,
+            NothingPrefs.K_NIGHT_DIM,
             NothingPrefs.K_ACCENT_PALETTE -> {
-                if (CustomizeSheet.isShowing()) {
-                    applyBackdrop()
-                    refreshDrawerHeader()
-                } else if (isResumedState && !isFinishing && appliedAccent != null && appliedAccent != prefs.accentPalette) {
-                    window?.decorView?.post {
-                        if (isResumedState && !isFinishing) recreate()
-                    }
-                }
+                applyBackdrop()
+                refreshDrawerHeader()
+                refreshSearchPillVisibility()
             }
             NothingPrefs.K_BACKGROUND,
-            NothingPrefs.K_NIGHT_DIM,
             NothingPrefs.K_QUALITY -> {
                 if (isResumedState && !isFinishing) {
-                    val needsRecreate = (appliedBackground != null &&
-                        (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))) ||
-                        (appliedNightDim != null && appliedNightDim != prefs.nightDimDots)
+                    val needsRecreate = appliedBackground != null &&
+                        (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))
                     if (needsRecreate) {
                         window?.decorView?.post {
                             if (isResumedState && !isFinishing) recreate()
@@ -206,15 +200,18 @@ class NothingLauncher : Launcher() {
     override fun onResume() {
         super.onResume()
         isResumedState = true
-        // Re-create when backdrop/accent/tier changes so all window paints match cleanly.
-        val themeChanged = (appliedBackground != null &&
-            (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))) ||
-            (appliedAccent != null && appliedAccent != prefs.accentPalette) ||
-            (appliedNightDim != null && appliedNightDim != prefs.nightDimDots) ||
-            (appliedFocus != null && appliedFocus != prefs.focusMode)
-        if (themeChanged) {
+        // Re-create only when backdrop window mode or visual tier requires rebuilding window chrome.
+        val needsRecreate = appliedBackground != null &&
+            (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))
+        if (needsRecreate) {
             recreate()
             return
+        }
+        val liveThemeChanged = (appliedAccent != null && appliedAccent != prefs.accentPalette) ||
+            (appliedNightDim != null && appliedNightDim != prefs.nightDimDots) ||
+            (appliedFocus != null && appliedFocus != prefs.focusMode)
+        if (liveThemeChanged) {
+            applyBackdrop()
         }
         applyCaffeineFlag()
         refreshSearchPillVisibility()
@@ -407,6 +404,7 @@ class NothingLauncher : Launcher() {
             }
         }
         pill?.refreshVisibility()
+        pill?.refreshAccent()
     }
 
     private fun applyHomeLabelsVisibility() {

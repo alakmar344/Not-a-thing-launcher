@@ -28,6 +28,10 @@ class DotRingGaugeView @JvmOverloads constructor(
     private val onPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.dot_on) }
     private val offPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.dot_off) }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.nothing_red) }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.nothing_red)
+        alpha = 64
+    }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9f, resources.displayMetrics)
@@ -54,7 +58,12 @@ class DotRingGaugeView @JvmOverloads constructor(
 
     var accentColor: Int
         get() = accentPaint.color
-        set(value) { accentPaint.color = value; invalidate() }
+        set(value) {
+            accentPaint.color = value
+            haloPaint.color = value
+            haloPaint.alpha = 64
+            invalidate()
+        }
 
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
@@ -65,6 +74,8 @@ class DotRingGaugeView @JvmOverloads constructor(
 
     private val ringX = FloatArray(DOT_COUNT)
     private val ringY = FloatArray(DOT_COUNT)
+    private val innerPipX = FloatArray(4)
+    private val innerPipY = FloatArray(4)
     private var geomW = -1
     private var geomH = -1
     private var geomCx = 0f
@@ -98,6 +109,12 @@ class DotRingGaugeView @JvmOverloads constructor(
             ringX[i] = cx + ringR * COS_40[i]
             ringY[i] = cy + ringR * SIN_40[i]
         }
+        val pipR = (ringR - dotR * 2.9f).coerceAtLeast(1f)
+        for (c in 0 until 4) {
+            val idx = c * 10
+            innerPipX[c] = cx + pipR * COS_40[idx]
+            innerPipY[c] = cy + pipR * SIN_40[idx]
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -127,11 +144,18 @@ class DotRingGaugeView @JvmOverloads constructor(
         } else {
             val litCount = (progress01 * dotCount).roundToInt()
             val activePaint = if (highlightActive) accentPaint else onPaint
-            val leadR = dotR * 1.3f
-            val offR = dotR * 0.78f
+            val leadR = dotR * 1.32f
+            val offR = dotR * 0.76f
+            val pipDotR = dotR * 0.45f
+            for (c in 0 until 4) {
+                canvas.drawCircle(innerPipX[c], innerPipY[c], pipDotR, if (c == 0 && highlightActive) accentPaint else offPaint)
+            }
             for (i in 0 until dotCount) {
                 val lit = i < litCount
                 val isLead = highlightActive && litCount > 0 && i == litCount - 1
+                if (isLead) {
+                    canvas.drawCircle(ringX[i], ringY[i], leadR * 1.6f, haloPaint)
+                }
                 canvas.drawCircle(
                     ringX[i], ringY[i],
                     if (isLead) leadR else if (lit) dotR else offR,

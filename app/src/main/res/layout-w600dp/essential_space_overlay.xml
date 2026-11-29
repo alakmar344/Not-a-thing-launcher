@@ -298,11 +298,27 @@
                         android:orientation="vertical"
                         android:padding="18dp">
 
-                        <TextView
-                            style="@style/Text.Label"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/vitals_label" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                style="@style/Text.Label"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/vitals_label" />
+
+                            <TextView
+                                android:id="@+id/spaceBatteryBadge"
+                                style="@style/Text.Label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/spaceVitalsText"
@@ -313,6 +329,29 @@
                             android:fontFamily="@font/space_mono_regular"
                             android:lineSpacingExtra="4dp"
                             android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.nothinglauncher.DotBarView
+                                android:id="@+id/spaceStorageBar"
+                                android:layout_width="0dp"
+                                android:layout_height="12dp"
+                                android:layout_weight="1" />
+
+                            <Space
+                                android:layout_width="12dp"
+                                android:layout_height="1dp" />
+
+                            <com.nothinglauncher.DotBarView
+                                android:id="@+id/spaceRamBar"
+                                android:layout_width="0dp"
+                                android:layout_height="12dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <!-- Habit Matrix Check-in Card -->
@@ -523,6 +562,16 @@
                                 app:dmDotScale="0.4"
                                 app:dmGravity="start"
                                 app:dmText="25:00" />
+
+                            <TextView
+                                android:id="@+id/spaceFocusStats"
+                                style="@style/Text.Label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="8.5sp"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <TextView

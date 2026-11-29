@@ -35,10 +35,11 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
         val label = root.findViewById<TextView>(R.id.vitalsLabel)
         val ring = root.findViewById<DotRingGaugeView>(R.id.vitalsRing)
         val footer = root.findViewById<TextView>(R.id.vitalsFooter)
-        var mode = 0 // 0 = storage, 1 = ram, 2 = screen time
+        var mode = 0 // 0 = storage, 1 = ram, 2 = battery, 3 = screen time
 
         fun bind() {
             val v = HardwareControlRepository.readVitals(ctx)
+            val bat = HardwareControlRepository.readBattery(ctx)
             AccentTheme.applyWidgetSurface(root, ctx, "vitals", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "vitals", defaultLight = false)
             label.setTextColor(sc.textSecondary)
@@ -62,6 +63,18 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                     ring.centerText = "${v.ramUsedPct}%"
                     ring.subtitle = "MEM"
                     footer.text = String.format(Locale.US, "%.1f / %.1f GB", v.availRamGb, v.totalRamGb)
+                }
+                2 -> {
+                    label.setText(R.string.battery)
+                    ring.progress01 = bat.levelPct / 100f
+                    ring.highlightActive = bat.charging || bat.levelPct <= 20
+                    ring.centerText = "${bat.levelPct}%"
+                    ring.subtitle = if (bat.charging) "CHRG" else if (bat.powerSaveMode) "SAVE" else "BAT"
+                    footer.text = if (bat.tempCelsius > 0f) {
+                        String.format(Locale.US, "%.1f°C · %s", bat.tempCelsius, if (bat.charging) "CHARGING" else "IDLE")
+                    } else {
+                        if (bat.charging) "CHARGING" else if (bat.powerSaveMode) "POWER SAVE" else "BATTERY OK"
+                    }
                 }
                 else -> {
                     label.setText(R.string.vitals_screen)
@@ -87,17 +100,18 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
 
         root.setOnClickListener {
             Tactile.tick(it)
-            if (mode == 2 && !HardwareControlRepository.hasUsageAccess(ctx)) {
+            if (mode == 3 && !HardwareControlRepository.hasUsageAccess(ctx)) {
                 Intents.start(ctx, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), it)
                 return@setOnClickListener
             }
-            mode = (mode + 1) % 3
+            mode = (mode + 1) % 4
             bind()
         }
         footer.setOnClickListener {
             Tactile.tick(it)
             val intent = when (mode) {
-                2 -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                2 -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
+                3 -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                 else -> Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
             }
             Intents.start(ctx, intent, it)

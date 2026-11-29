@@ -115,12 +115,17 @@ class DrawerHeader @JvmOverloads constructor(
 
     private fun bindModeChip() {
         val chip = findViewById<TextView>(R.id.drawerModeChip) ?: return
-        val resId = when (NothingPrefs.get(context).drawerLayoutMode) {
+        val mode = NothingPrefs.get(context).drawerLayoutMode
+        val resId = when (mode) {
             NothingPrefs.DrawerLayoutMode.GRID -> R.string.drawer_mode_grid
             NothingPrefs.DrawerLayoutMode.LIST -> R.string.drawer_mode_list
             NothingPrefs.DrawerLayoutMode.CATEGORIES -> R.string.drawer_mode_cats
         }
         chip.setText(resId)
+        chip.setTextColor(
+            if (mode == NothingPrefs.DrawerLayoutMode.GRID) context.getColor(R.color.text_primary)
+            else com.nothinglauncher.AccentTheme.accentColor(context)
+        )
     }
 
     private var lastRecentsSig: String? = null
