@@ -59,7 +59,7 @@ android {
         //    resizeable with screenOrientation="unspecified"; Launcher3 rotates on tablets.
         targetSdk 36
         versionCode resolvedVersionCode
-        versionName "15.6"
+        versionName "16"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.

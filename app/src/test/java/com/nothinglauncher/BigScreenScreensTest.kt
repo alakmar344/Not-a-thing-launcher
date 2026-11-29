@@ -123,10 +123,10 @@ class BigScreenScreensTest {
             subtitle = ctx.getString(R.string.timer_running)
         }
         root.findViewById<TextView>(R.id.deskTimerAction).text = "25M"
-        root.findViewById<TextView>(R.id.deskMediaTitle).text = "Matrix Studio 15"
+        root.findViewById<TextView>(R.id.deskMediaTitle).text = "Matrix Studio 16"
         root.findViewById<TextView>(R.id.deskMediaArtist).text = "DOT AUDIO SYSTEM"
         root.findViewById<TextView>(R.id.deskNotePreview).text =
-            "Ship v15 Big-Screen Telemetry Studio · Check tablet Desk HUD + Smart Categories"
+            "Ship v16 Telemetry Studio · DotBar gauges, batch surfaces & dual-intensity icons"
         paparazzi.snapshot(root)
     }
 
@@ -142,6 +142,13 @@ class BigScreenScreensTest {
             "Big-screen Bento Dock Space with live Habit Pegboard & Now Playing deck."
         root.findViewById<TextView>(R.id.spaceVitalsText).text =
             "STORAGE 94.2 / 256 GB   •   RAM 6.8 / 12.0 GB   •   SCREEN 2H 18M"
+        root.findViewById<TextView>(R.id.spaceBatteryBadge)?.text = "BAT 88%"
+        root.findViewById<DotBarView>(R.id.spaceStorageBar)?.progress01 = 0.37f
+        root.findViewById<DotBarView>(R.id.spaceRamBar)?.progress01 = 0.57f
+        root.findViewById<TextView>(R.id.spaceFocusStats)?.apply {
+            visibility = View.VISIBLE
+            text = "2 SESSIONS · 50 MIN TODAY"
+        }
         root.findViewById<TextView>(R.id.spaceHabitTitle).text = "DEEP WORK"
         root.findViewById<TextView>(R.id.spaceHabitStreak).text = "12D"
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -149,7 +156,7 @@ class BigScreenScreensTest {
             Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -offset) }.let { fmt.format(it.time) }
         }.toSet()
         root.findViewById<HabitPegboardView>(R.id.spaceHabitGrid).completedDates = dates
-        root.findViewById<TextView>(R.id.spaceMediaTitle)?.text = "Matrix Studio 15"
+        root.findViewById<TextView>(R.id.spaceMediaTitle)?.text = "Matrix Studio 16"
         root.findViewById<TextView>(R.id.spaceMediaArtist)?.text = "DOT AUDIO SYSTEM"
         paparazzi.snapshot(root)
     }
