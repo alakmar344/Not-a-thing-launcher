@@ -36,11 +36,23 @@ class WeatherDotsView @JvmOverloads constructor(
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.nothing_red)
     }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accentPaint.color
+        alpha = 0x40
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10f, resources.displayMetrics)
         letterSpacing = 0.08f
         typeface = try { ResourcesCompat.getFont(context, R.font.space_mono_regular) } catch (_: Exception) { null }
+    }
+    private val sparkAxisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.text_secondary)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 8.5f, resources.displayMetrics)
+        letterSpacing = 0.05f
+        typeface = textPaint.typeface
+        textAlign = Paint.Align.RIGHT
+        alpha = 0xAA
     }
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_primary)
@@ -51,13 +63,20 @@ class WeatherDotsView @JvmOverloads constructor(
 
     var accentColor: Int
         get() = accentPaint.color
-        set(value) { accentPaint.color = value; invalidate() }
+        set(value) {
+            accentPaint.color = value
+            haloPaint.color = value
+            haloPaint.alpha = 0x40
+            invalidate()
+        }
 
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
         offPaint.color = sc.offDot
         titlePaint.color = sc.textPrimary
         textPaint.color = sc.textSecondary
+        sparkAxisPaint.color = sc.textSecondary
+        sparkAxisPaint.alpha = 0xAA
         invalidate()
     }
 
@@ -91,13 +110,50 @@ class WeatherDotsView @JvmOverloads constructor(
         set(value) { field = value; invalidate() }
 
     var hourlyTemps: List<Int> = emptyList()
-        set(value) { field = value; invalidate() }
+        set(value) {
+            field = value
+            val count = min(value.size, 12)
+            if (count >= 2) {
+                var lo = Int.MAX_VALUE
+                var hi = Int.MIN_VALUE
+                for (i in 0 until count) {
+                    val t = value[i]
+                    if (t < lo) lo = t
+                    if (t > hi) hi = t
+                }
+                sparkMinLabel = "${lo}\u00B0"
+                sparkMaxLabel = "${hi}\u00B0"
+            } else {
+                sparkMinLabel = ""
+                sparkMaxLabel = ""
+            }
+            invalidate()
+        }
 
     var hourlyRainProbs: List<Int> = emptyList()
         set(value) { field = value; invalidate() }
 
     var windKmh: Int = 0
         set(value) { field = value; invalidate() }
+
+    /** 0 = H/L + Wind (default), 1 = Feels / Humidity / UV, 2 = 12h Peak + Rain %. */
+    var detailMode: Int = 0
+        set(value) {
+            val next = ((value % 3) + 3) % 3
+            if (field == next) return
+            field = next
+            applyDetailFooter(lastWeather)
+            invalidate()
+        }
+
+    private var lastWeather: WeatherRepository.Weather? = null
+    private var sparkMinLabel: String = ""
+    private var sparkMaxLabel: String = ""
+
+    fun cycleDetailMode(): Int {
+        detailMode = (detailMode + 1) % 3
+        return detailMode
+    }
 
     init {
         conditionUpper = condition.uppercase()
@@ -106,6 +162,7 @@ class WeatherDotsView @JvmOverloads constructor(
     }
 
     fun bind(weather: WeatherRepository.Weather?) {
+        lastWeather = weather
         if (weather == null) {
             if (city.isBlank()) city = context.getString(R.string.weather_local)
             temperature = "--\u00B0"
@@ -121,15 +178,38 @@ class WeatherDotsView @JvmOverloads constructor(
         temperature = "${weather.temperature}\u00B0"
         condition = weather.condition
         windKmh = weather.windKmh
-        highLow = if (weather.windKmh > 0) {
-            "H:${weather.high}\u00B0  L:${weather.low}\u00B0  ·  ${weather.windKmh}KM/H"
-        } else {
-            "H:${weather.high}\u00B0  L:${weather.low}\u00B0"
-        }
         isDay = weather.isDay
         hourlyTemps = weather.hourlyTemps
         hourlyRainProbs = weather.hourlyRainProbs
+        applyDetailFooter(weather)
         contentDescription = "${weather.city}, ${weather.temperature}\u00B0, ${weather.condition}"
+    }
+
+    private fun applyDetailFooter(weather: WeatherRepository.Weather?) {
+        if (weather == null) return
+        highLow = when (detailMode) {
+            1 -> {
+                val parts = ArrayList<String>(3)
+                if (weather.feelsLike != Int.MIN_VALUE) parts += "FL ${weather.feelsLike}\u00B0"
+                if (weather.humidity >= 0) parts += "HUM ${weather.humidity}%"
+                if (weather.uvIndex >= 0f) parts += "UV ${weather.uvIndex.roundToInt()}"
+                if (parts.isEmpty()) "WIND ${weather.windKmh}KM/H" else parts.joinToString(" \u00B7 ")
+            }
+            2 -> {
+                val maxRain = weather.hourlyRainProbs.take(12).maxOrNull() ?: 0
+                val temps = weather.hourlyTemps.take(12)
+                if (temps.isNotEmpty()) {
+                    "12H ${temps.min()}..${temps.max()}\u00B0 \u00B7 RAIN ${maxRain}%"
+                } else {
+                    "RAIN ${maxRain}% \u00B7 WIND ${weather.windKmh}KM/H"
+                }
+            }
+            else -> if (weather.windKmh > 0) {
+                "H:${weather.high}\u00B0  L:${weather.low}\u00B0  \u00B7  ${weather.windKmh}KM/H"
+            } else {
+                "H:${weather.high}\u00B0  L:${weather.low}\u00B0"
+            }
+        }
     }
 
     private var fitCityKey: String? = null
@@ -229,7 +309,9 @@ class WeatherDotsView @JvmOverloads constructor(
             if (v > maxT) maxT = v
         }
         val span = (maxT - minT).coerceAtLeast(1)
-        val stepX = (right - left) / (count - 1).coerceAtLeast(1)
+        val labelMargin = 20f * density
+        val plotRight = (right - labelMargin).coerceAtLeast(left + 12f * density)
+        val stepX = (plotRight - left) / (count - 1).coerceAtLeast(1)
         val midY = (top + bottom) * 0.5f
         val dotR = 1.75f * density
         val midDotR = 0.7f * density
@@ -250,9 +332,16 @@ class WeatherDotsView @JvmOverloads constructor(
                 else -> 0.9f * density
             }
             canvas.drawCircle(cx, rainY, baseR, basePaint)
+            if (idx == 0) {
+                canvas.drawCircle(cx, cy, dotR * 2.15f, haloPaint)
+            }
             val paint = if (idx == 0 || t == maxT) accentPaint else onPaint
             canvas.drawCircle(cx, cy, if (idx == 0) dotR * 1.35f else dotR, paint)
             cx += stepX
+        }
+        if (sparkMaxLabel.isNotEmpty() && right - plotRight >= 12f * density) {
+            canvas.drawText(sparkMaxLabel, right, top + 6f * density, sparkAxisPaint)
+            canvas.drawText(sparkMinLabel, right, bottom + 2f * density, sparkAxisPaint)
         }
     }
 
@@ -263,13 +352,18 @@ class WeatherDotsView @JvmOverloads constructor(
         val snow = c.contains("SNOW")
         val cloudy = thunder || rain || snow || c.contains("CLOUD") || c.contains("OVERCAST") || c.contains("FOG")
         if (!cloudy && isDay) {
-            canvas.drawCircle(cx, cy, 8f * density, onPaint)
-            val rayDist = 18f * density
-            val rayR = 1.8f * density
+            canvas.drawCircle(cx, cy, 7.6f * density, onPaint)
+            val rayDist = 15.5f * density
+            val outerDist = 20.5f * density
+            val rayR = 1.75f * density
+            val outerR = 1.05f * density
             for (i in 0 until 8) {
                 val rx = cx + rayDist * SUN_COS_8[i]
                 val ry = cy + rayDist * SUN_SIN_8[i]
                 canvas.drawCircle(rx, ry, rayR, if (i % 2 == 0) accentPaint else onPaint)
+                if (i % 2 == 1) {
+                    canvas.drawCircle(cx + outerDist * SUN_COS_8[i], cy + outerDist * SUN_SIN_8[i], outerR, offPaint)
+                }
             }
             return
         }
@@ -284,6 +378,7 @@ class WeatherDotsView @JvmOverloads constructor(
             }
             canvas.drawPath(moonPath, onPaint)
             canvas.drawCircle(cx - 1f * density, cy + 1f * density, 2f * density, accentPaint)
+            canvas.drawCircle(cx + 12f * density, cy - 9f * density, 1.25f * density, onPaint)
             return
         }
         val cloudY = cy - 2f * density
@@ -296,8 +391,9 @@ class WeatherDotsView @JvmOverloads constructor(
             canvas.drawCircle(cx + col * 4.2f * density, cloudY + 4f * density, 2.4f * density, onPaint)
         }
         if (thunder) {
-            canvas.drawCircle(cx, cloudY + 12f * density, 2.2f * density, accentPaint)
-            canvas.drawCircle(cx - 2.5f * density, cloudY + 16f * density, 1.5f * density, accentPaint)
+            canvas.drawCircle(cx + 1.5f * density, cloudY + 10f * density, 2.2f * density, accentPaint)
+            canvas.drawCircle(cx - 1.5f * density, cloudY + 13.5f * density, 2.0f * density, accentPaint)
+            canvas.drawCircle(cx + 0.5f * density, cloudY + 17f * density, 1.5f * density, accentPaint)
         } else if (snow) {
             for (col in -3..3 step 2) {
                 canvas.drawCircle(cx + col * 4.5f * density, cloudY + 12f * density, 1.7f * density, onPaint)

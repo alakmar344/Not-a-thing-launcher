@@ -23,6 +23,7 @@ import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.SetupBackupManager
 import com.nothinglauncher.settings.NothingSettingsActivity
+import com.nothinglauncher.widgets.HabitMatrixWidget
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -50,6 +51,7 @@ object CommandEngine {
         val title: String,
         val subtitle: String,
         val copyValue: String? = null,
+        val previewColor: Int? = null,
         val action: (Context) -> Unit
     )
 
@@ -99,7 +101,8 @@ object CommandEngine {
                 badge = "HEX",
                 title = title,
                 subtitle = sub,
-                copyValue = copy
+                copyValue = copy,
+                previewColor = evalColorInt(q)
             ) { ctx -> copyToClipboard(ctx, copy) }
         }
 
@@ -285,6 +288,39 @@ object CommandEngine {
             low == "hub" || low == "setup" -> CommandResult(
                 Kind.ACTION, "HUB", "Open Setup & Permissions Hub", "Presets, permissions & JSON backup"
             ) { Intents.start(it, Intent(it, LauncherEntryActivity::class.java)) }
+            low == "dream" || low == "standby screen" -> CommandResult(
+                Kind.ACTION, "SYS", "Open StandBy Screensaver Settings", "Configure docked dot clock dream"
+            ) { Intents.openDreamSettings(it) }
+            low == "cockpit" -> CommandResult(
+                Kind.ACTION, "HUD", "Open Desk Cockpit", "Switch stage directly to full telemetry cockpit"
+            ) { ctx ->
+                NothingPrefs.get(ctx).deskMode = 0
+                DeskHudActivity.launch(ctx)
+            }
+            low == "glyph" || low == "matrix" -> CommandResult(
+                Kind.ACTION, "HUD", "Open Matrix LED Visualizer", "Reactor, Breathe, Spectrum & Radar visualizer stage"
+            ) { ctx ->
+                NothingPrefs.get(ctx).deskMode = 3
+                DeskHudActivity.launch(ctx)
+            }
+            low == "habit" || low == "log habit" || low == "check in" -> {
+                val p = NothingPrefs.get(context)
+                val done = HabitMatrixWidget.isDoneToday(p)
+                CommandResult(
+                    Kind.ACTION, "HABIT",
+                    if (done) "Unmark Today's Habit (${p.habitTitle})" else "Complete Habit: ${p.habitTitle}",
+                    "Current streak: ${HabitMatrixWidget.computeStreak(p.habitDates)} days"
+                ) { ctx ->
+                    val added = HabitMatrixWidget.toggleToday(NothingPrefs.get(ctx))
+                    Toast.makeText(ctx, if (added) "Habit logged" else "Habit unmarked", Toast.LENGTH_SHORT).show()
+                }
+            }
+            low == "clear note" || low == "wipe note" -> CommandResult(
+                Kind.ACTION, "NOTE", "Clear Focus Note", "Empties shared Dock Space & Desk scratchpad"
+            ) { ctx ->
+                NothingPrefs.get(ctx).essentialNote = ""
+                Toast.makeText(ctx, "Focus Note cleared", Toast.LENGTH_SHORT).show()
+            }
             low == "noise" || low == "soundscape" -> CommandResult(
                 Kind.ACTION, "SOUND",
                 if (FocusSoundEngine.isPlaying()) "Cycle Ambient Soundscape" else "Play Focus Soundscape",
@@ -360,6 +396,19 @@ object CommandEngine {
     private val SPLIT_RE = Regex("""^split\s+(\d+(?:\.\d+)?)\s+(?:by|/)\s+(\d+)\s*$""", RegexOption.IGNORE_CASE)
     private val TIP_RE = Regex("""^tip\s+(\d+(?:\.\d+)?)\s*%\s+(?:on|of)\s+(\d+(?:\.\d+)?)\s*$""", RegexOption.IGNORE_CASE)
     private val DAYS_UNTIL_RE = Regex("""^(?:days\s+until|until|since)\s+(\d{4})-(\d{2})-(\d{2})$""", RegexOption.IGNORE_CASE)
+
+    internal fun evalColorInt(q: String): Int? {
+        HEX_COLOR_RE.matchEntire(q.trim())?.let { m ->
+            return try { Color.parseColor("#${m.groupValues[1]}") } catch (_: Throwable) { null }
+        }
+        RGB_COLOR_RE.matchEntire(q.trim())?.let { m ->
+            val r = m.groupValues[1].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            val g = m.groupValues[2].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            val b = m.groupValues[3].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            return Color.rgb(r, g, b)
+        }
+        return null
+    }
 
     internal fun evalColor(q: String): Triple<String, String, String>? {
         HEX_COLOR_RE.matchEntire(q.trim())?.let { m ->
@@ -569,6 +618,33 @@ object CommandEngine {
         "g" to 1.0, "kg" to 1000.0, "lb" to 453.59237, "lbs" to 453.59237, "oz" to 28.349523125
     )
     private val DATA_MB = mapOf("kb" to 1.0 / 1024.0, "mb" to 1.0, "gb" to 1024.0, "tb" to 1024.0 * 1024.0)
+    private val SPEED_MPS = mapOf(
+        "mps" to 1.0, "ms" to 1.0, "kmh" to (1.0 / 3.6), "kph" to (1.0 / 3.6),
+        "mph" to 0.44704, "kt" to 0.514444, "kts" to 0.514444, "knots" to 0.514444
+    )
+    private val VOLUME_ML = mapOf(
+        "ml" to 1.0, "l" to 1000.0, "cup" to 236.588, "cups" to 236.588,
+        "floz" to 29.5735, "gal" to 3785.411784
+    )
+    private val AREA_SQM = mapOf(
+        "sqm" to 1.0, "sqft" to 0.09290304, "acre" to 4046.8564224, "acres" to 4046.8564224, "ha" to 10000.0
+    )
+    private val ENERGY_J = mapOf(
+        "j" to 1.0, "kj" to 1000.0, "cal" to 4.184, "kcal" to 4184.0, "wh" to 3600.0, "kwh" to 3_600_000.0
+    )
+    private val TIME_SEC = mapOf(
+        "s" to 1.0, "sec" to 1.0, "min" to 60.0, "mins" to 60.0,
+        "h" to 3600.0, "hr" to 3600.0, "hrs" to 3600.0, "d" to 86400.0, "day" to 86400.0, "days" to 86400.0
+    )
+
+    private fun convertTable(value: Double, from: String, to: String, table: Map<String, Double>, upper: Boolean = false): Pair<String, String>? {
+        val f = table[from] ?: return null
+        val t = table[to] ?: return null
+        val out = value * f / t
+        val fLbl = if (upper) from.uppercase(Locale.US) else from
+        val tLbl = if (upper) to.uppercase(Locale.US) else to
+        return "${fmtNum(out)} $tLbl" to "${fmtNum(value)} $fLbl"
+    }
 
     internal fun evalConversion(q: String): Pair<String, String>? {
         val m = CONV_RE.matchEntire(q) ?: return null
@@ -584,28 +660,17 @@ object CommandEngine {
             val out = (value - 32.0) * 5.0 / 9.0
             return "${fmtNum(out)} °C" to "${fmtNum(value)} °F"
         }
+        if (from == "deg" && to == "rad") return "${fmtNum(Math.toRadians(value))} rad" to "${fmtNum(value)} deg"
+        if (from == "rad" && to == "deg") return "${fmtNum(Math.toDegrees(value))} deg" to "${fmtNum(value)} rad"
 
-        val lFrom = LENGTH_METERS[from]
-        val lTo = LENGTH_METERS[to]
-        if (lFrom != null && lTo != null) {
-            val out = value * lFrom / lTo
-            return "${fmtNum(out)} $to" to "${fmtNum(value)} $from"
-        }
-
-        val mFrom = MASS_GRAMS[from]
-        val mTo = MASS_GRAMS[to]
-        if (mFrom != null && mTo != null) {
-            val out = value * mFrom / mTo
-            return "${fmtNum(out)} $to" to "${fmtNum(value)} $from"
-        }
-
-        val dFrom = DATA_MB[from]
-        val dTo = DATA_MB[to]
-        if (dFrom != null && dTo != null) {
-            val out = value * dFrom / dTo
-            return "${fmtNum(out)} ${to.uppercase(Locale.US)}" to "${fmtNum(value)} ${from.uppercase(Locale.US)}"
-        }
-        return null
+        return convertTable(value, from, to, LENGTH_METERS)
+            ?: convertTable(value, from, to, MASS_GRAMS)
+            ?: convertTable(value, from, to, DATA_MB, upper = true)
+            ?: convertTable(value, from, to, SPEED_MPS)
+            ?: convertTable(value, from, to, VOLUME_ML)
+            ?: convertTable(value, from, to, AREA_SQM)
+            ?: convertTable(value, from, to, ENERGY_J)
+            ?: convertTable(value, from, to, TIME_SEC)
     }
 
     // --- Math & percentage recursive-descent evaluator ---
@@ -618,9 +683,9 @@ object CommandEngine {
             val base = m.groupValues[2].toDoubleOrNull() ?: return null
             return fmtNum((pct / 100.0) * base)
         }
-        val clean = q.replace(" ", "")
-        if (clean.all { it.isDigit() || it == '.' }) return null // plain number isn't a math expression
-        if (!clean.any { it == '+' || it == '-' || it == '*' || it == '/' || it == '^' }) return null
+        val clean = q.removePrefix("=").replace(" ", "").lowercase(Locale.US)
+        if (clean.isEmpty() || clean.all { it.isDigit() || it == '.' }) return null // plain number isn't a math expression
+        if (!clean.any { it == '+' || it == '-' || it == '*' || it == '/' || it == '^' || it == '%' || it == '(' }) return null
         return try {
             val parser = ExprParser(clean)
             val result = parser.parse()
@@ -633,6 +698,7 @@ object CommandEngine {
 
     private class ExprParser(private val s: String) {
         private var pos = 0
+        private var lastTermWasPercent = false
 
         fun atEnd() = pos >= s.length
 
@@ -642,8 +708,13 @@ object CommandEngine {
             var v = parseMulDiv()
             while (pos < s.length && (s[pos] == '+' || s[pos] == '-')) {
                 val op = s[pos++]
+                lastTermWasPercent = false
                 val r = parseMulDiv()
-                v = if (op == '+') v + r else v - r
+                v = if (lastTermWasPercent) {
+                    if (op == '+') v * (1.0 + r) else v * (1.0 - r)
+                } else {
+                    if (op == '+') v + r else v - r
+                }
             }
             return v
         }
@@ -653,6 +724,7 @@ object CommandEngine {
             while (pos < s.length && (s[pos] == '*' || s[pos] == '/')) {
                 val op = s[pos++]
                 val r = parsePow()
+                lastTermWasPercent = false
                 if (op == '/' && r == 0.0) return Double.NaN
                 v = if (op == '*') v * r else v / r
             }
@@ -664,13 +736,14 @@ object CommandEngine {
             if (pos < s.length && s[pos] == '^') {
                 pos++
                 val exp = parsePow()
+                lastTermWasPercent = false
                 v = v.pow(exp)
             }
             return v
         }
 
         private fun parseUnary(): Double = when {
-            pos < s.length && s[pos] == '-' -> { pos++; -parseUnary() }
+            pos < s.length && s[pos] == '-' -> { pos++; -parseUnary().also { lastTermWasPercent = false } }
             pos < s.length && s[pos] == '+' -> { pos++; parseUnary() }
             else -> parseAtom()
         }
@@ -681,12 +754,50 @@ object CommandEngine {
                 val v = parseAddSub()
                 if (pos >= s.length || s[pos] != ')') throw IllegalArgumentException("Unclosed (")
                 pos++
-                return v
+                lastTermWasPercent = false
+                return if (pos < s.length && s[pos] == '%') { pos++; v / 100.0 } else v
+            }
+            if (pos < s.length && s[pos].isLetter()) {
+                val fnStart = pos
+                while (pos < s.length && s[pos].isLetter()) pos++
+                val name = s.substring(fnStart, pos)
+                lastTermWasPercent = false
+                if (pos < s.length && s[pos] == '(') {
+                    pos++
+                    val arg = parseAddSub()
+                    if (pos >= s.length || s[pos] != ')') throw IllegalArgumentException("Unclosed (")
+                    pos++
+                    return when (name) {
+                        "sqrt" -> kotlin.math.sqrt(arg)
+                        "abs" -> kotlin.math.abs(arg)
+                        "sin" -> kotlin.math.sin(arg)
+                        "cos" -> kotlin.math.cos(arg)
+                        "tan" -> kotlin.math.tan(arg)
+                        "log" -> kotlin.math.log10(arg)
+                        "ln" -> kotlin.math.ln(arg)
+                        "floor" -> kotlin.math.floor(arg)
+                        "ceil" -> kotlin.math.ceil(arg)
+                        else -> throw IllegalArgumentException("Unknown fn: $name")
+                    }
+                }
+                return when (name) {
+                    "pi" -> Math.PI
+                    "e" -> Math.E
+                    else -> throw IllegalArgumentException("Unknown sym: $name")
+                }
             }
             val start = pos
             while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
             if (start == pos) throw IllegalArgumentException("Unexpected char")
-            return s.substring(start, pos).toDouble()
+            var num = s.substring(start, pos).toDouble()
+            if (pos < s.length && s[pos] == '%') {
+                pos++
+                num /= 100.0
+                lastTermWasPercent = true
+            } else {
+                lastTermWasPercent = false
+            }
+            return num
         }
     }
 

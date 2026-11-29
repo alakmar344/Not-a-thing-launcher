@@ -175,6 +175,20 @@ object FocusTimerRepository {
         notifyListeners()
     }
 
+    private fun applyPresetMinutes(p: NothingPrefs, minutes: Int) {
+        p.timerStopwatchMode = false
+        p.timerRunning = false
+        stopAutoSoundIfOwned()
+        p.timerDurationMs = minutes.coerceIn(1, 180) * 60_000L
+        p.timerRemainingMs = p.timerDurationMs
+        p.timerEndAtMs = 0L
+        notifyListeners()
+    }
+
+    fun setPresetMinutes(context: Context, minutes: Int) {
+        applyPresetMinutes(NothingPrefs.get(context), minutes)
+    }
+
     fun cyclePresetOrAdd(context: Context) {
         val p = NothingPrefs.get(context)
         if (p.timerStopwatchMode) {
@@ -189,12 +203,7 @@ object FocusTimerRepository {
             currentMin < 45 -> 45
             else -> 5
         }
-        p.timerRunning = false
-        stopAutoSoundIfOwned()
-        p.timerDurationMs = nextMin * 60_000L
-        p.timerRemainingMs = p.timerDurationMs
-        p.timerEndAtMs = 0L
-        notifyListeners()
+        applyPresetMinutes(p, nextMin)
     }
 
     fun toggleMode(context: Context) {

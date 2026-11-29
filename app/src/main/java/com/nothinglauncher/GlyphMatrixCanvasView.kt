@@ -9,7 +9,9 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.nothinglauncher.perf.VisualTier
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
@@ -63,6 +65,53 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
                 invalidate()
             }
         }
+
+    enum class Pattern(val labelRes: Int) {
+        REACTOR(R.string.nt_desk_pattern_reactor),
+        BREATHE(R.string.nt_desk_pattern_breathe),
+        SPECTRUM(R.string.nt_desk_pattern_spectrum),
+        RADAR(R.string.nt_desk_pattern_radar);
+
+        companion object {
+            fun fromOrdinal(ordinal: Int): Pattern =
+                entries.getOrElse(ordinal) { REACTOR }
+        }
+    }
+
+    var pattern: Pattern = Pattern.REACTOR
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    fun cyclePattern(): Pattern {
+        val next = Pattern.entries[(pattern.ordinal + 1) % Pattern.entries.size]
+        pattern = next
+        return next
+    }
+
+    /** Returns 4-4-6 physiological breathing prompt resource id. */
+    fun currentBreathePromptRes(nowMs: Long = System.currentTimeMillis()): Int {
+        val pos = ((nowMs % BREATHE_CYCLE_MS) + BREATHE_CYCLE_MS) % BREATHE_CYCLE_MS
+        return when {
+            pos < 4000L -> R.string.nt_breathe_inhale
+            pos < 8000L -> R.string.nt_breathe_hold
+            else -> R.string.nt_breathe_exhale
+        }
+    }
+
+    private fun breatheExpansion(nowMs: Long = System.currentTimeMillis()): Float {
+        val pos = ((nowMs % BREATHE_CYCLE_MS) + BREATHE_CYCLE_MS) % BREATHE_CYCLE_MS
+        val linear = when {
+            pos < 4000L -> pos / 4000f
+            pos < 8000L -> 1f
+            else -> 1f - ((pos - 8000L) / 6000f)
+        }
+        val t = linear.coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
 
     var timerRunning: Boolean = false
         set(value) {
@@ -145,6 +194,8 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
     private var latticeX = FloatArray(0)
     private var latticeY = FloatArray(0)
     private var latticeDistCenterNorm = FloatArray(0)
+    private var latticeAngle = FloatArray(0)
+    private val specCols = FloatArray(SPEC_BARS)
     private val outerX = FloatArray(OUTER_DOTS)
     private val outerY = FloatArray(OUTER_DOTS)
     private var gOuterDotR = 0f
@@ -191,15 +242,20 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         latticeX = lx
         latticeY = ly
         val dists = FloatArray(rows * cols)
+        val angles = FloatArray(rows * cols)
         for (r in 0 until rows) {
             val dy = ly[r] - cy
             val rowOff = r * cols
             for (c in 0 until cols) {
                 val dx = lx[c] - cx
-                dists[rowOff + c] = hypot(dx, dy) / centerNormScale
+                val idx = rowOff + c
+                dists[idx] = hypot(dx, dy) / centerNormScale
+                val ang = atan2(dy.toDouble(), dx.toDouble()).toFloat()
+                angles[idx] = if (ang < 0f) ang + TWO_PI else ang
             }
         }
         latticeDistCenterNorm = dists
+        latticeAngle = angles
 
         val outerR = size * 0.40f
         gOuterDotR = (size * 0.017f).coerceAtLeast(2.2f * density)
@@ -243,14 +299,37 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         val lx = latticeX
         val ly = latticeY
         val dists = latticeDistCenterNorm
+        val angles = latticeAngle
         val rx = rippleNx * w
         val ry = rippleNy * h
         val bandScale = rippleActive
+        val pat = pattern
+        val breath = if (pat == Pattern.BREATHE) breatheExpansion() else 0f
+        val sweep = if (pat == Pattern.RADAR) {
+            val raw = (phase * 0.7f) % TWO_PI
+            if (raw < 0f) raw + TWO_PI else raw
+        } else 0f
+
+        if (pat == Pattern.SPECTRUM) {
+            val bLow = if (isAudioActive) FocusSoundEngine.bandLow else (0.28f + 0.14f * sin(phase)).toFloat()
+            val bMid = if (isAudioActive) FocusSoundEngine.bandMid else (0.24f + 0.14f * cos(phase * 1.1f)).toFloat()
+            val bHigh = if (isAudioActive) FocusSoundEngine.bandHigh else (0.18f + 0.12f * sin(phase * 1.3f)).toFloat()
+            for (b in 0 until SPEC_BARS) {
+                val base = when {
+                    b < 5 -> bLow
+                    b < 11 -> bMid
+                    else -> bHigh
+                }
+                val ripple = 0.72f + 0.28f * sin(phase * 1.9f + b * 0.85f)
+                specCols[b] = (base * ripple).coerceIn(0.08f, 0.96f)
+            }
+        }
 
         for (r in 0 until rows) {
             val py = ly[r]
             val rowOff = r * cols
             val dyRipple = py - ry
+            val rowHeightNorm = if (rows > 1) 1f - r.toFloat() / (rows - 1).toFloat() else 0f
             for (c in 0 until cols) {
                 val px = lx[c]
                 var dotRadius = latR
@@ -265,10 +344,53 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
                         paint = accentPaint
                     }
                 } else {
-                    val distCenter = dists[rowOff + c]
-                    if (distCenter < 1.15f) {
-                        val wave = 0.5f + 0.5f * sin(distCenter * 7f - phase)
-                        if (wave > 0.78f) dotRadius = latBoostR
+                    val idx = rowOff + c
+                    val distCenter = dists[idx]
+                    when (pat) {
+                        Pattern.BREATHE -> {
+                            val haloEdge = 0.22f + 0.68f * breath
+                            if (distCenter <= haloEdge) {
+                                val edgeDelta = haloEdge - distCenter
+                                if (edgeDelta < 0.14f) {
+                                    paint = accentPaint
+                                    dotRadius = latBoostR * 1.12f
+                                } else {
+                                    dotRadius = latR * (1f + 0.35f * breath)
+                                    paint = onPaint
+                                }
+                            }
+                        }
+                        Pattern.SPECTRUM -> {
+                            val barIdx = ((c * SPEC_BARS) / cols).coerceIn(0, SPEC_BARS - 1)
+                            val level = specCols[barIdx]
+                            if (rowHeightNorm <= level) {
+                                if (rowHeightNorm > level - 0.14f) {
+                                    paint = accentPaint
+                                    dotRadius = latBoostR * 1.15f
+                                } else {
+                                    paint = onPaint
+                                    dotRadius = latBoostR * 0.95f
+                                }
+                            }
+                        }
+                        Pattern.RADAR -> {
+                            val diff = (sweep - angles[idx] + TWO_PI) % TWO_PI
+                            if (distCenter < 1.05f && diff < 0.85f) {
+                                if (diff < 0.18f) {
+                                    paint = accentPaint
+                                    dotRadius = latBoostR * 1.2f
+                                } else {
+                                    paint = onPaint
+                                    dotRadius = latR * (1f + 0.32f * (1f - diff / 0.85f))
+                                }
+                            }
+                        }
+                        Pattern.REACTOR -> {
+                            if (distCenter < 1.15f) {
+                                val wave = 0.5f + 0.5f * sin(distCenter * 7f - phase)
+                                if (wave > 0.78f) dotRadius = latBoostR
+                            }
+                        }
                     }
                 }
                 canvas.drawCircle(px, py, dotRadius, paint)
@@ -287,14 +409,15 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
             val y = outerY[i]
 
             val bandWave = 0.5f + 0.5f * sin(phaseOuter + i * 0.55f)
-            val lit = if (isAudioActive) {
-                bandWave > 0.35f
-            } else if (timerRunning) {
-                (i.toFloat() / OUTER_DOTS) <= timerProgress01
-            } else {
-                bandWave > 0.60f
+            val lit = when {
+                pat == Pattern.BREATHE -> (i.toFloat() / OUTER_DOTS) <= (0.25f + 0.75f * breath)
+                pat == Pattern.RADAR -> i % 4 == 0 || ((sweep / TWO_PI) * OUTER_DOTS).toInt() == i
+                isAudioActive -> bandWave > 0.35f
+                timerRunning -> (i.toFloat() / OUTER_DOTS) <= timerProgress01
+                else -> bandWave > 0.60f
             }
-            val isAccent = (isAudioActive && bandWave > 0.84f) ||
+            val isAccent = (pat == Pattern.BREATHE && breath > 0.92f && i % 6 == 0) ||
+                (isAudioActive && bandWave > 0.84f) ||
                 (!isAudioActive && timerRunning && i == activeProgressIdx) ||
                 (!isAudioActive && !timerRunning && i % 12 == 0)
 
@@ -317,8 +440,14 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         val phaseInner = phase * 1.8f
         for (i in 0 until INNER_DOTS) {
             val wave = 0.5f + 0.5f * cos(phaseInner - i * 0.65f)
-            val lit = if (isAudioActive) wave > 0.42f else wave > 0.68f
-            val p = if (isAudioActive && wave > 0.85f) accentPaint else if (lit) onPaint else offPaint
+            val lit = when (pat) {
+                Pattern.BREATHE -> breath > 0.35f || i % 2 == 0
+                Pattern.SPECTRUM -> specCols[(i * SPEC_BARS / INNER_DOTS).coerceIn(0, SPEC_BARS - 1)] > 0.35f
+                else -> if (isAudioActive) wave > 0.42f else wave > 0.68f
+            }
+            val isAccent = (pat == Pattern.SPECTRUM && specCols[(i * SPEC_BARS / INNER_DOTS).coerceIn(0, SPEC_BARS - 1)] > 0.72f) ||
+                (isAudioActive && wave > 0.85f)
+            val p = if (isAccent) accentPaint else if (lit) onPaint else offPaint
             canvas.drawCircle(innerX[i], innerY[i], if (lit) innerDotR else innerDimR, p)
         }
 
@@ -350,6 +479,9 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         const val OUTER_DOTS = 48
         const val INNER_DOTS = 24
         const val CORE_DOTS = 12
+        const val SPEC_BARS = 16
+        const val BREATHE_CYCLE_MS = 14000L
+        const val TWO_PI = (PI * 2.0).toFloat()
         val OUTER_GAP_MASK = BooleanArray(OUTER_DOTS) { i ->
             val angleDeg = -90.0 + i * (360.0 / OUTER_DOTS)
             val normDeg = (angleDeg + 360.0) % 360.0

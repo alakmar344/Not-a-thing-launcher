@@ -402,6 +402,18 @@ class NothingPrefs private constructor(context: Context) {
         get() = getInt(K_SOUNDSCAPE_PRESET, 1).coerceIn(1, 3)
         set(value) = putInt(K_SOUNDSCAPE_PRESET, value.coerceIn(1, 3))
 
+    var deskGlyphPattern: Int
+        get() = getInt(K_DESK_GLYPH_PATTERN, 0).coerceIn(0, 3)
+        set(value) = putInt(K_DESK_GLYPH_PATTERN, value.coerceIn(0, 3))
+
+    var soundscapeGain: Float
+        get() = (getInt(K_SOUNDSCAPE_GAIN, 70).coerceIn(25, 100)) / 100f
+        set(value) = putInt(K_SOUNDSCAPE_GAIN, (value * 100f).toInt().coerceIn(25, 100))
+
+    var habitBestStreak: Int
+        get() = getInt(K_HABIT_BEST_STREAK, 0).coerceIn(0, 3650)
+        set(value) = putInt(K_HABIT_BEST_STREAK, value.coerceIn(0, 3650))
+
     fun allWidgetSurfaces(): Map<String, String> {
         val raw = getStr(K_WIDGET_SURFACES)
         val hit = cacheWidgetSurfaces
@@ -465,6 +477,9 @@ class NothingPrefs private constructor(context: Context) {
         put("deskMode", deskMode)
         put("kineticMode", kineticMode)
         put("soundscapePreset", soundscapePreset)
+        put("deskGlyphPattern", deskGlyphPattern)
+        put("soundscapeGain", (soundscapeGain * 100f).toInt())
+        put("habitBestStreak", habitBestStreak)
         put("focusAutoSound", focusAutoSound)
         put("focusSessionsDate", focusSessionsDate)
         put("focusSessionsCount", focusSessionsCount)
@@ -640,6 +655,9 @@ class NothingPrefs private constructor(context: Context) {
             if (o.has("deskMode")) deskMode = o.optInt("deskMode", deskMode).coerceIn(0, 3)
             if (o.has("kineticMode")) kineticMode = o.optInt("kineticMode", kineticMode).coerceIn(0, 2)
             if (o.has("soundscapePreset")) soundscapePreset = o.optInt("soundscapePreset", soundscapePreset).coerceIn(1, 3)
+            if (o.has("deskGlyphPattern")) deskGlyphPattern = o.optInt("deskGlyphPattern", deskGlyphPattern).coerceIn(0, 3)
+            if (o.has("soundscapeGain")) soundscapeGain = o.optInt("soundscapeGain", 70).coerceIn(25, 100) / 100f
+            if (o.has("habitBestStreak")) habitBestStreak = o.optInt("habitBestStreak", habitBestStreak).coerceIn(0, 3650)
             if (o.has("focusAutoSound")) focusAutoSound = o.optBoolean("focusAutoSound", focusAutoSound)
             if (o.has("focusSessionsDate")) {
                 val d = o.optString("focusSessionsDate", "").trim()
@@ -720,9 +738,12 @@ class NothingPrefs private constructor(context: Context) {
         private const val K_MAX_APP = "v13_max_app"
         private const val K_FOLDER_TITLE = "v13_folder_title"
         private const val K_FOLDER_APPS = "v13_folder_apps"
-        private const val K_WIDGET_SURFACES = "v13_widget_surfaces"
+        internal const val K_WIDGET_SURFACES = "v13_widget_surfaces"
         private const val K_KINETIC_MODE = "v14_kinetic_mode"
         private const val K_SOUNDSCAPE_PRESET = "v14_soundscape_preset"
+        private const val K_DESK_GLYPH_PATTERN = "v16_desk_glyph_pattern"
+        private const val K_SOUNDSCAPE_GAIN = "v16_soundscape_gain"
+        private const val K_HABIT_BEST_STREAK = "v16_habit_best_streak"
         private const val K_FOCUS_AUTO_SOUND = "v16_focus_auto_sound"
         private const val K_FOCUS_SESSIONS_DATE = "v16_focus_sessions_date"
         private const val K_FOCUS_SESSIONS_COUNT = "v16_focus_sessions_count"

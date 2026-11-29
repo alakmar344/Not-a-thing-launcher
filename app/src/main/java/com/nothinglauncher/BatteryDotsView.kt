@@ -35,6 +35,10 @@ class BatteryDotsView @JvmOverloads constructor(
     private val onPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink) }
     private val offPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.paper_dot_off) }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.nothing_red) }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accentPaint.color
+        alpha = 0x38
+    }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.ink_secondary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
@@ -69,7 +73,12 @@ class BatteryDotsView @JvmOverloads constructor(
 
     var accentColor: Int
         get() = accentPaint.color
-        set(value) { accentPaint.color = value; invalidate() }
+        set(value) {
+            accentPaint.color = value
+            haloPaint.color = value
+            haloPaint.alpha = 0x38
+            invalidate()
+        }
 
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
@@ -133,6 +142,8 @@ class BatteryDotsView @JvmOverloads constructor(
 
     private val ringX = FloatArray(40)
     private val ringY = FloatArray(40)
+    private val innerTickX = FloatArray(4)
+    private val innerTickY = FloatArray(4)
     private var geomW = -1
     private var geomH = -1
     private var geomCx = 0f
@@ -163,6 +174,12 @@ class BatteryDotsView @JvmOverloads constructor(
             ringX[i] = cx + ringR * COS_40[i]
             ringY[i] = cy + ringR * SIN_40[i]
         }
+        val innerR = ringR * 0.80f
+        for (k in 0 until 4) {
+            val idx = k * 10
+            innerTickX[k] = cx + innerR * COS_40[idx]
+            innerTickY[k] = cy + innerR * SIN_40[idx]
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -184,12 +201,18 @@ class BatteryDotsView @JvmOverloads constructor(
             when {
                 i < litCount -> canvas.drawCircle(x, y, dotR, litPaint)
                 charging && i == litCount -> {
+                    canvas.drawCircle(x, y, dotR * (1.55f + 0.4f * pulse), haloPaint)
                     accentPaint.alpha = (90 + 165 * pulse).toInt()
                     canvas.drawCircle(x, y, dotR * (0.9f + 0.3f * pulse), accentPaint)
                     accentPaint.alpha = 255
                 }
                 else -> canvas.drawCircle(x, y, offR, offPaint)
             }
+        }
+        val innerPipR = dotR * 0.48f
+        for (k in 0 until 4) {
+            val p = if (k == 0 && (charging || low)) accentPaint else offPaint
+            canvas.drawCircle(innerTickX[k], innerTickY[k], innerPipR, p)
         }
 
         // Percentage in dot-matrix type.
