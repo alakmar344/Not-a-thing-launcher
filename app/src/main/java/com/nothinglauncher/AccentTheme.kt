@@ -221,6 +221,12 @@ object AccentTheme {
         updateSelectionUi(prefs.accentPalette)
     }
 
+    private val themeListeners = java.util.concurrent.CopyOnWriteArraySet<() -> Unit>()
+
+    fun addThemeListener(listener: () -> Unit) { themeListeners += listener }
+    fun removeThemeListener(listener: () -> Unit) { themeListeners -= listener }
+    fun notifyThemeChanged() { themeListeners.forEach { it() } }
+
     fun applyWidgetSurface(view: View, context: Context, widgetKey: String, defaultLight: Boolean = false) {
         val surface = NothingPrefs.get(context).widgetSurface(widgetKey)
         val density = context.resources.displayMetrics.density

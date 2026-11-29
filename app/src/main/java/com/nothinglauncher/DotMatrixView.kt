@@ -30,6 +30,7 @@ open class DotMatrixView @JvmOverloads constructor(
     private val offPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val cornerPipPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var rasterLines: List<DotFont.Raster> = listOf(DotFont.rasterize(""))
     private var lineCharOffsets: IntArray = intArrayOf(0)
@@ -79,11 +80,26 @@ open class DotMatrixView @JvmOverloads constructor(
 
     var dotColor: Int
         get() = onPaint.color
-        set(value) { onPaint.color = value; glowPaint.color = value; invalidate() }
+        set(value) {
+            onPaint.color = value
+            glowPaint.color = value
+            cornerPipPaint.color = value
+            cornerPipPaint.alpha = 0x55
+            invalidate()
+        }
 
     /** Colour of unlit dots; 0 means "don't draw unlit dots". */
     var offColor: Int = 0
         set(value) { field = value; offPaint.color = value; invalidate() }
+
+    /** Updates [text] and optionally runs a crisp scan-line reveal when attached. */
+    fun animateText(newText: String, revealDurationMs: Long = 340L) {
+        if (text == newText) return
+        text = newText
+        if (revealDurationMs > 0L && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            playReveal(revealDurationMs)
+        }
+    }
 
     var accentColor: Int
         get() = accentPaint.color
@@ -285,6 +301,20 @@ open class DotMatrixView @JvmOverloads constructor(
                     cx += pitch
                 }
                 cy += pitch
+            }
+            if (glow && gridCols >= 6 && rows >= 5) {
+                val inset = radius * 0.4f
+                val pipR = (1.1f * density).coerceAtLeast(1f)
+                val leftX = x0 - inset
+                val rightX = x0 + gridCols * pitch + inset
+                val topY = y0 - inset
+                val botY = y0 + rows * pitch + inset
+                if (leftX >= pipR && topY >= pipR && rightX <= width - pipR && botY <= height - pipR) {
+                    canvas.drawCircle(leftX, topY, pipR, cornerPipPaint)
+                    canvas.drawCircle(rightX, topY, pipR, cornerPipPaint)
+                    canvas.drawCircle(leftX, botY, pipR, cornerPipPaint)
+                    canvas.drawCircle(rightX, botY, pipR, cornerPipPaint)
+                }
             }
         } else {
             if (cols == 0) return

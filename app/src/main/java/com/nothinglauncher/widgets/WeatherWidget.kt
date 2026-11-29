@@ -53,7 +53,10 @@ class WeatherWidget(context: Context) : NothingWidget(context) {
         bindWeather(WeatherRepository.cached(prefs))
         root.setOnClickListener {
             com.nothinglauncher.Tactile.tick(it)
-            WeatherRepository.refresh(ctx, prefs, force = true) { }
+            val mode = weatherView.cycleDetailMode()
+            if (mode == 0 || WeatherRepository.cached(prefs) == null) {
+                WeatherRepository.refresh(ctx, prefs, force = true) { }
+            }
         }
         return root
     }

@@ -96,23 +96,45 @@ class NothingSearchAdapterProvider(
         }
     }
 
-    private class CatHolder(val dot: View, val title: TextView, val count: TextView?)
-    private class CmdHolder(val badge: TextView, val title: TextView, val subtitle: TextView)
+    private class CatHolder(
+        val dot: View,
+        val title: TextView,
+        val count: TextView?,
+        val chevron: ImageView?
+    )
+    private class CmdHolder(
+        val badge: TextView,
+        val title: TextView,
+        val subtitle: TextView,
+        val swatch: View?
+    )
     private class ListAppHolder(val title: TextView, val iconView: ImageView, val tag: TextView)
 
     private val prefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(appContext) }
 
     private fun bindCategory(view: View, position: Int) {
         val item = lookupAdapterItem(view, position, false) as? NothingAllAppsContainerView.CategoryAdapterItem ?: return
-        val holder = (view.getTag(R.id.nt_view_holder_tag) as? CatHolder) ?: CatHolder(
-            view.findViewById(R.id.catDot),
-            view.findViewById(R.id.catTitle),
-            view.findViewById(R.id.catCount)
-        ).also { view.setTag(R.id.nt_view_holder_tag, it) }
+        var holder = view.getTag(R.id.nt_view_holder_tag) as? CatHolder
+        if (holder == null) {
+            holder = CatHolder(
+                view.findViewById(R.id.catDot),
+                view.findViewById(R.id.catTitle),
+                view.findViewById(R.id.catCount),
+                view.findViewById(R.id.catChevron)
+            )
+            view.setTag(R.id.nt_view_holder_tag, holder)
+            view.setOnClickListener { clicked ->
+                val catKey = clicked.tag as? String ?: return@setOnClickListener
+                Tactile.tick(clicked)
+                (mLauncher.appsView as? NothingAllAppsContainerView)?.toggleCategory(catKey)
+            }
+        }
         val ctx = view.context
         AccentTheme.tintDot(holder.dot, ctx)
         holder.title.text = item.title
         holder.count?.text = item.count.toString()
+        holder.chevron?.rotation = if (item.collapsed) 0f else 90f
+        view.tag = item.key
     }
 
     private fun bindCommand(view: View, position: Int) {
@@ -124,7 +146,8 @@ class NothingSearchAdapterProvider(
             holder = CmdHolder(
                 view.findViewById(R.id.cmdBadge),
                 view.findViewById(R.id.cmdTitle),
-                view.findViewById(R.id.cmdSubtitle)
+                view.findViewById(R.id.cmdSubtitle),
+                view.findViewById(R.id.cmdColorSwatch)
             )
             view.setTag(R.id.nt_view_holder_tag, holder)
             view.setOnClickListener { clicked ->
@@ -142,6 +165,23 @@ class NothingSearchAdapterProvider(
         )
         holder.title.text = cmd.title
         holder.subtitle.text = cmd.subtitle
+        val swatchView = holder.swatch
+        if (swatchView != null) {
+            val preview = cmd.previewColor
+            if (preview != null) {
+                val bg = (swatchView.background as? android.graphics.drawable.GradientDrawable)
+                    ?: android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        val stroke = (1.5f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+                        setStroke(stroke, ContextCompat.getColor(ctx, R.color.hairline_strong))
+                        swatchView.background = this
+                    }
+                bg.setColor(preview)
+                swatchView.visibility = View.VISIBLE
+            } else {
+                swatchView.visibility = View.GONE
+            }
+        }
         view.tag = cmd
     }
 

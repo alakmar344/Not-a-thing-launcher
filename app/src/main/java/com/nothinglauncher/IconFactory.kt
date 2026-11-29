@@ -42,6 +42,8 @@ object IconFactory {
     private const val RIM_COLOR_LIGHT = 0xFFD8D8D4.toInt()
 
     private const val DOT_GRID = 13
+    private const val DOT_SUB = 3
+    private const val DOT_HI = DOT_GRID * DOT_SUB // 39x39 supersampled probe
     private const val SPARSE_PROBE = 48
     private const val MAX_SCRATCH_BMP_PX = 384
 
@@ -85,8 +87,10 @@ object IconFactory {
         val canvas = Canvas()
         val auxCanvas = Canvas()
 
-        val dotProbe: Bitmap = Bitmap.createBitmap(DOT_GRID, DOT_GRID, Bitmap.Config.ARGB_8888)
-        val dotPixels = IntArray(DOT_GRID * DOT_GRID)
+        val dotProbe: Bitmap = Bitmap.createBitmap(DOT_HI, DOT_HI, Bitmap.Config.ARGB_8888)
+        val dotPixels = IntArray(DOT_HI * DOT_HI)
+        val dotCellAlpha = IntArray(DOT_GRID * DOT_GRID)
+        val dotCellLum = IntArray(DOT_GRID * DOT_GRID)
         val sparseProbe: Bitmap = Bitmap.createBitmap(SPARSE_PROBE, SPARSE_PROBE, Bitmap.Config.ARGB_8888)
         val sparsePixels = IntArray(SPARSE_PROBE * SPARSE_PROBE)
 
@@ -299,12 +303,14 @@ object IconFactory {
     }
 
     /**
-     * Procedural LED dot-matrix icon renderer: samples the icon's glyph or high-contrast luminance
-     * silhouette onto a crisp 13x13 circular dot matrix inside the disc.
+     * Procedural LED dot-matrix icon renderer: samples the icon's glyph or luminance silhouette
+     * at 3x supersampling (39x39) and box-filters each 3x3 block onto a 3-tier intensity 13x13
+     * circular LED grid inside the disc, preserving fine strokes with zero per-icon allocations.
      */
     private fun renderDotGlyph(source: Drawable, layers: Layers?, size: Int, isLight: Boolean): Bitmap {
         val s = scratchTL.get()!!
         val grid = DOT_GRID
+        val hi = DOT_HI
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         drawDisc(canvas, size, isLight, s)
@@ -319,51 +325,39 @@ object IconFactory {
         when {
             monochrome != null -> {
                 maskMode = true
-                drawLayer(pc, monochrome, grid, null, s)
+                drawLayer(pc, monochrome, hi, null, s)
             }
             foreground != null && isSparse(foreground, size, s) -> {
                 maskMode = true
-                drawLayer(pc, foreground, grid, null, s)
+                drawLayer(pc, foreground, hi, null, s)
             }
             layers != null -> {
-                layers.background?.let { drawLayer(pc, it, grid, null, s) }
-                layers.foreground?.let { drawLayer(pc, it, grid, null, s) }
+                layers.background?.let { drawLayer(pc, it, hi, null, s) }
+                layers.foreground?.let { drawLayer(pc, it, hi, null, s) }
             }
-            else -> drawLegacy(pc, source, grid, null, s)
+            else -> drawLegacy(pc, source, hi, null, s)
         }
 
         val pixels = s.dotPixels
-        probe.getPixels(pixels, 0, grid, 0, 0, grid, grid)
+        probe.getPixels(pixels, 0, hi, 0, 0, hi, hi)
+        val cellTiers = s.dotCellAlpha
+        computeDotTiersFromPixels(pixels, maskMode, cellTiers, s.dotCellLum)
 
-        // Compute average luminance for non-mask adaptive silhouette extraction.
-        var lumSum = 0f
-        var lumCount = 0
-        if (!maskMode) {
-            for (i in 0 until pixels.size) {
-                val p = pixels[i]
-                if (Color.alpha(p) > 64) {
-                    val l = 0.299f * Color.red(p) + 0.587f * Color.green(p) + 0.114f * Color.blue(p)
-                    lumSum += l
-                    lumCount++
-                }
-            }
-        }
-        val avgLum = if (lumCount > 0) lumSum / lumCount else 128f
-
-        val pad = size * 0.17f
+        val pad = size * 0.165f
         val pitch = (size - 2f * pad) / grid
-        val dotR = pitch * 0.38f
-        val midR = dotR * 0.84f
-        val offR = dotR * 0.56f
+        val dotR = pitch * 0.39f
+        val midR = dotR * 0.80f
+        val dimR = dotR * 0.66f
+        val offR = dotR * 0.52f
         val onColor = if (isLight) GLYPH_COLOR_LIGHT else GLYPH_COLOR_DARK
         val onPaint = s.paintDotOn
         onPaint.color = onColor
         val midPaint = s.paintDotMid
         midPaint.color = onColor
-        midPaint.alpha = 168
+        midPaint.alpha = 175
         val offPaint = s.paintDotOff
         offPaint.color = if (isLight) RIM_COLOR_LIGHT else RIM_COLOR_DARK
-        offPaint.alpha = 110
+        offPaint.alpha = 105
 
         var cy = pad + 0.5f * pitch
         for (row in 0 until grid) {
@@ -372,29 +366,14 @@ object IconFactory {
             for (col in 0 until grid) {
                 val idx = rowOff + col
                 if (DOT_MASK_13[idx]) {
-                    val p = pixels[idx]
-                    val a = Color.alpha(p)
-                    val tier = if (maskMode) {
-                        when {
-                            a > 0x90 -> 2
-                            a > 0x38 -> 1
-                            else -> 0
+                    when (cellTiers[idx]) {
+                        3 -> canvas.drawCircle(cx, cy, dotR, onPaint)
+                        2 -> canvas.drawCircle(cx, cy, midR, midPaint)
+                        1 -> {
+                            midPaint.alpha = 115
+                            canvas.drawCircle(cx, cy, dimR, midPaint)
+                            midPaint.alpha = 175
                         }
-                    } else if (a > 0x60) {
-                        val l = 0.299f * Color.red(p) + 0.587f * Color.green(p) + 0.114f * Color.blue(p)
-                        val diff = kotlin.math.abs(l - avgLum)
-                        val polarityOk = if (avgLum > 128f) l < avgLum + 10f else l > avgLum - 10f
-                        when {
-                            polarityOk && diff > 32f -> 2
-                            polarityOk && diff > 16f -> 1
-                            else -> 0
-                        }
-                    } else {
-                        0
-                    }
-                    when (tier) {
-                        2 -> canvas.drawCircle(cx, cy, dotR, onPaint)
-                        1 -> canvas.drawCircle(cx, cy, midR, midPaint)
                         else -> canvas.drawCircle(cx, cy, offR, offPaint)
                     }
                 }
@@ -403,6 +382,87 @@ object IconFactory {
             cy += pitch
         }
         return bmp
+    }
+
+    /**
+     * 3x3 supersampled box-filter quantization onto a 13x13 4-level LED matrix (`0..3`).
+     * Transparent-margin legacy silhouettes automatically fall back to alpha coverage.
+     */
+    internal fun computeDotTiersFromPixels(
+        pixels: IntArray,
+        forceAlphaMask: Boolean,
+        outTiers: IntArray,
+        scratchLum: IntArray = IntArray(DOT_GRID * DOT_GRID)
+    ) {
+        val grid = DOT_GRID
+        val hi = DOT_HI
+        var lumSum = 0L
+        var lumCount = 0
+        var minLum = 255
+        var maxLum = 0
+
+        for (row in 0 until grid) {
+            val baseY = row * DOT_SUB
+            val outRow = row * grid
+            for (col in 0 until grid) {
+                val baseX = col * DOT_SUB
+                var aSum = 0
+                var lSum = 0
+                var visCount = 0
+                for (sy in 0 until DOT_SUB) {
+                    val yOff = (baseY + sy) * hi + baseX
+                    for (sx in 0 until DOT_SUB) {
+                        val p = pixels[yOff + sx]
+                        val a = p ushr 24
+                        aSum += a
+                        if (a > 0x30) {
+                            val r = (p ushr 16) and 0xFF
+                            val g = (p ushr 8) and 0xFF
+                            val b = p and 0xFF
+                            lSum += (r * 77 + g * 150 + b * 29) shr 8
+                            visCount++
+                        }
+                    }
+                }
+                val avgA = aSum / (DOT_SUB * DOT_SUB)
+                val outIdx = outRow + col
+                outTiers[outIdx] = avgA
+                val avgL = if (visCount > 0) lSum / visCount else 0
+                scratchLum[outIdx] = avgL
+                if (!forceAlphaMask && avgA > 0x40) {
+                    lumSum += avgL
+                    lumCount++
+                    if (avgL < minLum) minLum = avgL
+                    if (avgL > maxLum) maxLum = avgL
+                }
+            }
+        }
+        val avgLum = if (lumCount > 0) (lumSum / lumCount).toInt() else 128
+        // If foreground pixels sit on transparency or share uniform luminance, alpha is the glyph.
+        val useAlphaMask = forceAlphaMask || lumCount < 90 || (maxLum - minLum < 20 && lumCount < 120)
+        for (i in 0 until grid * grid) {
+            val a = outTiers[i]
+            outTiers[i] = if (useAlphaMask) {
+                when {
+                    a > 0x88 -> 3
+                    a > 0x3A -> 2
+                    a > 0x16 -> 1
+                    else -> 0
+                }
+            } else if (a > 0x50) {
+                val l = scratchLum[i]
+                val diff = kotlin.math.abs(l - avgLum)
+                val polarityOk = if (avgLum > 128) l < avgLum + 12 else l > avgLum - 12
+                when {
+                    polarityOk && diff > 32 -> 3
+                    polarityOk && diff > 18 -> 2
+                    polarityOk && diff > 9 -> 1
+                    else -> 0
+                }
+            } else {
+                0
+            }
+        }
     }
 
     private fun renderColor(source: Drawable, layers: Layers?, size: Int, isLight: Boolean): Bitmap {

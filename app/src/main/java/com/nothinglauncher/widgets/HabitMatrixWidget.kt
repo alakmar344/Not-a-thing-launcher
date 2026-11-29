@@ -56,7 +56,9 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             title.text = prefs.habitTitle.uppercase(Locale.getDefault())
             val dates = prefs.habitDates
             val streak = computeStreak(dates)
-            streakTv.text = "${streak}D"
+            val best = maxOf(prefs.habitBestStreak, streak)
+            if (best > prefs.habitBestStreak) prefs.habitBestStreak = best
+            streakTv.text = if (best > streak && streak > 0) "${streak}D \u00B7 BEST ${best}D" else "${streak}D"
             val doneToday = dates.contains(todayKey())
             toggleBtn.setText(if (doneToday) R.string.habit_done else R.string.habit_log)
             toggleBtn.setBackgroundResource(if (doneToday) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
@@ -82,8 +84,14 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
 
         val logClick = View.OnClickListener {
             Tactile.confirm(it)
-            toggleToday(prefs)
+            val added = toggleToday(prefs)
             bind()
+            if (added && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                grid.animate().cancel()
+                grid.scaleX = 0.96f
+                grid.scaleY = 0.96f
+                grid.animate().scaleX(1f).scaleY(1f).setDuration(220L).start()
+            }
         }
         toggleBtn.setOnClickListener(logClick)
         grid.setOnClickListener(logClick)
@@ -155,10 +163,19 @@ class HabitPegboardView @JvmOverloads constructor(
     private val onPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.dot_on) }
     private val offPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.dot_off) }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.nothing_red) }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accentPaint.color
+        alpha = 0x36
+    }
 
     var accentColor: Int
         get() = accentPaint.color
-        set(value) { accentPaint.color = value; invalidate() }
+        set(value) {
+            accentPaint.color = value
+            haloPaint.color = value
+            haloPaint.alpha = 0x36
+            invalidate()
+        }
 
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
@@ -213,6 +230,9 @@ class HabitPegboardView @JvmOverloads constructor(
             val done = doneMask[i]
             val cx = (col + 0.5f) * pitchX
             val cy = (row + 0.5f) * pitchY
+            if (done && isToday) {
+                canvas.drawCircle(cx, cy, todayR * 1.48f, haloPaint)
+            }
             val paint = when {
                 done && isToday -> accentPaint
                 done -> onPaint

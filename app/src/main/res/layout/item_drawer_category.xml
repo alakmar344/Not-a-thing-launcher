@@ -2,6 +2,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="38dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/fg_ripple_tile"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="20dp"
@@ -43,4 +46,14 @@
         android:paddingBottom="2dp"
         android:textColor="@color/text_tertiary"
         android:textSize="9sp" />
+
+    <ImageView
+        android:id="@+id/catChevron"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:layout_marginStart="6dp"
+        android:importantForAccessibility="no"
+        android:rotation="90"
+        android:src="@drawable/ic_chevron_right"
+        android:tint="@color/text_tertiary" />
 </LinearLayout>

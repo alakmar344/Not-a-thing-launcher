@@ -106,14 +106,22 @@ class NothingLauncher : Launcher() {
             }
             NothingPrefs.K_FOCUS_MODE,
             NothingPrefs.K_NIGHT_DIM,
-            NothingPrefs.K_ACCENT_PALETTE -> {
+            NothingPrefs.K_ACCENT_PALETTE,
+            NothingPrefs.K_WIDGET_SURFACES -> {
                 applyBackdrop()
                 refreshDrawerHeader()
                 refreshSearchPillVisibility()
+                com.nothinglauncher.AccentTheme.notifyThemeChanged()
             }
             NothingPrefs.K_BACKGROUND,
             NothingPrefs.K_QUALITY -> {
-                if (isResumedState && !isFinishing) {
+                val switchingNonWallpaperBg = key == NothingPrefs.K_BACKGROUND &&
+                    appliedBackground != null &&
+                    appliedBackground != NothingPrefs.Background.WALLPAPER &&
+                    prefs.background != NothingPrefs.Background.WALLPAPER
+                if (switchingNonWallpaperBg) {
+                    applyBackdrop()
+                } else if (isResumedState && !isFinishing) {
                     val needsRecreate = appliedBackground != null &&
                         (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))
                     if (needsRecreate) {
@@ -377,6 +385,8 @@ class NothingLauncher : Launcher() {
     fun refreshHiddenApps() {
         (appsView as? NothingAllAppsContainerView)?.applyHiddenFilter()
     }
+
+    fun refreshBackdropPublic() = applyBackdrop()
 
     fun refreshDrawerHeaderPublic() = refreshDrawerHeader()
 

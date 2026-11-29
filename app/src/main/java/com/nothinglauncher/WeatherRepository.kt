@@ -32,7 +32,10 @@ object WeatherRepository {
         val updatedAt: Long,
         val hourlyTemps: List<Int> = emptyList(),
         val hourlyRainProbs: List<Int> = emptyList(),
-        val windKmh: Int = 0
+        val windKmh: Int = 0,
+        val feelsLike: Int = Int.MIN_VALUE,
+        val humidity: Int = -1,
+        val uvIndex: Float = -1f
     )
 
     private val io = Executors.newSingleThreadExecutor { r ->
@@ -185,7 +188,7 @@ object WeatherRepository {
         }
 
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-            "&current=temperature_2m,weather_code,is_day,wind_speed_10m" +
+            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,weather_code,is_day,wind_speed_10m" +
             "&hourly=temperature_2m,precipitation_probability" +
             "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2"
         val json = getJson(url) ?: return null
@@ -193,6 +196,11 @@ object WeatherRepository {
         val daily = json.optJSONObject("daily")
         val temp = current.optDouble("temperature_2m", Double.NaN)
         if (temp.isNaN()) return null
+        val apparentRaw = current.optDouble("apparent_temperature", Double.NaN)
+        val feelsLike = if (!apparentRaw.isNaN()) apparentRaw.roundToInt() else Int.MIN_VALUE
+        val humidity = if (current.has("relative_humidity_2m")) current.optInt("relative_humidity_2m", -1).coerceIn(0, 100) else -1
+        val uvRaw = current.optDouble("uv_index", Double.NaN)
+        val uvIndex = if (!uvRaw.isNaN() && uvRaw >= 0.0) uvRaw.toFloat() else -1f
         val code = current.optInt("weather_code", -1)
         val isDay = current.optInt("is_day", 1) == 1
         val wind = current.optDouble("wind_speed_10m", 0.0).takeUnless { it.isNaN() }?.roundToInt() ?: 0
@@ -236,7 +244,10 @@ object WeatherRepository {
             updatedAt = System.currentTimeMillis(),
             hourlyTemps = hTemps,
             hourlyRainProbs = hRain,
-            windKmh = wind
+            windKmh = wind,
+            feelsLike = feelsLike,
+            humidity = humidity,
+            uvIndex = uvIndex
         )
     }
 
@@ -346,6 +357,9 @@ object WeatherRepository {
         put("day", w.isDay)
         put("at", w.updatedAt)
         put("wind", w.windKmh)
+        if (w.feelsLike != Int.MIN_VALUE) put("feelsLike", w.feelsLike)
+        if (w.humidity >= 0) put("humidity", w.humidity)
+        if (w.uvIndex >= 0f) put("uv", w.uvIndex.toDouble())
         put("hTemps", JSONArray(w.hourlyTemps))
         put("hRain", JSONArray(w.hourlyRainProbs))
     }.toString()
@@ -371,7 +385,10 @@ object WeatherRepository {
                 updatedAt = o.optLong("at", 0L),
                 hourlyTemps = hTemps,
                 hourlyRainProbs = hRain,
-                windKmh = o.optInt("wind", 0)
+                windKmh = o.optInt("wind", 0),
+                feelsLike = if (o.has("feelsLike")) o.optInt("feelsLike", Int.MIN_VALUE) else Int.MIN_VALUE,
+                humidity = if (o.has("humidity")) o.optInt("humidity", -1).coerceIn(-1, 100) else -1,
+                uvIndex = if (o.has("uv")) o.optDouble("uv", -1.0).toFloat() else -1f
             )
         } catch (_: Exception) {
             null

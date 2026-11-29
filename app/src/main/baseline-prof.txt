@@ -25,6 +25,8 @@ Lcom/nothinglauncher/BatteryDotsView;
 HSPLcom/nothinglauncher/BatteryDotsView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/DotBarView;
 HSPLcom/nothinglauncher/DotBarView;->onDraw(Landroid/graphics/Canvas;)V
+Lcom/nothinglauncher/widgets/HabitPegboardView;
+HSPLcom/nothinglauncher/widgets/HabitPegboardView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/NothingSwitch;
 HSPLcom/nothinglauncher/NothingSwitch;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/MediaDotsView;
@@ -32,11 +34,14 @@ HSPLcom/nothinglauncher/MediaDotsView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/MediaArtDotsView;
 Lcom/nothinglauncher/WeatherDotsView;
 HSPLcom/nothinglauncher/WeatherDotsView;->onDraw(Landroid/graphics/Canvas;)V
+HSPLcom/nothinglauncher/WeatherDotsView;->drawSparkline(Landroid/graphics/Canvas;FFFF)V
 Lcom/nothinglauncher/KineticMatrixView;
 HSPLcom/nothinglauncher/KineticMatrixView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/GlyphMatrixCanvasView;
 HSPLcom/nothinglauncher/GlyphMatrixCanvasView;->onDraw(Landroid/graphics/Canvas;)V
+HSPLcom/nothinglauncher/GlyphMatrixCanvasView;->ensureGeometry()V
 Lcom/nothinglauncher/IconFactory;
+HSPLcom/nothinglauncher/FocusSoundEngine;->fillBuffer(Lcom/nothinglauncher/FocusSoundEngine$Profile;Lcom/nothinglauncher/FocusSoundEngine$SynthState;[SIFLcom/nothinglauncher/FocusSoundEngine$StreamFrameResult;)V
 Lcom/nothinglauncher/Tactile;
 Lcom/nothinglauncher/TactileAudio;
 Lcom/nothinglauncher/home/NothingLauncher;

@@ -38,6 +38,36 @@ object FocusSoundEngine {
     @Volatile
     private var liveLevel = 0f
 
+    @Volatile
+    var bandLow: Float = 0f
+        private set
+
+    @Volatile
+    var bandMid: Float = 0f
+        private set
+
+    @Volatile
+    var bandHigh: Float = 0f
+        private set
+
+    @Volatile
+    var gain: Float = 0.70f
+        private set
+
+    fun setMasterGain(value: Float) {
+        gain = value.coerceIn(0.25f, 1.0f)
+    }
+
+    fun cycleGain(): Float {
+        val next = when {
+            gain < 0.50f -> 0.70f
+            gain < 0.85f -> 1.00f
+            else -> 0.35f
+        }
+        gain = next
+        return next
+    }
+
     private var worker: Thread? = null
 
     fun isPlaying(): Boolean = current != Profile.OFF && playing
@@ -103,12 +133,50 @@ object FocusSoundEngine {
         sessionGen.incrementAndGet()
         playing = false
         liveLevel = 0f
+        bandLow = 0f
+        bandMid = 0f
+        bandHigh = 0f
         worker?.interrupt()
         worker = null
     }
 
     private fun isSessionActive(session: Long): Boolean =
         playing && current != Profile.OFF && session == sessionGen.get()
+
+    private fun updateBandTelemetry(profile: Profile, level: Float) {
+        liveLevel = level
+        when (profile) {
+            Profile.BROWN -> {
+                bandLow = (level * 0.95f).coerceIn(0f, 1f)
+                bandMid = (level * 0.52f).coerceIn(0f, 1f)
+                bandHigh = (level * 0.22f).coerceIn(0f, 1f)
+            }
+            Profile.RAIN -> {
+                bandLow = (level * 0.58f).coerceIn(0f, 1f)
+                bandMid = (level * 0.85f).coerceIn(0f, 1f)
+                bandHigh = (level * 0.92f).coerceIn(0f, 1f)
+            }
+            Profile.GAMMA_40HZ -> {
+                bandLow = (level * 0.45f).coerceIn(0f, 1f)
+                bandMid = (level * 0.96f).coerceIn(0f, 1f)
+                bandHigh = (level * 0.42f).coerceIn(0f, 1f)
+            }
+            Profile.OFF -> {
+                bandLow = 0f
+                bandMid = 0f
+                bandHigh = 0f
+            }
+        }
+    }
+
+    private fun clearTelemetry(session: Long) {
+        if (session == sessionGen.get()) {
+            liveLevel = 0f
+            bandLow = 0f
+            bandMid = 0f
+            bandHigh = 0f
+        }
+    }
 
     private fun streamLoop(session: Long) {
         val minBuf = try {
@@ -122,11 +190,13 @@ object FocusSoundEngine {
         }
         if (minBuf <= 0) {
             // Headless / JVM environment fallback
+            var tick = 0
             while (isSessionActive(session)) {
-                liveLevel = 0.45f
+                val base = (0.38f + 0.14f * sin(tick++ * 0.6)).toFloat() * gain
+                updateBandTelemetry(current, base.coerceIn(0.15f, 1f))
                 try { Thread.sleep(120L) } catch (_: InterruptedException) { break }
             }
-            if (session == sessionGen.get()) liveLevel = 0f
+            clearTelemetry(session)
             return
         }
 
@@ -177,9 +247,15 @@ object FocusSoundEngine {
         while (isSessionActive(session)) {
             fillBuffer(current, state, buf, 1024, envelope, result)
             envelope = result.envelope
-            val peak = result.peak
+            val g = gain
+            if (g < 0.995f) {
+                for (k in 0 until buf.size) {
+                    buf[k] = (buf[k] * g).toInt().toShort()
+                }
+            }
+            val peak = result.peak * g
             if (!isSessionActive(session)) break
-            liveLevel = (peak * 2.2f).coerceIn(0.15f, 1f)
+            updateBandTelemetry(current, (peak * 2.2f).coerceIn(0.15f, 1f))
             val written = try {
                 track.write(buf, 0, buf.size)
             } catch (_: Throwable) {
@@ -188,7 +264,7 @@ object FocusSoundEngine {
             if (written < 0) break
         }
 
-        if (session == sessionGen.get()) liveLevel = 0f
+        clearTelemetry(session)
         try { track.pause() } catch (_: Throwable) {}
         try { track.flush() } catch (_: Throwable) {}
         try { track.release() } catch (_: Throwable) {}

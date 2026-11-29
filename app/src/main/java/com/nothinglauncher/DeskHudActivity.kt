@@ -65,6 +65,11 @@ class DeskHudActivity : AppCompatActivity() {
     private var timerModeView: TextView? = null
     private var timerActionView: TextView? = null
     private var glyphTimerPillView: TextView? = null
+    private var glyphPatternPillView: TextView? = null
+    private var glyphGainPillView: TextView? = null
+    private var glyphHintView: TextView? = null
+    private var focusPresetRow: View? = null
+    private var focusPresetButtons: List<Pair<Int, TextView>> = emptyList()
 
     private lateinit var deskRoot: View
     private lateinit var deskCanvas: View
@@ -166,6 +171,19 @@ class DeskHudActivity : AppCompatActivity() {
         timerModeView = findViewById(R.id.deskTimerMode)
         timerActionView = findViewById(R.id.deskTimerAction)
         glyphTimerPillView = findViewById(R.id.deskGlyphTimerPill)
+        glyphPatternPillView = findViewById(R.id.deskGlyphPatternPill)
+        glyphGainPillView = findViewById(R.id.deskGlyphGainPill)
+        glyphHintView = findViewById(R.id.deskGlyphHint)
+        focusPresetRow = findViewById(R.id.deskFocusPresetRow)
+        focusPresetButtons = listOfNotNull(
+            findViewById<TextView?>(R.id.deskPreset5)?.let { 5 to it },
+            findViewById<TextView?>(R.id.deskPreset15)?.let { 15 to it },
+            findViewById<TextView?>(R.id.deskPreset25)?.let { 25 to it },
+            findViewById<TextView?>(R.id.deskPreset45)?.let { 45 to it }
+        )
+
+        FocusSoundEngine.setMasterGain(prefs.soundscapeGain)
+        glyphCanvas.pattern = GlyphMatrixCanvasView.Pattern.fromOrdinal(prefs.deskGlyphPattern)
 
         modeButtons = mapOf(
             Mode.COCKPIT to findViewById(R.id.deskModeCockpit),
@@ -388,6 +406,34 @@ class DeskHudActivity : AppCompatActivity() {
             else FocusTimerRepository.cyclePresetOrAdd(this@DeskHudActivity)
             bindTimer()
         }
+        glyphPatternPillView?.apply {
+            Tactile.press(this)
+            setOnClickListener {
+                Tactile.tick(it)
+                val next = glyphCanvas.cyclePattern()
+                prefs.deskGlyphPattern = next.ordinal
+                glyphCanvas.triggerRipple(0.5f, 0.5f)
+                bindGlyphControls()
+            }
+        }
+        glyphGainPillView?.apply {
+            Tactile.press(this)
+            setOnClickListener {
+                Tactile.tick(it)
+                val nextGain = FocusSoundEngine.cycleGain()
+                prefs.soundscapeGain = nextGain
+                bindGlyphControls()
+            }
+        }
+        focusPresetButtons.forEach { (mins, btn) ->
+            Tactile.press(btn)
+            btn.setOnClickListener {
+                Tactile.tick(it)
+                FocusTimerRepository.setPresetMinutes(this@DeskHudActivity, mins)
+                bindTimer()
+            }
+        }
+
         findViewById<View?>(R.id.deskSoundscapeBtn)?.apply {
             Tactile.press(this)
             setOnClickListener {
@@ -425,6 +471,7 @@ class DeskHudActivity : AppCompatActivity() {
         val glyphStage = findViewById<View>(R.id.deskGlyphStage)
         cockpitStage.isVisible = mode != Mode.GLYPH
         glyphStage.isVisible = mode == Mode.GLYPH
+        focusPresetRow?.isVisible = mode == Mode.FOCUS
 
         val d = resources.displayMetrics.density
         val leftCol = findViewById<View?>(R.id.deskLeftCol)
@@ -596,7 +643,31 @@ class DeskHudActivity : AppCompatActivity() {
         bindToggles()
         bindTimer()
         bindSoundscape()
+        bindGlyphControls()
         bindNote()
+    }
+
+    private fun bindGlyphControls() {
+        val pat = glyphCanvas.pattern
+        glyphPatternPillView?.apply {
+            setText(pat.labelRes)
+            val custom = pat != GlyphMatrixCanvasView.Pattern.REACTOR
+            setBackgroundResource(if (custom) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
+            setTextColor(getColor(if (custom) R.color.pill_active_text else R.color.text_primary))
+        }
+        glyphGainPillView?.apply {
+            val pct = (FocusSoundEngine.gain * 100f).toInt()
+            text = getString(R.string.nt_sound_gain_fmt, pct)
+            val active = FocusSoundEngine.isPlaying()
+            setTextColor(getColor(if (active) R.color.text_primary else R.color.text_secondary))
+        }
+        glyphHintView?.setText(
+            if (pat == GlyphMatrixCanvasView.Pattern.BREATHE) {
+                glyphCanvas.currentBreathePromptRes()
+            } else {
+                R.string.nt_desk_glyph_hint
+            }
+        )
     }
 
     private fun bindTopBar() {
@@ -624,6 +695,11 @@ class DeskHudActivity : AppCompatActivity() {
         val timePat = if (DateFormat.is24HourFormat(this)) "HH:mm" else "h:mm a"
         val timeText = DateFormat.format(timePat, cal).toString()
         glyphTimeView?.text = timeText
+        if (Mode.fromPref(prefs.deskMode) == Mode.GLYPH &&
+            glyphCanvas.pattern == GlyphMatrixCanvasView.Pattern.BREATHE
+        ) {
+            glyphHintView?.setText(glyphCanvas.currentBreathePromptRes(cal.timeInMillis))
+        }
 
         val minuteKey = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE) + mode * 1440
         if (minuteKey != lastMetaMinute) {
@@ -797,6 +873,11 @@ class DeskHudActivity : AppCompatActivity() {
             text = "$prefix${st.display}"
             setTextColor(getColor(if (st.running) R.color.text_primary else R.color.text_secondary))
         }
+        focusPresetButtons.forEach { (mins, btn) ->
+            val selected = !st.isStopwatch && st.durationMinutes == mins
+            btn.setBackgroundResource(if (selected) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
+            btn.setTextColor(getColor(if (selected) R.color.pill_active_text else R.color.text_secondary))
+        }
     }
 
     private fun bindSoundscape() {
@@ -806,6 +887,7 @@ class DeskHudActivity : AppCompatActivity() {
         btn.setText(profile.labelRes)
         btn.setBackgroundResource(if (active) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
         btn.setTextColor(getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+        bindGlyphControls()
     }
 
     private fun bindNote() {

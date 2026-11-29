@@ -197,8 +197,24 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                 setTextColor(ctx.getColor(R.color.text_secondary))
                 setPadding(0, (6 * d).toInt(), 0, (10 * d).toInt())
             })
+            val searchBox = android.widget.EditText(ctx).apply {
+                setHint(R.string.nt_folder_search_hint)
+                setHintTextColor(ctx.getColor(R.color.text_secondary))
+                setTextColor(ctx.getColor(R.color.text_primary))
+                textSize = 13f
+                setSingleLine(true)
+                setBackgroundResource(R.drawable.bg_search_pill)
+                val hp = (14 * d).toInt()
+                val vp = (8 * d).toInt()
+                setPadding(hp, vp, hp, vp)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (10 * d).toInt() }
+            }
+            sheet.addView(searchBox)
             val scroll = NestedScrollView(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (300 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (290 * d).toInt())
             }
             val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             scroll.addView(list)
@@ -210,6 +226,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
 
             data class PickerRow(
                 val flat: String,
+                val searchKey: String,
                 val row: LinearLayout,
                 val titleTv: TextView,
                 val badgeTv: TextView
@@ -277,9 +294,25 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     updateSelectionUi()
                     bind()
                 }
-                rowRefs += PickerRow(flat, row, titleTv, badgeTv)
+                rowRefs += PickerRow(
+                    flat = flat,
+                    searchKey = "${titleTv.text} $flat".lowercase(),
+                    row = row,
+                    titleTv = titleTv,
+                    badgeTv = badgeTv
+                )
                 list.addView(row)
             }
+            searchBox.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    val needle = s?.toString()?.trim()?.lowercase().orEmpty()
+                    rowRefs.forEach { ref ->
+                        ref.row.isVisible = needle.isEmpty() || ref.searchKey.contains(needle)
+                    }
+                }
+            })
             updateSelectionUi()
             Sheets.showSafely(ctx, dlg)
         }
