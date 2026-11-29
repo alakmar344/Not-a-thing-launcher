@@ -6,14 +6,17 @@ import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.os.StatFs
 import android.os.SystemClock
@@ -43,6 +46,13 @@ object HardwareControlRepository {
     )
 
     data class CalendarSnippet(val title: String, val timeLabel: String)
+
+    data class BatteryTelemetry(
+        val levelPct: Int,
+        val charging: Boolean,
+        val tempCelsius: Float,
+        val powerSaveMode: Boolean
+    )
 
     @Volatile var torchOn: Boolean = false
         private set
@@ -138,18 +148,29 @@ object HardwareControlRepository {
         val current = ringerMode(context)
         val next = when (current) {
             AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
+            AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
             else -> AudioManager.RINGER_MODE_NORMAL
         }
         return try {
             am.ringerMode = next
             am.ringerMode
         } catch (_: SecurityException) {
+            if (next == AudioManager.RINGER_MODE_SILENT) {
+                return try {
+                    am.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                    am.ringerMode
+                } catch (_: SecurityException) {
+                    Intents.start(context, Intent(Settings.ACTION_SOUND_SETTINGS))
+                    current
+                }
+            }
             Intents.start(context, Intent(Settings.ACTION_SOUND_SETTINGS))
             current
         }
     }
 
     private const val VITALS_CACHE_MS = 5_000L
+    private const val BATTERY_CACHE_MS = 5_000L
     private const val SCREEN_TIME_CACHE_MS = 45_000L
     private const val CALENDAR_CACHE_MS = 30_000L
 
@@ -158,6 +179,9 @@ object HardwareControlRepository {
     private var vitalsCtxRef: WeakReference<Context>? = null
     private var vitalsAtMs: Long = -1L
     private var cachedVitals: SystemVitals? = null
+    private var batteryCtxRef: WeakReference<Context>? = null
+    private var batteryAtMs: Long = -1L
+    private var cachedBattery: BatteryTelemetry? = null
     private var screenTimeCtxRef: WeakReference<Context>? = null
     private var screenTimeAtMs: Long = -1L
     private var cachedScreenMins: Int? = null
@@ -170,6 +194,9 @@ object HardwareControlRepository {
             vitalsCtxRef = null
             vitalsAtMs = -1L
             cachedVitals = null
+            batteryCtxRef = null
+            batteryAtMs = -1L
+            cachedBattery = null
             screenTimeCtxRef = null
             screenTimeAtMs = -1L
             cachedScreenMins = null
@@ -225,6 +252,52 @@ object HardwareControlRepository {
             vitalsCtxRef = WeakReference(appCtx)
             vitalsAtMs = SystemClock.elapsedRealtime()
             cachedVitals = result
+        }
+        return result
+    }
+
+    fun readBattery(context: Context, force: Boolean = false): BatteryTelemetry {
+        val appCtx = context.applicationContext ?: context
+        val nowMs = SystemClock.elapsedRealtime()
+        if (!force) {
+            synchronized(cacheLock) {
+                val prev = cachedBattery
+                if (prev != null && batteryCtxRef?.get() === appCtx && nowMs - batteryAtMs in 0 until BATTERY_CACHE_MS) {
+                    return prev
+                }
+            }
+        }
+        var pct = 100
+        var charging = false
+        var tempC = 0f
+        try {
+            val intent = appCtx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            if (intent != null) {
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                if (level >= 0) pct = ((level * 100f) / scale).toInt().coerceIn(0, 100)
+                val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL
+                val tenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0)
+                if (tenths > 0) tempC = tenths / 10f
+            } else {
+                val bm = appCtx.getSystemService(BatteryManager::class.java)
+                val cap = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+                if (cap in 0..100) pct = cap
+            }
+        } catch (_: Throwable) {}
+
+        val powerSave = try {
+            appCtx.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+        } catch (_: Throwable) {
+            false
+        }
+        val result = BatteryTelemetry(pct, charging, tempC, powerSave)
+        synchronized(cacheLock) {
+            batteryCtxRef = WeakReference(appCtx)
+            batteryAtMs = SystemClock.elapsedRealtime()
+            cachedBattery = result
         }
         return result
     }

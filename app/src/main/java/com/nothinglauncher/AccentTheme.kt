@@ -33,6 +33,67 @@ object AccentTheme {
         GLASS(R.string.nt_surface_glass)
     }
 
+    enum class SurfacePreset(val labelRes: Int) {
+        DEFAULT(R.string.nt_surface_preset_default),
+        CONTRAST(R.string.nt_surface_preset_contrast),
+        DARK(R.string.nt_surface_preset_dark),
+        PAPER(R.string.nt_surface_preset_paper),
+        GLASS(R.string.nt_surface_preset_glass)
+    }
+
+    val WIDGET_SURFACE_KEYS: List<Pair<String, Int>> = listOf(
+        "clock" to R.string.element_clock,
+        "battery" to R.string.battery,
+        "calendar" to R.string.calendar_widget,
+        "weather" to R.string.element_weather,
+        "media" to R.string.element_media,
+        "timer" to R.string.element_timer,
+        "note" to R.string.element_note,
+        "habit" to R.string.element_habit,
+        "vitals" to R.string.element_vitals,
+        "compass" to R.string.element_compass,
+        "folder" to R.string.element_folder,
+        "desk" to R.string.element_desk,
+        "kinetic" to R.string.element_kinetic,
+        "toggles" to R.string.element_toggles
+    )
+
+    private val CONTRAST_MAP: Map<String, WidgetSurface> = mapOf(
+        "clock" to WidgetSurface.DARK,
+        "battery" to WidgetSurface.PAPER,
+        "calendar" to WidgetSurface.PAPER,
+        "weather" to WidgetSurface.DARK,
+        "media" to WidgetSurface.GLASS,
+        "timer" to WidgetSurface.DARK,
+        "note" to WidgetSurface.PAPER,
+        "habit" to WidgetSurface.GLASS,
+        "vitals" to WidgetSurface.DARK,
+        "compass" to WidgetSurface.DARK,
+        "folder" to WidgetSurface.GLASS,
+        "desk" to WidgetSurface.DARK,
+        "kinetic" to WidgetSurface.DARK,
+        "toggles" to WidgetSurface.GLASS
+    )
+
+    fun applySurfacePreset(context: Context, preset: SurfacePreset) {
+        val prefs = NothingPrefs.get(context)
+        when (preset) {
+            SurfacePreset.DEFAULT -> prefs.clearAllWidgetSurfaces()
+            SurfacePreset.CONTRAST -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                prefs.setWidgetSurface(k, CONTRAST_MAP[k] ?: WidgetSurface.DEFAULT)
+            }
+            SurfacePreset.DARK -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                prefs.setWidgetSurface(k, WidgetSurface.DARK)
+            }
+            SurfacePreset.PAPER -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                prefs.setWidgetSurface(k, WidgetSurface.PAPER)
+            }
+            SurfacePreset.GLASS -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                prefs.setWidgetSurface(k, WidgetSurface.GLASS)
+            }
+        }
+    }
+
     data class SurfaceColors(
         val onDot: Int,
         val offDot: Int,
@@ -192,5 +253,30 @@ object AccentTheme {
                 }
             }
         }
+    }
+
+    /**
+     * Styles a sub-tile/chip inside a widget (e.g. Hardware Toggles) so it adapts to Paper,
+     * Obsidian Dark, and Frosted Glass surfaces with crisp contrast in both light and dark modes.
+     */
+    fun applySurfaceTile(
+        view: View,
+        context: Context,
+        widgetKey: String,
+        active: Boolean,
+        defaultLight: Boolean = false
+    ): SurfaceColors {
+        val colors = surfaceColors(context, widgetKey, defaultLight)
+        if (active) {
+            view.setBackgroundResource(R.drawable.bg_tile_active)
+            return SurfaceColors(
+                onDot = ContextCompat.getColor(context, R.color.pill_active_text),
+                offDot = colors.offDot,
+                textPrimary = ContextCompat.getColor(context, R.color.pill_active_text),
+                textSecondary = accentColor(context)
+            )
+        }
+        applyWidgetSurface(view, context, widgetKey, defaultLight)
+        return colors
     }
 }
