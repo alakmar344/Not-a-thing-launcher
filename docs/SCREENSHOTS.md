@@ -17,7 +17,7 @@ as an artifact; `testDebugUnitTest` fails the build if a layout changes without 
 > `recordPaparazziDebug` / Paparazzi `Renderer.prepare` cannot load layoutlib native binaries
 > locally; non-Paparazzi unit and Robolectric tests (`VisualTierTest`, `LauncherRuntimeTest`,
 > `V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`,
-> `V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, and `V16UpscaleTest`) still execute normally.
+> `V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, `V16UpscaleTest`, and `V16DeepStudioTest`) still execute normally.
 
 ## Big-Screen Studio (`BigScreenScreensTest`, `PIXEL_C`)
 
