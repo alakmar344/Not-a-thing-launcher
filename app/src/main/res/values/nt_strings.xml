@@ -344,4 +344,24 @@
     <string name="nt_focus_goal_fmt">GOAL %1$d/4</string>
     <string name="nt_vitals_battery_fmt">BAT %1$d%%</string>
     <string name="nt_desk_focus_sessions_fmt">%1$d FOCUS · %2$dM</string>
+    <string name="nt_desk_pattern_reactor">REACTOR</string>
+    <string name="nt_desk_pattern_breathe">BREATHE</string>
+    <string name="nt_desk_pattern_spectrum">SPECTRUM</string>
+    <string name="nt_desk_pattern_radar">RADAR</string>
+    <string name="nt_breathe_inhale">INHALE SLOWLY</string>
+    <string name="nt_breathe_hold">HOLD STEADY</string>
+    <string name="nt_breathe_exhale">EXHALE SLOWLY</string>
+    <string name="nt_sound_gain_fmt">LVL %1$d%%</string>
+    <string name="nt_customize_backdrop">BACKDROP</string>
+    <string name="nt_customize_icons">ICONS</string>
+    <string name="nt_customize_surfaces">Surfaces</string>
+    <string name="nt_customize_seconds">Sec</string>
+    <string name="nt_customize_labels">Labels</string>
+    <string name="nt_chip_mono">MONO</string>
+    <string name="nt_chip_dots">DOTS</string>
+    <string name="nt_chip_color">COLOR</string>
+    <string name="nt_chip_black">BLACK</string>
+    <string name="nt_chip_wall">WALL</string>
+    <string name="nt_readiness_fmt">SYSTEM READINESS · %1$d/%2$d ACTIVE</string>
+    <string name="nt_folder_search_hint">Filter apps…</string>
 </resources>

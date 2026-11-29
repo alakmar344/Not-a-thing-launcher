@@ -96,6 +96,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         }
 
         buildPresets()
+        bindAccentStrip()
     }
 
     override fun onResume() {
@@ -103,7 +104,19 @@ class LauncherEntryActivity : AppCompatActivity() {
         appliedPresetIndex = detectActivePresetIndex()
         applyEntryBackdrop()
         buildPresets()
+        bindAccentStrip()
         refreshStatus()
+    }
+
+    private fun bindAccentStrip() {
+        val dots = findViewById<LinearLayout?>(R.id.entryAccentDots) ?: return
+        val label = findViewById<TextView?>(R.id.entryAccentLabel)
+        AccentTheme.populateSwatchStrip(this, dots, label, sizeDp = 18, gapDp = 8) {
+            appliedPresetIndex = detectActivePresetIndex()
+            applyEntryBackdrop()
+            buildPresets()
+            refreshStatus()
+        }
     }
 
     private fun applyEntryBackdrop() {
@@ -205,16 +218,36 @@ class LauncherEntryActivity : AppCompatActivity() {
 
         fun makePresetCard(idx: Int, preset: SetupBackupManager.Preset): LinearLayout {
             val isApplied = idx == appliedPresetIndex
+            val signatureColor = when (preset) {
+                SetupBackupManager.Preset.TELEMETRY -> AccentTheme.Palette.RED.colorHex
+                SetupBackupManager.Preset.MONOLITH -> getColor(R.color.dot_on)
+                SetupBackupManager.Preset.COMMAND -> AccentTheme.Palette.PHOSPHOR.colorHex
+                SetupBackupManager.Preset.STUDIO -> AccentTheme.Palette.AMBER.colorHex
+            }
             return LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(if (isApplied) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
                 val p = (14 * d).toInt()
                 setPadding(p, p, p, p)
-                addView(TextView(this@LauncherEntryActivity).apply {
-                    setText(preset.titleRes)
-                    textSize = 14f
-                    setTextColor(getColor(if (isApplied) R.color.pill_active_text else R.color.text_primary))
-                })
+                val header = LinearLayout(this@LauncherEntryActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    addView(View(this@LauncherEntryActivity).apply {
+                        layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), (8 * d).toInt()).apply {
+                            marginEnd = (8 * d).toInt()
+                        }
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.OVAL
+                            setColor(signatureColor)
+                        }
+                    })
+                    addView(TextView(this@LauncherEntryActivity).apply {
+                        setText(preset.titleRes)
+                        textSize = 14f
+                        setTextColor(getColor(if (isApplied) R.color.pill_active_text else R.color.text_primary))
+                    })
+                }
+                addView(header)
                 addView(TextView(this@LauncherEntryActivity).apply {
                     setText(preset.subtitleRes)
                     textSize = 11.5f
@@ -233,6 +266,7 @@ class LauncherEntryActivity : AppCompatActivity() {
                         Toast.LENGTH_SHORT
                     ).show()
                     buildPresets()
+                    bindAccentStrip()
                     refreshStatus()
                 }
             }
@@ -319,6 +353,21 @@ class LauncherEntryActivity : AppCompatActivity() {
                 NothingLockAccessibilityService.isEnabled(this)
             ) { Intents.openAccessibilitySettings(this) }
         )
+
+        val grantedCount = caps.count { it.granted }
+        findViewById<TextView?>(R.id.entryReadinessLabel)?.apply {
+            text = getString(R.string.nt_readiness_fmt, grantedCount, caps.size)
+            setTextColor(
+                if (grantedCount == caps.size) AccentTheme.accentColor(this@LauncherEntryActivity)
+                else getColor(R.color.text_secondary)
+            )
+        }
+        findViewById<DotBarView?>(R.id.entryReadinessBar)?.apply {
+            dotCount = caps.size
+            warningThreshold01 = 0.99f
+            accentColor = AccentTheme.accentColor(this@LauncherEntryActivity)
+            progress01 = grantedCount.toFloat() / caps.size.coerceAtLeast(1)
+        }
 
         caps.forEachIndexed { idx, cap ->
             if (idx > 0) {

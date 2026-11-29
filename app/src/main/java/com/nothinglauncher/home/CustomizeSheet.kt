@@ -62,6 +62,93 @@ object CustomizeSheet {
             Intents.start(launcher, Intent(launcher, NothingSettingsActivity::class.java))
         }
 
+        val prefs = NothingPrefs.get(launcher)
+
+        fun styleChip(view: TextView, active: Boolean) {
+            view.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+            view.setTextColor(launcher.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+        }
+
+        fun styleToggleChip(view: TextView, active: Boolean) {
+            view.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
+            view.setTextColor(launcher.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+        }
+
+        fun syncStudioChips() {
+            val iconStyle = com.nothinglauncher.icons.NothingIconLogic.currentStyle(launcher)
+            styleChip(b.chipIconMono, iconStyle == NothingPrefs.IconStyle.MONO)
+            styleChip(b.chipIconDots, iconStyle == NothingPrefs.IconStyle.DOTS)
+            styleChip(b.chipIconColor, iconStyle == NothingPrefs.IconStyle.COLOR)
+
+            val bg = prefs.background
+            styleChip(b.chipBgDots, bg == NothingPrefs.Background.DOTS)
+            styleChip(b.chipBgBlack, bg == NothingPrefs.Background.BLACK)
+            styleChip(b.chipBgWall, bg == NothingPrefs.Background.WALLPAPER)
+
+            styleToggleChip(b.chipToggleSeconds, prefs.showSeconds)
+            styleToggleChip(b.chipToggleLabels, !prefs.hideHomeLabels)
+            styleToggleChip(b.chipToggleFocus, prefs.focusMode)
+        }
+
+        fun wireIconChip(v: TextView, style: NothingPrefs.IconStyle) {
+            Tactile.press(v)
+            v.setOnClickListener {
+                Tactile.tick(it)
+                com.nothinglauncher.icons.NothingIconLogic.applyStyle(launcher, style)
+                syncStudioChips()
+            }
+        }
+        wireIconChip(b.chipIconMono, NothingPrefs.IconStyle.MONO)
+        wireIconChip(b.chipIconDots, NothingPrefs.IconStyle.DOTS)
+        wireIconChip(b.chipIconColor, NothingPrefs.IconStyle.COLOR)
+
+        fun wireBgChip(v: TextView, targetBg: NothingPrefs.Background) {
+            Tactile.press(v)
+            v.setOnClickListener {
+                Tactile.tick(it)
+                if (prefs.background == targetBg) return@setOnClickListener
+                val needsRecreate = prefs.background == NothingPrefs.Background.WALLPAPER ||
+                    targetBg == NothingPrefs.Background.WALLPAPER
+                prefs.background = targetBg
+                syncStudioChips()
+                if (needsRecreate) {
+                    dialog.dismiss()
+                    launcher.recreate()
+                } else {
+                    (launcher as? NothingLauncher)?.refreshBackdropPublic()
+                }
+            }
+        }
+        wireBgChip(b.chipBgDots, NothingPrefs.Background.DOTS)
+        wireBgChip(b.chipBgBlack, NothingPrefs.Background.BLACK)
+        wireBgChip(b.chipBgWall, NothingPrefs.Background.WALLPAPER)
+
+        Tactile.press(b.chipToggleSeconds)
+        b.chipToggleSeconds.setOnClickListener {
+            Tactile.tick(it)
+            prefs.showSeconds = !prefs.showSeconds
+            syncStudioChips()
+        }
+        Tactile.press(b.chipToggleLabels)
+        b.chipToggleLabels.setOnClickListener {
+            Tactile.tick(it)
+            prefs.hideHomeLabels = !prefs.hideHomeLabels
+            syncStudioChips()
+        }
+        Tactile.press(b.chipToggleFocus)
+        b.chipToggleFocus.setOnClickListener {
+            Tactile.tick(it)
+            prefs.focusMode = !prefs.focusMode
+            syncStudioChips()
+        }
+        Tactile.press(b.chipSurfaces)
+        b.chipSurfaces.setOnClickListener {
+            Tactile.tick(it)
+            dialog.dismiss()
+            showWidgetSurfacesSheet(launcher) { launcher.recreate() }
+        }
+        syncStudioChips()
+
         AccentTheme.populateSwatchStrip(
             launcher,
             b.customizeAccentDots,

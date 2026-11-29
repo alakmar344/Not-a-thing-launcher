@@ -34,16 +34,21 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     class CategoryAdapterItem(
         val key: String,
         val title: String,
-        val count: Int
+        val count: Int,
+        val collapsed: Boolean = false
     ) : BaseAllAppsAdapter.AdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY) {
         override fun isSameAs(other: BaseAllAppsAdapter.AdapterItem): Boolean =
             other is CategoryAdapterItem && other.key == key
 
         override fun isContentSame(other: BaseAllAppsAdapter.AdapterItem): Boolean =
-            other is CategoryAdapterItem && other.title == title && other.count == count
+            other is CategoryAdapterItem &&
+                other.title == title &&
+                other.count == count &&
+                other.collapsed == collapsed
     }
 
     private val prefs: NothingPrefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(context) }
+    private val collapsedBuckets = HashSet<String>()
     private var mainAppsList: AlphabeticalAppsList<Launcher>? = null
     private var workAppsList: AlphabeticalAppsList<Launcher>? = null
     private var searchAppsList: AlphabeticalAppsList<Launcher>? = null
@@ -281,20 +286,24 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 bucketTitle.take(3).uppercase(locale),
                 headerPos
             )
+            val isCollapsed = collapsedBuckets.contains(bucket.name)
             rebuilt += CategoryAdapterItem(
                 key = bucket.name,
                 title = bucketTitle,
-                count = bucketApps.size
+                count = bucketApps.size,
+                collapsed = isCollapsed
             ).apply {
                 this.rowIndex = rowIndex++
             }
-            for (idx in 0 until bucketApps.size) {
-                val item = BaseAllAppsAdapter.AdapterItem.asApp(bucketApps[idx])
-                item.rowIndex = rowIndex + idx / cols
-                item.rowAppIndex = idx % cols
-                rebuilt += item
+            if (!isCollapsed) {
+                for (idx in 0 until bucketApps.size) {
+                    val item = BaseAllAppsAdapter.AdapterItem.asApp(bucketApps[idx])
+                    item.rowIndex = rowIndex + idx / cols
+                    item.rowAppIndex = idx % cols
+                    rebuilt += item
+                }
+                rowIndex += (bucketApps.size + cols - 1) / cols
             }
-            rowIndex += (bucketApps.size + cols - 1) / cols
         }
 
         applyingCategories = true
@@ -309,6 +318,17 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         adapter.notifyDataSetChanged()
         applyingCategories = false
     }
+
+    fun toggleCategory(key: String) {
+        if (!collapsedBuckets.add(key)) {
+            collapsedBuckets.remove(key)
+        }
+        if (prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+            refreshDrawerLayoutMode()
+        }
+    }
+
+    fun isCategoryCollapsed(key: String): Boolean = collapsedBuckets.contains(key)
 
     fun openVault() {
         HiddenVaultSheet.openWithAuth(mActivityContext) {
