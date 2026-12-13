@@ -18,15 +18,17 @@
 
     <TextView
         android:id="@+id/cmdBadge"
-        style="@style/Text.Label"
+        style="@style/Text.Body"
         android:layout_width="wrap_content"
-        android:layout_height="24dp"
+        android:layout_height="26dp"
         android:background="@drawable/bg_pill_white"
+        android:fontFamily="@font/space_grotesk_medium"
         android:gravity="center"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
+        android:minWidth="34dp"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
         android:textColor="@color/pill_active_text"
-        android:textSize="9sp" />
+        android:textSize="11sp" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -52,9 +54,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
-            android:fontFamily="@font/space_mono_regular"
+            android:fontFamily="@font/space_grotesk"
             android:maxLines="1"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <View
