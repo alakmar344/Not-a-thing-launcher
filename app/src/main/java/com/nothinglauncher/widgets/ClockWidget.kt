@@ -90,7 +90,7 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             word.isVisible = mode == 2
             ticker.isVisible = mode == 4 && prefs.showSeconds
             liveDot.isVisible = mode != 0
-            clockLabel.isVisible = mode != 0
+            clockLabel.visibility = if (mode == 0) View.INVISIBLE else View.VISIBLE
         }
 
         fun bindDate(cal: Calendar) {

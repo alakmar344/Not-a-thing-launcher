@@ -1,6 +1,10 @@
 package com.nothinglauncher
 
+import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -94,7 +98,77 @@ object SettingsUi {
         return sw
     }
 
-    /** iOS-style frosted segmented capsule with an animated SpringAnimation sliding thumb. */
+    private class SegmentedCapsuleView(
+        context: Context,
+        private val count: Int,
+        private val padPx: Int
+    ) : FrameLayout(context) {
+
+        private val d = resources.displayMetrics.density
+        private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = ContextCompat.getColor(context, R.color.pill_active_bg)
+            setShadowLayer(2.5f * d, 0f, 1f * d, 0x26000000)
+        }
+        private val pillRect = RectF()
+        private var thumbPos = 0f
+        private var springAnim: androidx.dynamicanimation.animation.SpringAnimation? = null
+
+        private object ThumbPosProp : androidx.dynamicanimation.animation.FloatPropertyCompat<SegmentedCapsuleView>("thumbPos") {
+            override fun getValue(v: SegmentedCapsuleView): Float = v.thumbPos
+            override fun setValue(v: SegmentedCapsuleView, value: Float) {
+                v.thumbPos = value
+                v.invalidate()
+            }
+        }
+
+        init {
+            setWillNotDraw(false)
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            setPadding(padPx, padPx, padPx, padPx)
+        }
+
+        fun setSelectedIndex(idx: Int, animate: Boolean) {
+            val target = idx.coerceIn(0, (count - 1).coerceAtLeast(0)).toFloat()
+            if (animate && isAttachedToWindow && android.os.Looper.myLooper() != null &&
+                com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+            ) {
+                val anim = springAnim ?: androidx.dynamicanimation.animation.SpringAnimation(
+                    this, ThumbPosProp, target
+                ).apply {
+                    spring = androidx.dynamicanimation.animation.SpringForce(target).apply {
+                        stiffness = 460f
+                        dampingRatio = 0.82f
+                    }
+                    springAnim = this
+                }
+                anim.animateToFinalPosition(target)
+            } else {
+                springAnim?.cancel()
+                thumbPos = target
+                invalidate()
+            }
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val innerW = (width - padPx * 2).toFloat()
+            val innerH = (height - padPx * 2).toFloat()
+            if (innerW <= 0f || innerH <= 0f || count <= 0) return
+            val segW = innerW / count
+            val left = padPx + thumbPos * segW
+            pillRect.set(left, padPx.toFloat(), left + segW, padPx + innerH)
+            val radius = innerH * 0.5f
+            canvas.drawRoundRect(pillRect, radius, radius, pillPaint)
+        }
+
+        override fun onDetachedFromWindow() {
+            springAnim?.cancel()
+            springAnim = null
+            super.onDetachedFromWindow()
+        }
+    }
+
+    /** iOS-style frosted segmented capsule with an animated SpringAnimation gliding thumb. */
     fun choiceRow(card: LinearLayout, title: String, subtitle: String?, options: List<String>, selected: Int, onSelect: (Int) -> Unit): ItemSettingRowBinding {
         val b = row(card, title, subtitle)
         b.root.background = null
@@ -104,60 +178,18 @@ object SettingsUi {
         val padPx = (3 * d).toInt()
         val grotesk = try { ResourcesCompat.getFont(ctx, R.font.space_grotesk_medium) } catch (e: Exception) { null }
 
-        val container = FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_pill_outline)
-            setPadding(padPx, padPx, padPx, padPx)
-        }
-        val thumb = View(ctx).apply {
-            setBackgroundResource(R.drawable.bg_pill_white)
-            elevation = 2f * d
-        }
-        container.addView(thumb, FrameLayout.LayoutParams(0, (34 * d).toInt()))
-
+        val container = SegmentedCapsuleView(ctx, options.size, padPx)
         val labelRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         val views = mutableListOf<TextView>()
-        var currentSelected = selected.coerceIn(0, (options.size - 1).coerceAtLeast(0))
-        var thumbSpring: androidx.dynamicanimation.animation.SpringAnimation? = null
-
-        fun positionThumb(idx: Int, animate: Boolean) {
-            val count = options.size.coerceAtLeast(1)
-            val innerW = (container.width - padPx * 2).coerceAtLeast(0)
-            if (innerW <= 0) return
-            val segW = innerW.toFloat() / count
-            val lp = thumb.layoutParams
-            val targetW = segW.toInt().coerceAtLeast(1)
-            if (lp.width != targetW) {
-                lp.width = targetW
-                thumb.layoutParams = lp
-            }
-            val targetX = idx * segW
-            if (animate && container.isAttachedToWindow && com.nothinglauncher.perf.VisualTier.motionAllowed(ctx)) {
-                val anim = thumbSpring ?: androidx.dynamicanimation.animation.SpringAnimation(
-                    thumb,
-                    androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_X,
-                    targetX
-                ).apply {
-                    spring = androidx.dynamicanimation.animation.SpringForce(targetX).apply {
-                        stiffness = 460f
-                        dampingRatio = 0.82f
-                    }
-                    thumbSpring = this
-                }
-                anim.animateToFinalPosition(targetX)
-            } else {
-                thumbSpring?.cancel()
-                thumb.translationX = targetX
-            }
-        }
+        val initialSel = selected.coerceIn(0, (options.size - 1).coerceAtLeast(0))
 
         fun paint(sel: Int, animateThumb: Boolean) {
-            currentSelected = sel
             views.forEachIndexed { i, tv ->
                 val on = i == sel
                 tv.setTextColor(ContextCompat.getColor(ctx, if (on) R.color.pill_active_text else R.color.text_secondary))
                 tv.isSelected = on
             }
-            positionThumb(sel, animateThumb)
+            container.setSelectedIndex(sel, animateThumb)
         }
 
         options.forEachIndexed { index, label ->
@@ -179,12 +211,7 @@ object SettingsUi {
             labelRow.addView(tv, LinearLayout.LayoutParams(0, (34 * d).toInt(), 1f))
         }
         container.addView(labelRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        container.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            if ((right - left) != (oldRight - oldLeft) || thumb.width <= 0) {
-                positionThumb(currentSelected, animate = false)
-            }
-        }
-        paint(currentSelected, animateThumb = false)
+        paint(initialSel, animateThumb = false)
         b.rowBelow.addView(container, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return b
     }

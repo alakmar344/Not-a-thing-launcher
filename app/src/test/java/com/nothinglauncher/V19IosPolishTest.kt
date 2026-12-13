@@ -74,20 +74,26 @@ class V19IosPolishTest {
         var picked = -1
         val b = SettingsUi.choiceRow(card, "Icons", "Style", listOf("Pure", "Ink", "Glass"), 0) { picked = it }
         val capsule = b.rowBelow.getChildAt(0) as FrameLayout
-        // Child 0 = floating gliding thumb View, Child 1 = LinearLayout holding equal Sentence Case segments
-        assertEquals(2, capsule.childCount)
-        val labelRow = capsule.getChildAt(1) as LinearLayout
+        // Child 0 = LinearLayout holding equal Sentence Case segments (capsule draws gliding thumb itself)
+        assertEquals(1, capsule.childCount)
+        val labelRow = capsule.getChildAt(0) as LinearLayout
         val secondSegment = labelRow.getChildAt(1) as TextView
         assertEquals("Ink", secondSegment.text.toString())
         secondSegment.performClick()
         assertEquals(1, picked)
+        capsule.measure(
+            View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.AT_MOST)
+        )
+        capsule.layout(0, 0, 480, capsule.measuredHeight)
+        capsule.draw(Canvas(Bitmap.createBitmap(480, capsule.measuredHeight.coerceAtLeast(40), Bitmap.Config.ARGB_8888)))
     }
 
     @Test
     fun editorialClockHidesEyebrowAndRulerWhileBatteryMatchesCohesiveSurface() {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val clockRoot = ClockWidget(themed).createView(AppWidgetHostView(themed))
-        assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.clockLabel).visibility)
+        assertEquals(View.INVISIBLE, clockRoot.findViewById<View>(R.id.clockLabel).visibility)
         assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.liveDot).visibility)
         assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.secondsTicker).visibility)
 

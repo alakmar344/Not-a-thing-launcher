@@ -159,9 +159,12 @@ class EditorialClockView @JvmOverloads constructor(
         if (colonVisible) {
             canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 1.9f, glowPaint)
             canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 1.9f, glowPaint)
-            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR, dotPaint)
-            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR, dotPaint)
+            dotPaint.alpha = 255
+        } else {
+            dotPaint.alpha = 0x58
         }
+        canvas.drawCircle(colonCx, visualCenterY - sepY, dotR, dotPaint)
+        canvas.drawCircle(colonCx, visualCenterY + sepY, dotR, dotPaint)
 
         canvas.drawText(minStr, startX + hw + colonGap, baselineY, digitPaint)
     }
