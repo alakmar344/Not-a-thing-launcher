@@ -4,13 +4,13 @@ Not a Thing Launcher **v16** pairs stock **AOSP Launcher3** (`android-14.0.0_r75
 
 All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. Historical v15.6, v15, v13, v12, and pre-v11 feature catalogs live under [`archive/`](archive/).
 
-## v16 Upscaled UI, UX & Inner-Layer Telemetry
+## Quiet Luxury, Subtle Liquid Glass & Viral Setup Sharing
 
-- **Live Home Studio (`CustomizeSheet`) & In-Place Theme Propagation:** Long-press **Customize** now puts inline segmented pills for **Icon Aesthetic (`MONO` / `DOTS` / `COLOR`)**, **Backdrop (`DOTS` / `BLACK` / `WALL`)**, live home toggles (`Sec`, `Labels`, `Focus`), **Surfaces**, and **Hardware Accent** swatches at your fingertips; switching accents, Night-Dim dots, Focus Mode, or `DOTS` ↔ `BLACK` updates backdrops, Drawer Headers, Search Pill telemetry dots, and attached widgets live without restarting `NothingLauncher`. Settings choice pickers use native frosted sheets ([`Sheets.showChoice`](../app/src/main/java/com/nothinglauncher/Sheets.kt)), and `NothingSwitch` renders a hardware center pinhole when active.
-- **Supersampled `3×3` `DOTS` Icon Engine & Segmented `DotBarView` Telemetry:** [`IconFactory`](../app/src/main/java/com/nothinglauncher/IconFactory.kt) samples icons onto a `39×39` probe and box-filters onto a 4-tier `13×13` circular LED matrix (`computeDotTiersFromPixels()`) with zero per-icon allocations; [`DotBarView`](../app/src/main/java/com/nothinglauncher/DotBarView.kt) drives `-1` Dock Space Storage/RAM bars and Setup Hub's 7-dot System Readiness meter; and `DotMatrixView` corner calibration pips (`animateText()`), `AnalogDotClockView` 60-dot dial + cardinal jewel hub, `DotRingGaugeView` + `BatteryDotsView` cardinal pips/halos, and `HabitMatrixWidget` persisted `habitBestStreak` (`BEST XD`) + completion halo complete the craft.
-- **Focus Sessions, Auto-Soundscape DSP, Multi-Mode Weather & Vitals:** `FocusTimerRepository` records daily completed Pomodoro sessions and focus minutes, supports 1-tap `5M/15M/25M/45M` presets in Desk HUD, and optionally owns `FocusSoundEngine` playback (`focusAutoSound`), while `FocusSoundEngine` exports 3-band spectral levels (`bandLow`, `bandMid`, `bandHigh`) and `gain` (`0.35 / 0.70 / 1.00`) post-`fillBuffer()`. `WeatherWidget` cycles `Overview H/L + Wind → Feels Like / Humidity / UV → 12H Peak + Rain %` over bounded sparklines; `VitalsWidget` cycles `Storage → RAM → Battery → Screen Time`; `QuickTogglesWidget` supports 3-step ringer cycling + all surfaces; and Notification Digest rows display compact relative ages (`NOW`, `12M`, `3H`, `2D`).
-- **Batch Surface Presets, Scientific/Swatch Command Search & Collapsible Categories:** Customize → *Surfaces* applies batch presets (**Default**, **Studio Mix**, **All Obsidian**, **All Paper**, **All Glass**) across all 14 elements; Command Search supports `=sqrt(...)`/trig/log/relative `%`, radix/split/tip/calendar queries, speed/volume/area/energy/angle units, live circular color swatches (`cmdColorSwatch`), and quick actions (`habit`, `cockpit`, `matrix`, `dream`, `hub`); `CATS` drawer sections collapse/expand (`toggleCategory()`), Setup Hub shows live **System Readiness (`0..7`)** + Accent swatches, and App Stack picker filters apps live.
-- **Hardened Security & Locked Backups:** `DeviceAuthGate` 120s single-use action tokens, hidden-app stripping on cleartext JSON exports (`not-a-thing-v16-setup.json`), optional `PBKDF2WithHmacSHA256` + `AES-256-GCM` Hidden Vault encryption, `FLAG_SECURE` dialogs, and `allowBackup="false"`.
+- **Subtle Liquid Glass (`LiquidGlassDrawable`) & Dynamic Wallpaper Accent:** Floating Search Capsule, bottom sheets, `GLASS` surfaces (`SurfacePreset.LIQUID`), and optional `GLASS` circular icons combine calm smoked translucency with a soft top catchlight and a `1dp` directional specular rim (`AccentTheme.Palette.DYNAMIC` extracts your wallpaper's vibrant hue on API 27+).
+- **Decluttered 4-Section Home Studio (`CustomizeSheet`) & `"Choose your look"` Hub:** Customize features visual `Obsidian · Paper · Monolith · Liquid` preview cards, clean `Mono · Dots · Glass · Color` icon pills, `Grid · Pure · Photo` canvas pills, inline accents, and `Wallpaper · Widgets · Share · Settings` tiles without jarring `recreate()` flashes. `LauncherEntryActivity` previews your live clock/weather/icons interactively and handles `nothing://setup` deep links.
+- **Crisp Duotone Stencil `MONO`, Per-App Icon Picker & Home Lock:** `IconFactory` extracts clean high-contrast duotone stencils from multi-color app artwork, `NothingShortcuts.CHANGE_ICON` lets you assign built-in monochrome symbols or pack glyphs per app, and Settings → *Home* adds **Lock home layout** (`lockHomeLayout`) to block accidental icon/widget drags.
+- **Calm `-1` Morning Space Checklists & Dot-Wave Drawer:** Phone `-1` Space turns `[ ]` / `- ` lines in Quick Note into tappable dot checkboxes (`toggleChecklistLine()`) while removing noisy RAM/Storage clutter; the App Drawer adds a Niagara-style right-edge A–Z `DotWaveIndexView` thumb scrubber in `List` and `Grid` views.
+- **5-Second Museum Setup Poster & `NT2:` QR Sharing:** Tap **Customize → Share** to export or share a `1080×1350` setup poster PNG with a circular dot-matrix QR (`nothing://setup?c=NT2:...`) and preview incoming themes cleanly before applying — Vault apps and private notes never leave your device unless you perform a `DeviceAuthGate`-encrypted backup.
 
 ## Phone-First Experiences
 
@@ -48,7 +48,7 @@ Launch from Customize, Drawer Header button, Desk Briefing widget, or a home ges
 
 Swipe right from Home page 0 to reveal Daily Briefing (greeting, weather pill, alarm & calendar event), Hardware Switchboard, Scratchpad Note & local `.m4a` Voice Memos, Focus Timer / Stopwatch + **Procedural Soundscapes**, **On-Device Notification Digest**, Device Vitals, plus Tablet Habit Matrix check-in and Now Playing Media Deck (with full card-area swipe-to-dismiss and strict listener teardown on close).
 
-## 13 Dot-Matrix Widgets
+## 15 Dot-Matrix Widgets
 
 Available under *Not a Thing* in `Customize → Widgets`:
 
@@ -65,6 +65,8 @@ Available under *Not a Thing* in `Customize → Widgets`:
 11. **App Stack (`SmartFolderWidget`)** — Single oversized Max Icon tile or 2×2 quick-launch stack.
 12. **Desk Briefing (`DeskBriefingWidget`)** — Greeting, weather, next calendar/alarm briefing, live Focus Timer pill, and 1-tap **ENTER DESK HUD** launch.
 13. **Kinetic Matrix (`KineticMatrixWidget`)** — Live `GRAVITY` tilt beads, Conway's `LIFE`, and playable Dot `SNAKE` on Home.
+14. **Bento Stack (`BentoStackWidget`)** — Vertically swipeable Clock, Weather, Battery, Focus & Year card stack with edge indicator rail.
+15. **Year Progress (`YearDotsWidget`)** — 365/366-dot year grid highlighting today in your accent color.
 
 ## Offline Command Search, 3-Mode Smart Drawer & Hidden Vault
 
