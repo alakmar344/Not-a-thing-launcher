@@ -289,8 +289,8 @@ class V16UpscaleTest {
         assertEquals(75, prefs.focusMinutesToday)
         assertEquals(AccentTheme.WidgetSurface.GLASS, prefs.widgetSurface("toggles"))
 
-        // Verify v18 title constant respects trademark policy
-        assertEquals("NOT A THING 18", context.getString(R.string.nt_entry_title_v14))
+        // Verify v19 title constant respects trademark policy
+        assertEquals("Not a Thing 19", context.getString(R.string.nt_entry_title_v14))
         assertFalse(context.getString(R.string.nt_setting_open_vault_sub).contains("3"))
     }
 }

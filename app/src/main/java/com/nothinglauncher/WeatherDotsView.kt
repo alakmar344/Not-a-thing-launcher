@@ -42,23 +42,23 @@ class WeatherDotsView @JvmOverloads constructor(
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10f, resources.displayMetrics)
-        letterSpacing = 0.08f
-        typeface = try { ResourcesCompat.getFont(context, R.font.space_mono_regular) } catch (_: Exception) { null }
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11.5f, resources.displayMetrics)
+        letterSpacing = 0.01f
+        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk) } catch (_: Exception) { null }
     }
     private val sparkAxisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 8.5f, resources.displayMetrics)
-        letterSpacing = 0.05f
-        typeface = textPaint.typeface
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9f, resources.displayMetrics)
+        letterSpacing = 0.02f
+        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk_medium) } catch (_: Exception) { textPaint.typeface }
         textAlign = Paint.Align.RIGHT
         alpha = 0xAA
     }
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_primary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
-        letterSpacing = 0.10f
-        typeface = try { ResourcesCompat.getFont(context, R.font.space_mono_bold) } catch (_: Exception) { null }
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
+        letterSpacing = 0.0f
+        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk_medium) } catch (_: Exception) { null }
     }
 
     var accentColor: Int
@@ -90,7 +90,12 @@ class WeatherDotsView @JvmOverloads constructor(
     private var conditionKey = ""
 
     var city: String = ""
-        set(value) { field = value; cityUpper = value.uppercase(); invalidate() }
+        set(value) {
+            field = value
+            cityUpper = value.trim().lowercase(Locale.getDefault())
+                .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+            invalidate()
+        }
 
     var temperature: String = "--\u00B0"
         set(value) { field = value; invalidate() }
@@ -98,13 +103,24 @@ class WeatherDotsView @JvmOverloads constructor(
     var condition: String = context.getString(R.string.weather_loading)
         set(value) {
             field = value
-            conditionUpper = value.uppercase()
+            conditionUpper = value.trim().lowercase(Locale.getDefault())
+                .replaceFirstChar { it.titlecase(Locale.getDefault()) }
             conditionKey = value.uppercase(Locale.US)
             invalidate()
         }
 
     var highLow: String = ""
-        set(value) { field = value; invalidate() }
+        set(value) {
+            field = value
+            displayFooter = if (detailMode == 0 && lastWeather != null) {
+                "${lastWeather!!.high}\u00B0 / ${lastWeather!!.low}\u00B0"
+            } else {
+                value
+            }
+            invalidate()
+        }
+
+    private var displayFooter: String = ""
 
     var isDay: Boolean = true
         set(value) { field = value; invalidate() }
@@ -210,6 +226,11 @@ class WeatherDotsView @JvmOverloads constructor(
                 "H:${weather.high}\u00B0  L:${weather.low}\u00B0"
             }
         }
+        displayFooter = when (detailMode) {
+            1 -> highLow.replace("FL ", "Feels ").replace("HUM ", "Humidity ").replace("WIND ", "Wind ")
+            2 -> highLow.replace("12H ", "12h ").replace("RAIN ", "Rain ").replace("WIND ", "Wind ")
+            else -> "${weather.high}\u00B0 / ${weather.low}\u00B0"
+        }
     }
 
     private var fitCityKey: String? = null
@@ -283,14 +304,15 @@ class WeatherDotsView @JvmOverloads constructor(
             fitCondKey = conditionUpper
             fitCondMaxW = leftMaxW
         }
-        canvas.drawText(conditionUpper, 0, cachedCondFit, padX, footerY - 12f * density, titlePaint)
-        if (highLow.isNotBlank()) {
-            if (fitHlKey != highLow || fitHlMaxW != leftMaxW) {
-                cachedHlFit = textPaint.breakText(highLow, true, leftMaxW, null)
-                fitHlKey = highLow
+        canvas.drawText(conditionUpper, 0, cachedCondFit, padX, footerY - 14f * density, titlePaint)
+        val shownFooter = displayFooter.ifBlank { highLow }
+        if (shownFooter.isNotBlank()) {
+            if (fitHlKey != shownFooter || fitHlMaxW != leftMaxW) {
+                cachedHlFit = textPaint.breakText(shownFooter, true, leftMaxW, null)
+                fitHlKey = shownFooter
                 fitHlMaxW = leftMaxW
             }
-            canvas.drawText(highLow, 0, cachedHlFit, padX, footerY, textPaint)
+            canvas.drawText(shownFooter, 0, cachedHlFit, padX, footerY, textPaint)
         }
 
         if (!compact && hourlyTemps.size >= 4) {

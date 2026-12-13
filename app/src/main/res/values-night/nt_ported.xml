@@ -19,9 +19,11 @@
     <color name="ripple_dark">#14000000</color>
     <color name="ripple_light">#1FFFFFFF</color>
     <color name="surface">#0D0D11</color>
+    <color name="surface_frosted">#941E1E24</color>
+    <color name="hairline_glass">#1EFFFFFF</color>
     <color name="surface_dark">#0B0B0E</color>
-    <color name="surface_raised">#15151A</color>
-    <color name="surface_sheet">#101015</color>
+    <color name="surface_raised">#191920</color>
+    <color name="surface_sheet">#DB141419</color>
     <color name="text_highlight">#55D71921</color>
     <color name="text_primary">#F4F4F1</color>
     <color name="text_secondary">#9E9EA4</color>

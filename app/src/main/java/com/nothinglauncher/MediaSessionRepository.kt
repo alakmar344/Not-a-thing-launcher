@@ -2,6 +2,8 @@ package com.nothinglauncher
 
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaMetadata
@@ -30,7 +32,9 @@ object MediaSessionRepository {
         val durationMs: Long = 0L,
         val positionMs: Long = 0L,
         val outputRoute: String = "",
-        val artHalftone: ByteArray? = null
+        val artHalftone: ByteArray? = null,
+        val artBitmap: Bitmap? = null,
+        val artAccentColor: Int = 0
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -43,6 +47,8 @@ object MediaSessionRepository {
                 packageName == other.packageName &&
                 durationMs == other.durationMs &&
                 outputRoute == other.outputRoute &&
+                artAccentColor == other.artAccentColor &&
+                artBitmap === other.artBitmap &&
                 ((artHalftone == null && other.artHalftone == null) ||
                     (artHalftone != null && other.artHalftone != null && artHalftone.contentEquals(other.artHalftone)))
         }
@@ -56,6 +62,7 @@ object MediaSessionRepository {
             res = 31 * res + packageName.hashCode()
             res = 31 * res + durationMs.hashCode()
             res = 31 * res + outputRoute.hashCode()
+            res = 31 * res + artAccentColor
             res = 31 * res + (artHalftone?.contentHashCode() ?: 0)
             return res
         }
@@ -75,6 +82,8 @@ object MediaSessionRepository {
     private var current = State()
     private var lastArtKey = ""
     private var lastHalftone: ByteArray? = null
+    private var lastArtBitmap: Bitmap? = null
+    private var lastArtAccent: Int = 0
 
     private val sessionCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
@@ -241,6 +250,8 @@ object MediaSessionRepository {
             if (c != null) detachController()
             lastArtKey = ""
             lastHalftone = null
+            lastArtBitmap = null
+            lastArtAccent = 0
             update(State(permissionGranted = hasNotificationAccess(ctx ?: return)))
             return
         }
@@ -262,13 +273,23 @@ object MediaSessionRepository {
         if (artKey != lastArtKey) {
             lastArtKey = artKey
             lastHalftone = null
+            lastArtBitmap = null
+            lastArtAccent = 0
             if (artBmp != null && !artBmp.isRecycled) {
                 worker.execute {
                     val matrix = try { MediaArtHalftone.quantize(artBmp) } catch (_: Throwable) { null }
+                    val thumb = try { Bitmap.createScaledBitmap(artBmp, 96, 96, true) } catch (_: Throwable) { null }
+                    val sampledColor = thumb?.let { extractVibrantColor(it) } ?: 0
                     main.post {
-                        if (lastArtKey == artKey && matrix != null) {
+                        if (lastArtKey == artKey) {
                             lastHalftone = matrix
-                            current = current.copy(artHalftone = matrix)
+                            lastArtBitmap = thumb
+                            lastArtAccent = sampledColor
+                            current = current.copy(
+                                artHalftone = matrix,
+                                artBitmap = thumb,
+                                artAccentColor = sampledColor
+                            )
                             listeners.forEach { it(current) }
                         }
                     }
@@ -287,9 +308,37 @@ object MediaSessionRepository {
                 durationMs = duration,
                 positionMs = pos,
                 outputRoute = detectRoute(),
-                artHalftone = lastHalftone
+                artHalftone = lastHalftone,
+                artBitmap = lastArtBitmap,
+                artAccentColor = lastArtAccent
             )
         )
+    }
+
+    private fun extractVibrantColor(bmp: Bitmap): Int {
+        val hsv = FloatArray(3)
+        var best = 0
+        var bestScore = -1f
+        val step = 12
+        for (y in 8 until bmp.height step step) {
+            for (x in 8 until bmp.width step step) {
+                val p = bmp.getPixel(x, y)
+                if (Color.alpha(p) < 200) continue
+                Color.colorToHSV(p, hsv)
+                val sat = hsv[1]
+                val lum = hsv[2]
+                val score = sat * 1.6f + if (lum in 0.25f..0.85f) 0.4f else 0f
+                if (sat >= 0.22f && score > bestScore) {
+                    bestScore = score
+                    best = p
+                }
+            }
+        }
+        if (best == 0) return 0
+        Color.colorToHSV(best, hsv)
+        hsv[1] = hsv[1].coerceIn(0.4f, 0.8f)
+        hsv[2] = hsv[2].coerceIn(0.5f, 0.85f)
+        return Color.HSVToColor(0xFF, hsv)
     }
 
     private fun update(state: State) {

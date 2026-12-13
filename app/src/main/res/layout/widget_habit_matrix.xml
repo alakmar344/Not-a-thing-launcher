@@ -44,17 +44,15 @@
 
         <TextView
             android:id="@+id/habitToggle"
-            android:layout_width="wrap_content"
-            android:layout_height="24dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="@font/space_grotesk_medium"
             android:gravity="center"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
             android:text="@string/habit_log"
-            android:textSize="10.5sp" />
+            android:textSize="13sp" />
     </LinearLayout>
 
     <com.nothinglauncher.widgets.HabitPegboardView

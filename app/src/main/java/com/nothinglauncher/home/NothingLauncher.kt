@@ -1,13 +1,18 @@
 package com.nothinglauncher.home
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.InsetDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.GestureDetector
@@ -41,6 +46,7 @@ import com.nothinglauncher.DeskHudActivity
 import com.nothinglauncher.DotGridDrawable
 import com.nothinglauncher.DotMatrixClockView
 import com.nothinglauncher.Intents
+import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingLockAccessibilityService
 import com.nothinglauncher.NothingPrefs
@@ -82,6 +88,14 @@ class NothingLauncher : Launcher() {
     private var appliedFocus: Boolean? = null
     private var appliedDrawerMode: NothingPrefs.DrawerLayoutMode? = null
     private var drawerProgress = 0f
+    private var spaceProgress = 0f
+    private var folderProgress = 0f
+    private var customizeProgress = 0f
+    private var folderOpenFromHotseat = false
+    private var lastWorkspaceBlurPx = -1f
+    private var lastHotseatBlurPx = -1f
+    private var overlayBlurAnimator: ValueAnimator? = null
+    private var customizeBlurAnimator: ValueAnimator? = null
     private var isResumedState = false
     private var cachedDrawerHeaderRef: java.lang.ref.WeakReference<DrawerHeader>? = null
     private var cachedSearchPillRef: java.lang.ref.WeakReference<HotseatSearchPill>? = null
@@ -305,7 +319,9 @@ class NothingLauncher : Launcher() {
      * the Customize sheet is open. Dismiss any open sheet so its window doesn't outlive the
      * Activity token it was shown on ("WindowLeaked").
      */
-    override fun onDestroy() {
+        override fun onDestroy() {
+        overlayBlurAnimator?.cancel()
+        customizeBlurAnimator?.cancel()
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
         super.onDestroy()
@@ -344,6 +360,118 @@ class NothingLauncher : Launcher() {
                 window.setBackgroundDrawable(ColorDrawable(0))
             }
         }
+        applyDockGlass()
+    }
+
+    private fun applyDockGlass() {
+        val hs = hotseat ?: return
+        val dockIcons = hs.shortcutsAndWidgets ?: return
+        if (dockIcons.childCount == 0 || deviceProfile.isVerticalBarLayout) {
+            dockIcons.background = null
+            return
+        }
+        val d = resources.displayMetrics.density
+        val isDark = LiquidGlassDrawable.isNight(this)
+        val glass = LiquidGlassDrawable.forDock(this, isDark, 26f * d)
+        val topInset = (2 * d).toInt()
+        val bottomInset = if (prefs.hideHomeLabels) (6 * d).toInt() else (2 * d).toInt()
+        val horizOutset = 0
+        dockIcons.background = InsetDrawable(glass, horizOutset, topInset, horizOutset, bottomInset)
+    }
+
+    /** Frame-exact finger tracking from Launcher3's AllAppsTransitionController (60/120Hz). */
+    override fun onAllAppsTransition(progress: Float) {
+        drawerProgress = progress.coerceIn(0f, 1f)
+        updateBackdropParallax(workspace?.scrollX ?: 0)
+        updateOpticalDepth()
+    }
+
+    internal fun onEssentialSpaceTransition(progress: Float) {
+        spaceProgress = progress.coerceIn(0f, 1f)
+        updateOpticalDepth()
+    }
+
+    internal fun setCustomizeSheetOpen(open: Boolean) {
+        customizeBlurAnimator?.cancel()
+        val target = if (open) 1f else 0f
+        if (!VisualTier.motionAllowed(this)) {
+            customizeProgress = target
+            updateOpticalDepth()
+            return
+        }
+        customizeBlurAnimator = ValueAnimator.ofFloat(customizeProgress, target).apply {
+            duration = if (open) 240L else 190L
+            interpolator = android.view.animation.DecelerateInterpolator(2.2f)
+            addUpdateListener {
+                customizeProgress = it.animatedValue as Float
+                updateOpticalDepth()
+            }
+            start()
+        }
+    }
+
+    private fun animateFolderBlur(open: Boolean, fromHotseat: Boolean) {
+        if (open) folderOpenFromHotseat = fromHotseat
+        overlayBlurAnimator?.cancel()
+        val target = if (open) 1f else 0f
+        if (!VisualTier.motionAllowed(this)) {
+            folderProgress = target
+            updateOpticalDepth()
+            return
+        }
+        overlayBlurAnimator = ValueAnimator.ofFloat(folderProgress, target).apply {
+            duration = if (open) 220L else 180L
+            interpolator = android.view.animation.DecelerateInterpolator(2.0f)
+            addUpdateListener {
+                folderProgress = it.animatedValue as Float
+                updateOpticalDepth()
+            }
+            start()
+        }
+    }
+
+    private fun updateOpticalDepth() {
+        val motion = VisualTier.motionAllowed(this)
+        val tier = VisualTier.current(this)
+        val allowBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && motion && tier != VisualTier.Tier.LITE
+        val density = resources.displayMetrics.density
+
+        val wsDepth = maxOf(drawerProgress, spaceProgress, folderProgress, customizeProgress * 0.72f)
+        val hsDepth = maxOf(
+            drawerProgress,
+            spaceProgress,
+            if (folderOpenFromHotseat) 0f else folderProgress,
+            customizeProgress * 0.72f
+        )
+
+        workspace?.let { ws ->
+            val scale = 1f - 0.065f * maxOf(drawerProgress, spaceProgress * 0.65f, folderProgress * 0.35f)
+            val alpha = 1f - 0.55f * maxOf(drawerProgress, spaceProgress)
+            ws.scaleX = if (motion) scale else 1f
+            ws.scaleY = if (motion) scale else 1f
+            ws.alpha = alpha.coerceIn(0.35f, 1f)
+            val targetBlurPx = if (allowBlur) ((wsDepth * 22f * density).toInt()).toFloat() else 0f
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastWorkspaceBlurPx) {
+                lastWorkspaceBlurPx = targetBlurPx
+                ws.setRenderEffect(
+                    if (targetBlurPx >= 1f) RenderEffect.createBlurEffect(targetBlurPx, targetBlurPx, Shader.TileMode.CLAMP)
+                    else null
+                )
+            }
+        }
+
+        hotseat?.let { hs ->
+            val hsAlpha = 1f - 0.85f * maxOf(drawerProgress, spaceProgress)
+            hs.alpha = hsAlpha.coerceIn(0.05f, 1f)
+            val targetBlurPx = if (allowBlur) ((hsDepth * 18f * density).toInt()).toFloat() else 0f
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastHotseatBlurPx) {
+                lastHotseatBlurPx = targetBlurPx
+                hs.setRenderEffect(
+                    if (targetBlurPx >= 1f) RenderEffect.createBlurEffect(targetBlurPx, targetBlurPx, Shader.TileMode.CLAMP)
+                    else null
+                )
+            }
+        }
     }
 
     private fun applyCaffeineFlag() {
@@ -358,29 +486,53 @@ class NothingLauncher : Launcher() {
         workspace?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
             updateBackdropParallax(scrollX)
         }
+        dragLayer?.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(parent: View?, child: View?) {
+                when (child) {
+                    is com.android.launcher3.folder.Folder -> {
+                        val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
+                        val d = resources.displayMetrics.density
+                        child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 30f * d)
+                        val fromDock = child.info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                        animateFolderBlur(true, fromHotseat = fromDock)
+                    }
+                    is com.android.launcher3.popup.PopupContainerWithArrow<*> -> {
+                        val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
+                        val d = resources.displayMetrics.density
+                        child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 24f * d)
+                        animateFolderBlur(true, fromHotseat = false)
+                    }
+                }
+            }
+
+            override fun onChildViewRemoved(parent: View?, child: View?) {
+                if (child is com.android.launcher3.folder.Folder ||
+                    child is com.android.launcher3.popup.PopupContainerWithArrow<*>
+                ) {
+                    val stillOpen = (0 until (dragLayer?.childCount ?: 0)).any { i ->
+                        val c = dragLayer.getChildAt(i)
+                        c is com.android.launcher3.folder.Folder ||
+                            c is com.android.launcher3.popup.PopupContainerWithArrow<*>
+                    }
+                    if (!stillOpen) animateFolderBlur(false, fromHotseat = false)
+                }
+            }
+        })
         stateManager.addStateListener(object : StateManager.StateListener<LauncherState> {
             override fun onStateTransitionStart(toState: LauncherState) {
-                drawerProgress = if (toState == LauncherState.ALL_APPS) 1f else 0f
-                updateBackdropParallax(workspace?.scrollX ?: 0)
-                if (VisualTier.motionAllowed(this@NothingLauncher)) {
-                    val ws = workspace
-                    val targetScale = if (toState == LauncherState.ALL_APPS) 0.96f else 1f
-                    val targetAlpha = if (toState == LauncherState.ALL_APPS) 0.45f else 1f
-                    ws?.animate()?.cancel()
-                    ws?.animate()?.scaleX(targetScale)?.scaleY(targetScale)?.alpha(targetAlpha)
-                        ?.setDuration(240L)?.setInterpolator(android.view.animation.DecelerateInterpolator(2f))?.start()
+                if (toState == LauncherState.NORMAL && spaceProgress <= 0f) {
+                    updateOpticalDepth()
                 }
             }
 
             override fun onStateTransitionComplete(finalState: LauncherState) {
                 drawerProgress = if (finalState == LauncherState.ALL_APPS) 1f else 0f
                 updateBackdropParallax(workspace?.scrollX ?: 0)
-                if (finalState != LauncherState.ALL_APPS) {
-                    workspace?.apply { scaleX = 1f; scaleY = 1f; alpha = 1f }
-                }
+                updateOpticalDepth()
                 if (finalState == LauncherState.NORMAL) {
                     applyHomeLabelsVisibility()
                     refreshSearchPillVisibility()
+                    applyDockGlass()
                 } else if (finalState == LauncherState.ALL_APPS) {
                     refreshDrawerHeader()
                     refreshHiddenApps()
@@ -554,6 +706,7 @@ class NothingLauncher : Launcher() {
         if (!prefs.defaultTilesPlaced && placeDefaultTiles()) prefs.defaultTilesPlaced = true
         applyHomeLabelsVisibility()
         refreshSearchPillVisibility()
+        applyDockGlass()
         refreshHiddenApps()
     }
 

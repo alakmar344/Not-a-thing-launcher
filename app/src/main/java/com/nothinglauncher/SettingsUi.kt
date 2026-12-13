@@ -45,9 +45,12 @@ object SettingsUi {
     private fun row(card: LinearLayout, title: String, subtitle: String?): ItemSettingRowBinding {
         if (card.childCount > 0) {
             val d = card.resources.displayMetrics.density
-            val divider = View(card.context).apply { setBackgroundColor(ContextCompat.getColor(context, R.color.hairline)) }
-            card.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (1 * d).toInt().coerceAtLeast(1)).apply {
-                marginStart = (18 * d).toInt()
+            val divider = View(card.context).apply {
+                setBackgroundColor(ContextCompat.getColor(context, R.color.hairline))
+                alpha = 0.55f
+            }
+            card.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (0.6f * d).toInt().coerceAtLeast(1)).apply {
+                marginStart = (20 * d).toInt()
             })
         }
         val b = ItemSettingRowBinding.inflate(LayoutInflater.from(card.context), card, false)
@@ -91,50 +94,98 @@ object SettingsUi {
         return sw
     }
 
-    /** A full-width segmented control under the title. */
+    /** iOS-style frosted segmented capsule with an animated SpringAnimation sliding thumb. */
     fun choiceRow(card: LinearLayout, title: String, subtitle: String?, options: List<String>, selected: Int, onSelect: (Int) -> Unit): ItemSettingRowBinding {
         val b = row(card, title, subtitle)
         b.root.background = null
         b.rowBelow.isVisible = true
         val ctx = card.context
         val d = ctx.resources.displayMetrics.density
-        val group = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val padPx = (3 * d).toInt()
+        val grotesk = try { ResourcesCompat.getFont(ctx, R.font.space_grotesk_medium) } catch (e: Exception) { null }
+
+        val container = FrameLayout(ctx).apply {
             setBackgroundResource(R.drawable.bg_pill_outline)
-            val p = (3 * d).toInt()
-            setPadding(p, p, p, p)
+            setPadding(padPx, padPx, padPx, padPx)
         }
-        val mono = try { ResourcesCompat.getFont(ctx, R.font.space_mono_regular) } catch (e: Exception) { null }
+        val thumb = View(ctx).apply {
+            setBackgroundResource(R.drawable.bg_pill_white)
+            elevation = 2f * d
+        }
+        container.addView(thumb, FrameLayout.LayoutParams(0, (34 * d).toInt()))
+
+        val labelRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         val views = mutableListOf<TextView>()
-        fun paint(sel: Int) {
+        var currentSelected = selected.coerceIn(0, (options.size - 1).coerceAtLeast(0))
+        var thumbSpring: androidx.dynamicanimation.animation.SpringAnimation? = null
+
+        fun positionThumb(idx: Int, animate: Boolean) {
+            val count = options.size.coerceAtLeast(1)
+            val innerW = (container.width - padPx * 2).coerceAtLeast(0)
+            if (innerW <= 0) return
+            val segW = innerW.toFloat() / count
+            val lp = thumb.layoutParams
+            val targetW = segW.toInt().coerceAtLeast(1)
+            if (lp.width != targetW) {
+                lp.width = targetW
+                thumb.layoutParams = lp
+            }
+            val targetX = idx * segW
+            if (animate && container.isAttachedToWindow && com.nothinglauncher.perf.VisualTier.motionAllowed(ctx)) {
+                val anim = thumbSpring ?: androidx.dynamicanimation.animation.SpringAnimation(
+                    thumb,
+                    androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_X,
+                    targetX
+                ).apply {
+                    spring = androidx.dynamicanimation.animation.SpringForce(targetX).apply {
+                        stiffness = 460f
+                        dampingRatio = 0.82f
+                    }
+                    thumbSpring = this
+                }
+                anim.animateToFinalPosition(targetX)
+            } else {
+                thumbSpring?.cancel()
+                thumb.translationX = targetX
+            }
+        }
+
+        fun paint(sel: Int, animateThumb: Boolean) {
+            currentSelected = sel
             views.forEachIndexed { i, tv ->
                 val on = i == sel
-                tv.setBackgroundResource(if (on) R.drawable.bg_pill_white else 0)
                 tv.setTextColor(ContextCompat.getColor(ctx, if (on) R.color.pill_active_text else R.color.text_secondary))
                 tv.isSelected = on
             }
+            positionThumb(sel, animateThumb)
         }
+
         options.forEachIndexed { index, label ->
             val tv = TextView(ctx).apply {
-                text = label.uppercase()
-                typeface = mono
-                textSize = 11f
-                letterSpacing = 0.08f
+                text = label
+                typeface = grotesk
+                textSize = 12.5f
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
                 contentDescription = "$title: $label"
                 setOnClickListener {
                     if (!isSelected) Tactile.tick(this)
-                    paint(index)
+                    paint(index, animateThumb = true)
                     onSelect(index)
                 }
             }
             views += tv
-            group.addView(tv, LinearLayout.LayoutParams(0, (36 * d).toInt(), 1f))
+            labelRow.addView(tv, LinearLayout.LayoutParams(0, (34 * d).toInt(), 1f))
         }
-        paint(selected)
-        b.rowBelow.addView(group, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        container.addView(labelRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        container.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if ((right - left) != (oldRight - oldLeft) || thumb.width <= 0) {
+                positionThumb(currentSelected, animate = false)
+            }
+        }
+        paint(currentSelected, animateThumb = false)
+        b.rowBelow.addView(container, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return b
     }
 
@@ -152,15 +203,14 @@ object SettingsUi {
         val d = ctx.resources.displayMetrics.density
         val strip = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.bg_tile_dark)
-            val ph = (12 * d).toInt()
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            val ph = (14 * d).toInt()
             val pv = (10 * d).toInt()
             setPadding(ph, pv, ph, pv)
         }
         val labelPill = TextView(ctx).apply {
-            textSize = 10f
-            letterSpacing = 0.08f
-            isAllCaps = true
+            textSize = 12f
+            typeface = try { ResourcesCompat.getFont(ctx, R.font.space_grotesk_medium) } catch (e: Exception) { null }
             setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
         }
         val dotsHolder = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }

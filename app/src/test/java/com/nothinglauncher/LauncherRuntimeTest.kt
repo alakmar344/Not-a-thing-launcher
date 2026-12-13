@@ -27,6 +27,7 @@ import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherState
 import com.android.launcher3.widget.custom.CustomWidgetManager
 import com.android.launcher3.widget.picker.WidgetsFullSheet
+import com.nothinglauncher.home.CustomizeSheet
 import com.nothinglauncher.home.NothingLauncher
 import com.nothinglauncher.settings.NothingSettingsActivity
 import org.junit.After
@@ -148,6 +149,11 @@ class LauncherRuntimeTest {
         pump()
         WidgetsFullSheet.show(launcher, false)
         pump()
+        launcher.onAllAppsTransition(0.5f)
+        launcher.onAllAppsTransition(0f)
+        launcher.setCustomizeSheetOpen(true)
+        launcher.setCustomizeSheetOpen(false)
+        CustomizeSheet.dismissActive()
         launcher.onBackPressed()
         pump()
 

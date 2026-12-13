@@ -235,7 +235,7 @@ class V15FeaturesTest {
         }
         val dotTexts = mutableListOf<String>()
         collectDotTitles(rightCol, dotTexts)
-        assertTrue("Expected STUDIO 18 hero header", dotTexts.any { it == "STUDIO 18" })
+        assertTrue("Expected STUDIO 19 hero header", dotTexts.any { it == "STUDIO 19" })
         assertEquals(NothingPrefs.IconStyle.DOTS, NothingIconLogic.currentStyle(activity))
     }
 

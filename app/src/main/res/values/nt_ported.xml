@@ -19,9 +19,11 @@
     <color name="ripple_dark">#14000000</color>
     <color name="ripple_light">#18000000</color>
     <color name="surface">#FAF9F6</color>
+    <color name="surface_frosted">#CCFFFFFF</color>
+    <color name="hairline_glass">#33FFFFFF</color>
     <color name="surface_dark">#0D0D11</color>
     <color name="surface_raised">#EBEAE4</color>
-    <color name="surface_sheet">#F7F6F2</color>
+    <color name="surface_sheet">#EBF7F6F2</color>
     <color name="text_highlight">#40D71921</color>
     <color name="text_primary">#111114</color>
     <color name="text_secondary">#646360</color>
@@ -50,19 +52,19 @@
     <string name="element_weather_sub">Dot-matrix temperature &amp; conditions</string>
     <string name="format_24h" translatable="false">24H</string>
     <string name="local_time">Local time</string>
-    <string name="media_artist_default">DOT AUDIO SYSTEM</string>
-    <string name="media_connect_hint">CONNECT A PLAYER</string>
-    <string name="media_label">NOW PLAYING</string>
-    <string name="media_label_empty">MEDIA</string>
-    <string name="media_no_session">NO ACTIVE PLAYBACK</string>
-    <string name="media_permission_needed">NOTIFICATION ACCESS NEEDED</string>
-    <string name="media_title_default">MONOLITH AUDIO</string>
+    <string name="media_artist_default">Select a player</string>
+    <string name="media_connect_hint">Open a music app</string>
+    <string name="media_label">Now playing</string>
+    <string name="media_label_empty">Media</string>
+    <string name="media_no_session">Nothing playing</string>
+    <string name="media_permission_needed">Enable notification access</string>
+    <string name="media_title_default">Audio</string>
     <string name="quick_note_hint">Enter note or quote…</string>
     <string name="quick_note_save">Save</string>
-    <string name="weather_loading">LOADING</string>
-    <string name="weather_local">LOCAL</string>
-    <string name="weather_tap_refresh">TAP TO REFRESH</string>
-    <string name="weather_unavailable">OFFLINE</string>
+    <string name="weather_loading">Loading</string>
+    <string name="weather_local">Local</string>
+    <string name="weather_tap_refresh">Tap to refresh</string>
+    <string name="weather_unavailable">Offline</string>
     <style name="Animation.NothingLauncher.Sheet" parent="">
         <item name="android:windowEnterAnimation">@anim/sheet_enter</item>
         <item name="android:windowExitAnimation">@anim/sheet_exit</item>
@@ -78,11 +80,11 @@
         <item name="android:textColor">@color/text_secondary</item>
     </style>
     <style name="Text.Label" parent="">
-        <item name="android:fontFamily">@font/space_mono</item>
-        <item name="android:textSize">@dimen/text_label</item>
+        <item name="android:fontFamily">@font/space_grotesk_medium</item>
+        <item name="android:textSize">11.5sp</item>
         <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:letterSpacing">0.08</item>
-        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textAllCaps">false</item>
         <item name="android:includeFontPadding">false</item>
     </style>
     <style name="Text.Title" parent="">

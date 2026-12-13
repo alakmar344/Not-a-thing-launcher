@@ -168,9 +168,8 @@ class LauncherEntryActivity : AppCompatActivity() {
         val accent = AccentTheme.accentColor(this)
 
         when (prefs.widgetSurface("clock")) {
-            AccentTheme.WidgetSurface.GLASS -> card.background = LiquidGlassDrawable.forCard(this)
             AccentTheme.WidgetSurface.PAPER -> card.setBackgroundResource(R.drawable.bg_tile_light)
-            else -> card.setBackgroundResource(R.drawable.bg_tile_dark)
+            else -> card.background = LiquidGlassDrawable.forCard(this)
         }
 
         findViewById<DotMatrixClockView?>(R.id.entryPreviewClock)?.apply {

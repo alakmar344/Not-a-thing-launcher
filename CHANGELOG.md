@@ -6,6 +6,20 @@ dates.
 
 ## [Unreleased]
 
+## [19] — iOS-Grade Craft: Continuous Optical Blur, Floating Glass Dock & Editorial Purity
+
+### Added
+- **Frame-Coupled `RenderEffect` Optical Depth & Crystal Folders ([`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt), [`round_rect_folder.xml`](app/src/main/res/drawable/round_rect_folder.xml)):**
+  - Overrode `onAllAppsTransition(progress)` (60/120 Hz) alongside `-1` Today Space drag progress, `CustomizeSheet` display, and `Folder`/`PopupContainerWithArrow` opens to apply tier-gated `API 31+ RenderEffect.createBlurEffect()` across `workspace` & `hotseat` with depth scaling.
+  - Added `LiquidGlassDrawable.Style.DOCK` (`forDock()`), `getOutline(Outline)`, and press hotspot luminescence (`setHotspot` / `onStateChange`) backing a floating frosted glass dock capsule (`applyDockGlass()`) and `32dp` translucent squircle Folder popups.
+- **Spring-Physics Switchgear & Cohesive Album-Art Media ([`NothingSwitch`](app/src/main/java/com/nothinglauncher/NothingSwitch.kt), [`SettingsUi`](app/src/main/java/com/nothinglauncher/SettingsUi.kt), [`MediaSessionRepository`](app/src/main/java/com/nothinglauncher/MediaSessionRepository.kt), [`MediaWidget`](app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt)):**
+  - Replaced linear switches & static choice outlines with `SpringAnimation`-driven `50×28dp` capsule toggles, gliding segmented controls in `SettingsUi.choiceRow()`, and Sentence Case options.
+  - Added downscaled `96×96` `artBitmap` + vibrant dominant `artAccentColor` extraction in [`MediaSessionRepository`](app/src/main/java/com/nothinglauncher/MediaSessionRepository.kt), rendering `52dp` squircle album art (`mediaCoverArt`) + subtle ambient color wash on `MediaWidget`.
+- **Verification:** Added [`V19IosPolishTest`](app/src/test/java/com/nothinglauncher/V19IosPolishTest.kt) (`106/106` passing locally across all 13 non-Paparazzi suites) plus `ScreensTest` dock glass & `DotWaveIndexView` squircle loupe coverage.
+
+### Changed
+- **Visual Noise & Wireframe Purge Across Widgets, Drawer, `-1` Space & Preferences:** Replaced heavy `1dp` outlines with borderless `surface_frosted` planes (`LiquidGlassDrawable`, `bg_card`, `bg_pill`), converted `Text.Label` to calm `Space Grotesk Medium` (`11.5sp`, `textAllCaps=false`), removed the `LOCAL TIME` eyebrow, `liveDot`, and 60-dot seconds ruler from Editorial `ClockWidget` (`mode == 0`), harmonized `BatteryCalendarWidget` onto cohesive frosted glass (`defaultLight = false`), swapped `"DONE"`/`"LOG"` pills for compact `✓`/`+` toggles in `HabitMatrixWidget` (eliminating `"Deep w..."` truncation), upgraded `DotWaveIndexView` loupe to match `SQUIRCLE_EXP = 4.5f`, auto-hid empty `Notification Digest` cards in `EssentialSpaceOverlay`, removed leading zeros on `drawerCount`, and modernized `activity_settings.xml` (`Preferences`).
+
 ## [18] — Atelier Edition: Signature Overhaul, Optical Icon Engine & Liquid Crystal
 
 ### Added

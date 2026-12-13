@@ -45,7 +45,7 @@
     <string name="nt_choose_wallpaper">Choose wallpaper</string>
     <string name="nt_tile_wallpaper">Wallpaper</string>
     <string name="nt_tile_widgets">Widgets</string>
-    <string name="nt_tile_settings">Settings</string>
+    <string name="nt_tile_settings">Preferences</string>
     <string name="nt_setting_grid">Grid</string>
     <string name="nt_setting_grid_sub">Icons per row and column on home</string>
     <string name="nt_setting_add_new">New apps on home</string>
@@ -123,8 +123,8 @@
     <string name="timer_tap">TAP RING</string>
     <string name="timer_running">Running</string>
     <string name="timer_done">Done</string>
-    <string name="habit_done">DONE</string>
-    <string name="habit_log">LOG</string>
+    <string name="habit_done">✓</string>
+    <string name="habit_log">+</string>
     <string name="habit_rename_title">Rename habit</string>
     <string name="habit_rename_hint">e.g. FOCUS, READ, RUN</string>
     <string name="folder_rename_title">Folder title</string>
@@ -267,7 +267,7 @@
     <string name="nt_folder_pick_title">APP STACK APPS</string>
     <string name="nt_folder_pick_sub">Pick 1 app for Max Icon mode, or up to 4 for Stack</string>
     <string name="nt_folder_configure">Configure apps</string>
-    <string name="nt_entry_title_v14">NOT A THING 18</string>
+    <string name="nt_entry_title_v14">Not a Thing 19</string>
     <string name="nt_preset_telemetry_v14">Obsidian Signature</string>
     <string name="nt_desk_shift_note">AMBIENT PIXEL SHIFT</string>
     <string name="nt_desk_mode_cockpit">COCKPIT</string>

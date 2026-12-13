@@ -570,6 +570,7 @@ class EssentialSpaceOverlay(
         val wasOpen = progress > 0f
         progress = clamped
         callbacks?.onOverlayScrollChanged(clamped)
+        (launcher as? com.nothinglauncher.home.NothingLauncher)?.onEssentialSpaceTransition(clamped)
 
         val view = rootView ?: return
         val w = (
@@ -582,8 +583,6 @@ class EssentialSpaceOverlay(
             setOverlayHardwareLayer(false)
             view.visibility = View.GONE
             view.translationX = if (isRtl) w.toFloat() else -w.toFloat()
-            launcher.workspace?.apply { scaleX = 1f; scaleY = 1f; alpha = 1f }
-            launcher.hotseat?.apply { alpha = 1f }
             stopTickers()
             unregisterListeners()
             return
@@ -597,13 +596,6 @@ class EssentialSpaceOverlay(
         }
         view.alpha = 1f
         view.translationX = if (isRtl) w * (1f - clamped) else -w * (1f - clamped)
-        val wsScale = 1f - 0.04f * clamped
-        launcher.workspace?.apply {
-            scaleX = wsScale
-            scaleY = wsScale
-            alpha = 1f - 0.55f * clamped
-        }
-        launcher.hotseat?.alpha = 1f - 0.85f * clamped
         if (!wasOpen && clamped > 0f) {
             registerListeners()
         }
@@ -867,14 +859,14 @@ class EssentialSpaceOverlay(
         val v = HardwareControlRepository.readVitals(launcher)
         val bat = HardwareControlRepository.readBattery(launcher)
         val accent = AccentTheme.accentColor(launcher)
-        val storage = String.format(Locale.US, "STORAGE %.1f / %.0f GB", v.freeStorageGb, v.totalStorageGb)
+        val storage = String.format(Locale.US, "Storage %.1f / %.0f GB", v.freeStorageGb, v.totalStorageGb)
         val ram = String.format(Locale.US, "RAM %.1f / %.1f GB", v.availRamGb, v.totalRamGb)
         val screen = v.screenTimeMinutesToday?.let { mins ->
             val h = mins / 60
             val m = mins % 60
-            "   •   SCREEN ${h}H ${m}M"
+            "  ·  Screen ${h}h ${m}m"
         } ?: ""
-        view.findViewById<TextView?>(R.id.spaceVitalsText)?.text = "$storage   •   $ram$screen"
+        view.findViewById<TextView?>(R.id.spaceVitalsText)?.text = "$storage  ·  $ram$screen"
         view.findViewById<TextView?>(R.id.spaceBatteryBadge)?.apply {
             text = if (bat.charging) "⚡ ${bat.levelPct}%" else launcher.getString(R.string.nt_vitals_battery_fmt, bat.levelPct)
             setTextColor(if (bat.charging || bat.levelPct <= 20) accent else launcher.getColor(R.color.text_secondary))
@@ -900,7 +892,8 @@ class EssentialSpaceOverlay(
         val streak = HabitMatrixWidget.computeStreak(dates)
         val doneToday = HabitMatrixWidget.isDoneToday(prefs)
         view.findViewById<TextView?>(R.id.spaceHabitTitle)?.text =
-            prefs.habitTitle.uppercase(Locale.getDefault())
+            prefs.habitTitle.trim().lowercase(Locale.getDefault())
+                .replaceFirstChar { it.titlecase(Locale.getDefault()) }
         view.findViewById<TextView?>(R.id.spaceHabitStreak)?.text = "${streak}D"
         view.findViewById<TextView?>(R.id.spaceHabitToggle)?.apply {
             setText(if (doneToday) R.string.habit_done else R.string.habit_log)
@@ -942,7 +935,7 @@ class EssentialSpaceOverlay(
             else -> state.title
         }
         view.findViewById<TextView?>(R.id.spaceMediaArtist)?.apply {
-            text = if (canControl) state.artist.uppercase(Locale.getDefault()) else ""
+            text = if (canControl) state.artist else ""
             isVisible = canControl && state.artist.isNotBlank()
         }
 
@@ -1021,15 +1014,22 @@ class EssentialSpaceOverlay(
             return
         }
 
+        val digestCard = view.findViewById<View?>(R.id.spaceDigestCard)
         val visibleEntries = if (prefs.focusMode) {
             snap.entries.filter { it.isPriority }
         } else {
             snap.entries
         }
+        if (snap.permissionGranted && visibleEntries.isEmpty() && !prefs.focusMode) {
+            lastDigestSig = "HIDDEN"
+            digestCard?.isVisible = false
+            return
+        }
+        digestCard?.isVisible = true
         countView?.text = when {
             prefs.focusMode -> launcher.getString(R.string.nt_digest_shielded, snap.totalCount)
-            snap.totalCount > 0 -> "${snap.totalCount} ACTIVE"
-            else -> "0"
+            snap.totalCount > 0 -> "${snap.totalCount}"
+            else -> ""
         }
 
         if (visibleEntries.isEmpty()) {
@@ -1066,9 +1066,9 @@ class EssentialSpaceOverlay(
                 orientation = LinearLayout.VERTICAL
             }
             val meta = if (entry.countInPkg > 1) {
-                "${entry.appLabel.uppercase(Locale.getDefault())} · ${entry.countInPkg}"
+                "${entry.appLabel} · ${entry.countInPkg}"
             } else {
-                entry.appLabel.uppercase(Locale.getDefault())
+                entry.appLabel
             }
             col.addView(TextView(launcher).apply {
                 text = meta

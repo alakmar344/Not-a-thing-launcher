@@ -3,18 +3,23 @@ package com.nothinglauncher.drawer
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sign
+import kotlin.math.sin
 
 /**
  * Niagara-style one-handed right-edge A–Z Dot-Wave thumb scrubber (Concept 3):
@@ -45,9 +50,11 @@ class DotWaveIndexView @JvmOverloads constructor(
     }
     private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 18f * density
+        textSize = 19f * density
+        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk_medium) } catch (_: Exception) { null }
     }
     private val bubbleRect = RectF()
+    private val bubblePath = Path()
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val h = (height - paddingTop - paddingBottom).toFloat()
@@ -137,22 +144,41 @@ class DotWaveIndexView @JvmOverloads constructor(
         }
 
         if (touching && activeIndex in LETTERS.indices) {
-            val bubbleW = 46f * density
-            val bubbleH = 38f * density
-            val bx = (width - paddingRight - 70f * density).coerceAtLeast(2f * density)
-            val by = (touchY - bubbleH * 0.5f).coerceIn(
+            val bubbleSize = 46f * density
+            val bx = (width - paddingRight - 72f * density).coerceAtLeast(2f * density)
+            val by = (touchY - bubbleSize * 0.5f).coerceIn(
                 paddingTop.toFloat(),
-                (height - paddingBottom - bubbleH).coerceAtLeast(paddingTop.toFloat())
+                (height - paddingBottom - bubbleSize).coerceAtLeast(paddingTop.toFloat())
             )
-            bubbleRect.set(bx, by, bx + bubbleW, by + bubbleH)
-            bubbleBgPaint.color = if (isNight) 0xEB18181F.toInt() else 0xF5FFFFFF.toInt()
-            bubbleRimPaint.color = if (isNight) 0x48FFFFFF else 0xFFD0CEC6.toInt()
-            canvas.drawRoundRect(bubbleRect, bubbleH * 0.5f, bubbleH * 0.5f, bubbleBgPaint)
-            canvas.drawRoundRect(bubbleRect, bubbleH * 0.5f, bubbleH * 0.5f, bubbleRimPaint)
+            bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
+            buildSquircleBubblePath(bubbleRect)
+            bubbleBgPaint.color = if (isNight) 0xEB1C1C23.toInt() else 0xF5FFFFFF.toInt()
+            bubbleRimPaint.color = if (isNight) 0x38FFFFFF else 0x42000000
+            canvas.drawPath(bubblePath, bubbleBgPaint)
+            canvas.drawPath(bubblePath, bubbleRimPaint)
             bubbleTextPaint.color = primaryColor
             val tOff = -(bubbleTextPaint.ascent() + bubbleTextPaint.descent()) * 0.5f
             canvas.drawText(LETTERS[activeIndex], bubbleRect.centerX(), bubbleRect.centerY() + tOff, bubbleTextPaint)
         }
+    }
+
+    private fun buildSquircleBubblePath(r: RectF) {
+        bubblePath.reset()
+        val power = 2.0 / 4.5
+        val cx = r.centerX()
+        val cy = r.centerY()
+        val rx = r.width() * 0.5f
+        val ry = r.height() * 0.5f
+        val steps = 48
+        for (i in 0 until steps) {
+            val theta = (2.0 * Math.PI * i) / steps
+            val c = cos(theta)
+            val s = sin(theta)
+            val x = cx + (rx * sign(c) * abs(c).pow(power)).toFloat()
+            val y = cy + (ry * sign(s) * abs(s).pow(power)).toFloat()
+            if (i == 0) bubblePath.moveTo(x, y) else bubblePath.lineTo(x, y)
+        }
+        bubblePath.close()
     }
 
     companion object {

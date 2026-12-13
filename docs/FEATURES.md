@@ -1,6 +1,6 @@
 # Features
 
-Not a Thing Launcher **v18** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a signature Noir Obsidian & Warm Alabaster Liquid Crystal UI, a rewritten zero-shrink Squircle/Circle [`IconFactory`](../app/src/main/java/com/nothinglauncher/IconFactory.kt), an Editorial default clock ([`EditorialClockView`](../app/src/main/java/com/nothinglauncher/EditorialClockView.kt)), frosted-glass bottom sheets everywhere, segmented telemetry gauges, scientific Command Search, and offline encrypted backups across Android 8.0 – 17.
+Not a Thing Launcher **v19** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with continuous gesture-coupled `RenderEffect` blur, borderless Noir Obsidian & Warm Alabaster frosted glass planes, floating frosted Dock & Squircle Folders, spring-gliding controls, zero-shrink Squircle [`IconFactory`](../app/src/main/java/com/nothinglauncher/IconFactory.kt), calm Editorial typography ([`EditorialClockView`](../app/src/main/java/com/nothinglauncher/EditorialClockView.kt)), squircle cover-art [`MediaWidget`](../app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt), scientific Command Search, and offline encrypted backups across Android 8.0 – 17.
 
 All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. Historical v15.6, v15, v13, v12, and pre-v11 feature catalogs live under [`archive/`](archive/).
 
@@ -54,7 +54,7 @@ Available under *Not a Thing* in `Customize → Widgets`:
 1. **Clock (`ClockWidget`)** — Editorial typographic face (`EditorialClockView` default), 13-seg LED Matrix, `AnalogDotClockView`, editorial `WordClockFormatter`, and live-timezone World Clock.
 2. **Battery & Calendar (`BatteryCalendarWidget`)** — Full-width Battery dot ring + charging bolt and Calendar card (empty alarm row auto-hidden).
 3. **Weather (`WeatherWidget`)** — Live Open-Meteo conditions, 12h temperature sparkline, hourly rain baseline, & wind speed.
-4. **Media Player (`MediaWidget`)** — Track/artist, transport controls, audio route, and Bayer 4×4 halftone album art.
+4. **Media Player (`MediaWidget`)** — Track/artist, transport controls, audio route, `52dp` squircle album cover + subtle album-color glow on `Pure`/`Glass`, and Bayer halftone fallback in `Ink`/`Matrix`.
 5. **Hardware Toggles (`QuickTogglesWidget`)** — Torch, Focus Mode, Caffeine, and Ringer cycle.
 6. **Focus Timer (`FocusTimerWidget`)** — `DotRingGaugeView` Pomodoro countdown (`5/10/15/25/45M`) & stopwatch.
 7. **Focus Note (`EssentialNoteWidget`)** — Scratchpad synced across Home, Dock Space, and Desk HUD.

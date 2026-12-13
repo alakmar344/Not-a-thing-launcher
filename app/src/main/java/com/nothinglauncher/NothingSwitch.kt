@@ -1,23 +1,26 @@
 package com.nothinglauncher
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.animation.DecelerateInterpolator
 import android.widget.Switch
 import androidx.core.content.ContextCompat
+import androidx.dynamicanimation.animation.FloatPropertyCompat
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
+import com.nothinglauncher.perf.VisualTier
 
 /**
- * A minimal toggle: an outlined pill with a grey dot when off, a solid pill in the active
- * colour (black on light, white on dark) with a contrasting dot when on. Animated and accessible (announced as a switch).
+ * iOS-inspired physical capsule toggle: soft translucent off-track, vibrant accent track blend,
+ * pure circular thumb with soft elevation shadow, and critically damped [SpringAnimation] glide.
  */
 class NothingSwitch @JvmOverloads constructor(
     context: Context,
@@ -25,34 +28,31 @@ class NothingSwitch @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     private val density = resources.displayMetrics.density
-    private val trackOff = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.5f * density
-        color = ContextCompat.getColor(context, R.color.hairline_strong)
-    }
-    // Same pair as the selected segment of choice rows: black on light cards, white on dark
-    // ones. (It used to be white in both, which vanished on light cards, leaving a lone dot.)
-    private val trackOn = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.pill_active_bg)
-    }
-    private val thumbOff = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.text_secondary)
-    }
-    private val thumbOn = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.pill_active_text)
-    }
-    private val accentPinPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AccentTheme.accentColor(context)
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        setShadowLayer(2.4f * density, 0f, 1.0f * density, 0x33000000)
     }
     private val rect = RectF()
+    private var offColor = ContextCompat.getColor(context, R.color.hairline_strong)
+    private var onColor = AccentTheme.accentColor(context)
 
     fun refreshAccent() {
-        accentPinPaint.color = AccentTheme.accentColor(context)
+        onColor = AccentTheme.accentColor(context)
+        offColor = ContextCompat.getColor(context, R.color.hairline_strong)
         invalidate()
     }
 
     private var progress = 0f
-    private var animator: ValueAnimator? = null
+    private var springAnim: SpringAnimation? = null
+
+    private object ProgressProperty : FloatPropertyCompat<NothingSwitch>("switchProgress") {
+        override fun getValue(view: NothingSwitch): Float = view.progress
+        override fun setValue(view: NothingSwitch, value: Float) {
+            view.progress = value.coerceIn(0f, 1f)
+            view.invalidate()
+        }
+    }
 
     var onCheckedChange: ((Boolean) -> Unit)? = null
 
@@ -66,28 +66,24 @@ class NothingSwitch @JvmOverloads constructor(
     }
 
     fun setChecked(checked: Boolean, animate: Boolean = false, notify: Boolean = false) {
-        if (checked == isChecked && animator == null) {
+        if (checked == isChecked && springAnim == null) {
             progress = if (checked) 1f else 0f
             invalidate()
             return
         }
         isChecked = checked
-        animator?.cancel()
         val target = if (checked) 1f else 0f
-        if (animate && isAttachedToWindow) {
-            animator = ValueAnimator.ofFloat(progress, target).apply {
-                duration = 180
-                interpolator = DecelerateInterpolator()
-                addUpdateListener { progress = it.animatedValue as Float; invalidate() }
-                addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (animator === animation) animator = null
-                    }
-                })
-                start()
+        if (animate && isAttachedToWindow && Looper.myLooper() != null && VisualTier.motionAllowed(context)) {
+            val anim = springAnim ?: SpringAnimation(this, ProgressProperty, target).also {
+                it.spring = SpringForce(target).apply {
+                    stiffness = 480f
+                    dampingRatio = 0.78f
+                }
+                springAnim = it
             }
+            anim.animateToFinalPosition(target)
         } else {
-            animator = null
+            springAnim?.cancel()
             progress = target
             invalidate()
         }
@@ -96,45 +92,51 @@ class NothingSwitch @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        accentPinPaint.color = AccentTheme.accentColor(context)
+        refreshAccent()
     }
 
     override fun onDetachedFromWindow() {
-        // Finish instead of leaking a running animator that references this view.
-        animator?.cancel()
-        animator = null
+        springAnim?.cancel()
+        springAnim = null
         progress = if (isChecked) 1f else 0f
         super.onDetachedFromWindow()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(
-            resolveSize((46 * density).toInt(), widthMeasureSpec),
-            resolveSize((26 * density).toInt(), heightMeasureSpec)
+            resolveSize((50 * density).toInt(), widthMeasureSpec),
+            resolveSize((28 * density).toInt(), heightMeasureSpec)
         )
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val inset = trackOff.strokeWidth
-        rect.set(inset, inset, width - inset, height - inset)
+        rect.set(0f, 0f, width.toFloat(), height.toFloat())
         val r = rect.height() / 2f
-        if (progress < 1f) canvas.drawRoundRect(rect, r, r, trackOff)
-        if (progress > 0f) {
-            trackOn.alpha = (255 * progress).toInt()
-            canvas.drawRoundRect(rect, r, r, trackOn)
-        }
-        val thumbR = r * 0.46f
-        val startX = rect.left + r
-        val endX = rect.right - r
-        val cx = startX + (endX - startX) * progress
+        val p = progress.coerceIn(0f, 1f)
+        val offTrackColor = Color.argb(
+            if (LiquidGlassDrawable.isNight(context)) 0x48 else 0x36,
+            Color.red(offColor), Color.green(offColor), Color.blue(offColor)
+        )
+        trackPaint.color = blendColors(offTrackColor, onColor, p)
+        canvas.drawRoundRect(rect, r, r, trackPaint)
+
+        val pad = 2.5f * density
+        val thumbR = (rect.height() - pad * 2f) * 0.5f
+        val startX = rect.left + pad + thumbR
+        val endX = rect.right - pad - thumbR
+        val cx = startX + (endX - startX) * p
         val cy = rect.centerY()
-        val checked = progress > 0.5f
-        canvas.drawCircle(cx, cy, thumbR, if (checked) thumbOn else thumbOff)
-        if (checked) {
-            accentPinPaint.alpha = ((progress - 0.5f) * 2f * 255f).toInt().coerceIn(0, 255)
-            canvas.drawCircle(cx, cy, thumbR * 0.36f, accentPinPaint)
-        }
+        canvas.drawCircle(cx, cy, thumbR, thumbPaint)
+    }
+
+    private fun blendColors(from: Int, to: Int, ratio: Float): Int {
+        val inv = 1f - ratio
+        val a = (Color.alpha(from) * inv + Color.alpha(to) * ratio).toInt().coerceIn(0, 255)
+        val r = (Color.red(from) * inv + Color.red(to) * ratio).toInt().coerceIn(0, 255)
+        val g = (Color.green(from) * inv + Color.green(to) * ratio).toInt().coerceIn(0, 255)
+        val b = (Color.blue(from) * inv + Color.blue(to) * ratio).toInt().coerceIn(0, 255)
+        return Color.argb(a, r, g, b)
     }
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
