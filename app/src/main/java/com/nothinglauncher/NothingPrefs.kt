@@ -190,6 +190,14 @@ class NothingPrefs private constructor(context: Context) {
         get() = getBool(K_ONBOARDING_DONE, false)
         set(value) = putBool(K_ONBOARDING_DONE, value)
 
+    var lockHomeLayout: Boolean
+        get() = getBool(K_LOCK_HOME, false)
+        set(value) = putBool(K_LOCK_HOME, value)
+
+    var bentoStackPage: Int
+        get() = getInt(K_BENTO_PAGE, 0).coerceIn(0, 4)
+        set(value) = putInt(K_BENTO_PAGE, value.coerceIn(0, 4))
+
     var habitTitle: String
         get() = getStr(K_HABIT_TITLE, "FOCUS").ifBlank { "FOCUS" }
         set(value) = putStr(K_HABIT_TITLE, value.trim().ifBlank { "FOCUS" })
@@ -199,8 +207,10 @@ class NothingPrefs private constructor(context: Context) {
     @Volatile private var cacheHabitDates: ParsedCache<Set<String>>? = null
     @Volatile private var cacheHiddenPkgs: ParsedCache<Set<String>>? = null
     @Volatile private var cacheCustomLabels: ParsedCache<Map<String, String>>? = null
+    @Volatile private var cacheCustomIcons: ParsedCache<Map<String, String>>? = null
     @Volatile private var cacheRecentComps: ParsedCache<List<String>>? = null
     @Volatile private var cacheFolderApps: ParsedCache<List<String>>? = null
+    @Volatile private var cacheBentoPages: ParsedCache<List<String>>? = null
     @Volatile private var cacheWidgetSurfaces: ParsedCache<Map<String, String>>? = null
 
     var habitDates: Set<String>
@@ -258,6 +268,38 @@ class NothingPrefs private constructor(context: Context) {
             val encoded = encodeStringMap(snapshot)
             cacheCustomLabels = ParsedCache(encoded, snapshot)
             putStr(K_CUSTOM_LABELS, encoded)
+        }
+
+    var customAppIcons: Map<String, String>
+        get() {
+            val raw = getStr(K_CUSTOM_ICONS)
+            val hit = cacheCustomIcons
+            if (hit != null && hit.raw == raw) return hit.value
+            val parsed = parseStringMap(raw)
+            cacheCustomIcons = ParsedCache(raw, parsed)
+            return parsed
+        }
+        set(value) {
+            val snapshot = LinkedHashMap(value)
+            val encoded = encodeStringMap(snapshot)
+            cacheCustomIcons = ParsedCache(encoded, snapshot)
+            putStr(K_CUSTOM_ICONS, encoded)
+        }
+
+    var bentoStackPages: List<String>
+        get() {
+            val raw = getStr(K_BENTO_PAGES)
+            val hit = cacheBentoPages
+            if (hit != null && hit.raw == raw) return hit.value
+            val parsed = parseStringList(raw).ifEmpty { DEFAULT_BENTO_PAGES }
+            cacheBentoPages = ParsedCache(raw, parsed)
+            return parsed
+        }
+        set(value) {
+            val snapshot = value.filter { it in DEFAULT_BENTO_PAGES }.distinct().ifEmpty { DEFAULT_BENTO_PAGES }
+            val encoded = JSONArray(snapshot).toString()
+            cacheBentoPages = ParsedCache(encoded, snapshot)
+            putStr(K_BENTO_PAGES, encoded)
         }
 
     var recentComponents: List<String>
@@ -438,6 +480,11 @@ class NothingPrefs private constructor(context: Context) {
         } else {
             customAppLabels.filterKeys { it.substringBefore('/') !in hidden }
         }
+        val visibleCustomIcons = if (hidden.isEmpty()) {
+            customAppIcons
+        } else {
+            customAppIcons.filterKeys { it.substringBefore('/') !in hidden }
+        }
         val safeMaxComp = maxAppComponent
             .takeIf { it.isNotBlank() && it.substringBefore('/') !in hidden }
             .orEmpty()
@@ -468,6 +515,10 @@ class NothingPrefs private constructor(context: Context) {
         put("habitDates", JSONArray(habitDates.toList()))
         // Security: never emit cleartext hiddenPackages in JSON exports.
         put("customAppLabels", JSONObject(visibleLabels))
+        put("customAppIcons", JSONObject(visibleCustomIcons))
+        put("lockHomeLayout", lockHomeLayout)
+        put("bentoStackPage", bentoStackPage)
+        put("bentoStackPages", JSONArray(bentoStackPages))
         put("maxAppComponent", safeMaxComp)
         put("quickFolderTitle", quickFolderTitle)
         put("quickFolderApps", JSONArray(safeFolderApps))
@@ -665,6 +716,30 @@ class NothingPrefs private constructor(context: Context) {
             }
             if (o.has("focusSessionsCount")) focusSessionsCount = o.optInt("focusSessionsCount", focusSessionsCount).coerceIn(0, 500)
             if (o.has("focusMinutesToday")) focusMinutesToday = o.optInt("focusMinutesToday", focusMinutesToday).coerceIn(0, 1440)
+            if (o.has("lockHomeLayout")) lockHomeLayout = o.optBoolean("lockHomeLayout", lockHomeLayout)
+            if (o.has("bentoStackPage")) bentoStackPage = o.optInt("bentoStackPage", bentoStackPage).coerceIn(0, 4)
+            o.optJSONArray("bentoStackPages")?.let { arr ->
+                val list = (0 until arr.length().coerceAtMost(8)).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
+                if (list.isNotEmpty()) bentoStackPages = list
+            }
+            o.optJSONObject("customAppIcons")?.let { obj ->
+                val preservedHiddenIcons = if (decryptedVault == null) {
+                    customAppIcons.filterKeys { it.substringBefore('/') in currentHidden }
+                } else {
+                    emptyMap()
+                }
+                val m = LinkedHashMap<String, String>(preservedHiddenIcons)
+                val keys = obj.keys()
+                while (keys.hasNext() && m.size < 500) {
+                    val k = keys.next()
+                    val pkg = k.substringBefore('/')
+                    if (k.length <= 256 && PACKAGE_REGEX.matches(pkg) && pkg !in currentHidden) {
+                        val v = obj.optString(k, "").trim().take(180)
+                        if (v.contains('|')) m[k] = v
+                    }
+                }
+                customAppIcons = m
+            }
             ImportStatus.SUCCESS
         } catch (_: Exception) {
             ImportStatus.INVALID_FORMAT
@@ -682,7 +757,7 @@ class NothingPrefs private constructor(context: Context) {
     /** Settings -> Look -> Visual quality. AUTO follows [com.nothinglauncher.perf.VisualTier]. */
     enum class VisualQuality { AUTO, LITE, FULL }
 
-    enum class IconStyle { MONO, COLOR, DOTS }
+    enum class IconStyle { MONO, COLOR, DOTS, GLASS }
 
     enum class DrawerLayoutMode { GRID, LIST, CATEGORIES }
 
@@ -748,6 +823,12 @@ class NothingPrefs private constructor(context: Context) {
         private const val K_FOCUS_SESSIONS_DATE = "v16_focus_sessions_date"
         private const val K_FOCUS_SESSIONS_COUNT = "v16_focus_sessions_count"
         private const val K_FOCUS_MINUTES_TODAY = "v16_focus_minutes_today"
+        private const val K_LOCK_HOME = "v17_lock_home"
+        private const val K_CUSTOM_ICONS = "v17_custom_icons"
+        internal const val K_BENTO_PAGE = "v17_bento_page"
+        private const val K_BENTO_PAGES = "v17_bento_pages"
+
+        val DEFAULT_BENTO_PAGES = listOf("CLOCK", "WEATHER", "BATTERY", "FOCUS", "YEAR")
 
         private const val MAX_IMPORT_JSON_CHARS = 512 * 1024
         private val HABIT_DATE_REGEX = Regex("""^\d{4}-\d{2}-\d{2}$""")

@@ -462,11 +462,57 @@ class NothingLauncher : Launcher() {
         }
     }
 
+    override fun initDragController() {
+        mDragController = object : com.android.launcher3.dragndrop.LauncherDragController(this@NothingLauncher) {
+            override fun startDrag(
+                drawable: android.graphics.drawable.Drawable?,
+                view: View?,
+                originalView: com.android.launcher3.dragndrop.DraggableView?,
+                dragLayerX: Int,
+                dragLayerY: Int,
+                source: com.android.launcher3.DragSource?,
+                dragInfo: ItemInfo?,
+                dragRegion: android.graphics.Rect?,
+                initialDragViewScale: Float,
+                dragViewScaleOnDrop: Float,
+                options: com.android.launcher3.dragndrop.DragOptions?
+            ): com.android.launcher3.dragndrop.DragView<com.android.launcher3.Launcher>? {
+                if (prefs.lockHomeLayout && (source === workspace || source === hotseat)) {
+                    Tactile.tick(dragLayer)
+                    android.widget.Toast.makeText(
+                        this@NothingLauncher,
+                        R.string.nt_lock_home_blocked,
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    return null
+                }
+                @Suppress("UNCHECKED_CAST")
+                return super.startDrag(
+                    drawable,
+                    view,
+                    originalView,
+                    dragLayerX,
+                    dragLayerY,
+                    source,
+                    dragInfo,
+                    dragRegion,
+                    initialDragViewScale,
+                    dragViewScaleOnDrop,
+                    options
+                ) as? com.android.launcher3.dragndrop.DragView<com.android.launcher3.Launcher>
+            }
+        }
+    }
+
     override fun getSupportedShortcuts(): Stream<SystemShortcut.Factory<*>> {
         @Suppress("UNCHECKED_CAST")
         return Stream.concat(
             super.getSupportedShortcuts() as Stream<SystemShortcut.Factory<*>>,
-            Stream.of(NothingShortcuts.HIDE_IN_VAULT, NothingShortcuts.RENAME_APP)
+            Stream.of(
+                NothingShortcuts.CHANGE_ICON,
+                NothingShortcuts.RENAME_APP,
+                NothingShortcuts.HIDE_IN_VAULT
+            )
         )
     }
 

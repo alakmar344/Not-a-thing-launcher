@@ -9,10 +9,12 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
@@ -45,6 +47,7 @@ object IconFactory {
     private const val DOT_SUB = 3
     private const val DOT_HI = DOT_GRID * DOT_SUB // 39x39 supersampled probe
     private const val SPARSE_PROBE = 48
+    private const val STENCIL_RES = 96
     private const val MAX_SCRATCH_BMP_PX = 384
 
     private fun defaultCacheMaxBytes(): Int =
@@ -93,6 +96,11 @@ object IconFactory {
         val dotCellLum = IntArray(DOT_GRID * DOT_GRID)
         val sparseProbe: Bitmap = Bitmap.createBitmap(SPARSE_PROBE, SPARSE_PROBE, Bitmap.Config.ARGB_8888)
         val sparsePixels = IntArray(SPARSE_PROBE * SPARSE_PROBE)
+        val stencilProbe: Bitmap = Bitmap.createBitmap(STENCIL_RES, STENCIL_RES, Bitmap.Config.ARGB_8888)
+        val stencilPixels = IntArray(STENCIL_RES * STENCIL_RES)
+        val paintGlassBody = Paint(Paint.ANTI_ALIAS_FLAG)
+        val paintGlassSheen = Paint(Paint.ANTI_ALIAS_FLAG)
+        val paintGlassRim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
         var scratchBitmap: Bitmap? = null
         var scratchSize: Int = 0
@@ -224,6 +232,7 @@ object IconFactory {
                 NothingPrefs.IconStyle.MONO -> renderMono(source, layers, sizePx, isLight)
                 NothingPrefs.IconStyle.DOTS -> renderDotGlyph(source, layers, sizePx, isLight)
                 NothingPrefs.IconStyle.COLOR -> renderColor(source, layers, sizePx, isLight)
+                NothingPrefs.IconStyle.GLASS -> renderGlass(source, layers, sizePx, isLight)
             }
         } catch (_: Exception) {
             renderFallback(source, sizePx, isLight)
@@ -282,24 +291,176 @@ object IconFactory {
                 drawLayer(canvas, foreground, size, s.paintBitmap, s)
                 s.paintBitmap.colorFilter = null
             }
-            layers != null -> {
-                val tmp = s.acquireBitmap(size)
-                s.canvas.setBitmap(tmp)
-                layers.background?.let { drawLayer(s.canvas, it, size, null, s) }
-                layers.foreground?.let { drawLayer(s.canvas, it, size, null, s) }
-                s.paintBitmap.colorFilter = if (isLight) GREY_ADAPTIVE_LIGHT else GREY_ADAPTIVE_DARK
-                canvas.drawBitmap(tmp, 0f, 0f, s.paintBitmap)
-                s.paintBitmap.colorFilter = null
-                s.releaseTemp(tmp)
-            }
             else -> {
-                s.paintBitmap.colorFilter = if (isLight) GREY_LEGACY_LIGHT else GREY_LEGACY_DARK
-                drawLegacy(canvas, source, size, s.paintBitmap, s)
+                // High-contrast duotone luminance stencil extraction: turns colored app artwork
+                // into a crisp white/ink symbol inside the disc rather than washed-out grey.
+                extractDuotoneStencil(source, layers, isLight, s)
                 s.paintBitmap.colorFilter = null
+                canvas.drawBitmap(
+                    s.stencilProbe,
+                    null,
+                    android.graphics.RectF(0f, 0f, size.toFloat(), size.toFloat()),
+                    s.paintBitmap
+                )
             }
         }
         canvas.restore()
         return bmp
+    }
+
+    private fun renderGlass(source: Drawable, layers: Layers?, size: Int, isLight: Boolean): Bitmap {
+        val s = scratchTL.get()!!
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val half = size / 2f
+        val sizeF = size.toFloat()
+
+        // Smoked translucent Liquid Glass disc body
+        val topCol = if (isLight) 0xEBFFFFFF.toInt() else 0xC224242C.toInt()
+        val botCol = if (isLight) 0xCCEDEAE3.toInt() else 0xA0111116.toInt()
+        s.paintGlassBody.shader = LinearGradient(0f, 0f, 0f, sizeF, topCol, botCol, Shader.TileMode.CLAMP)
+        canvas.drawCircle(half, half, half, s.paintGlassBody)
+
+        canvas.save()
+        canvas.clipPath(s.circlePath(size))
+
+        // Crisp white/ink glyph inside the glass disc
+        val monochrome = layers?.monochrome
+        val foreground = layers?.foreground
+        val prevAlpha = s.paintBitmap.alpha
+        s.paintBitmap.alpha = 238
+        when {
+            monochrome != null -> {
+                s.paintBitmap.colorFilter = if (isLight) MONO_TINT_LIGHT else MONO_TINT_DARK
+                drawLayer(canvas, monochrome, size, s.paintBitmap, s)
+                s.paintBitmap.colorFilter = null
+            }
+            foreground != null && isSparse(foreground, size, s) -> {
+                s.paintBitmap.colorFilter = if (isLight) MONO_TINT_LIGHT else MONO_TINT_DARK
+                drawLayer(canvas, foreground, size, s.paintBitmap, s)
+                s.paintBitmap.colorFilter = null
+            }
+            else -> {
+                extractDuotoneStencil(source, layers, isLight, s)
+                s.paintBitmap.colorFilter = null
+                canvas.drawBitmap(
+                    s.stencilProbe,
+                    null,
+                    android.graphics.RectF(0f, 0f, sizeF, sizeF),
+                    s.paintBitmap
+                )
+            }
+        }
+        s.paintBitmap.alpha = prevAlpha
+
+        // Soft upper catchlight wash inside top 35% of the glass lens
+        s.paintGlassSheen.shader = LinearGradient(
+            0f, 0f, 0f, sizeF * 0.42f,
+            if (isLight) 0x52FFFFFF else 0x22FFFFFF,
+            0x00FFFFFF,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(half, half, half, s.paintGlassSheen)
+        canvas.restore()
+
+        // 1px directional specular rim stroke (top-left catchlight -> bottom-right shadow)
+        val strokeW = (size / 34f).coerceAtLeast(1.4f)
+        val rimColors = if (isLight) {
+            intArrayOf(0xE8FFFFFF.toInt(), 0x70D4D2CC, 0x3AC0BEB8)
+        } else {
+            intArrayOf(0x66FFFFFF, 0x24FFFFFF, 0x10FFFFFF)
+        }
+        s.paintGlassRim.strokeWidth = strokeW
+        s.paintGlassRim.shader = LinearGradient(
+            0f, 0f, sizeF, sizeF,
+            rimColors, floatArrayOf(0f, 0.42f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(half, half, half - strokeW * 0.5f, s.paintGlassRim)
+        return bmp
+    }
+
+    /**
+     * Reuses per-thread [STENCIL_RES] buffers to convert any colored adaptive/legacy icon into
+     * a crisp anti-aliased duotone glyph mask matching the outer icon's contrast polarity.
+     */
+    private fun extractDuotoneStencil(source: Drawable, layers: Layers?, isLight: Boolean, s: ThreadScratch) {
+        val probe = s.stencilProbe
+        probe.eraseColor(Color.TRANSPARENT)
+        val pc = s.auxCanvas
+        pc.setBitmap(probe)
+        if (layers != null) {
+            layers.background?.let { drawLayer(pc, it, STENCIL_RES, null, s) }
+            layers.foreground?.let { drawLayer(pc, it, STENCIL_RES, null, s) }
+        } else {
+            val inner = (STENCIL_RES * 0.70f).toInt().coerceAtLeast(1)
+            val off = (STENCIL_RES - inner) / 2
+            val d = source.mutate()
+            d.setBounds(off, off, off + inner, off + inner)
+            d.draw(pc)
+        }
+        val pixels = s.stencilPixels
+        probe.getPixels(pixels, 0, STENCIL_RES, 0, 0, STENCIL_RES, STENCIL_RES)
+        computeDuotoneStencilPixels(pixels, isLight)
+        probe.setPixels(pixels, 0, STENCIL_RES, 0, 0, STENCIL_RES, STENCIL_RES)
+    }
+
+    internal fun computeDuotoneStencilPixels(pixels: IntArray, isLight: Boolean) {
+        val total = pixels.size
+        var bgLumSum = 0L
+        var bgCount = 0
+        val ringRMinSq = (STENCIL_RES * 0.36f) * (STENCIL_RES * 0.36f)
+        val ringRMaxSq = (STENCIL_RES * 0.48f) * (STENCIL_RES * 0.48f)
+        val center = STENCIL_RES / 2f
+
+        for (i in 0 until total) {
+            val p = pixels[i]
+            val a = p ushr 24
+            if (a < 0x30) continue
+            val x = i % STENCIL_RES
+            val y = i / STENCIL_RES
+            val dx = x - center
+            val dy = y - center
+            val rSq = dx * dx + dy * dy
+            if (rSq in ringRMinSq..ringRMaxSq) {
+                val r = (p ushr 16) and 0xFF
+                val g = (p ushr 8) and 0xFF
+                val b = p and 0xFF
+                bgLumSum += (r * 77 + g * 150 + b * 29) shr 8
+                bgCount++
+            }
+        }
+
+        val glyphRgb = (if (isLight) GLYPH_COLOR_LIGHT else GLYPH_COLOR_DARK) and 0x00FFFFFF
+        // If most outer ring is transparent -> shaped legacy icon: preserve pure alpha silhouette.
+        if (bgCount < (STENCIL_RES * STENCIL_RES) / 14) {
+            for (i in 0 until total) {
+                val a = pixels[i] ushr 24
+                val outA = if (a > 0x20) ((a - 0x20) * 255 / (255 - 0x20)).coerceIn(0, 255) else 0
+                pixels[i] = (outA shl 24) or glyphRgb
+            }
+            return
+        }
+
+        val bgLum = (bgLumSum / bgCount).toInt()
+        for (i in 0 until total) {
+            val p = pixels[i]
+            val a = p ushr 24
+            if (a < 0x28) {
+                pixels[i] = 0
+                continue
+            }
+            val r = (p ushr 16) and 0xFF
+            val g = (p ushr 8) and 0xFF
+            val b = p and 0xFF
+            val lum = (r * 77 + g * 150 + b * 29) shr 8
+            val diff = kotlin.math.abs(lum - bgLum)
+            // Soft threshold ramp [16..56] yields smooth anti-aliased crisp glyphs without jagged edges.
+            val norm = ((diff - 16) / 40f).coerceIn(0f, 1f)
+            val smooth = norm * norm * (3f - 2f * norm)
+            val outA = ((smooth * 255f).toInt() * a / 255).coerceIn(0, 255)
+            pixels[i] = if (outA > 4) (outA shl 24) or glyphRgb else 0
+        }
     }
 
     /**

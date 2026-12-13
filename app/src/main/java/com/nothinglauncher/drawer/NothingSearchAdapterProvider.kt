@@ -156,7 +156,7 @@ class NothingSearchAdapterProvider(
                 active.action(clicked.context)
             }
         }
-        holder.badge.text = cmd.badge
+        holder.badge.text = com.nothinglauncher.search.CommandEngine.displayBadge(cmd.badge)
         val isAccent = cmd.kind == com.nothinglauncher.search.CommandEngine.Kind.ANSWER
         holder.badge.setBackgroundResource(if (isAccent) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
         holder.badge.setTextColor(
@@ -214,12 +214,16 @@ class NothingSearchAdapterProvider(
             val style = NothingIconLogic.currentStyle(ctx)
             val night = NothingIconLogic.isNight(ctx)
             val compKey = cn?.flattenToString() ?: pkg
-            val cacheKey = "list:$compKey:${style.name}:$packPkg:$night"
+            val customSpec = prefs.customAppIcons[compKey].orEmpty()
+            val cacheKey = "list:$compKey:${style.name}:$packPkg:$customSpec:$night"
             val cachedDrawable = IconFactory.getCached(ctx.resources, style, size, cacheKey)
             if (cachedDrawable != null) {
                 holder.iconView.setImageDrawable(cachedDrawable)
             } else {
-                val packIcon = if (packPkg.isNotBlank() && cn != null) {
+                val customDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
+                    IconPackManager.loadOverrideDrawable(ctx, spec)
+                }
+                val packIcon = customDrawable ?: if (packPkg.isNotBlank() && cn != null) {
                     IconPackManager.loadIconForComponent(ctx, packPkg, cn)
                 } else {
                     null

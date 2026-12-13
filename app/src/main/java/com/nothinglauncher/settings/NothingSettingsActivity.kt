@@ -214,6 +214,10 @@ class NothingSettingsActivity : AppCompatActivity() {
                 card, getString(R.string.nt_setting_rotation), getString(R.string.nt_setting_rotation_sub),
                 LauncherPrefs.get(this).get(LauncherPrefs.ALLOW_ROTATION)
             ) { LauncherPrefs.get(this).put(LauncherPrefs.ALLOW_ROTATION.to(it)) }
+            SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_lock_home), getString(R.string.nt_setting_lock_home_sub),
+                prefs.lockHomeLayout
+            ) { prefs.lockHomeLayout = it }
         }
 
         // 2. LOOK & PHYSICS (Unified — single Icon aesthetic control, zero duplication)
@@ -235,7 +239,8 @@ class NothingSettingsActivity : AppCompatActivity() {
                 listOf(
                     getString(R.string.icons_mono),
                     getString(R.string.icons_color),
-                    getString(R.string.icons_dots)
+                    getString(R.string.icons_dots),
+                    getString(R.string.nt_chip_glass)
                 ),
                 iconStyles.indexOf(NothingIconLogic.currentStyle(this)).coerceAtLeast(0)
             ) { idx ->
