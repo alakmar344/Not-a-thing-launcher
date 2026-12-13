@@ -677,12 +677,12 @@ class EssentialSpaceOverlay(
             else -> launcher.getString(R.string.greeting_evening)
         }
         view.findViewById<TextView>(R.id.essentialGreeting).text =
-            DateFormat.format("EEEE, MMM d", cal).toString().uppercase(Locale.getDefault())
+            DateFormat.format("EEEE, MMM d", cal).toString()
         view.findViewById<TextView>(R.id.essentialBriefingHeadline).text = greeting
 
         val weather = WeatherRepository.cached(NothingPrefs.get(launcher))
         view.findViewById<TextView>(R.id.essentialWeatherPill).text =
-            if (weather != null) "${weather.temperature}\u00B0 ${weather.city.uppercase()}" else ""
+            if (weather != null) "· ${weather.temperature}\u00B0 ${weather.city}" else ""
 
         val alarm = (launcher.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
         val alarmStr = alarm?.let {
@@ -730,10 +730,82 @@ class EssentialSpaceOverlay(
 
     private fun bindNote() {
         val view = rootView ?: return
-        val note = NothingPrefs.get(launcher).essentialNote
+        val prefs = NothingPrefs.get(launcher)
+        val rawNote = prefs.essentialNote
         val tv = view.findViewById<TextView>(R.id.spaceNoteBody)
-        tv.text = if (note.isBlank()) launcher.getString(R.string.note_empty_hint) else note
-        tv.setTextColor(launcher.getColor(if (note.isBlank()) R.color.text_secondary else R.color.text_primary))
+        val checklistContainer = view.findViewById<LinearLayout?>(R.id.spaceChecklistContainer)
+
+        val lines = if (rawNote.isBlank()) emptyList() else rawNote.lines()
+        val hasChecklist = checklistContainer != null && lines.any { parseChecklistLine(it) != null }
+        if (!hasChecklist) {
+            checklistContainer?.visibility = View.GONE
+            checklistContainer?.removeAllViews()
+            tv.visibility = View.VISIBLE
+            tv.text = if (rawNote.isBlank()) launcher.getString(R.string.note_empty_hint) else rawNote
+            tv.setTextColor(launcher.getColor(if (rawNote.isBlank()) R.color.text_secondary else R.color.text_primary))
+            return
+        }
+
+        checklistContainer!!.visibility = View.VISIBLE
+        checklistContainer.removeAllViews()
+        val d = launcher.resources.displayMetrics.density
+        val accent = AccentTheme.accentColor(launcher)
+        val proseLines = ArrayList<String>()
+
+        lines.forEachIndexed { lineIdx, line ->
+            val parsed = parseChecklistLine(line)
+            if (parsed == null) {
+                if (line.isNotBlank()) proseLines += line
+                return@forEachIndexed
+            }
+            val (checked, bodyText) = parsed
+            val row = LinearLayout(launcher).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setBackgroundResource(R.drawable.fg_ripple_card)
+                setPadding(0, (5 * d).toInt(), 0, (5 * d).toInt())
+                Tactile.press(this, 0.98f)
+                setOnClickListener {
+                    Tactile.tick(it)
+                    prefs.essentialNote = toggleChecklistLine(prefs.essentialNote, lineIdx)
+                    bindNote()
+                }
+            }
+            val dot = View(launcher).apply {
+                val sz = (14 * d).toInt()
+                layoutParams = LinearLayout.LayoutParams(sz, sz).apply { marginEnd = (10 * d).toInt() }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    if (checked) {
+                        setColor(accent)
+                    } else {
+                        setColor(android.graphics.Color.TRANSPARENT)
+                        setStroke((1.5f * d).toInt().coerceAtLeast(1), launcher.getColor(R.color.text_secondary))
+                    }
+                }
+            }
+            val label = TextView(launcher).apply {
+                text = bodyText
+                textSize = 14f
+                setTextColor(launcher.getColor(if (checked) R.color.text_tertiary else R.color.text_primary))
+                if (checked) {
+                    paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+                }
+            }
+            row.addView(dot)
+            row.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            checklistContainer.addView(row)
+        }
+
+        if (proseLines.isEmpty()) {
+            tv.text = launcher.getString(R.string.nt_space_checklist_hint)
+            tv.setTextColor(launcher.getColor(R.color.text_tertiary))
+            tv.textSize = 12f
+        } else {
+            tv.text = proseLines.joinToString("\n")
+            tv.setTextColor(launcher.getColor(R.color.text_primary))
+            tv.textSize = 14f
+        }
     }
 
     private fun bindMemoRow() {
@@ -791,7 +863,7 @@ class EssentialSpaceOverlay(
             val m = mins % 60
             "   •   SCREEN ${h}H ${m}M"
         } ?: ""
-        view.findViewById<TextView>(R.id.spaceVitalsText).text = "$storage   •   $ram$screen"
+        view.findViewById<TextView?>(R.id.spaceVitalsText)?.text = "$storage   •   $ram$screen"
         view.findViewById<TextView?>(R.id.spaceBatteryBadge)?.apply {
             text = if (bat.charging) "⚡ ${bat.levelPct}%" else launcher.getString(R.string.nt_vitals_battery_fmt, bat.levelPct)
             setTextColor(if (bat.charging || bat.levelPct <= 20) accent else launcher.getColor(R.color.text_secondary))
@@ -1039,6 +1111,34 @@ class EssentialSpaceOverlay(
                 if (!sent) Intents.openApp(launcher, entry.packageName, clicked)
             }
             container.addView(row)
+        }
+    }
+
+    companion object {
+        @androidx.annotation.VisibleForTesting
+        fun parseChecklistLine(line: String): Pair<Boolean, String>? {
+            val trimmed = line.trimStart()
+            return when {
+                trimmed.startsWith("[x] ", ignoreCase = true) -> true to trimmed.drop(4).trim()
+                trimmed.startsWith("[ ] ") -> false to trimmed.drop(4).trim()
+                trimmed.startsWith("- [x] ", ignoreCase = true) -> true to trimmed.drop(6).trim()
+                trimmed.startsWith("- [ ] ") -> false to trimmed.drop(6).trim()
+                trimmed.startsWith("- ") -> false to trimmed.drop(2).trim()
+                trimmed.startsWith("* ") -> false to trimmed.drop(2).trim()
+                else -> null
+            }
+        }
+
+        @androidx.annotation.VisibleForTesting
+        fun toggleChecklistLine(raw: String, lineIndex: Int): String {
+            val lines = raw.lines().toMutableList()
+            if (lineIndex !in lines.indices) return raw
+            val current = lines[lineIndex]
+            val parsed = parseChecklistLine(current) ?: return raw
+            val indent = current.takeWhile { it == ' ' || it == '\t' }
+            val nextPrefix = if (parsed.first) "[ ] " else "[x] "
+            lines[lineIndex] = indent + nextPrefix + parsed.second
+            return lines.joinToString("\n")
         }
     }
 }

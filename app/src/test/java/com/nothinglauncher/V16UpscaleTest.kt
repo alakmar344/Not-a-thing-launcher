@@ -111,9 +111,11 @@ class V16UpscaleTest {
     }
 
     @Test
-    fun surfacePresetsCoverAllFourteenWidgetsAndQuickTogglesAdapts() {
+    fun surfacePresetsCoverAllSixteenWidgetsAndQuickTogglesAdapts() {
         assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "toggles" })
-        assertEquals(14, AccentTheme.WIDGET_SURFACE_KEYS.size)
+        assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "bento_stack" })
+        assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "year_dots" })
+        assertEquals(16, AccentTheme.WIDGET_SURFACE_KEYS.size)
 
         AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.PAPER)
         for ((key, _) in AccentTheme.WIDGET_SURFACE_KEYS) {

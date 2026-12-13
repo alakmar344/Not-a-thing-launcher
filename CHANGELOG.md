@@ -6,6 +6,28 @@ dates.
 
 ## [Unreleased]
 
+## [17] — Quiet Luxury, Subtle Liquid Glass & Portable Setup Sharing
+
+### Added
+- **Quiet Luxury & Subtle Liquid Glass Engine ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`AccentTheme`](app/src/main/java/com/nothinglauncher/AccentTheme.kt), [`HotseatSearchPill`](app/src/main/java/com/nothinglauncher/home/HotseatSearchPill.kt), [`Sheets`](app/src/main/java/com/nothinglauncher/Sheets.kt)):**
+  - Added allocation-free [`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) (`Card`, `Pill`, `Sheet`, `Icon` variants) combining smoked translucency, soft top catchlight sheen, and a directional `1dp` specular rim stroke across Android 8–17 (coordinating with API 31+ `FLAG_BLUR_BEHIND` backdrop blur on `Sheets`).
+  - Added `SurfacePreset.LIQUID` and `AccentTheme.Palette.DYNAMIC` (extracting wallpaper vibrant hue via `WallpaperManager.getWallpaperColors` on API 27+ with Signal Red fallback).
+- **Decluttered 4-Section Home Studio & `"Choose your look"` Hub ([`CustomizeSheet`](app/src/main/java/com/nothinglauncher/home/CustomizeSheet.kt), [`LauncherEntryActivity`](app/src/main/java/com/nothinglauncher/LauncherEntryActivity.kt)):**
+  - Redesigned Customize into 4 clean sections: visual Look cards (`Obsidian`, `Paper`, `Monolith`, `Liquid`), crisp `Icons` (`Mono`, `Dots`, `Glass`, `Color`) + `Canvas` (`Grid`, `Pure`, `Photo`) strips, inline Accent swatch strip, and `Wallpaper · Widgets · Share · Settings` tiles — removing `launcher.recreate()` flashes on surface edits via `AccentTheme.notifyThemeChanged()`.
+  - Rebuilt `LauncherEntryActivity` around a live Home preview card, look presets, `nothing://setup` deep-link handling, and high-contrast capability badges (`pill_active_text`), alongside adding missing `ACCESS_COARSE_LOCATION` + `LocationManager`/`Geocoder` resolution in [`WeatherRepository`](app/src/main/java/com/nothinglauncher/WeatherRepository.kt).
+- **Duotone Stencil & Glass Icon Engine, Per-App Picker & Home Layout Lock ([`IconFactory`](app/src/main/java/com/nothinglauncher/IconFactory.kt), [`NothingShortcuts`](app/src/main/java/com/nothinglauncher/home/NothingShortcuts.kt), [`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`NothingPrefs`](app/src/main/java/com/nothinglauncher/NothingPrefs.kt)):**
+  - Replaced flat washed-out grey fallback in `MONO` with reusable per-thread contrast-polarity duotone stencil extraction (`computeDuotoneStencilPixels()`), added `IconStyle.GLASS`, added **Change icon** long-press shortcut + sheet browsing built-in symbols & active icon packs (`customAppIcons`), and added `lockHomeLayout` drag protection in `NothingLauncher.initDragController()`.
+- **Calm `-1` Morning Space Checklists, Dot-Wave A–Z Drawer & 2 Serene Widgets ([`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt), [`DotWaveIndexView`](app/src/main/java/com/nothinglauncher/drawer/DotWaveIndexView.kt), [`BentoStackWidget`](app/src/main/java/com/nothinglauncher/widgets/BentoStackWidget.kt), [`YearDotsWidget`](app/src/main/java/com/nothinglauncher/widgets/YearDotsWidget.kt)):**
+  - Calmed phone `-1` Space (`essential_space_overlay.xml`) with interactive dot-checklist lines (`toggleChecklistLine()`) and clean greeting/focus/digest typography; simplified drawer header/rows and added right-edge `DotWaveIndexView` A–Z thumb wave in `List` & `Grid` modes.
+  - Appended `BentoStackWidget` (`#13`, swipeable 5-card Clock/Weather/Battery/Focus/Year stack) and `YearDotsWidget` (`#14`, 365/366-dot year matrix) to `R.array.custom_widget_providers` (`nt_config.xml`) and `WIDGET_SURFACE_KEYS` (`16` keys).
+- **Museum Setup Poster, Zero-Bloat `NT2:` QR Sharing & Deep-Link Preview ([`QrMatrixEncoder`](app/src/main/java/com/nothinglauncher/share/QrMatrixEncoder.kt), [`SetupCodec`](app/src/main/java/com/nothinglauncher/share/SetupCodec.kt), [`SetupPosterRenderer`](app/src/main/java/com/nothinglauncher/share/SetupPosterRenderer.kt), [`ShareSetupSheet`](app/src/main/java/com/nothinglauncher/share/ShareSetupSheet.kt), [`SetupBackupManager`](app/src/main/java/com/nothinglauncher/SetupBackupManager.kt)):**
+  - Added pure-Kotlin QR encoder (Byte mode, ECC-M Versions 1–10) + Deflate `NT2:` aesthetic codec (`nothing://setup?c=...`) + `1080×1350` PNG poster generator with `FileProvider` sharing and before/after visual import preview — strictly aesthetic-only with zero Hidden Vault or private-note leakage.
+- **Verification & Artifacts:** Added [`V17PolishAndShareTest`](app/src/test/java/com/nothinglauncher/V17PolishAndShareTest.kt) (94/94 passing across all 11 non-Paparazzi suites) and measured release artifacts (`app-release.apk` `3,233,702` B, `classes.dex` `3,231,032` B + `classes2.dex` `1,336` B, `resources.arsc` `823,056` B).
+
+### Changed
+- Softened `CommandEngine` UI badges via `displayBadge()` and added `today + Xd` date-offset queries plus instant `AccentTheme.notifyThemeChanged()` updates on theme commands.
+- Updated `ScreensTest.customizeSheet()` and `ScreensTest.settings()` to exercise the decluttered sheet swatches and 4 icon styles.
+
 ## [16] — UI, UX & Inner-Layer Telemetry Studio
 
 ### Added

@@ -556,4 +556,93 @@ object SetupBackupManager {
         }
         Sheets.showSafely(activity, sheet)
     }
+
+    /** Handles `nothing://setup?c=...` deep links safely by showing a visual preview before applying aesthetics. */
+    fun handleIncomingSetupUri(activity: Activity, uri: Uri?, onApplied: () -> Unit = {}): Boolean {
+        if (uri == null || uri.scheme?.lowercase() != "nothing" || uri.host?.lowercase() != "setup") {
+            return false
+        }
+        return showSetupPreviewDialog(activity, uri.toString(), onApplied)
+    }
+
+    fun showSetupPreviewDialog(context: Context, rawCodeOrUri: String, onApplied: () -> Unit = {}): Boolean {
+        val payload = com.nothinglauncher.share.SetupCodec.decode(rawCodeOrUri)
+        if (payload == null) {
+            Toast.makeText(context, R.string.nt_share_invalid, Toast.LENGTH_SHORT).show()
+            return false
+        }
+        val d = context.resources.displayMetrics.density
+        val pad = (20 * d).toInt()
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(pad, (14 * d).toInt(), pad, pad)
+        }
+        val sheet = Sheets.create(context, container)
+
+        container.addView(TextView(context).apply {
+            setText(R.string.nt_share_apply_title)
+            textSize = 18f
+            setTextColor(context.getColor(R.color.text_primary))
+        })
+        container.addView(TextView(context).apply {
+            text = payload.recipeSummary(context)
+            textSize = 14f
+            setTextColor(context.getColor(R.color.text_secondary))
+            setPadding(0, (6 * d).toInt(), 0, (12 * d).toInt())
+        })
+        val currentSummary = com.nothinglauncher.share.SetupCodec.fromPrefs(context).recipeSummary(context)
+        container.addView(TextView(context).apply {
+            text = "Current: $currentSummary\nNew: ${payload.recipeSummary(context)}\n\nHidden Vault and private notes stay untouched."
+            textSize = 12.5f
+            setTextColor(context.getColor(R.color.text_secondary))
+            setBackgroundResource(R.drawable.bg_tile_dark)
+            val cp = (14 * d).toInt()
+            setPadding(cp, cp, cp, cp)
+        })
+
+        val actions = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (14 * d).toInt() }
+        }
+        val btnCancel = TextView(context).apply {
+            setText(android.R.string.cancel)
+            textSize = 13f
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            setTextColor(context.getColor(R.color.text_primary))
+            setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
+            Tactile.press(this)
+            setOnClickListener { sheet.dismiss() }
+        }
+        val btnApply = TextView(context).apply {
+            setText(R.string.nt_share_apply_btn)
+            textSize = 13f
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_pill_white)
+            setTextColor(context.getColor(R.color.pill_active_text))
+            setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
+            Tactile.press(this)
+            setOnClickListener {
+                Tactile.confirm(it)
+                com.nothinglauncher.share.SetupCodec.applyTo(context, payload)
+                NothingIconLogic.refreshAll(context)
+                Toast.makeText(context, R.string.nt_share_applied, Toast.LENGTH_SHORT).show()
+                sheet.dismiss()
+                onApplied()
+            }
+        }
+        actions.addView(btnCancel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        actions.addView(android.widget.Space(context).apply {
+            layoutParams = LinearLayout.LayoutParams((10 * d).toInt(), 1)
+        })
+        actions.addView(btnApply, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f))
+        container.addView(actions)
+
+        Sheets.showSafely(context, sheet)
+        return true
+    }
 }

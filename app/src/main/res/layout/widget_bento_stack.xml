@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_tile_dark"
+    android:clickable="true"
+    android:contentDescription="@string/nt_bento_widget_label"
+    android:focusable="true"
+    android:foreground="@drawable/fg_ripple_tile"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="18dp">
+
+    <LinearLayout
+        android:id="@+id/bentoStage"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/bentoKicker"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/space_grotesk_medium"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/bentoHeadline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/space_grotesk_medium"
+            android:textColor="@color/text_primary"
+            android:textSize="32sp" />
+
+        <com.nothinglauncher.DotMatrixClockView
+            android:id="@+id/bentoClock"
+            android:layout_width="172dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:visibility="gone" />
+
+        <com.nothinglauncher.BatteryDotsView
+            android:id="@+id/bentoBattery"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="4dp"
+            android:visibility="gone" />
+
+        <com.nothinglauncher.widgets.YearDotsCanvasView
+            android:id="@+id/bentoYearCanvas"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/bentoSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/space_grotesk"
+            android:maxLines="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/bentoIndicatorRail"
+        android:layout_width="18dp"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical" />
+</LinearLayout>

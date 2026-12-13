@@ -40,7 +40,12 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) : Launche
         val prefs = NothingPrefs.get(context)
         val app = LauncherAppState.getInstance(context)
         val idp = app.invariantDeviceProfile
-        val packDrawable = prefs.iconPackPackage.takeIf { it.isNotBlank() }?.let { pack ->
+        val compKey = info.componentName.flattenToString()
+        val customSpec = prefs.customAppIcons[compKey].orEmpty()
+        val overrideDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
+            IconPackManager.loadOverrideDrawable(context, spec)
+        }
+        val packDrawable = overrideDrawable ?: prefs.iconPackPackage.takeIf { it.isNotBlank() }?.let { pack ->
             IconPackManager.loadIconForComponent(context, pack, info.componentName)
         }
         val source = packDrawable ?: app.iconProvider.getIcon(info, idp.fillResIconDpi)
@@ -50,7 +55,7 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) : Launche
             source,
             style,
             idp.iconBitmapSize,
-            cacheKey = info.componentName.flattenToString() + "_" + prefs.iconPackPackage
+            cacheKey = "${compKey}_${prefs.iconPackPackage}_${customSpec}"
         )
         LauncherIcons.obtain(context).use { li ->
             return li.createBadgedIconBitmap(

@@ -1,0 +1,166 @@
+package com.nothinglauncher.drawer
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.util.AttributeSet
+import android.view.MotionEvent
+import android.view.View
+import androidx.annotation.VisibleForTesting
+import androidx.core.content.ContextCompat
+import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.R
+import com.nothinglauncher.Tactile
+import kotlin.math.abs
+import kotlin.math.cos
+
+/**
+ * Niagara-style one-handed right-edge A–Z Dot-Wave thumb scrubber (Concept 3):
+ * shows calm letters/dots at rest and ripples softly toward the user's thumb when dragged.
+ */
+class DotWaveIndexView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : View(context, attrs) {
+
+    var onLetterSelected: ((String) -> Unit)? = null
+
+    private var activeIndex: Int = -1
+    private var touching: Boolean = false
+    private var touchY: Float = -1f
+    private var lastEmittedIndex: Int = -1
+
+    private val density = context.resources.displayMetrics.density
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = 9.5f * density
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bubbleBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bubbleRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1f * density
+    }
+    private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        textSize = 18f * density
+    }
+    private val bubbleRect = RectF()
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val h = (height - paddingTop - paddingBottom).toFloat()
+        if (h <= 0f) return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                touching = true
+                touchY = event.y
+                parent?.requestDisallowInterceptTouchEvent(true)
+                val idx = indexForY(event.y, paddingTop.toFloat(), h, LETTERS.size)
+                activeIndex = idx
+                if (idx != lastEmittedIndex) {
+                    lastEmittedIndex = idx
+                    Tactile.tick(this)
+                    onLetterSelected?.invoke(LETTERS[idx])
+                }
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                touching = false
+                touchY = -1f
+                lastEmittedIndex = -1
+                parent?.requestDisallowInterceptTouchEvent(false)
+                invalidate()
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
+    fun setActiveLetter(letter: String) {
+        val norm = letter.trim().uppercase().take(1)
+        val idx = LETTERS.indexOf(norm)
+        if (idx >= 0 && idx != activeIndex) {
+            activeIndex = idx
+            invalidate()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val count = LETTERS.size
+        val availH = (height - paddingTop - paddingBottom).toFloat()
+        if (availH <= 0f || width <= 0) return
+
+        val step = availH / count
+        val accent = AccentTheme.accentColor(context)
+        val dimColor = ContextCompat.getColor(context, R.color.text_tertiary)
+        val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
+        val isNight = LiquidGlassDrawable.isNight(context)
+
+        val baseX = width - paddingRight - 14f * density
+        val maxWaveDx = 20f * density
+        val waveRadius = step * 3.4f
+
+        val textBaselineOffset = -(labelPaint.ascent() + labelPaint.descent()) * 0.5f
+
+        for (i in 0 until count) {
+            val cy = paddingTop + (i + 0.5f) * step
+            var waveShift = 0f
+            if (touching && touchY >= 0f) {
+                val dist = abs(cy - touchY)
+                if (dist < waveRadius) {
+                    val norm = (dist / waveRadius) * (Math.PI.toFloat() * 0.5f)
+                    waveShift = cos(norm) * maxWaveDx
+                }
+            }
+            val cx = baseX - waveShift
+            val isActive = i == activeIndex
+            if (isActive) {
+                dotPaint.color = accent
+                canvas.drawCircle(cx, cy, 4.5f * density, dotPaint)
+            } else if (i % 2 == 0 || touching) {
+                labelPaint.color = if (touching && waveShift > maxWaveDx * 0.5f) primaryColor else dimColor
+                labelPaint.alpha = if (touching) 240 else 170
+                canvas.drawText(LETTERS[i], cx, cy + textBaselineOffset, labelPaint)
+            } else {
+                dotPaint.color = dimColor
+                dotPaint.alpha = 115
+                canvas.drawCircle(cx, cy, 1.5f * density, dotPaint)
+            }
+        }
+
+        if (touching && activeIndex in LETTERS.indices) {
+            val bubbleSize = 46f * density
+            val bx = (width - paddingRight - 68f * density).coerceAtLeast(4f * density)
+            val by = (touchY - bubbleSize * 0.5f).coerceIn(
+                paddingTop.toFloat(),
+                (height - paddingBottom - bubbleSize).coerceAtLeast(paddingTop.toFloat())
+            )
+            bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
+            bubbleBgPaint.color = if (isNight) 0xE61A1A20.toInt() else 0xF4FFFFFF.toInt()
+            bubbleRimPaint.color = accent
+            canvas.drawRoundRect(bubbleRect, bubbleSize * 0.5f, bubbleSize * 0.5f, bubbleBgPaint)
+            canvas.drawRoundRect(bubbleRect, bubbleSize * 0.5f, bubbleSize * 0.5f, bubbleRimPaint)
+            bubbleTextPaint.color = primaryColor
+            val tOff = -(bubbleTextPaint.ascent() + bubbleTextPaint.descent()) * 0.5f
+            canvas.drawText(LETTERS[activeIndex], bubbleRect.centerX(), bubbleRect.centerY() + tOff, bubbleTextPaint)
+        }
+    }
+
+    companion object {
+        val LETTERS = listOf(
+            "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
+            "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"
+        )
+
+        @VisibleForTesting
+        fun indexForY(y: Float, top: Float, height: Float, count: Int = LETTERS.size): Int {
+            if (height <= 0f || count <= 0) return 0
+            val frac = ((y - top) / height).coerceIn(0f, 0.9999f)
+            return (frac * count).toInt().coerceIn(0, count - 1)
+        }
+    }
+}

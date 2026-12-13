@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="@dimen/qsb_widget_height"
     android:background="@drawable/bg_search_pill"
-    android:contentDescription="@string/nt_search_hint"
+    android:contentDescription="@string/nt_search_hint_clean"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="20dp"
@@ -26,7 +26,7 @@
         android:fontFamily="@font/space_grotesk"
         android:importantForAccessibility="no"
         android:maxLines="1"
-        android:text="@string/nt_search_hint"
+        android:text="@string/nt_search_hint_clean"
         android:textColor="@color/text_secondary"
         android:textSize="15sp" />
 

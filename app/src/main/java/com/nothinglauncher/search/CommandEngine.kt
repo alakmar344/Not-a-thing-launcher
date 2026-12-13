@@ -358,31 +358,54 @@ object CommandEngine {
                     target.startsWith("grn") || target.startsWith("gre") || target.startsWith("pho") -> AccentTheme.Palette.PHOSPHOR
                     target.startsWith("blu") || target.startsWith("cob") -> AccentTheme.Palette.COBALT
                     target.startsWith("mon") || target.startsWith("whi") -> AccentTheme.Palette.MONO
+                    target.startsWith("dyn") || target.startsWith("wal") -> AccentTheme.Palette.DYNAMIC
                     else -> null
                 }
                 palette?.let { pal ->
                     CommandResult(
                         Kind.ACTION, "LOOK",
-                        "Set Accent: ${context.getString(pal.labelRes)}",
-                        "Applies immediately across dot-matrix hardware UI"
-                    ) { ctx -> NothingPrefs.get(ctx).accentPalette = pal }
+                        "Set accent: ${context.getString(pal.labelRes)}",
+                        "Applies immediately across your launcher"
+                    ) { ctx ->
+                        NothingPrefs.get(ctx).accentPalette = pal
+                        AccentTheme.notifyThemeChanged()
+                        Toast.makeText(ctx, "${ctx.getString(pal.labelRes)} accent", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
             low.startsWith("bg ") -> {
                 val target = low.removePrefix("bg ").trim()
                 val bg = when {
-                    target.startsWith("dot") -> NothingPrefs.Background.DOTS
-                    target.startsWith("bla") || target.startsWith("amo") -> NothingPrefs.Background.BLACK
-                    target.startsWith("wal") -> NothingPrefs.Background.WALLPAPER
+                    target.startsWith("dot") || target.startsWith("gri") -> NothingPrefs.Background.DOTS
+                    target.startsWith("bla") || target.startsWith("amo") || target.startsWith("pur") -> NothingPrefs.Background.BLACK
+                    target.startsWith("wal") || target.startsWith("pho") -> NothingPrefs.Background.WALLPAPER
                     else -> null
                 }
                 bg?.let { b ->
+                    val label = when (b) {
+                        NothingPrefs.Background.DOTS -> "Grid"
+                        NothingPrefs.Background.BLACK -> "Pure black"
+                        NothingPrefs.Background.WALLPAPER -> "Wallpaper"
+                    }
                     CommandResult(
                         Kind.ACTION, "LOOK",
-                        "Set Backdrop: ${b.name}",
-                        "Switch home screen surface"
-                    ) { ctx -> NothingPrefs.get(ctx).background = b }
+                        "Canvas: $label",
+                        "Switch home screen backdrop"
+                    ) { ctx ->
+                        NothingPrefs.get(ctx).background = b
+                        AccentTheme.notifyThemeChanged()
+                        Toast.makeText(ctx, "$label canvas", Toast.LENGTH_SHORT).show()
+                    }
                 }
+            }
+            low == "liquid" || low == "glass" -> CommandResult(
+                Kind.ACTION, "LOOK",
+                "Apply Liquid theme",
+                "Subtle specular glass across cards"
+            ) { ctx ->
+                AccentTheme.applySurfacePreset(ctx, AccentTheme.SurfacePreset.LIQUID)
+                AccentTheme.notifyThemeChanged()
+                Toast.makeText(ctx, R.string.nt_theme_liquid, Toast.LENGTH_SHORT).show()
             }
             else -> null
         }
@@ -396,6 +419,25 @@ object CommandEngine {
     private val SPLIT_RE = Regex("""^split\s+(\d+(?:\.\d+)?)\s+(?:by|/)\s+(\d+)\s*$""", RegexOption.IGNORE_CASE)
     private val TIP_RE = Regex("""^tip\s+(\d+(?:\.\d+)?)\s*%\s+(?:on|of)\s+(\d+(?:\.\d+)?)\s*$""", RegexOption.IGNORE_CASE)
     private val DAYS_UNTIL_RE = Regex("""^(?:days\s+until|until|since)\s+(\d{4})-(\d{2})-(\d{2})$""", RegexOption.IGNORE_CASE)
+    private val DATE_OFFSET_RE = Regex("""^today\s*([+\-])\s*(\d{1,4})\s*([dw]?)$""", RegexOption.IGNORE_CASE)
+
+    fun displayBadge(rawBadge: String): String = when (rawBadge.uppercase(Locale.US)) {
+        "CALC", "MATH" -> "="
+        "DEV" -> "Code"
+        "UNIT" -> "Unit"
+        "TIME" -> "Time"
+        "DATE" -> "Date"
+        "SOUND" -> "Sound"
+        "LOOK", "PRESET" -> "Theme"
+        "TIMER", "FOCUS" -> "Focus"
+        "NOTE" -> "Note"
+        "RNG" -> "Roll"
+        "CLR", "COLOR" -> "Color"
+        "WEB" -> "Web"
+        "CALL" -> "Call"
+        "HUD" -> "StandBy"
+        else -> rawBadge.lowercase(Locale.US).replaceFirstChar { it.titlecase(Locale.US) }
+    }
 
     internal fun evalColorInt(q: String): Int? {
         HEX_COLOR_RE.matchEntire(q.trim())?.let { m ->
@@ -535,6 +577,17 @@ object CommandEngine {
                 val dateStr = String.format(Locale.US, "%04d-%02d-%02d", y, mo, d)
                 return List4("DATE", title, "$dateStr · Tap to copy", title)
             }
+        }
+        DATE_OFFSET_RE.matchEntire(low)?.let { m ->
+            val sign = if (m.groupValues[1] == "-") -1 else 1
+            val amount = m.groupValues[2].toIntOrNull() ?: return null
+            val unit = m.groupValues[3].lowercase(Locale.US)
+            val days = sign * if (unit == "w") amount * 7 else amount
+            val targetCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, days) }
+            val fmt = java.text.SimpleDateFormat("EEE, MMM d, yyyy", Locale.getDefault())
+            val out = fmt.format(targetCal.time)
+            val labelUnit = if (unit == "w") "w" else "d"
+            return List4("DATE", out, "Today ${m.groupValues[1]}$amount$labelUnit · Tap to copy", out)
         }
         return null
     }

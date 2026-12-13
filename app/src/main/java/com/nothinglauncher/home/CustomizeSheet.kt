@@ -3,15 +3,18 @@ package com.nothinglauncher.home
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.android.launcher3.Launcher
 import com.android.launcher3.widget.picker.WidgetsFullSheet
 import com.nothinglauncher.AccentTheme
-import com.nothinglauncher.DeskHudActivity
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.Intents
+import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
@@ -20,10 +23,16 @@ import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.databinding.ItemSheetTileBinding
 import com.nothinglauncher.databinding.SheetCustomizeBinding
-import com.nothinglauncher.drawer.HiddenVaultSheet
+import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.settings.NothingSettingsActivity
 
-/** The Customize sheet: Wallpaper & style, Widgets, Settings, plus quick studio chips. */
+/**
+ * Decluttered 4-section Customize sheet:
+ * 1) Visual theme look cards (Obsidian, Paper, Monolith, Liquid)
+ * 2) Clean Icons & Canvas selector strips
+ * 3) Accent swatch strip
+ * 4) Wallpaper, Widgets, Share, and Settings tiles
+ */
 object CustomizeSheet {
 
     private var currentDialog: Dialog? = null
@@ -44,6 +53,8 @@ object CustomizeSheet {
         val b = SheetCustomizeBinding.inflate(LayoutInflater.from(launcher))
         val dialog = Sheets.create(launcher, b.root)
         track(dialog)
+        val prefs = NothingPrefs.get(launcher)
+
         fun tile(t: ItemSheetTileBinding, icon: Int, label: Int, action: () -> Unit) {
             t.tileIcon.setImageResource(icon)
             t.tileLabel.setText(label)
@@ -58,26 +69,63 @@ object CustomizeSheet {
         tile(b.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets) {
             WidgetsFullSheet.show(launcher, true)
         }
+        tile(b.tileShare, R.drawable.ic_backup, R.string.nt_tile_share) {
+            com.nothinglauncher.share.ShareSetupSheet.show(launcher)
+        }
         tile(b.tileSettings, R.drawable.ic_tune, R.string.nt_tile_settings) {
             Intents.start(launcher, Intent(launcher, NothingSettingsActivity::class.java))
         }
-
-        val prefs = NothingPrefs.get(launcher)
 
         fun styleChip(view: TextView, active: Boolean) {
             view.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
             view.setTextColor(launcher.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
         }
 
-        fun styleToggleChip(view: TextView, active: Boolean) {
-            view.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
-            view.setTextColor(launcher.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+        fun applyThemeCardAppearance() {
+            val d = launcher.resources.displayMetrics.density
+            val radius = launcher.resources.getDimension(R.dimen.tile_radius) * 0.72f
+            val activePreset = AccentTheme.activeSurfacePreset(launcher)
+            val accent = AccentTheme.accentColor(launcher)
+
+            fun styleCard(
+                card: View,
+                preset: AccentTheme.SurfacePreset,
+                fill: Int,
+                useGlass: Boolean = false
+            ) {
+                val selected = activePreset == preset
+                val strokeWidth = if (selected) (2f * d).toInt().coerceAtLeast(2) else (1f * d).toInt().coerceAtLeast(1)
+                if (useGlass) {
+                    card.background = LiquidGlassDrawable.forCard(launcher, radiusPx = radius)
+                } else {
+                    card.background = GradientDrawable().apply {
+                        cornerRadius = radius
+                        setColor(fill)
+                        val stroke = if (selected) accent else ContextCompat.getColor(launcher, R.color.hairline_strong)
+                        setStroke(strokeWidth, stroke)
+                    }
+                }
+                card.scaleX = if (selected) 1.03f else 1f
+                card.scaleY = if (selected) 1.03f else 1f
+            }
+
+            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF141418.toInt())
+            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF3F2ED.toInt())
+            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF1D1D22.toInt())
+            styleCard(
+                b.themeCardLiquid,
+                AccentTheme.SurfacePreset.LIQUID,
+                0xB81D1D23.toInt(),
+                useGlass = true
+            )
+            b.themePreviewGlassChip.background = LiquidGlassDrawable.forPill(launcher, radiusPx = 8f * d)
         }
 
         fun syncStudioChips() {
-            val iconStyle = com.nothinglauncher.icons.NothingIconLogic.currentStyle(launcher)
+            val iconStyle = NothingIconLogic.currentStyle(launcher)
             styleChip(b.chipIconMono, iconStyle == NothingPrefs.IconStyle.MONO)
             styleChip(b.chipIconDots, iconStyle == NothingPrefs.IconStyle.DOTS)
+            styleChip(b.chipIconGlass, iconStyle == NothingPrefs.IconStyle.GLASS)
             styleChip(b.chipIconColor, iconStyle == NothingPrefs.IconStyle.COLOR)
 
             val bg = prefs.background
@@ -85,21 +133,38 @@ object CustomizeSheet {
             styleChip(b.chipBgBlack, bg == NothingPrefs.Background.BLACK)
             styleChip(b.chipBgWall, bg == NothingPrefs.Background.WALLPAPER)
 
-            styleToggleChip(b.chipToggleSeconds, prefs.showSeconds)
-            styleToggleChip(b.chipToggleLabels, !prefs.hideHomeLabels)
-            styleToggleChip(b.chipToggleFocus, prefs.focusMode)
+            applyThemeCardAppearance()
         }
+
+        fun wireThemeCard(card: View, preset: AccentTheme.SurfacePreset) {
+            Tactile.press(card, 0.96f)
+            card.setOnClickListener {
+                Tactile.confirm(it)
+                AccentTheme.applySurfacePreset(launcher, preset)
+                if (prefs.background == NothingPrefs.Background.BLACK) {
+                    prefs.background = NothingPrefs.Background.DOTS
+                }
+                AccentTheme.notifyThemeChanged()
+                (launcher as? NothingLauncher)?.refreshBackdropPublic()
+                syncStudioChips()
+            }
+        }
+        wireThemeCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK)
+        wireThemeCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER)
+        wireThemeCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST)
+        wireThemeCard(b.themeCardLiquid, AccentTheme.SurfacePreset.LIQUID)
 
         fun wireIconChip(v: TextView, style: NothingPrefs.IconStyle) {
             Tactile.press(v)
             v.setOnClickListener {
                 Tactile.tick(it)
-                com.nothinglauncher.icons.NothingIconLogic.applyStyle(launcher, style)
+                NothingIconLogic.applyStyle(launcher, style)
                 syncStudioChips()
             }
         }
         wireIconChip(b.chipIconMono, NothingPrefs.IconStyle.MONO)
         wireIconChip(b.chipIconDots, NothingPrefs.IconStyle.DOTS)
+        wireIconChip(b.chipIconGlass, NothingPrefs.IconStyle.GLASS)
         wireIconChip(b.chipIconColor, NothingPrefs.IconStyle.COLOR)
 
         fun wireBgChip(v: TextView, targetBg: NothingPrefs.Background) {
@@ -123,29 +188,11 @@ object CustomizeSheet {
         wireBgChip(b.chipBgBlack, NothingPrefs.Background.BLACK)
         wireBgChip(b.chipBgWall, NothingPrefs.Background.WALLPAPER)
 
-        Tactile.press(b.chipToggleSeconds)
-        b.chipToggleSeconds.setOnClickListener {
-            Tactile.tick(it)
-            prefs.showSeconds = !prefs.showSeconds
-            syncStudioChips()
-        }
-        Tactile.press(b.chipToggleLabels)
-        b.chipToggleLabels.setOnClickListener {
-            Tactile.tick(it)
-            prefs.hideHomeLabels = !prefs.hideHomeLabels
-            syncStudioChips()
-        }
-        Tactile.press(b.chipToggleFocus)
-        b.chipToggleFocus.setOnClickListener {
-            Tactile.tick(it)
-            prefs.focusMode = !prefs.focusMode
-            syncStudioChips()
-        }
         Tactile.press(b.chipSurfaces)
         b.chipSurfaces.setOnClickListener {
             Tactile.tick(it)
             dialog.dismiss()
-            showWidgetSurfacesSheet(launcher) { launcher.recreate() }
+            showWidgetSurfacesSheet(launcher) { AccentTheme.notifyThemeChanged() }
         }
         syncStudioChips()
 
@@ -154,27 +201,13 @@ object CustomizeSheet {
             b.customizeAccentDots,
             b.customizeAccentLabel,
             sizeDp = 20,
-            gapDp = 9
+            gapDp = 8
         ) {
+            AccentTheme.notifyThemeChanged()
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()
+            applyThemeCardAppearance()
         }
 
-        fun chip(v: TextView, action: () -> Unit) {
-            Tactile.press(v)
-            v.setOnClickListener {
-                Tactile.tick(v)
-                dialog.dismiss()
-                action()
-            }
-        }
-        chip(b.chipEssential) { (launcher as? NothingLauncher)?.openEssentialSpace() }
-        chip(b.chipDeskHud) { DeskHudActivity.launch(launcher) }
-        chip(b.chipPresets) { SetupBackupManager.showPresetsSheet(launcher) { launcher.recreate() } }
-        chip(b.chipVault) {
-            HiddenVaultSheet.openWithAuth(launcher) {
-                (launcher as? NothingLauncher)?.refreshHiddenApps()
-            }
-        }
         Sheets.showSafely(launcher, dialog)
     }
 
@@ -207,7 +240,7 @@ object CustomizeSheet {
                 launcher.getString(R.string.nt_setting_widget_surfaces_sub)
             ) {
                 dialog.dismiss()
-                showWidgetSurfacesSheet(launcher) { launcher.recreate() }
+                showWidgetSurfacesSheet(launcher) { AccentTheme.notifyThemeChanged() }
             }
             SettingsUi.actionRow(card, launcher.getString(R.string.nt_choose_wallpaper), null, trailingIcon = R.drawable.ic_wallpaper) {
                 dialog.dismiss()
@@ -237,11 +270,9 @@ object CustomizeSheet {
         }
         container.addView(title)
 
-        // v16 Batch Surface Studio Preset strip
         val presetHeader = TextView(context).apply {
             setText(R.string.nt_surface_preset_title)
-            textSize = 9.5f
-            letterSpacing = 0.08f
+            textSize = 11f
             setTextColor(context.getColor(R.color.text_secondary))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -287,6 +318,7 @@ object CustomizeSheet {
                     surfaces.indexOf(prefs.widgetSurface(key)).coerceAtLeast(0)
                 ) { idx ->
                     prefs.setWidgetSurface(key, surfaces[idx])
+                    AccentTheme.notifyThemeChanged()
                     onChanged()
                 }
             }
@@ -294,9 +326,7 @@ object CustomizeSheet {
         AccentTheme.SurfacePreset.entries.forEachIndexed { idx, preset ->
             val chip = TextView(context).apply {
                 setText(preset.labelRes)
-                textSize = 10f
-                isAllCaps = true
-                letterSpacing = 0.06f
+                textSize = 11.5f
                 setTextColor(context.getColor(R.color.text_primary))
                 setBackgroundResource(R.drawable.bg_pill_outline)
                 setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
@@ -305,6 +335,7 @@ object CustomizeSheet {
                     Tactile.tick(it)
                     AccentTheme.applySurfacePreset(context, preset)
                     rebuildSurfaceRows()
+                    AccentTheme.notifyThemeChanged()
                     onChanged()
                 }
             }

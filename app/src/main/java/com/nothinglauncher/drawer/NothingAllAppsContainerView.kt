@@ -2,7 +2,11 @@ package com.nothinglauncher.drawer
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.android.launcher3.Launcher
 import com.android.launcher3.allapps.AllAppsGridAdapter
@@ -23,7 +27,7 @@ import java.util.function.Predicate
  * Custom [LauncherAllAppsContainerView] wired via `res/layout/all_apps.xml` overlay:
  * - Installs [NothingSearchAdapterProvider] for inline Command Cards, List rows, and Smart Categories
  * - Filters apps hidden in Vault cleanly across rebinds
- * - Supports instant Grid <-> Minimal List <-> Smart Categories drawer switching
+ * - Supports instant Grid <-> Minimal List <-> Smart Categories drawer switching + Dot-Wave A-Z rail
  */
 class NothingAllAppsContainerView @JvmOverloads constructor(
     context: Context,
@@ -57,6 +61,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var observedMainAdapter: AllAppsGridAdapter<Launcher>? = null
     private var observedWorkAdapter: AllAppsGridAdapter<Launcher>? = null
     private var applyingCategories = false
+    private var dotWaveIndex: DotWaveIndexView? = null
 
     private val categorySyncObserver = object : RecyclerView.AdapterDataObserver() {
         private val schedule = Runnable {
@@ -110,42 +115,34 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 AdapterHolder.SEARCH
             }
         }
-        val isSearchAdapter = role == AdapterHolder.SEARCH
+        val layoutInflater = android.view.LayoutInflater.from(mActivityContext)
         val adapter = object : AllAppsGridAdapter<Launcher>(
             mActivityContext, layoutInflater, appsList, mMainAdapterProvider, null
         ) {
             override fun getItemViewType(position: Int): Int {
-                val base = super.getItemViewType(position)
-                if (base == VIEW_TYPE_ICON && !isSearchAdapter && !isSearching &&
+                val baseType = super.getItemViewType(position)
+                if (baseType == BaseAllAppsAdapter.VIEW_TYPE_ICON &&
+                    !isSearching &&
                     prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.LIST
                 ) {
                     return NothingSearchAdapterProvider.VIEW_TYPE_LIST_APP
                 }
-                return base
+                return baseType
             }
         }
         val baseSizer = adapter.layoutManager.spanSizeLookup
-        val searchCmdCols = BigScreenUi.searchCommandColumns(context).coerceAtLeast(1)
         val drawerListCols = BigScreenUi.drawerListColumns(context).coerceAtLeast(1)
         adapter.layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-            init {
-                isSpanIndexCacheEnabled = true
-                isSpanGroupIndexCacheEnabled = true
-            }
-
             override fun getSpanSize(position: Int): Int {
                 val items = appsList.adapterItems
-                if (position in items.indices) {
-                    val item = items[position]
-                    if (item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY) {
+                val item = if (position in items.indices) items[position] else null
+                if (item != null) {
+                    if (item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_COMMAND ||
+                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY
+                    ) {
                         return adapter.layoutManager.spanCount
                     }
-                    if ((isSearchAdapter || isSearching) &&
-                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_COMMAND
-                    ) {
-                        return (adapter.layoutManager.spanCount / searchCmdCols).coerceAtLeast(1)
-                    }
-                    if (!isSearchAdapter && !isSearching &&
+                    if (!isSearching &&
                         item.viewType == BaseAllAppsAdapter.VIEW_TYPE_ICON &&
                         prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.LIST
                     ) {
@@ -182,10 +179,62 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     override fun onFinishInflate() {
         super.onFinishInflate()
         ensureObserverAttached()
+        ensureDotWaveAttached()
         searchRecyclerView?.let { srv ->
             searchAppsList = srv.apps as? AlphabeticalAppsList<Launcher>
         }
         applyHiddenFilter()
+        updateDotWaveVisibility()
+    }
+
+    private fun ensureDotWaveAttached() {
+        if (dotWaveIndex != null) return
+        val d = resources.displayMetrics.density
+        val wave = DotWaveIndexView(context).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                (82 * d).toInt(),
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                Gravity.END or Gravity.CENTER_VERTICAL
+            ).apply {
+                topMargin = (128 * d).toInt()
+                bottomMargin = (44 * d).toInt()
+            }
+            onLetterSelected = { letter -> scrollToLetter(letter) }
+        }
+        addView(wave)
+        dotWaveIndex = wave
+    }
+
+    private fun updateDotWaveVisibility() {
+        val wave = dotWaveIndex ?: return
+        val showWave = !isSearching && prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES
+        wave.visibility = if (showWave) View.VISIBLE else View.GONE
+    }
+
+    private fun scrollToLetter(letter: String) {
+        val rv = activeRecyclerView ?: return
+        val list = if (currentPage == AdapterHolder.WORK) workAppsList else mainAppsList
+        val items = list?.adapterItems ?: return
+        val targetUpper = letter.uppercase(Locale.ROOT)
+        var targetPos = -1
+        for (i in items.indices) {
+            val info = items[i].itemInfo ?: continue
+            val first = (info.title?.toString()?.trim()?.firstOrNull() ?: '#').uppercaseChar()
+            val match = if (targetUpper == "#") {
+                !first.isLetter()
+            } else {
+                first.isLetter() && first.toString() >= targetUpper
+            }
+            if (match) {
+                targetPos = i
+                break
+            }
+        }
+        if (targetPos >= 0) {
+            val lm = rv.layoutManager as? LinearLayoutManager
+            if (lm != null) lm.scrollToPositionWithOffset(targetPos, 0)
+            else rv.scrollToPosition(targetPos)
+        }
     }
 
     override fun rebindAdapters(force: Boolean) {
@@ -196,6 +245,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             searchAppsList = srv.apps as? AlphabeticalAppsList<Launcher>
         }
         applyHiddenFilter()
+        updateDotWaveVisibility()
     }
 
     fun applyHiddenFilter() {
@@ -232,6 +282,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             workAdapter?.notifyDataSetChanged()
             applyingCategories = false
         }
+        updateDotWaveVisibility()
     }
 
     private fun applyCategoriesIfNeeded(forceRebuild: Boolean = false) {

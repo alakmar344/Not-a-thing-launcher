@@ -20,6 +20,7 @@ import com.nothinglauncher.perf.VisualTier
 object Sheets {
 
     fun create(context: Context, content: View): Dialog {
+        applySheetSurface(context, content)
         val dialog = Dialog(context, R.style.Theme_NothingLauncher_Sheet)
         dialog.setContentView(content)
         dialog.setCanceledOnTouchOutside(true)
@@ -27,22 +28,28 @@ object Sheets {
             val width = BigScreenUi.sheetWindowWidthPx(context)
             setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            // Rich tier on Android 12+: frosted glass behind the sheet instead of a flat dim,
-            // when the device (and Battery Saver / the user) allow cross-window blur.
+            // Rich/Balanced tiers on Android 12+: frosted backdrop behind the sheet,
+            // falling back cleanly to LiquidGlassDrawable's smoked gradient on Lite / API 26-30.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 VisualTier.effects(context).sheetBlur && VisualTier.blurAvailable(context)
             ) {
                 addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 attributes = attributes.apply {
                     blurBehindRadius = (BLUR_DP * context.resources.displayMetrics.density).toInt()
-                    dimAmount = 0.42f
+                    dimAmount = 0.36f
                 }
             }
         }
         return dialog
     }
 
-    private const val BLUR_DP = 28f
+    fun applySheetSurface(context: Context, content: View) {
+        if (content.background != null) {
+            content.background = LiquidGlassDrawable.forSheet(context)
+        }
+    }
+
+    private const val BLUR_DP = 24f
 
     /** Shows [dialog] unless its activity is going away (avoids BadTokenException). */
     fun showSafely(context: Context, dialog: Dialog) {
@@ -66,7 +73,7 @@ object Sheets {
     ): Dialog {
         val b = DialogEditNoteBinding.inflate(LayoutInflater.from(context))
         val dialog = create(context, b.root)
-        b.noteTitle.text = title.uppercase()
+        b.noteTitle.text = title
         b.noteInput.hint = hint
         b.noteInput.inputType = if (maxLength > 60) {
             android.text.InputType.TYPE_CLASS_TEXT or
