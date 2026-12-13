@@ -378,6 +378,7 @@
     <string name="nt_customize_look">Look</string>
     <string name="nt_customize_canvas">Canvas</string>
     <string name="nt_customize_accent">Accent</string>
+    <string name="nt_chip_dots_clean">Dots</string>
     <string name="nt_chip_glass">Glass</string>
     <string name="nt_chip_grid">Grid</string>
     <string name="nt_chip_pure">Pure</string>

@@ -202,6 +202,8 @@ abstract class ScreensTest(private val night: Boolean) {
             setBackgroundResource(R.drawable.bg_tile_active)
             setTextColor(color(R.color.pill_active_text))
         }
+        sheet.findViewById<View>(R.id.themeCardLiquid)?.background =
+            LiquidGlassDrawable.forCard(ctx, radiusPx = 20f * ctx.resources.displayMetrics.density)
         sheet.findViewById<View>(R.id.themePreviewGlassChip)?.background = LiquidGlassDrawable.forPill(ctx)
         listOf(
             Triple(R.id.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper),
@@ -235,7 +237,7 @@ abstract class ScreensTest(private val night: Boolean) {
         }
         SettingsUi.section(list, ctx.getString(R.string.section_look), accent)
         SettingsUi.card(list).also { card ->
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_icons), ctx.getString(R.string.setting_icons_sub), listOf(ctx.getString(R.string.icons_mono), ctx.getString(R.string.icons_color), ctx.getString(R.string.nt_icon_dots), ctx.getString(R.string.nt_chip_glass)), 0) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_icons), ctx.getString(R.string.setting_icons_sub), listOf(ctx.getString(R.string.icons_mono), ctx.getString(R.string.icons_color), ctx.getString(R.string.nt_chip_dots_clean), ctx.getString(R.string.nt_chip_glass)), 0) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), ctx.getString(R.string.setting_background_sub), listOf(ctx.getString(R.string.bg_dots), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 0) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.setting_quality), ctx.getString(R.string.setting_quality_sub_auto, "7.4", 8, ctx.getString(R.string.quality_tier_rich)), listOf(ctx.getString(R.string.quality_auto), ctx.getString(R.string.quality_lite), ctx.getString(R.string.quality_full)), 0) {}
         }

@@ -233,19 +233,29 @@ object AccentTheme {
 
     fun createSwatchDrawable(context: Context, palette: Palette, selected: Boolean): GradientDrawable {
         val d = context.resources.displayMetrics.density
-        val fillColor = when (palette) {
-            Palette.MONO -> ContextCompat.getColor(context, R.color.dot_on)
-            Palette.DYNAMIC -> resolveDynamicAccent(context)
-            else -> palette.colorHex
+        val strokePx = if (selected) (2.5f * d).toInt().coerceAtLeast(2) else (1 * d).toInt().coerceAtLeast(1)
+        val strokeColor = ContextCompat.getColor(
+            context,
+            if (selected) R.color.text_primary else R.color.hairline_strong
+        )
+        if (palette == Palette.DYNAMIC) {
+            val dynamicCol = resolveDynamicAccent(context)
+            return GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(dynamicCol, 0xFF7E74F2.toInt())
+            ).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(strokePx, strokeColor)
+            }
+        }
+        val fillColor = if (palette == Palette.MONO) {
+            ContextCompat.getColor(context, R.color.dot_on)
+        } else {
+            palette.colorHex
         }
         return GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(fillColor)
-            val strokePx = if (selected) (2.5f * d).toInt().coerceAtLeast(2) else (1 * d).toInt().coerceAtLeast(1)
-            val strokeColor = ContextCompat.getColor(
-                context,
-                if (selected) R.color.text_primary else R.color.hairline_strong
-            )
             setStroke(strokePx, strokeColor)
         }
     }

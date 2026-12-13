@@ -73,7 +73,7 @@
             android:layout_width="0dp"
             android:layout_height="84dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_tile_dark"
+            android:background="@drawable/bg_card_obsidian_fixed"
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/fg_ripple_tile"
@@ -103,7 +103,7 @@
                 android:fontFamily="@font/space_grotesk_medium"
                 android:maxLines="1"
                 android:text="@string/nt_theme_obsidian"
-                android:textColor="@color/text_primary"
+                android:textColor="#F4F4F2"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -161,7 +161,7 @@
             android:layout_width="0dp"
             android:layout_height="84dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_tile_dark"
+            android:background="@drawable/bg_card_monolith_fixed"
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/fg_ripple_tile"
@@ -198,7 +198,7 @@
                 android:fontFamily="@font/space_grotesk_medium"
                 android:maxLines="1"
                 android:text="@string/nt_theme_monolith"
-                android:textColor="@color/text_primary"
+                android:textColor="#F4F4F2"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -295,7 +295,8 @@
             android:fontFamily="@font/space_grotesk_medium"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
-            android:text="@string/nt_icon_dots"
+            android:maxLines="1"
+            android:text="@string/nt_chip_dots_clean"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 

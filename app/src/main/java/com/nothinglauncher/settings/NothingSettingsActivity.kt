@@ -239,7 +239,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 listOf(
                     getString(R.string.icons_mono),
                     getString(R.string.icons_color),
-                    getString(R.string.icons_dots),
+                    getString(R.string.nt_chip_dots_clean),
                     getString(R.string.nt_chip_glass)
                 ),
                 iconStyles.indexOf(NothingIconLogic.currentStyle(this)).coerceAtLeast(0)
