@@ -329,24 +329,15 @@ object AccentTheme {
         when (surface) {
             WidgetSurface.DEFAULT -> {
                 val isDark = LiquidGlassDrawable.isNight(context)
-                if (!isDark || defaultLight) {
-                    view.setBackgroundResource(if (defaultLight) R.drawable.bg_tile_light else R.drawable.bg_tile_dark)
-                } else {
-                    view.background = GradientDrawable(
-                        GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(0xFF16161C.toInt(), 0xFF0C0C10.toInt())
-                    ).apply {
-                        cornerRadius = radius
-                        setStroke((0.85f * density).toInt().coerceAtLeast(1), 0xFF282832.toInt())
-                    }
-                }
+                val useDarkSurface = isDark && !defaultLight
+                view.background = LiquidGlassDrawable.forCard(context, useDarkSurface, radius)
             }
             WidgetSurface.DARK -> view.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF16161C.toInt(), 0xFF0A0A0D.toInt())
+                intArrayOf(0xFF17171D.toInt(), 0xFF0C0C10.toInt())
             ).apply {
                 cornerRadius = radius
-                setStroke((0.85f * density).toInt().coerceAtLeast(1), 0xFF282832.toInt())
+                setStroke((0.6f * density).toInt().coerceAtLeast(1), 0x1AFFFFFF.toInt())
             }
             WidgetSurface.PAPER -> view.background = GradientDrawable().apply {
                 cornerRadius = radius

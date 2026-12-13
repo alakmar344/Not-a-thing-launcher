@@ -131,10 +131,16 @@ abstract class ScreensTest(private val night: Boolean) {
         column.addView(row(apps.take(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(28) })
         column.addView(row(apps.drop(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         column.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
-        column.addView(row(apps.takeLast(4), style, labels = false), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
+        column.addView(
+            row(apps.takeLast(4), style, labels = false).apply {
+                background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(26).toFloat())
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+            },
+            LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
         column.addView(
             LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, column, false),
-            LinearLayout.LayoutParams(MATCH, dp(52)).apply { topMargin = dp(16) }
+            LinearLayout.LayoutParams(MATCH, dp(52)).apply { topMargin = dp(12) }
         )
         return backdrop(column)
     }
@@ -177,7 +183,7 @@ abstract class ScreensTest(private val night: Boolean) {
             setPadding(0, dp(24), 0, 0)
         }
         val header = LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, column, false)
-        header.findViewById<TextView>(R.id.drawerCount).text = "026"
+        header.findViewById<TextView>(R.id.drawerCount).text = "26"
         header.findViewById<View>(R.id.drawerModeChip).background = LiquidGlassDrawable.forPill(ctx, radiusPx = 16f * density)
         header.findViewById<View>(R.id.drawerVault).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)
         header.findViewById<View>(R.id.drawerSettings).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)
@@ -294,8 +300,8 @@ abstract class ScreensTest(private val night: Boolean) {
         column.addView(weatherCard, LinearLayout.LayoutParams(MATCH, dp(136)))
 
         val mediaCard = LayoutInflater.from(ctx).inflate(R.layout.widget_media_player, column, false)
-        mediaCard.findViewById<TextView>(R.id.mediaTitle).text = "Matrix Studio 16"
-        mediaCard.findViewById<TextView>(R.id.mediaArtist).text = "DOT AUDIO SYSTEM"
+        mediaCard.findViewById<TextView>(R.id.mediaTitle).text = "Midnight Echo"
+        mediaCard.findViewById<TextView>(R.id.mediaArtist).text = "Dot Audio Studio"
         column.addView(mediaCard, LinearLayout.LayoutParams(MATCH, dp(144)).apply { topMargin = dp(10) })
 
         val bottomRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }

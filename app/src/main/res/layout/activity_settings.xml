@@ -36,25 +36,28 @@
                     android:src="@drawable/ic_back" />
             </LinearLayout>
 
-            <com.nothinglauncher.DotMatrixView
-                android:id="@+id/settingsTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:layout_marginStart="6dp"
-                android:layout_marginTop="10dp"
-                app:dmDotColor="@color/dot_on"
-                app:dmDotScale="0.42"
-                app:dmGravity="start"
-                app:dmText="SETTINGS" />
-
             <TextView
-                android:id="@+id/settingsSubtitle"
-                style="@style/Text.Label"
+                android:id="@+id/settingsTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_marginTop="8dp"
-                android:text="@string/derived_app_name" />
+                android:fontFamily="@font/space_grotesk_medium"
+                android:letterSpacing="-0.02"
+                android:text="@string/nt_tile_settings"
+                android:textColor="@color/text_primary"
+                android:textSize="30sp" />
+
+            <TextView
+                android:id="@+id/settingsSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/space_grotesk"
+                android:text="@string/nt_entry_title_v14"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
 
             <LinearLayout
                 android:id="@+id/settingsColumnsRow"

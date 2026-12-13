@@ -18,7 +18,7 @@ as an artifact; `testDebugUnitTest` fails the build if a layout changes without 
 > locally; non-Paparazzi unit and Robolectric tests (`VisualTierTest`, `LauncherRuntimeTest`,
 > `V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`,
 > `V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, `V16UpscaleTest`, `V16DeepStudioTest`,
-> `V17PolishAndShareTest`, and `V18AtelierAndIconsTest`) still execute normally.
+> `V17PolishAndShareTest`, `V18AtelierAndIconsTest`, and `V19IosPolishTest`) still execute normally.
 
 ## Big-Screen Studio (`BigScreenScreensTest`, `PIXEL_C`)
 

@@ -150,7 +150,7 @@ class DrawerHeader @JvmOverloads constructor(
         }
         if (visible == lastVisibleCount) return
         lastVisibleCount = visible
-        drawerCountView?.text = String.format(Locale.US, "%03d", visible)
+        drawerCountView?.text = visible.toString()
     }
 
     private fun bindRecents() {

@@ -44,15 +44,19 @@ object CustomizeSheet {
         currentDialog = null
     }
 
-    private fun track(dialog: Dialog) {
+    private fun track(dialog: Dialog, launcher: Launcher? = null) {
         currentDialog = dialog
-        dialog.setOnDismissListener { if (currentDialog === dialog) currentDialog = null }
+        (launcher as? NothingLauncher)?.setCustomizeSheetOpen(true)
+        dialog.setOnDismissListener {
+            (launcher as? NothingLauncher)?.setCustomizeSheetOpen(false)
+            if (currentDialog === dialog) currentDialog = null
+        }
     }
 
     fun show(launcher: Launcher) {
         val b = SheetCustomizeBinding.inflate(LayoutInflater.from(launcher))
         val dialog = Sheets.create(launcher, b.root)
-        track(dialog)
+        track(dialog, launcher)
         val prefs = NothingPrefs.get(launcher)
 
         fun tile(t: ItemSheetTileBinding, icon: Int, label: Int, action: () -> Unit) {

@@ -88,7 +88,9 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             clock.isVisible = mode == 3 || mode == 4
             analog.isVisible = mode == 1
             word.isVisible = mode == 2
-            ticker.isVisible = (mode == 0 || mode == 4) && prefs.showSeconds
+            ticker.isVisible = mode == 4 && prefs.showSeconds
+            liveDot.isVisible = mode != 0
+            clockLabel.visibility = if (mode == 0) View.INVISIBLE else View.VISIBLE
         }
 
         fun bindDate(cal: Calendar) {
@@ -96,14 +98,14 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             val mode = prefs.clockFaceMode
             when (mode) {
                 0 -> {
-                    clockLabel.setText(R.string.local_time)
+                    clockLabel.text = ""
                     date.text = DateFormat.format(
                         DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), cal
                     )
                     meridiem.text = if (DateFormat.is24HourFormat(ctx)) {
                         ctx.getString(R.string.format_24h)
                     } else {
-                        DateFormat.format("a", cal).toString().uppercase(Locale.getDefault())
+                        DateFormat.format("a", cal).toString()
                     }
                 }
                 4 -> {

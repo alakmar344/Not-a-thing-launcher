@@ -55,6 +55,7 @@ class V14FeaturesTest {
         prefs.habitDates = emptySet()
         prefs.drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
         prefs.focusMode = false
+        prefs.kineticMode = 0
         prefs.accentPalette = AccentTheme.Palette.RED
     }
 

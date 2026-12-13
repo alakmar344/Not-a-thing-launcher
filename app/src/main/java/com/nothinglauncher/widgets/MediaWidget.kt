@@ -3,9 +3,14 @@ package com.nothinglauncher.widgets
 import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -14,6 +19,7 @@ import com.nothinglauncher.Intents
 import com.nothinglauncher.MediaArtDotsView
 import com.nothinglauncher.MediaDotsView
 import com.nothinglauncher.MediaSessionRepository
+import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.perf.VisualTier
 import java.util.Locale
@@ -39,6 +45,15 @@ class MediaWidget(context: Context) : NothingWidget(context) {
         val title = root.findViewById<TextView>(R.id.mediaTitle)
         val artist = root.findViewById<TextView>(R.id.mediaArtist)
         val artView = root.findViewById<MediaArtDotsView>(R.id.mediaArtDots)
+        val coverView = root.findViewById<ImageView?>(R.id.mediaCoverArt)?.apply {
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    val r = 14f * view.resources.displayMetrics.density
+                    outline.setRoundRect(0, 0, view.width, view.height, r)
+                }
+            }
+        }
         val visualizer = root.findViewById<MediaDotsView>(R.id.mediaVisualizer)
         val playPause = root.findViewById<ImageView>(R.id.mediaPlayPause)
         val next = root.findViewById<ImageView>(R.id.mediaNext)
@@ -60,9 +75,13 @@ class MediaWidget(context: Context) : NothingWidget(context) {
             artView.applySurfaceColors(sc)
 
             val canControl = state.permissionGranted && state.hasSession
+            val cleanRoute = state.outputRoute.lowercase(Locale.getDefault())
+                .replaceFirstChar { it.titlecase(Locale.getDefault()) }
             label.setText(if (state.permissionGranted) R.string.media_label else R.string.media_label_empty)
-            dot.alpha = if (state.isPlaying) 1f else 0.4f
-            route.text = if (canControl) state.outputRoute else ""
+            label.isVisible = !canControl
+            dot.isVisible = !canControl || state.isPlaying
+            dot.alpha = if (state.isPlaying) 1f else 0.45f
+            route.text = if (canControl) cleanRoute else ""
             route.isVisible = canControl && state.outputRoute.isNotBlank()
             title.text = when {
                 !state.permissionGranted -> ctx.getString(R.string.media_permission_needed)
@@ -70,12 +89,26 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 state.title.isBlank() -> ctx.getString(R.string.media_connect_hint)
                 else -> state.title
             }
-            artist.text = if (canControl) state.artist.uppercase(Locale.getDefault()) else ""
+            artist.text = if (canControl) state.artist else ""
             artist.isVisible = canControl && state.artist.isNotBlank()
-            val showArt = useHalftone && canControl && state.artHalftone != null
-            artView.isVisible = showArt
-            if (showArt) artView.matrix = state.artHalftone
+            val preferCover = NothingPrefs.get(ctx).iconStyle != NothingPrefs.IconStyle.MONO &&
+                NothingPrefs.get(ctx).iconStyle != NothingPrefs.IconStyle.DOTS
+            val hasBmp = canControl && state.artBitmap != null && preferCover
+            val hasDots = useHalftone && canControl && !hasBmp && state.artHalftone != null
+            coverView?.isVisible = hasBmp
+            if (hasBmp) coverView?.setImageBitmap(state.artBitmap)
+            artView.isVisible = hasDots
+            if (hasDots) artView.matrix = state.artHalftone
+            if (canControl && state.artAccentColor != 0 && useHalftone) {
+                val glowAlpha = if (com.nothinglauncher.LiquidGlassDrawable.isNight(ctx)) 0x22 else 0x16
+                val wash = Color.argb(glowAlpha, Color.red(state.artAccentColor), Color.green(state.artAccentColor), Color.blue(state.artAccentColor))
+                val r = ctx.resources.getDimension(R.dimen.tile_radius)
+                val aura = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(wash, 0x00000000)).apply { cornerRadius = r }
+                val baseBg = root.background
+                if (baseBg != null) root.background = LayerDrawable(arrayOf(baseBg, aura))
+            }
             visualizer.isPlaying = canControl && state.isPlaying
+            visualizer.isVisible = canControl || !useHalftone
             playPause.setImageResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
             playPause.contentDescription = ctx.getString(
                 if (state.isPlaying) R.string.media_pause else R.string.media_play

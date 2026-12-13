@@ -73,6 +73,7 @@ class BigScreenScreensTest {
 
         val rowTop = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         val clockHost = AppWidgetHostView(ctx).also { ClockWidget(ctx).onViewCreated(it) }
+        clockHost.findViewById<EditorialClockView?>(R.id.clockEditorial)?.previewTime = 10 to 9
         clockHost.findViewById<DotMatrixClockView>(R.id.clock)?.previewTime = 10 to 9
         clockHost.findViewById<SecondsTickerView>(R.id.secondsTicker)?.previewSecond = 37
         rowTop.addView(clockHost, LinearLayout.LayoutParams(0, dp(220), 2f))

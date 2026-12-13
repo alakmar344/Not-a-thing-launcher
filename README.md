@@ -7,7 +7,7 @@ An independent, minimalist dot-matrix Android home screen built for phones first
 
 Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
 
-**Version 18** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 19** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
@@ -16,11 +16,11 @@ Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the No
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
 </p>
 
-## What's new in v18 (Atelier Edition)
+## What's new in v19 (iOS-Grade Craft)
 
-- **Signature Aesthetic & Optical Liquid Glass ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`AccentTheme`](app/src/main/java/com/nothinglauncher/AccentTheme.kt), [`DotGridDrawable`](app/src/main/java/com/nothinglauncher/DotGridDrawable.kt)):** Refined **Noir Obsidian** (`#060608`) and **Warm Alabaster** (`#F5F4F0`) surfaces with `Background.SILK` graded ambient canvases, strictly silhouette-clipped sheen catchlights, open-bottom frosted glass `Sheets` across every dialog and confirmation, and a calm `EditorialClockView` hero face.
-- **Zero-Defect Squircle & Stencil Icon Engine ([`IconFactory`](app/src/main/java/com/nothinglauncher/IconFactory.kt), [`NothingIconLogic`](app/src/main/java/com/nothinglauncher/icons/NothingIconLogic.kt)):** Rebuilt around continuous `SQUIRCLE` (`Pure` default) and `CIRCLE` geometry with 1:1 native scaling (zero double-shrink), opaque-card detection for legacy artwork, and 3D perceptual chroma + edge duotone stencil extraction (`Ink`, `Glass`, `Matrix`).
-- **Tailored Home, Drawer, `-1` Space & Customize Studio:** Fixed right-edge [`DotWaveIndexView`](app/src/main/java/com/nothinglauncher/drawer/DotWaveIndexView.kt) thumb scrubbing without stock fast-scroller overlap, real `IconFactory` icon previews in [`LauncherEntryActivity`](app/src/main/java/com/nothinglauncher/LauncherEntryActivity.kt), 260° arc `BatteryDotsView`, Cubic-Bezier `WeatherDotsView`, and clean `Grid / List / Groups` drawer controls alongside portable `NT2:` QR posters (`ShareSetupSheet`) and 15 interactive widgets.
+- **Live Optical Depth, Floating Dock & Frosted Folders ([`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt)):** Frame-coupled `API 31+ RenderEffect` Gaussian blur across App Drawer drag, `-1` Today Space slide, Folder opens, and Customize Studio, paired with borderless translucent surfaces, a floating frosted glass Dock capsule (`forDock()`), and `32dp` squircle Folder popups.
+- **Spring Switchgear, Squircle Media Art & Zero Truncation ([`NothingSwitch`](app/src/main/java/com/nothinglauncher/NothingSwitch.kt), [`SettingsUi`](app/src/main/java/com/nothinglauncher/SettingsUi.kt), [`MediaWidget`](app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt), [`HabitMatrixWidget`](app/src/main/java/com/nothinglauncher/widgets/HabitMatrixWidget.kt)):** Velocity-coupled spring toggles, gliding segmented capsules in Preferences, `52dp` squircle album art with subtle album-color glow on `MediaWidget`, cohesive frosted `BatteryCalendarWidget` tiles, calm `EditorialClockView`, and compact `✓`/`+` check toggles fixing Habit title clipping.
+- **Calm Editorial Voice Across Drawer, Today Space & Preferences:** Quiet `Space Grotesk Medium` labels, auto-hiding empty Digest cards in [`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt), superellipse `DotWaveIndexView` magnifying loupe, `Preferences` large title (`activity_settings.xml`), and clean Sentence Case across all widgets.
 
 Full guide: [`docs/FEATURES.md`](docs/FEATURES.md).
 
@@ -48,8 +48,8 @@ On Windows use `gradlew.bat`. Paparazzi screenshots run on JVM layoutlib without
 (note: Windows Application Control environments that block `libicuuc_stubdata.dll` can still
 run non-Paparazzi unit/Robolectric tests such as `VisualTierTest`, `LauncherRuntimeTest`,
 `V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`,
-`V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, `V16UpscaleTest`, `V16DeepStudioTest`,
-`V17PolishAndShareTest`, and `V18AtelierAndIconsTest`).
+`V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, `V16UpscaleTest`, `V16DeepStudioTest`, `V17PolishAndShareTest`, `V18AtelierAndIconsTest`, and
+`V19IosPolishTest`).
 
 ## Docs
 
