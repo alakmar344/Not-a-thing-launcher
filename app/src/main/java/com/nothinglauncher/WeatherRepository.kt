@@ -1,9 +1,15 @@
 package com.nothinglauncher
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -11,6 +17,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Calendar
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -113,11 +120,12 @@ object WeatherRepository {
             }
         }
         if (shouldStart) {
-            io.execute { runFetch(prefs) }
+            val appCtx = context.applicationContext ?: context
+            io.execute { runFetch(appCtx, prefs) }
         }
     }
 
-    private fun runFetch(prefs: NothingPrefs) {
+    private fun runFetch(context: Context, prefs: NothingPrefs) {
         while (true) {
             val generation: Int
             synchronized(fetchLock) {
@@ -125,7 +133,7 @@ object WeatherRepository {
                 generation = cityGeneration.get()
             }
             val result = try {
-                fetch(prefs)
+                fetch(context, prefs)
             } catch (_: Exception) {
                 null
             }
@@ -163,29 +171,8 @@ object WeatherRepository {
         refresh(context, prefs, force = true, callback = callback)
     }
 
-    private fun fetch(prefs: NothingPrefs): Weather? {
-        val manual = prefs.weatherCity.trim()
-        var lat: Double
-        var lon: Double
-        var city: String
-        if (manual.isNotEmpty()) {
-            val geo = geocode(manual) ?: return null
-            lat = geo.first
-            lon = geo.second
-            city = manual
-        } else {
-            val ip = ipLocation()
-            if (ip != null) {
-                lat = ip.first
-                lon = ip.second
-                city = ip.third
-            } else {
-                val fallback = geocode("London") ?: return null
-                lat = fallback.first
-                lon = fallback.second
-                city = "London"
-            }
-        }
+    private fun fetch(context: Context, prefs: NothingPrefs): Weather? {
+        val (lat, lon, city) = resolveCoordinates(context, prefs) ?: return null
 
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,weather_code,is_day,wind_speed_10m" +
@@ -279,6 +266,55 @@ object WeatherRepository {
         val lon = first.optDouble("longitude", Double.NaN)
         if (lat.isNaN() || lon.isNaN()) return null
         return lat to lon
+    }
+
+    @VisibleForTesting
+    internal fun resolveCoordinates(context: Context, prefs: NothingPrefs): Triple<Double, Double, String>? {
+        val manual = prefs.weatherCity.trim()
+        if (manual.isNotEmpty()) {
+            val geo = geocode(manual) ?: return null
+            return Triple(geo.first, geo.second, manual)
+        }
+        resolveCoarseLocation(context)?.let { return it }
+        ipLocation()?.let { return it }
+        val fallback = geocode("London") ?: return null
+        return Triple(fallback.first, fallback.second, "London")
+    }
+
+    @VisibleForTesting
+    @Suppress("DEPRECATION")
+    internal fun resolveCoarseLocation(context: Context): Triple<Double, Double, String>? {
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasFine = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasCoarse && !hasFine) return null
+
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return null
+        val loc: Location = (try {
+            lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                ?: lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
+        } catch (_: SecurityException) {
+            null
+        }) ?: return null
+
+        val lat = loc.latitude
+        val lon = loc.longitude
+        if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+            return null
+        }
+        val city = try {
+            val geocoder = Geocoder(context, Locale.getDefault())
+            val addr = geocoder.getFromLocation(lat, lon, 1)?.firstOrNull()
+            (addr?.locality ?: addr?.subAdminArea ?: addr?.adminArea)?.trim()?.take(80).orEmpty()
+        } catch (_: Throwable) {
+            ""
+        }.ifBlank { "Local" }
+        return Triple(lat, lon, city)
     }
 
     private fun ipLocation(): Triple<Double, Double, String>? =

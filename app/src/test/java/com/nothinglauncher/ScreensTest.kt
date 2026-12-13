@@ -190,14 +190,28 @@ abstract class ScreensTest(private val night: Boolean) {
     @Test
     fun customizeSheet() {
         val sheet = LayoutInflater.from(ctx).inflate(R.layout.sheet_customize, null)
+        Sheets.applySheetSurface(ctx, sheet)
+        val dots = sheet.findViewById<LinearLayout>(R.id.customizeAccentDots)
+        val label = sheet.findViewById<TextView>(R.id.customizeAccentLabel)
+        AccentTheme.populateSwatchStrip(ctx, dots, label, sizeDp = 20, gapDp = 8) {}
+        sheet.findViewById<TextView>(R.id.chipIconMono).apply {
+            setBackgroundResource(R.drawable.bg_tile_active)
+            setTextColor(color(R.color.pill_active_text))
+        }
+        sheet.findViewById<TextView>(R.id.chipBgDots).apply {
+            setBackgroundResource(R.drawable.bg_tile_active)
+            setTextColor(color(R.color.pill_active_text))
+        }
+        sheet.findViewById<View>(R.id.themePreviewGlassChip)?.background = LiquidGlassDrawable.forPill(ctx)
         listOf(
             Triple(R.id.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper),
             Triple(R.id.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets),
+            Triple(R.id.tileShare, R.drawable.ic_backup, R.string.nt_tile_share),
             Triple(R.id.tileSettings, R.drawable.ic_tune, R.string.nt_tile_settings)
-        ).forEach { (id, icon, label) ->
+        ).forEach { (id, icon, lbl) ->
             val tile = sheet.findViewById<View>(id)
             tile.findViewById<ImageView>(R.id.tileIcon).setImageResource(icon)
-            tile.findViewById<TextView>(R.id.tileLabel).setText(label)
+            tile.findViewById<TextView>(R.id.tileLabel).setText(lbl)
         }
         val stage = FrameLayout(ctx).apply {
             addView(home(NothingPrefs.IconStyle.MONO))
@@ -217,10 +231,11 @@ abstract class ScreensTest(private val night: Boolean) {
         SettingsUi.card(list).also { card ->
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_grid), ctx.getString(R.string.nt_setting_grid_sub), listOf("3 × 3", "4 × 4", "5 × 5"), 1) {}
             SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), ctx.getString(R.string.setting_seconds_sub), true) {}
+            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_lock_home), ctx.getString(R.string.nt_setting_lock_home_sub), false) {}
         }
         SettingsUi.section(list, ctx.getString(R.string.section_look), accent)
         SettingsUi.card(list).also { card ->
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_icons), ctx.getString(R.string.setting_icons_sub), listOf(ctx.getString(R.string.icons_mono), ctx.getString(R.string.icons_color)), 0) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_icons), ctx.getString(R.string.setting_icons_sub), listOf(ctx.getString(R.string.icons_mono), ctx.getString(R.string.icons_color), ctx.getString(R.string.nt_icon_dots), ctx.getString(R.string.nt_chip_glass)), 0) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), ctx.getString(R.string.setting_background_sub), listOf(ctx.getString(R.string.bg_dots), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 0) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.setting_quality), ctx.getString(R.string.setting_quality_sub_auto, "7.4", 8, ctx.getString(R.string.quality_tier_rich)), listOf(ctx.getString(R.string.quality_auto), ctx.getString(R.string.quality_lite), ctx.getString(R.string.quality_full)), 0) {}
         }

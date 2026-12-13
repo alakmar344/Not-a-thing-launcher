@@ -362,6 +362,71 @@
     <string name="nt_chip_color">COLOR</string>
     <string name="nt_chip_black">BLACK</string>
     <string name="nt_chip_wall">WALL</string>
-    <string name="nt_readiness_fmt">SYSTEM READINESS · %1$d/%2$d ACTIVE</string>
+    <string name="nt_readiness_fmt">%1$d of %2$d ready</string>
     <string name="nt_folder_search_hint">Filter apps…</string>
+
+    <!-- Quiet Luxury & Subtle Liquid Glass UI Strings -->
+    <string name="accent_dynamic">Wallpaper</string>
+    <string name="nt_surface_preset_liquid">Liquid</string>
+    <string name="nt_search_hint_clean">Search</string>
+
+    <string name="nt_theme_obsidian">Obsidian</string>
+    <string name="nt_theme_paper">Paper</string>
+    <string name="nt_theme_monolith">Monolith</string>
+    <string name="nt_theme_liquid">Liquid</string>
+
+    <string name="nt_customize_look">Look</string>
+    <string name="nt_customize_canvas">Canvas</string>
+    <string name="nt_customize_accent">Accent</string>
+    <string name="nt_chip_glass">Glass</string>
+    <string name="nt_chip_grid">Grid</string>
+    <string name="nt_chip_pure">Pure</string>
+    <string name="nt_chip_photo">Photo</string>
+    <string name="nt_tile_share">Share</string>
+
+    <string name="nt_entry_choose_look">Choose your look</string>
+    <string name="nt_entry_choose_sub">Quiet home screen, ready in one tap.</string>
+    <string name="nt_entry_open_home">Open Home</string>
+    <string name="nt_sheet_customize">Customize</string>
+    <string name="nt_entry_more_settings">More settings</string>
+    <string name="nt_entry_weather_cap">Weather</string>
+    <string name="nt_entry_weather_sub">City &amp; local forecast</string>
+    <string name="nt_entry_media_cap">Media</string>
+    <string name="nt_entry_media_sub">Album controls on home</string>
+    <string name="nt_entry_calendar_cap">Calendar</string>
+    <string name="nt_entry_calendar_sub">Next event in morning space</string>
+
+    <string name="nt_drawer_title">Apps</string>
+    <string name="nt_drawer_mode_list">List</string>
+    <string name="nt_drawer_mode_grid">Grid</string>
+    <string name="nt_drawer_mode_groups">Groups</string>
+
+    <string name="nt_change_icon">Change icon</string>
+    <string name="nt_icon_picker_title">Choose icon</string>
+    <string name="nt_icon_picker_reset">Reset to default</string>
+    <string name="nt_setting_lock_home">Lock home layout</string>
+    <string name="nt_setting_lock_home_sub">Prevent accidental drags on home icons &amp; widgets</string>
+    <string name="nt_lock_home_blocked">Home layout is locked</string>
+
+    <string name="nt_bento_widget_label">Bento Stack</string>
+    <string name="nt_bento_widget_desc">Swipeable stack combining Clock, Weather, Battery, Focus &amp; Year.</string>
+    <string name="nt_year_widget_label">Year Progress</string>
+    <string name="nt_year_widget_desc">365-dot year matrix with today highlighted.</string>
+
+    <string name="nt_space_focus_ready">Ready when you are</string>
+    <string name="nt_space_checklist_hint">Tap any line to check off</string>
+
+    <string name="nt_share_title">Share Setup</string>
+    <string name="nt_share_subtitle">Portable aesthetic snapshot · Vault stays private</string>
+    <string name="nt_share_save_poster">Save Poster</string>
+    <string name="nt_share_send_poster">Share Poster</string>
+    <string name="nt_share_copy_link">Copy Link</string>
+    <string name="nt_share_copied">Setup link copied</string>
+    <string name="nt_share_saved">Poster saved to Pictures</string>
+    <string name="nt_share_scan_label">Scan or paste setup code</string>
+    <string name="nt_share_paste_btn">Apply Code…</string>
+    <string name="nt_share_apply_title">Apply shared setup?</string>
+    <string name="nt_share_apply_btn">Apply Look</string>
+    <string name="nt_share_invalid">Not a valid Not a Thing setup link or code</string>
+    <string name="nt_share_applied">Look applied</string>
 </resources>

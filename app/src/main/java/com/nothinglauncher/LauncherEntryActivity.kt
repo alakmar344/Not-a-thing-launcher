@@ -5,10 +5,12 @@ import android.app.AppOpsManager
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -23,9 +25,8 @@ import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.settings.NothingSettingsActivity
 
 /**
- * Guided setup hub & quick control room exposed as the app-drawer launcher entry (`CATEGORY_LAUNCHER`).
- * Lets users set Not a Thing as default Home, pick a preset, grant optional live-widget permissions,
- * and export/import `.nothing.json` workspace backups.
+ * Clean "Choose your look" onboarding hub & quick setup screen exposed as `CATEGORY_LAUNCHER`
+ * and `nothing://setup` deep link target.
  */
 class LauncherEntryActivity : AppCompatActivity() {
 
@@ -97,6 +98,28 @@ class LauncherEntryActivity : AppCompatActivity() {
 
         buildPresets()
         bindAccentStrip()
+        refreshMiniPreview()
+        SetupBackupManager.handleIncomingSetupUri(this, intent?.data) {
+            appliedPresetIndex = detectActivePresetIndex()
+            applyEntryBackdrop()
+            buildPresets()
+            bindAccentStrip()
+            refreshStatus()
+            refreshMiniPreview()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        SetupBackupManager.handleIncomingSetupUri(this, intent.data) {
+            appliedPresetIndex = detectActivePresetIndex()
+            applyEntryBackdrop()
+            buildPresets()
+            bindAccentStrip()
+            refreshStatus()
+            refreshMiniPreview()
+        }
     }
 
     override fun onResume() {
@@ -106,6 +129,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         buildPresets()
         bindAccentStrip()
         refreshStatus()
+        refreshMiniPreview()
     }
 
     private fun bindAccentStrip() {
@@ -116,6 +140,7 @@ class LauncherEntryActivity : AppCompatActivity() {
             applyEntryBackdrop()
             buildPresets()
             refreshStatus()
+            refreshMiniPreview()
         }
     }
 
@@ -125,6 +150,57 @@ class LauncherEntryActivity : AppCompatActivity() {
             scroll.setBackgroundColor(getColor(R.color.nothing_bg))
         } else {
             scroll.background = DotGridDrawable.forTier(this)
+        }
+    }
+
+    private fun refreshMiniPreview() {
+        val card = findViewById<View?>(R.id.entryPreviewCard) ?: return
+        val d = resources.displayMetrics.density
+        val prefs = NothingPrefs.get(this)
+        val sc = AccentTheme.surfaceColors(this, "clock", defaultLight = false)
+        val accent = AccentTheme.accentColor(this)
+
+        when (prefs.widgetSurface("clock")) {
+            AccentTheme.WidgetSurface.GLASS -> card.background = LiquidGlassDrawable.forCard(this)
+            AccentTheme.WidgetSurface.PAPER -> card.setBackgroundResource(R.drawable.bg_tile_light)
+            else -> card.setBackgroundResource(R.drawable.bg_tile_dark)
+        }
+
+        findViewById<DotMatrixClockView?>(R.id.entryPreviewClock)?.apply {
+            previewTime = 10 to 9
+            dotColor = sc.onDot
+            offColor = sc.offDot
+        }
+        findViewById<View?>(R.id.entryBrandDot)?.let { AccentTheme.tintDot(it, this) }
+        findViewById<View?>(R.id.entryPreviewAccentDot)?.let { AccentTheme.tintDot(it, this) }
+        findViewById<TextView?>(R.id.entryPreviewSummary)?.setTextColor(sc.textPrimary)
+        findViewById<View?>(R.id.entryPreviewPill)?.background = LiquidGlassDrawable.forPill(this)
+
+        val iconsRow = findViewById<LinearLayout?>(R.id.entryPreviewIcons) ?: return
+        iconsRow.removeAllViews()
+        val isGlassIcons = prefs.iconStyle.name == "GLASS"
+        val isPaper = prefs.widgetSurface("clock") == AccentTheme.WidgetSurface.PAPER
+        repeat(4) { idx ->
+            val disc = View(this).apply {
+                background = if (isGlassIcons) {
+                    LiquidGlassDrawable.forIconDisc(this@LauncherEntryActivity, radiusPx = 18f * d)
+                } else {
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        val fill = when {
+                            idx == 1 -> accent
+                            isPaper -> 0xFFE3E1DA.toInt()
+                            else -> 0xFF222228.toInt()
+                        }
+                        setColor(fill)
+                        setStroke((1 * d).toInt().coerceAtLeast(1), getColor(R.color.hairline_strong))
+                    }
+                }
+            }
+            val lp = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply {
+                if (idx > 0) marginStart = (18 * d).toInt()
+            }
+            iconsRow.addView(disc, lp)
         }
     }
 
@@ -170,8 +246,7 @@ class LauncherEntryActivity : AppCompatActivity() {
     }
 
     private fun refreshStatus() {
-        val hero = findViewById<DotMatrixView>(R.id.entryHero)
-        hero.dotColor = AccentTheme.accentColor(this)
+        findViewById<DotMatrixView?>(R.id.entryHero)?.dotColor = AccentTheme.accentColor(this)
 
         val isDefault = isDefaultHome()
         findViewById<TextView>(R.id.entryHomeStatus).apply {
@@ -213,7 +288,6 @@ class LauncherEntryActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val container = findViewById<LinearLayout>(R.id.entryPresetsContainer)
         container.removeAllViews()
-        val large = BigScreenUi.isLargeScreen(this)
         val presets = SetupBackupManager.Preset.entries
 
         fun makePresetCard(idx: Int, preset: SetupBackupManager.Preset): LinearLayout {
@@ -231,13 +305,13 @@ class LauncherEntryActivity : AppCompatActivity() {
                 setPadding(p, p, p, p)
                 val header = LinearLayout(this@LauncherEntryActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
                     addView(View(this@LauncherEntryActivity).apply {
                         layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), (8 * d).toInt()).apply {
                             marginEnd = (8 * d).toInt()
                         }
-                        background = android.graphics.drawable.GradientDrawable().apply {
-                            shape = android.graphics.drawable.GradientDrawable.OVAL
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
                             setColor(signatureColor)
                         }
                     })
@@ -268,44 +342,34 @@ class LauncherEntryActivity : AppCompatActivity() {
                     buildPresets()
                     bindAccentStrip()
                     refreshStatus()
+                    refreshMiniPreview()
                 }
             }
         }
 
-        if (large) {
-            for (rowStart in presets.indices step 2) {
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = if (rowStart == 0) 0 else (8 * d).toInt() }
-                }
-                val first = makePresetCard(rowStart, presets[rowStart]).apply {
+        // Clean 2-column grid for mobile & large screens alike
+        for (rowStart in presets.indices step 2) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = if (rowStart == 0) 0 else (8 * d).toInt() }
+            }
+            val first = makePresetCard(rowStart, presets[rowStart]).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            row.addView(first)
+            if (rowStart + 1 < presets.size) {
+                row.addView(android.widget.Space(this).apply {
+                    layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), 1)
+                })
+                val second = makePresetCard(rowStart + 1, presets[rowStart + 1]).apply {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
-                row.addView(first)
-                if (rowStart + 1 < presets.size) {
-                    row.addView(android.widget.Space(this).apply {
-                        layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), 1)
-                    })
-                    val second = makePresetCard(rowStart + 1, presets[rowStart + 1]).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    }
-                    row.addView(second)
-                }
-                container.addView(row)
+                row.addView(second)
             }
-        } else {
-            presets.forEachIndexed { idx, preset ->
-                val card = makePresetCard(idx, preset).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = if (idx == 0) 0 else (8 * d).toInt() }
-                }
-                container.addView(card)
-            }
+            container.addView(row)
         }
     }
 
@@ -381,7 +445,7 @@ class LauncherEntryActivity : AppCompatActivity() {
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
                 val pv = (12 * d).toInt()
                 setPadding(0, pv, 0, pv)
                 addView(LinearLayout(this@LauncherEntryActivity).apply {
@@ -403,9 +467,9 @@ class LauncherEntryActivity : AppCompatActivity() {
                     textSize = 11f
                     setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
                     setBackgroundResource(if (cap.granted) R.drawable.bg_tile_active else R.drawable.bg_pill)
+                    // Always crisp active contrast (dark ink over light active badge) regardless of accent color
                     setTextColor(
-                        if (cap.granted) AccentTheme.accentColor(this@LauncherEntryActivity)
-                        else getColor(R.color.text_primary)
+                        getColor(if (cap.granted) R.color.pill_active_text else R.color.text_primary)
                     )
                 })
                 setOnClickListener { if (!cap.granted) cap.onGrant() }

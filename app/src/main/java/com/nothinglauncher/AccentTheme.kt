@@ -1,9 +1,11 @@
 package com.nothinglauncher
 
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -23,7 +25,8 @@ object AccentTheme {
         AMBER(0xFFFF8C1A.toInt(), R.string.accent_amber),
         PHOSPHOR(0xFF00D964.toInt(), R.string.accent_phosphor),
         COBALT(0xFF3B82F6.toInt(), R.string.accent_cobalt),
-        MONO(0xFF9C9CA1.toInt(), R.string.accent_mono)
+        MONO(0xFF9C9CA1.toInt(), R.string.accent_mono),
+        DYNAMIC(0xFFD71921.toInt(), R.string.accent_dynamic)
     }
 
     enum class WidgetSurface(val labelRes: Int) {
@@ -38,7 +41,8 @@ object AccentTheme {
         CONTRAST(R.string.nt_surface_preset_contrast),
         DARK(R.string.nt_surface_preset_dark),
         PAPER(R.string.nt_surface_preset_paper),
-        GLASS(R.string.nt_surface_preset_glass)
+        GLASS(R.string.nt_surface_preset_glass),
+        LIQUID(R.string.nt_surface_preset_liquid)
     }
 
     val WIDGET_SURFACE_KEYS: List<Pair<String, Int>> = listOf(
@@ -55,7 +59,9 @@ object AccentTheme {
         "folder" to R.string.element_folder,
         "desk" to R.string.element_desk,
         "kinetic" to R.string.element_kinetic,
-        "toggles" to R.string.element_toggles
+        "toggles" to R.string.element_toggles,
+        "bento_stack" to R.string.nt_bento_widget_label,
+        "year_dots" to R.string.nt_year_widget_label
     )
 
     private val CONTRAST_MAP: Map<String, WidgetSurface> = mapOf(
@@ -72,7 +78,28 @@ object AccentTheme {
         "folder" to WidgetSurface.GLASS,
         "desk" to WidgetSurface.DARK,
         "kinetic" to WidgetSurface.DARK,
-        "toggles" to WidgetSurface.GLASS
+        "toggles" to WidgetSurface.GLASS,
+        "bento_stack" to WidgetSurface.GLASS,
+        "year_dots" to WidgetSurface.PAPER
+    )
+
+    private val LIQUID_MAP: Map<String, WidgetSurface> = mapOf(
+        "clock" to WidgetSurface.GLASS,
+        "battery" to WidgetSurface.PAPER,
+        "calendar" to WidgetSurface.GLASS,
+        "weather" to WidgetSurface.GLASS,
+        "media" to WidgetSurface.GLASS,
+        "timer" to WidgetSurface.GLASS,
+        "note" to WidgetSurface.PAPER,
+        "habit" to WidgetSurface.GLASS,
+        "vitals" to WidgetSurface.GLASS,
+        "compass" to WidgetSurface.GLASS,
+        "folder" to WidgetSurface.GLASS,
+        "desk" to WidgetSurface.GLASS,
+        "kinetic" to WidgetSurface.DARK,
+        "toggles" to WidgetSurface.GLASS,
+        "bento_stack" to WidgetSurface.GLASS,
+        "year_dots" to WidgetSurface.GLASS
     )
 
     fun applySurfacePreset(context: Context, preset: SurfacePreset) {
@@ -91,6 +118,25 @@ object AccentTheme {
             SurfacePreset.GLASS -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
                 prefs.setWidgetSurface(k, WidgetSurface.GLASS)
             }
+            SurfacePreset.LIQUID -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                prefs.setWidgetSurface(k, LIQUID_MAP[k] ?: WidgetSurface.GLASS)
+            }
+        }
+    }
+
+    fun activeSurfacePreset(context: Context): SurfacePreset {
+        val prefs = NothingPrefs.get(context)
+        val all = prefs.allWidgetSurfaces()
+        if (all.isEmpty()) return SurfacePreset.DEFAULT
+        val clock = prefs.widgetSurface("clock")
+        val battery = prefs.widgetSurface("battery")
+        return when {
+            clock == WidgetSurface.GLASS && battery == WidgetSurface.PAPER -> SurfacePreset.LIQUID
+            clock == WidgetSurface.DARK && battery == WidgetSurface.PAPER -> SurfacePreset.CONTRAST
+            clock == WidgetSurface.PAPER -> SurfacePreset.PAPER
+            clock == WidgetSurface.GLASS -> SurfacePreset.GLASS
+            clock == WidgetSurface.DARK -> SurfacePreset.DARK
+            else -> SurfacePreset.DEFAULT
         }
     }
 
@@ -127,15 +173,52 @@ object AccentTheme {
         }
     }
 
+    fun resolveDynamicAccent(context: Context): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            try {
+                val wm = WallpaperManager.getInstance(context)
+                val colors = wm?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                if (colors != null) {
+                    val candidates = listOfNotNull(colors.primaryColor, colors.secondaryColor, colors.tertiaryColor)
+                    val hsv = FloatArray(3)
+                    var best: Int? = null
+                    var bestScore = -1f
+                    for (c in candidates) {
+                        val argb = c.toArgb()
+                        Color.colorToHSV(argb, hsv)
+                        val sat = hsv[1]
+                        val v = hsv[2]
+                        val score = sat * 1.4f + if (v in 0.35f..0.92f) 0.4f else 0f
+                        if (score > bestScore && sat >= 0.18f) {
+                            bestScore = score
+                            best = argb
+                        }
+                    }
+                    if (best != null) {
+                        Color.colorToHSV(best, hsv)
+                        hsv[1] = hsv[1].coerceIn(0.45f, 0.88f)
+                        hsv[2] = hsv[2].coerceIn(0.58f, 0.94f)
+                        return Color.HSVToColor(0xFF, hsv)
+                    }
+                }
+            } catch (_: Throwable) {
+            }
+        }
+        return Palette.RED.colorHex
+    }
+
     fun accentColor(context: Context): Int {
         val prefs = NothingPrefs.get(context)
         return when {
             prefs.focusMode -> ContextCompat.getColor(context, R.color.text_secondary)
-            else -> prefs.accentPalette.colorHex
+            else -> rawAccentColor(context)
         }
     }
 
-    fun rawAccentColor(context: Context): Int = NothingPrefs.get(context).accentPalette.colorHex
+    fun rawAccentColor(context: Context): Int {
+        val palette = NothingPrefs.get(context).accentPalette
+        return if (palette == Palette.DYNAMIC) resolveDynamicAccent(context) else palette.colorHex
+    }
 
     fun softAccentColor(context: Context, alpha: Int = 0x38): Int {
         val base = accentColor(context)
@@ -150,10 +233,10 @@ object AccentTheme {
 
     fun createSwatchDrawable(context: Context, palette: Palette, selected: Boolean): GradientDrawable {
         val d = context.resources.displayMetrics.density
-        val fillColor = if (palette == Palette.MONO) {
-            ContextCompat.getColor(context, R.color.dot_on)
-        } else {
-            palette.colorHex
+        val fillColor = when (palette) {
+            Palette.MONO -> ContextCompat.getColor(context, R.color.dot_on)
+            Palette.DYNAMIC -> resolveDynamicAccent(context)
+            else -> palette.colorHex
         }
         return GradientDrawable().apply {
             shape = GradientDrawable.OVAL
@@ -244,19 +327,8 @@ object AccentTheme {
             }
             WidgetSurface.PAPER -> view.setBackgroundResource(R.drawable.bg_tile_light)
             WidgetSurface.GLASS -> {
-                val isDark = (context.resources.configuration.uiMode and
-                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                    android.content.res.Configuration.UI_MODE_NIGHT_YES
-                view.background = GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(
-                        if (isDark) 0xB8202026.toInt() else 0xCCFDFDFB.toInt(),
-                        if (isDark) 0x98101014.toInt() else 0xAAEBEBE6.toInt()
-                    )
-                ).apply {
-                    cornerRadius = radius
-                    setStroke((1 * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.hairline_strong))
-                }
+                val isDark = LiquidGlassDrawable.isNight(context)
+                view.background = LiquidGlassDrawable.forCard(context, isDark, radius)
             }
         }
     }
