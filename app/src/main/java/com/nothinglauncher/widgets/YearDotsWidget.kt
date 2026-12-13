@@ -53,9 +53,9 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
             headerTitle.text = if (showRemaining) {
                 "${p.totalDays - p.dayOfYear} days left"
             } else {
-                "${p.percent}%"
+                "Day ${p.dayOfYear} / ${p.totalDays}"
             }
-            headerSub.text = String.format(Locale.US, "%d / %d", p.dayOfYear, p.totalDays)
+            headerSub.text = "${p.percent}%"
             dots.applyColors(sc.onDot, sc.offDot, accent)
             dots.setProgress(p.dayOfYear, p.totalDays)
         }

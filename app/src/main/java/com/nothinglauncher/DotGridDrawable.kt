@@ -38,17 +38,21 @@ class DotGridDrawable(
     private val backgroundColor: Int = Color.BLACK,
     dotColor: Int = 0xFF1A1A1D.toInt(),
     pitchDp: Float = 18f,
-    dotRadiusDp: Float = 1.1f,
+        val dotRadiusDp: Float = 0.85f,
     private val vignette: Boolean = true,
     lightDotColor: Int = 0,
     private val rippleEnabled: Boolean = false,
     private val rippleColor: Int = 0xFFD71921.toInt(),
-    private val dimDots: Boolean = false
+    private val dimDots: Boolean = false,
+    private val silkGradient: Boolean = false,
+    private val silkBottomColor: Int = backgroundColor,
+    private val ambientWarmTint: Int = 0
 ) : Drawable() {
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ambientWarmPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val backgroundPaint = Paint().apply { color = backgroundColor }
     private val lightTile: BitmapShader?
@@ -70,13 +74,15 @@ class DotGridDrawable(
     init {
         val pitch = max(4, (pitchDp * density).roundToInt())
         val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        gridPaint.shader = tileShader(pitch, dotRadiusDp * density, dotColor, tilePaint)
-        gridPaint.alpha = if (dimDots) 135 else 255
-        lightTile = if (lightDotColor != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            tileShader(pitch, dotRadiusDp * density * 1.3f, lightDotColor, tilePaint)
+        if (!silkGradient) {
+            gridPaint.shader = tileShader(pitch, dotRadiusDp * density, dotColor, tilePaint)
+            gridPaint.alpha = if (dimDots) 95 else 165
+        }
+        lightTile = if (!silkGradient && lightDotColor != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            tileShader(pitch, dotRadiusDp * density * 1.25f, lightDotColor, tilePaint)
         } else null
-        rippleTile = if (rippleEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            tileShader(pitch, dotRadiusDp * density * 1.45f, rippleColor, tilePaint)
+        rippleTile = if (!silkGradient && rippleEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            tileShader(pitch, dotRadiusDp * density * 1.4f, rippleColor, tilePaint)
         } else null
     }
 
@@ -165,6 +171,21 @@ class DotGridDrawable(
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         if (bounds.isEmpty) return
+        if (silkGradient) {
+            backgroundPaint.shader = android.graphics.LinearGradient(
+                0f, bounds.top.toFloat(), 0f, bounds.bottom.toFloat(),
+                backgroundColor, silkBottomColor, Shader.TileMode.CLAMP
+            )
+        }
+        if (ambientWarmTint != 0) {
+            ambientWarmPaint.shader = RadialGradient(
+                bounds.exactCenterX(), bounds.top + bounds.height() * 0.16f,
+                max(bounds.width(), bounds.height()) * 0.72f,
+                intArrayOf(ambientWarmTint, Color.TRANSPARENT),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
         if (vignette) {
             vignettePaint.shader = RadialGradient(
                 bounds.exactCenterX(), bounds.top + bounds.height() * 0.38f,
@@ -191,8 +212,9 @@ class DotGridDrawable(
     override fun draw(canvas: Canvas) {
         val b = bounds
         canvas.drawRect(b, backgroundPaint)
-        canvas.drawRect(b, gridPaint)
-        if (lightPaint.shader != null) canvas.drawRect(b, lightPaint)
+        if (!silkGradient && gridPaint.shader != null) canvas.drawRect(b, gridPaint)
+        if (ambientWarmPaint.shader != null) canvas.drawRect(b, ambientWarmPaint)
+        if (!silkGradient && lightPaint.shader != null) canvas.drawRect(b, lightPaint)
         if (rippleActive && ripplePaint.shader != null) canvas.drawRect(b, ripplePaint)
         if (vignette) canvas.drawRect(b, vignettePaint)
     }
@@ -234,19 +256,30 @@ class DotGridDrawable(
             return hour >= 22 || hour < 7
         }
 
-        /** The backdrop for [context] at its current visual tier and hardware accent. */
+        /** The backdrop for [context] at its current visual tier, canvas style, and hardware accent. */
         fun forTier(context: Context): DotGridDrawable {
+            val prefs = NothingPrefs.get(context)
             val fx = VisualTier.effects(context)
             val tier = VisualTier.current(context)
+            val night = LiquidGlassDrawable.isNight(context)
+            val isSilk = prefs.background == NothingPrefs.Background.SILK
+            val baseBg = context.getColor(R.color.nothing_bg)
+            val silkBot = if (night) 0xFF0A0B0F.toInt() else 0xFFEBE8E0.toInt()
+            val warmGlow = if (!fx.vignette) 0 else if (night) 0x16221916 else 0x44FFFFFF
             return DotGridDrawable(
-                context.resources.displayMetrics.density,
-                backgroundColor = context.getColor(R.color.nothing_bg),
+                density = context.resources.displayMetrics.density,
+                backgroundColor = baseBg,
                 dotColor = context.getColor(R.color.dot_off),
+                pitchDp = 20f,
+                dotRadiusDp = 0.85f,
                 vignette = fx.vignette,
-                lightDotColor = if (fx.backdropLight) context.getColor(R.color.dot_lit_ambient) else 0,
-                rippleEnabled = tier != VisualTier.Tier.LITE && VisualTier.motionAllowed(context),
+                lightDotColor = if (fx.backdropLight && !isSilk) context.getColor(R.color.dot_lit_ambient) else 0,
+                rippleEnabled = !isSilk && tier != VisualTier.Tier.LITE && VisualTier.motionAllowed(context),
                 rippleColor = AccentTheme.accentColor(context),
-                dimDots = isNightDimActive(context)
+                dimDots = isNightDimActive(context),
+                silkGradient = isSilk,
+                silkBottomColor = silkBot,
+                ambientWarmTint = warmGlow
             )
         }
     }

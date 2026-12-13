@@ -36,6 +36,13 @@
             android:textColor="@color/text_primary"
             android:textSize="32sp" />
 
+        <com.nothinglauncher.EditorialClockView
+            android:id="@+id/bentoEditorialClock"
+            android:layout_width="172dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="4dp"
+            android:visibility="gone" />
+
         <com.nothinglauncher.DotMatrixClockView
             android:id="@+id/bentoClock"
             android:layout_width="172dp"

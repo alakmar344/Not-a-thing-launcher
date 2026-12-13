@@ -269,19 +269,19 @@ class V14FeaturesTest {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val header = LayoutInflater.from(themed).inflate(R.layout.nt_drawer_header, null)
         val chip = header.findViewById<TextView>(R.id.drawerModeChip)
-        assertEquals("GRID", chip.text.toString())
+        assertEquals("Grid", chip.text.toString())
 
         chip.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.LIST, prefs.drawerLayoutMode)
-        assertEquals("LIST", chip.text.toString())
+        assertEquals("List", chip.text.toString())
 
         chip.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.CATEGORIES, prefs.drawerLayoutMode)
-        assertEquals("CATS", chip.text.toString())
+        assertEquals("Groups", chip.text.toString())
 
         chip.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.GRID, prefs.drawerLayoutMode)
-        assertEquals("GRID", chip.text.toString())
+        assertEquals("Grid", chip.text.toString())
     }
 
     @Test

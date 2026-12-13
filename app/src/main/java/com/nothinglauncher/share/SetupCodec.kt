@@ -41,7 +41,8 @@ object SetupCodec {
         val bentoStackPage: Int,
         val surfacePresetName: String,
         val iconPackPackage: String,
-        val explicitSurfaces: Map<String, AccentTheme.WidgetSurface>
+        val explicitSurfaces: Map<String, AccentTheme.WidgetSurface>,
+        val iconShape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
     ) {
         fun recipeSummary(context: Context): String {
             val lookName = when (surfacePresetName) {
@@ -86,7 +87,8 @@ object SetupCodec {
             bentoStackPage = prefs.bentoStackPage,
             surfacePresetName = preset.name,
             iconPackPackage = prefs.iconPackPackage.take(120),
-            explicitSurfaces = explicit
+            explicitSurfaces = explicit,
+            iconShape = prefs.iconShape
         )
     }
 
@@ -109,8 +111,9 @@ object SetupCodec {
             if (p.focusAutoSound) flags = flags or 16
             if (p.showDrawerRecents) flags = flags or 32
             if (p.nightDimDots) flags = flags or 64
+            if (p.iconShape == NothingPrefs.IconShape.CIRCLE) flags = flags or 128
             out.writeByte(flags)
-            out.writeByte(p.clockFaceMode and 0x03)
+            out.writeByte(p.clockFaceMode and 0x07)
             out.writeByte(p.visualQuality.ordinal)
             out.writeByte(p.bentoStackPage.coerceIn(0, 4))
             val presetIdx = AccentTheme.SurfacePreset.entries
@@ -210,7 +213,7 @@ object SetupCodec {
                 val drawer = NothingPrefs.DrawerLayoutMode.entries.getOrNull(inp.readUnsignedByte())
                     ?: return null
                 val flags = inp.readUnsignedByte()
-                val clockFace = inp.readUnsignedByte().coerceIn(0, 3)
+                val clockFace = inp.readUnsignedByte().coerceIn(0, 4)
                 val quality = NothingPrefs.VisualQuality.entries.getOrNull(inp.readUnsignedByte())
                     ?: NothingPrefs.VisualQuality.AUTO
                 val bentoPage = inp.readUnsignedByte().coerceIn(0, 4)
@@ -245,7 +248,8 @@ object SetupCodec {
                     bentoStackPage = bentoPage,
                     surfacePresetName = preset.name,
                     iconPackPackage = packPkg,
-                    explicitSurfaces = surfaces
+                    explicitSurfaces = surfaces,
+                    iconShape = if ((flags and 128) != 0) NothingPrefs.IconShape.CIRCLE else NothingPrefs.IconShape.SQUIRCLE
                 )
             }
         } catch (_: Throwable) {
@@ -274,6 +278,7 @@ object SetupCodec {
         prefs.visualQuality = payload.visualQuality
         prefs.bentoStackPage = payload.bentoStackPage
         prefs.iconPackPackage = payload.iconPackPackage
+        prefs.iconShape = payload.iconShape
         prefs.clearAllWidgetSurfaces()
         AccentTheme.SurfacePreset.entries.firstOrNull { it.name == payload.surfacePresetName }?.let {
             AccentTheme.applySurfacePreset(context, it)

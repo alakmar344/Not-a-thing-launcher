@@ -298,6 +298,14 @@ class WeatherDotsView @JvmOverloads constructor(
         }
     }
 
+    private val sparkLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.6f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val sparkPath = Path()
+
     private fun drawSparkline(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
         val count = min(hourlyTemps.size, 12)
         if (count < 2 || right <= left || bottom <= top) return
@@ -309,37 +317,52 @@ class WeatherDotsView @JvmOverloads constructor(
             if (v > maxT) maxT = v
         }
         val span = (maxT - minT).coerceAtLeast(1)
-        val labelMargin = 20f * density
+        val maxAxisW = maxOf(
+            sparkAxisPaint.measureText(sparkMaxLabel),
+            sparkAxisPaint.measureText(sparkMinLabel)
+        )
+        val labelMargin = if (maxAxisW > 0f) maxAxisW + 10f * density else 0f
         val plotRight = (right - labelMargin).coerceAtLeast(left + 12f * density)
         val stepX = (plotRight - left) / (count - 1).coerceAtLeast(1)
-        val midY = (top + bottom) * 0.5f
         val dotR = 1.75f * density
-        val midDotR = 0.7f * density
         val rainY = bottom + 4.5f * density
         val heightSpan = bottom - top
+
+        sparkPath.reset()
+        sparkLinePaint.color = onPaint.color
+        sparkLinePaint.alpha = 0x99
+
+        var prevX = left
+        var prevY = bottom - ((hourlyTemps[0] - minT).toFloat() / span) * heightSpan
+        sparkPath.moveTo(prevX, prevY)
+
         var cx = left
+        for (idx in 1 until count) {
+            cx += stepX
+            val cy = bottom - ((hourlyTemps[idx] - minT).toFloat() / span) * heightSpan
+            val midX = (prevX + cx) * 0.5f
+            sparkPath.cubicTo(midX, prevY, midX, cy, cx, cy)
+            prevX = cx
+            prevY = cy
+        }
+        canvas.drawPath(sparkPath, sparkLinePaint)
+
+        cx = left
         for (idx in 0 until count) {
             val t = hourlyTemps[idx]
-            canvas.drawCircle(cx, midY, midDotR, offPaint)
             val norm = (t - minT).toFloat() / span.toFloat()
             val cy = bottom - norm * heightSpan
-            // Baseline rain probability indicator + live temperature dot
             val rainPct = if (idx < hourlyRainProbs.size) hourlyRainProbs[idx] else 0
-            val basePaint = if (rainPct >= 25) accentPaint else offPaint
-            val baseR = when {
-                rainPct >= 60 -> 1.65f * density
-                rainPct >= 25 -> 1.25f * density
-                else -> 0.9f * density
+            if (rainPct >= 25) {
+                canvas.drawCircle(cx, rainY, if (rainPct >= 60) 1.5f * density else 1.1f * density, accentPaint)
             }
-            canvas.drawCircle(cx, rainY, baseR, basePaint)
-            if (idx == 0) {
-                canvas.drawCircle(cx, cy, dotR * 2.15f, haloPaint)
+            if (idx == 0 || t == maxT) {
+                if (idx == 0) canvas.drawCircle(cx, cy, dotR * 2.1f, haloPaint)
+                canvas.drawCircle(cx, cy, dotR * 1.25f, if (idx == 0) accentPaint else onPaint)
             }
-            val paint = if (idx == 0 || t == maxT) accentPaint else onPaint
-            canvas.drawCircle(cx, cy, if (idx == 0) dotR * 1.35f else dotR, paint)
             cx += stepX
         }
-        if (sparkMaxLabel.isNotEmpty() && right - plotRight >= 12f * density) {
+        if (sparkMaxLabel.isNotEmpty() && right - plotRight >= labelMargin * 0.85f) {
             canvas.drawText(sparkMaxLabel, right, top + 6f * density, sparkAxisPaint)
             canvas.drawText(sparkMinLabel, right, bottom + 2f * density, sparkAxisPaint)
         }

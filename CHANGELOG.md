@@ -6,6 +6,22 @@ dates.
 
 ## [Unreleased]
 
+## [18] — Atelier Edition: Signature Overhaul, Optical Icon Engine & Liquid Crystal
+
+### Added
+- **Optical Icon Engine & Squircle Geometry ([`IconFactory`](app/src/main/java/com/nothinglauncher/IconFactory.kt), [`NothingIconLogic`](app/src/main/java/com/nothinglauncher/icons/NothingIconLogic.kt), [`NothingPrefs`](app/src/main/java/com/nothinglauncher/NothingPrefs.kt)):**
+  - Rewrote adaptive/legacy icon pipeline around a precomputed 72-point superellipse contour (`IconShape.SQUIRCLE` default, with `IconShape.CIRCLE` toggle across Customize Studio, Settings, `SetupCodec`, and JSON backup `"version": 18`).
+  - Removed Launcher3's `IconNormalizer` double-shrink path in `NothingIconLogic` so icons render crisp at 1:1 resolution and respect `IconStyle` even when Android `THEMED_ICONS` is off.
+  - Upgraded `computeDuotoneStencilPixels()` and `computeDotTiersFromPixels()` with tight opaque bounding-box perimeter sampling, 3D redmean chromatic distance + neighbor edge contrast, and opaque-card detection (`isLegacyCardOpaque`) for `IconStyle.COLOR` ("Pure"), `MONO` ("Ink"), `GLASS`, and `DOTS` ("Matrix").
+- **Editorial Typographic Clock & Ambient `SILK` Canvas ([`EditorialClockView`](app/src/main/java/com/nothinglauncher/EditorialClockView.kt), [`ClockWidget`](app/src/main/java/com/nothinglauncher/widgets/ClockWidget.kt), [`DotGridDrawable`](app/src/main/java/com/nothinglauncher/DotGridDrawable.kt)):**
+  - Added [`EditorialClockView`](app/src/main/java/com/nothinglauncher/EditorialClockView.kt) as `clockFaceMode == 0` default (`0 -> 4 (LED Matrix) -> 1 (Analog) -> 2 (Word) -> 3 (World)`), paired with [`DeskHudActivity`](app/src/main/java/com/nothinglauncher/DeskHudActivity.kt), [`NothingDreamService`](app/src/main/java/com/nothinglauncher/NothingDreamService.kt), and [`BentoStackWidget`](app/src/main/java/com/nothinglauncher/widgets/BentoStackWidget.kt).
+  - Added `Background.SILK` graded canvas and `AccentTheme` Noir Obsidian (`#060608`) / Warm Alabaster (`#F5F4F0`) tokens.
+- **Verification:** Added [`V18AtelierAndIconsTest`](app/src/test/java/com/nothinglauncher/V18AtelierAndIconsTest.kt) (`101/101` passing locally across all 12 non-Paparazzi suites) and updated `ScreensTest` coverage for `EditorialClockView`, `DotWaveIndexView`, and `CustomizeSheet`.
+
+### Changed
+- **Eliminated Stock `AlertDialog` Seams & Corner Sheen Protrusion ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`Sheets`](app/src/main/java/com/nothinglauncher/Sheets.kt), [`NothingShortcuts`](app/src/main/java/com/nothinglauncher/home/NothingShortcuts.kt), [`SetupBackupManager`](app/src/main/java/com/nothinglauncher/SetupBackupManager.kt)):** Replaced remaining system dialogs (Rename App, Accessibility Lock, Backup Export/Import confirmations) with edge-to-edge open-bottom `LiquidGlassDrawable` sheets, clipped `sheenRect` strictly inside `shapePath`, and added selection accent rim strokes.
+- **Home, Drawer, `-1` Space & Studio Polish ([`CustomizeSheet`](app/src/main/java/com/nothinglauncher/home/CustomizeSheet.kt), [`LauncherEntryActivity`](app/src/main/java/com/nothinglauncher/LauncherEntryActivity.kt), [`NothingAllAppsContainerView`](app/src/main/java/com/nothinglauncher/drawer/NothingAllAppsContainerView.kt), [`BatteryDotsView`](app/src/main/java/com/nothinglauncher/BatteryDotsView.kt), [`WeatherDotsView`](app/src/main/java/com/nothinglauncher/WeatherDotsView.kt), [`HabitMatrixWidget`](app/src/main/java/com/nothinglauncher/widgets/HabitMatrixWidget.kt)):** Fixed `DotWaveIndexView` layout params (`RelativeLayout.ALIGN_PARENT_END`) while hiding stock fast scroller overlap, rendered 4 real `IconFactory` preview icons in `LauncherEntryActivity`, gave `BatteryDotsView` a 260° sweep arc + `WeatherDotsView` right-axis clearance + clean Cubic Bezier sparkline, softened `HabitMatrixWidget` headers (`5d`), and refreshed Drawer headers/rows + `-1` Space timer/checklist cards.
+
 ## [17] — Quiet Luxury, Subtle Liquid Glass & Portable Setup Sharing
 
 ### Added

@@ -61,10 +61,16 @@
         android:minHeight="52dp"
         android:layout_marginTop="8dp">
 
+        <com.nothinglauncher.EditorialClockView
+            android:id="@+id/clockEditorial"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
         <com.nothinglauncher.DotMatrixClockView
             android:id="@+id/clock"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:visibility="gone"
             app:dmDotColor="@color/dot_on"
             app:dmDotScale="0.4"
             app:dmGlow="true"

@@ -209,13 +209,18 @@ class NothingLauncher : Launcher() {
         super.onResume()
         isResumedState = true
         // Re-create only when backdrop window mode or visual tier requires rebuilding window chrome.
-        val needsRecreate = appliedBackground != null &&
-            (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))
+        val needWindowModeChange = appliedBackground != null &&
+            ((appliedBackground == NothingPrefs.Background.WALLPAPER) !=
+                (prefs.background == NothingPrefs.Background.WALLPAPER))
+        val needsRecreate = needWindowModeChange ||
+            (appliedTier != null && appliedTier != VisualTier.current(this))
         if (needsRecreate) {
             recreate()
             return
         }
-        val liveThemeChanged = (appliedAccent != null && appliedAccent != prefs.accentPalette) ||
+        val bgSwitchedInProcess = appliedBackground != null && appliedBackground != prefs.background
+        val liveThemeChanged = bgSwitchedInProcess ||
+            (appliedAccent != null && appliedAccent != prefs.accentPalette) ||
             (appliedNightDim != null && appliedNightDim != prefs.nightDimDots) ||
             (appliedFocus != null && appliedFocus != prefs.focusMode)
         if (liveThemeChanged) {
@@ -322,9 +327,9 @@ class NothingLauncher : Launcher() {
         appliedFocus = prefs.focusMode
         val bg = ContextCompat.getColor(this, R.color.nothing_bg)
         when (prefs.background) {
-            NothingPrefs.Background.DOTS -> {
+            NothingPrefs.Background.DOTS,
+            NothingPrefs.Background.SILK -> {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-                // Lite: flat grid. Balanced: + vignette. Rich: + the top "light pool" & ripples.
                 dotGrid = DotGridDrawable.forTier(this)
                 window.setBackgroundDrawable(dotGrid)
             }
@@ -357,11 +362,22 @@ class NothingLauncher : Launcher() {
             override fun onStateTransitionStart(toState: LauncherState) {
                 drawerProgress = if (toState == LauncherState.ALL_APPS) 1f else 0f
                 updateBackdropParallax(workspace?.scrollX ?: 0)
+                if (VisualTier.motionAllowed(this@NothingLauncher)) {
+                    val ws = workspace
+                    val targetScale = if (toState == LauncherState.ALL_APPS) 0.96f else 1f
+                    val targetAlpha = if (toState == LauncherState.ALL_APPS) 0.45f else 1f
+                    ws?.animate()?.cancel()
+                    ws?.animate()?.scaleX(targetScale)?.scaleY(targetScale)?.alpha(targetAlpha)
+                        ?.setDuration(240L)?.setInterpolator(android.view.animation.DecelerateInterpolator(2f))?.start()
+                }
             }
 
             override fun onStateTransitionComplete(finalState: LauncherState) {
                 drawerProgress = if (finalState == LauncherState.ALL_APPS) 1f else 0f
                 updateBackdropParallax(workspace?.scrollX ?: 0)
+                if (finalState != LauncherState.ALL_APPS) {
+                    workspace?.apply { scaleX = 1f; scaleY = 1f; alpha = 1f }
+                }
                 if (finalState == LauncherState.NORMAL) {
                     applyHomeLabelsVisibility()
                     refreshSearchPillVisibility()
@@ -555,14 +571,14 @@ class NothingLauncher : Launcher() {
             NothingPrefs.GestureAction.VAULT -> HiddenVaultSheet.openWithAuth(this) { refreshHiddenApps() }
             NothingPrefs.GestureAction.LOCK_SCREEN -> {
                 if (!NothingLockAccessibilityService.lockScreenNow()) {
-                    android.app.AlertDialog.Builder(this)
-                        .setTitle(R.string.nt_lock_permission_title)
-                        .setMessage(R.string.nt_lock_permission_body)
-                        .setPositiveButton(R.string.nt_status_enable) { _, _ ->
-                            Intents.openAccessibilitySettings(this)
-                        }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
+                    Sheets.showConfirm(
+                        this,
+                        R.string.nt_lock_permission_title,
+                        R.string.nt_lock_permission_body,
+                        R.string.nt_status_enable
+                    ) {
+                        Intents.openAccessibilitySettings(this)
+                    }
                 }
             }
         }

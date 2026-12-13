@@ -72,7 +72,7 @@ object CustomizeSheet {
         tile(b.tileShare, R.drawable.ic_backup, R.string.nt_tile_share) {
             com.nothinglauncher.share.ShareSetupSheet.show(launcher)
         }
-        tile(b.tileSettings, R.drawable.ic_tune, R.string.nt_tile_settings) {
+        tile(b.tileSettings, R.drawable.ic_tune, R.string.nt_tile_preferences) {
             Intents.start(launcher, Intent(launcher, NothingSettingsActivity::class.java))
         }
 
@@ -94,9 +94,13 @@ object CustomizeSheet {
                 useGlass: Boolean = false
             ) {
                 val selected = activePreset == preset
-                val strokeWidth = if (selected) (2f * d).toInt().coerceAtLeast(2) else (1f * d).toInt().coerceAtLeast(1)
+                val strokeWidth = if (selected) (2.2f * d).toInt().coerceAtLeast(2) else (1f * d).toInt().coerceAtLeast(1)
                 if (useGlass) {
-                    card.background = LiquidGlassDrawable.forCard(launcher, radiusPx = radius)
+                    card.background = LiquidGlassDrawable.forCard(
+                        launcher,
+                        radiusPx = radius,
+                        accentStrokeColor = if (selected) accent else 0
+                    )
                 } else {
                     card.background = GradientDrawable().apply {
                         cornerRadius = radius
@@ -110,7 +114,7 @@ object CustomizeSheet {
             }
 
             styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF141418.toInt())
-            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF3F2ED.toInt())
+            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF5F4EE.toInt())
             styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF1D1D22.toInt())
             styleCard(
                 b.themeCardLiquid,
@@ -118,7 +122,7 @@ object CustomizeSheet {
                 0xB81D1D23.toInt(),
                 useGlass = true
             )
-            b.themePreviewGlassChip.background = LiquidGlassDrawable.forPill(launcher, radiusPx = 8f * d)
+            b.themePreviewGlassChip.background = LiquidGlassDrawable.forPill(launcher, radiusPx = 9f * d)
         }
 
         fun syncStudioChips() {
@@ -128,9 +132,13 @@ object CustomizeSheet {
             styleChip(b.chipIconGlass, iconStyle == NothingPrefs.IconStyle.GLASS)
             styleChip(b.chipIconColor, iconStyle == NothingPrefs.IconStyle.COLOR)
 
+            val shape = NothingIconLogic.currentShape(launcher)
+            styleChip(b.chipShapeSquircle, shape == NothingPrefs.IconShape.SQUIRCLE)
+            styleChip(b.chipShapeCircle, shape == NothingPrefs.IconShape.CIRCLE)
+
             val bg = prefs.background
             styleChip(b.chipBgDots, bg == NothingPrefs.Background.DOTS)
-            styleChip(b.chipBgBlack, bg == NothingPrefs.Background.BLACK)
+            styleChip(b.chipBgBlack, bg == NothingPrefs.Background.SILK || bg == NothingPrefs.Background.BLACK)
             styleChip(b.chipBgWall, bg == NothingPrefs.Background.WALLPAPER)
 
             applyThemeCardAppearance()
@@ -142,7 +150,7 @@ object CustomizeSheet {
                 Tactile.confirm(it)
                 AccentTheme.applySurfacePreset(launcher, preset)
                 if (prefs.background == NothingPrefs.Background.BLACK) {
-                    prefs.background = NothingPrefs.Background.DOTS
+                    prefs.background = NothingPrefs.Background.SILK
                 }
                 AccentTheme.notifyThemeChanged()
                 (launcher as? NothingLauncher)?.refreshBackdropPublic()
@@ -167,6 +175,17 @@ object CustomizeSheet {
         wireIconChip(b.chipIconGlass, NothingPrefs.IconStyle.GLASS)
         wireIconChip(b.chipIconColor, NothingPrefs.IconStyle.COLOR)
 
+        fun wireShapeChip(v: TextView, shape: NothingPrefs.IconShape) {
+            Tactile.press(v)
+            v.setOnClickListener {
+                Tactile.tick(it)
+                NothingIconLogic.applyShape(launcher, shape)
+                syncStudioChips()
+            }
+        }
+        wireShapeChip(b.chipShapeSquircle, NothingPrefs.IconShape.SQUIRCLE)
+        wireShapeChip(b.chipShapeCircle, NothingPrefs.IconShape.CIRCLE)
+
         fun wireBgChip(v: TextView, targetBg: NothingPrefs.Background) {
             Tactile.press(v)
             v.setOnClickListener {
@@ -185,7 +204,7 @@ object CustomizeSheet {
             }
         }
         wireBgChip(b.chipBgDots, NothingPrefs.Background.DOTS)
-        wireBgChip(b.chipBgBlack, NothingPrefs.Background.BLACK)
+        wireBgChip(b.chipBgBlack, NothingPrefs.Background.SILK)
         wireBgChip(b.chipBgWall, NothingPrefs.Background.WALLPAPER)
 
         Tactile.press(b.chipSurfaces)

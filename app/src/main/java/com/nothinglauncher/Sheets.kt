@@ -69,12 +69,23 @@ object Sheets {
         hint: String,
         initial: String,
         maxLength: Int = 48,
+        resetLabel: String? = null,
+        onReset: (() -> Unit)? = null,
         onSave: (String) -> Unit
     ): Dialog {
         val b = DialogEditNoteBinding.inflate(LayoutInflater.from(context))
         val dialog = create(context, b.root)
         b.noteTitle.text = title
         b.noteInput.hint = hint
+        if (onReset != null) {
+            b.noteReset.visibility = View.VISIBLE
+            if (!resetLabel.isNullOrBlank()) b.noteReset.text = resetLabel
+            Tactile.press(b.noteReset)
+            b.noteReset.setOnClickListener {
+                dialog.dismiss()
+                onReset()
+            }
+        }
         b.noteInput.inputType = if (maxLength > 60) {
             android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
@@ -91,6 +102,8 @@ object Sheets {
         b.noteInput.filters = arrayOf(android.text.InputFilter.LengthFilter(maxLength))
         b.noteInput.setText(initial)
         b.noteInput.setSelection(b.noteInput.text.length)
+        Tactile.press(b.noteCancel)
+        Tactile.press(b.noteSave)
         b.noteCancel.setOnClickListener { dialog.dismiss() }
         b.noteSave.setOnClickListener {
             dialog.dismiss()
@@ -107,13 +120,15 @@ object Sheets {
         b.confirmTitle.setText(title)
         b.confirmBody.setText(body)
         b.confirmOk.setText(ok)
+        Tactile.press(b.confirmCancel)
+        Tactile.press(b.confirmOk)
         b.confirmCancel.setOnClickListener { dialog.dismiss() }
         b.confirmOk.setOnClickListener { dialog.dismiss(); onOk() }
         showSafely(context, dialog)
         return dialog
     }
 
-    /** Bottom-sheet single-choice picker styled natively in the Nothing sheet language. */
+    /** Bottom-sheet single-choice picker styled natively in the v18 optical glass sheet language. */
     fun showChoice(
         context: Context,
         title: String,
@@ -122,20 +137,30 @@ object Sheets {
         onPick: (Int) -> Unit
     ): Dialog {
         val d = context.resources.displayMetrics.density
-        val pad = (18 * d).toInt()
+        val pad = (20 * d).toInt()
         val container = android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_sheet)
-            setPadding(pad, (16 * d).toInt(), pad, pad)
+            setPadding(pad, (14 * d).toInt(), pad, pad)
         }
-        val titleView = DotMatrixView(context).apply {
-            text = title.uppercase()
-            dotColor = ContextCompat.getColor(context, R.color.dot_on)
-            dotScale = 0.38f
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                (18 * d).toInt()
-            )
+        val handle = View(context).apply {
+            setBackgroundResource(R.drawable.bg_drag_handle)
+            layoutParams = android.widget.LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * d).toInt()
+            }
+        }
+        container.addView(handle)
+
+        val titleView = android.widget.TextView(context).apply {
+            text = title
+            textSize = 18f
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            typeface = try {
+                androidx.core.content.res.ResourcesCompat.getFont(context, R.font.space_grotesk_medium)
+            } catch (_: Exception) {
+                null
+            }
         }
         container.addView(titleView)
 
@@ -152,11 +177,6 @@ object Sheets {
         val accent = AccentTheme.accentColor(context)
         val primaryText = ContextCompat.getColor(context, R.color.text_primary)
         val secondaryText = ContextCompat.getColor(context, R.color.text_secondary)
-        val mono = try {
-            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.space_mono_regular)
-        } catch (_: Exception) {
-            null
-        }
 
         labels.forEachIndexed { idx, label ->
             if (idx > 0) {
@@ -178,11 +198,11 @@ object Sheets {
             val isSel = idx == selected
             val tv = android.widget.TextView(context).apply {
                 text = label
-                textSize = 14f
+                textSize = 14.5f
                 setTextColor(if (isSel) primaryText else secondaryText)
             }
             val dot = View(context).apply {
-                val r = (7 * d).toInt()
+                val r = (8 * d).toInt()
                 layoutParams = android.widget.LinearLayout.LayoutParams(r, r)
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
@@ -201,18 +221,16 @@ object Sheets {
 
         val cancelBtn = android.widget.TextView(context).apply {
             setText(android.R.string.cancel)
-            typeface = mono
-            isAllCaps = true
-            textSize = 11f
-            letterSpacing = 0.08f
+            textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(secondaryText)
             setBackgroundResource(R.drawable.bg_pill_outline)
-            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            setPadding((14 * d).toInt(), (11 * d).toInt(), (14 * d).toInt(), (11 * d).toInt())
             layoutParams = android.widget.LinearLayout.LayoutParams(
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
+            Tactile.press(this)
             setOnClickListener { dialog.dismiss() }
         }
         container.addView(cancelBtn)

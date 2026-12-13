@@ -2,14 +2,14 @@
 <!-- Spacious 56dp app row matching Concept 3: crisp Space Grotesk titles and subtle letter cue. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="56dp"
+    android:layout_height="58dp"
     android:background="@drawable/fg_ripple_card"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="20dp"
-    android:paddingEnd="36dp">
+    android:paddingEnd="48dp">
 
     <TextView
         android:id="@+id/listAppTag"

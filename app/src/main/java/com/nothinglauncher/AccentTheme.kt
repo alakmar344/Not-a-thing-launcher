@@ -234,15 +234,17 @@ object AccentTheme {
     fun createSwatchDrawable(context: Context, palette: Palette, selected: Boolean): GradientDrawable {
         val d = context.resources.displayMetrics.density
         val strokePx = if (selected) (2.5f * d).toInt().coerceAtLeast(2) else (1 * d).toInt().coerceAtLeast(1)
+        val isNight = LiquidGlassDrawable.isNight(context)
         val strokeColor = ContextCompat.getColor(
             context,
             if (selected) R.color.text_primary else R.color.hairline_strong
         )
         if (palette == Palette.DYNAMIC) {
             val dynamicCol = resolveDynamicAccent(context)
+            val secondaryCol = if (isNight) 0xFF8A7FF6.toInt() else 0xFF6B5EE8.toInt()
             return GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(dynamicCol, 0xFF7E74F2.toInt())
+                intArrayOf(dynamicCol, secondaryCol, 0xFF3FB7D8.toInt())
             ).apply {
                 shape = GradientDrawable.OVAL
                 setStroke(strokePx, strokeColor)
@@ -325,17 +327,32 @@ object AccentTheme {
         val density = context.resources.displayMetrics.density
         val radius = context.resources.getDimension(R.dimen.tile_radius)
         when (surface) {
-            WidgetSurface.DEFAULT -> view.setBackgroundResource(
-                if (defaultLight) R.drawable.bg_tile_light else R.drawable.bg_tile_dark
-            )
+            WidgetSurface.DEFAULT -> {
+                val isDark = LiquidGlassDrawable.isNight(context)
+                if (!isDark || defaultLight) {
+                    view.setBackgroundResource(if (defaultLight) R.drawable.bg_tile_light else R.drawable.bg_tile_dark)
+                } else {
+                    view.background = GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(0xFF16161C.toInt(), 0xFF0C0C10.toInt())
+                    ).apply {
+                        cornerRadius = radius
+                        setStroke((0.85f * density).toInt().coerceAtLeast(1), 0xFF282832.toInt())
+                    }
+                }
+            }
             WidgetSurface.DARK -> view.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF18181B.toInt(), 0xFF0C0C0E.toInt())
+                intArrayOf(0xFF16161C.toInt(), 0xFF0A0A0D.toInt())
             ).apply {
                 cornerRadius = radius
-                setStroke((1 * density).toInt().coerceAtLeast(1), 0xFF232327.toInt())
+                setStroke((0.85f * density).toInt().coerceAtLeast(1), 0xFF282832.toInt())
             }
-            WidgetSurface.PAPER -> view.setBackgroundResource(R.drawable.bg_tile_light)
+            WidgetSurface.PAPER -> view.background = GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(ContextCompat.getColor(context, R.color.paper))
+                setStroke((0.85f * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.tile_light_stroke))
+            }
             WidgetSurface.GLASS -> {
                 val isDark = LiquidGlassDrawable.isNight(context)
                 view.background = LiquidGlassDrawable.forCard(context, isDark, radius)

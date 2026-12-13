@@ -203,8 +203,14 @@ class NothingSearchAdapterProvider(
 
         val cn = info.componentName
         holder.title.text = cn?.let { prefs.customAppLabels[it.flattenToString()] } ?: info.title
-        holder.tag.text = info.sectionName
-        val size = (34 * ctx.resources.displayMetrics.density).toInt()
+        val currSec = info.sectionName?.toString().orEmpty()
+        val prevSec = if (position > 0) {
+            (lookupAdapterItem(view, position - 1, false)?.itemInfo as? AppInfo)?.sectionName?.toString().orEmpty()
+        } else {
+            ""
+        }
+        holder.tag.text = if (position == 0 || currSec != prevSec) currSec else ""
+        val size = (36 * ctx.resources.displayMetrics.density).toInt()
         val bmp = info.bitmap.icon
         val pkg = cn?.packageName ?: info.targetPackage
         if (bmp != null) {
@@ -212,11 +218,12 @@ class NothingSearchAdapterProvider(
         } else if (!pkg.isNullOrBlank()) {
             val packPkg = prefs.iconPackPackage
             val style = NothingIconLogic.currentStyle(ctx)
+            val shape = NothingIconLogic.currentShape(ctx)
             val night = NothingIconLogic.isNight(ctx)
             val compKey = cn?.flattenToString() ?: pkg
             val customSpec = prefs.customAppIcons[compKey].orEmpty()
-            val cacheKey = "list:$compKey:${style.name}:$packPkg:$customSpec:$night"
-            val cachedDrawable = IconFactory.getCached(ctx.resources, style, size, cacheKey)
+            val cacheKey = "list:$compKey:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
+            val cachedDrawable = IconFactory.getCached(ctx.resources, style, size, cacheKey, shape)
             if (cachedDrawable != null) {
                 holder.iconView.setImageDrawable(cachedDrawable)
             } else {
@@ -230,7 +237,7 @@ class NothingSearchAdapterProvider(
                 }
                 val d = packIcon ?: try { ctx.packageManager.getApplicationIcon(pkg) } catch (_: Throwable) { null }
                 if (d != null) {
-                    holder.iconView.setImageDrawable(IconFactory.render(ctx.resources, d, style, size, cacheKey = cacheKey))
+                    holder.iconView.setImageDrawable(IconFactory.render(ctx.resources, d, style, size, cacheKey = cacheKey, shape = shape))
                 } else {
                     holder.iconView.setImageDrawable(null)
                 }

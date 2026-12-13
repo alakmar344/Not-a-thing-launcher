@@ -50,6 +50,7 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
         val kicker = root.findViewById<TextView>(R.id.bentoKicker)
         val headline = root.findViewById<TextView>(R.id.bentoHeadline)
         val sub = root.findViewById<TextView>(R.id.bentoSub)
+        val editorialClock = root.findViewById<com.nothinglauncher.EditorialClockView?>(R.id.bentoEditorialClock)
         val clock = root.findViewById<DotMatrixClockView>(R.id.bentoClock)
         val yearCanvas = root.findViewById<YearDotsCanvasView>(R.id.bentoYearCanvas)
         val battery = root.findViewById<BatteryDotsView>(R.id.bentoBattery)
@@ -92,6 +93,8 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
             kicker.setTextColor(sc.textSecondary)
             headline.setTextColor(sc.textPrimary)
             sub.setTextColor(sc.textSecondary)
+            editorialClock?.textColor = sc.onDot
+            editorialClock?.accentColor = accent
             clock.dotColor = sc.onDot
             clock.offColor = sc.offDot
             clock.accentColor = accent
@@ -99,6 +102,7 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
             battery.accentColor = accent
             battery.applySurfaceColors(sc)
 
+            editorialClock?.visibility = View.GONE
             clock.visibility = View.GONE
             yearCanvas.visibility = View.GONE
             battery.visibility = View.GONE
@@ -108,8 +112,16 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                 "CLOCK" -> {
                     kicker.setText(R.string.local_time)
                     headline.visibility = View.GONE
-                    clock.visibility = View.VISIBLE
-                    clock.tick()
+                    if (prefs.clockFaceMode == 4) {
+                        clock.visibility = View.VISIBLE
+                        clock.tick()
+                    } else if (editorialClock != null) {
+                        editorialClock.visibility = View.VISIBLE
+                        editorialClock.tick()
+                    } else {
+                        clock.visibility = View.VISIBLE
+                        clock.tick()
+                    }
                     val now = Calendar.getInstance()
                     sub.text = DateFormat.format(
                         DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMd"),

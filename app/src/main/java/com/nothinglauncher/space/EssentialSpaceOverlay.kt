@@ -650,6 +650,17 @@ class EssentialSpaceOverlay(
     fun bindAll() {
         val view = rootView ?: return
         applyBackdropSurface(view)
+        listOf(
+            R.id.spaceTimerCard,
+            R.id.spaceCaptureCard,
+            R.id.spaceDigestCard,
+            R.id.spaceMediaCard,
+            R.id.spaceHabitCard
+        ).forEach { id ->
+            view.findViewById<View?>(id)?.let { card ->
+                AccentTheme.applyWidgetSurface(card, launcher, "desk", defaultLight = false)
+            }
+        }
         val accent = AccentTheme.accentColor(launcher)
         AccentTheme.tintDot(view.findViewById(R.id.essentialBriefingDot), launcher)
         AccentTheme.tintDot(view.findViewById(R.id.spaceRecDot), launcher)
@@ -707,10 +718,10 @@ class EssentialSpaceOverlay(
             val tile = view.findViewById<View>(id)
             val icon = view.findViewById<ImageView>(iconId)
             val label = view.findViewById<TextView>(labelId)
-            tile.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
-            val tint = if (active) accent else normalIcon
+            val tileColors = AccentTheme.applySurfaceTile(tile, launcher, "desk", active, defaultLight = false)
+            val tint = if (active) accent else tileColors.textPrimary
             icon.setColorFilter(tint)
-            label.setTextColor(if (active) launcher.getColor(R.color.pill_active_text) else dimText)
+            label.setTextColor(if (active) tileColors.textPrimary else tileColors.textSecondary)
         }
 
         styleTile(R.id.spaceTorchBtn, R.id.spaceTorchIcon, R.id.spaceTorchLabel, HardwareControlRepository.torchOn)
@@ -816,7 +827,7 @@ class EssentialSpaceOverlay(
         val memoLabel = view.findViewById<TextView>(R.id.spaceMemoLabel)
 
         val rec = VoiceMemoRepository.isRecording
-        voiceBtn.setText(if (rec) R.string.memo_stop else R.string.memo_record)
+        voiceBtn.setText(if (rec) R.string.memo_stop else R.string.nt_space_voice_short)
         voiceBtn.setTextColor(if (rec) AccentTheme.accentColor(launcher) else launcher.getColor(R.color.text_primary))
 
         val latest = VoiceMemoRepository.listMemos(launcher).firstOrNull()

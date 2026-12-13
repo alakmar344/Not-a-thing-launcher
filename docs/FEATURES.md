@@ -1,14 +1,13 @@
 # Features
 
-Not a Thing Launcher **v16** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a deeply upscaled UI, UX, and telemetry surface — introducing live flicker-free theme propagation, segmented dot-matrix telemetry bars, dual-intensity dot icons, daily Pomodoro focus session tracking with auto-soundscapes, batch surface studio presets, and expanded offline developer & calendar commands across Android 8.0 – 17.
+Not a Thing Launcher **v18** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a signature Noir Obsidian & Warm Alabaster Liquid Crystal UI, a rewritten zero-shrink Squircle/Circle [`IconFactory`](../app/src/main/java/com/nothinglauncher/IconFactory.kt), an Editorial default clock ([`EditorialClockView`](../app/src/main/java/com/nothinglauncher/EditorialClockView.kt)), frosted-glass bottom sheets everywhere, segmented telemetry gauges, scientific Command Search, and offline encrypted backups across Android 8.0 – 17.
 
 All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. Historical v15.6, v15, v13, v12, and pre-v11 feature catalogs live under [`archive/`](archive/).
 
 ## Quiet Luxury, Subtle Liquid Glass & Viral Setup Sharing
 
 - **Subtle Liquid Glass (`LiquidGlassDrawable`) & Dynamic Wallpaper Accent:** Floating Search Capsule, bottom sheets, `GLASS` surfaces (`SurfacePreset.LIQUID`), and optional `GLASS` circular icons combine calm smoked translucency with a soft top catchlight and a `1dp` directional specular rim (`AccentTheme.Palette.DYNAMIC` extracts your wallpaper's vibrant hue on API 27+).
-- **Decluttered 4-Section Home Studio (`CustomizeSheet`) & `"Choose your look"` Hub:** Customize features visual `Obsidian · Paper · Monolith · Liquid` preview cards, clean `Mono · Dots · Glass · Color` icon pills, `Grid · Pure · Photo` canvas pills, inline accents, and `Wallpaper · Widgets · Share · Settings` tiles without jarring `recreate()` flashes. `LauncherEntryActivity` previews your live clock/weather/icons interactively and handles `nothing://setup` deep links.
-- **Crisp Duotone Stencil `MONO`, Per-App Icon Picker & Home Lock:** `IconFactory` extracts clean high-contrast duotone stencils from multi-color app artwork, `NothingShortcuts.CHANGE_ICON` lets you assign built-in monochrome symbols or pack glyphs per app, and Settings → *Home* adds **Lock home layout** (`lockHomeLayout`) to block accidental icon/widget drags.
+- **Signature Customize Studio, Ink/Glass/Pure Icons & Layout Lock:** Customize Studio features visual `Obsidian · Alabaster · Monolith · Crystal` look cards, `Pure · Ink · Glass · Matrix` icon styles, `Squircle · Circle` icon geometry, `Grid · Silk · Photo` canvas pills (`Background.SILK`), inline accents, and `Preferences · Wallpaper · Widgets · Share` tiles without `recreate()` flashes. `IconFactory` extracts crisp 3D-chroma + edge duotone stencils (`computeDuotoneStencilPixels()`), `NothingShortcuts.CHANGE_ICON` lets you pick custom glyphs per app, and Settings adds **Lock home layout**.
 - **Calm `-1` Morning Space Checklists & Dot-Wave Drawer:** Phone `-1` Space turns `[ ]` / `- ` lines in Quick Note into tappable dot checkboxes (`toggleChecklistLine()`) while removing noisy RAM/Storage clutter; the App Drawer adds a Niagara-style right-edge A–Z `DotWaveIndexView` thumb scrubber in `List` and `Grid` views.
 - **5-Second Museum Setup Poster & `NT2:` QR Sharing:** Tap **Customize → Share** to export or share a `1080×1350` setup poster PNG with a circular dot-matrix QR (`nothing://setup?c=NT2:...`) and preview incoming themes cleanly before applying — Vault apps and private notes never leave your device unless you perform a `DeviceAuthGate`-encrypted backup.
 
@@ -52,7 +51,7 @@ Swipe right from Home page 0 to reveal Daily Briefing (greeting, weather pill, a
 
 Available under *Not a Thing* in `Customize → Widgets`:
 
-1. **Clock (`ClockWidget`)** — Digital (12/24h + seconds), `AnalogDotClockView`, editorial `WordClockFormatter`, and live-timezone World Clock (`worldClockZoneId` rendered directly on the main dot matrix with local time in the header pill).
+1. **Clock (`ClockWidget`)** — Editorial typographic face (`EditorialClockView` default), 13-seg LED Matrix, `AnalogDotClockView`, editorial `WordClockFormatter`, and live-timezone World Clock.
 2. **Battery & Calendar (`BatteryCalendarWidget`)** — Full-width Battery dot ring + charging bolt and Calendar card (empty alarm row auto-hidden).
 3. **Weather (`WeatherWidget`)** — Live Open-Meteo conditions, 12h temperature sparkline, hourly rain baseline, & wind speed.
 4. **Media Player (`MediaWidget`)** — Track/artist, transport controls, audio route, and Bayer 4×4 halftone album art.

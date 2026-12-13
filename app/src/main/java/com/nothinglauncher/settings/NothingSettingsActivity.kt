@@ -66,7 +66,12 @@ class NothingSettingsActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.settingsRoot.background = DotGridDrawable.forTier(this)
+        val lightBars = NothingIconLogic.isNight(this) != 1
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
+        applySettingsBackdrop()
         binding.backButton.setOnClickListener { finish() }
 
         val density = resources.displayMetrics.density
@@ -231,21 +236,34 @@ class NothingSettingsActivity : AppCompatActivity() {
                 refreshAll()
             }
 
+        prefs.iconStyle.let { _ ->
             val iconStyles = NothingPrefs.IconStyle.entries
             SettingsUi.choiceRow(
                 card,
                 getString(R.string.nt_setting_icon_style),
                 getString(R.string.setting_icons_sub),
                 listOf(
-                    getString(R.string.icons_mono),
-                    getString(R.string.icons_color),
-                    getString(R.string.nt_chip_dots_clean),
+                    getString(R.string.nt_chip_ink),
+                    getString(R.string.nt_chip_pure),
+                    getString(R.string.nt_chip_matrix),
                     getString(R.string.nt_chip_glass)
                 ),
                 iconStyles.indexOf(NothingIconLogic.currentStyle(this)).coerceAtLeast(0)
             ) { idx ->
                 NothingIconLogic.applyStyle(this, iconStyles[idx])
             }
+
+            val iconShapes = NothingPrefs.IconShape.entries
+            SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_icon_shape),
+                getString(R.string.nt_setting_icon_shape_sub),
+                listOf(getString(R.string.nt_shape_squircle), getString(R.string.nt_shape_circle)),
+                iconShapes.indexOf(NothingIconLogic.currentShape(this)).coerceAtLeast(0)
+            ) { idx ->
+                NothingIconLogic.applyShape(this, iconShapes[idx])
+            }
+        }
 
             dynamicRow(card, getString(R.string.nt_setting_icon_pack), subProvider = {
                 val pkg = prefs.iconPackPackage
@@ -262,11 +280,25 @@ class NothingSettingsActivity : AppCompatActivity() {
                 }
             }
 
+            val bgEntries = listOf(
+                NothingPrefs.Background.DOTS,
+                NothingPrefs.Background.SILK,
+                NothingPrefs.Background.BLACK,
+                NothingPrefs.Background.WALLPAPER
+            )
             SettingsUi.choiceRow(
                 card, getString(R.string.setting_background), getString(R.string.setting_background_sub),
-                listOf(getString(R.string.bg_dots), getString(R.string.bg_black), getString(R.string.bg_wallpaper)),
-                prefs.background.ordinal
-            ) { prefs.background = NothingPrefs.Background.entries[it] }
+                listOf(
+                    getString(R.string.nt_chip_grid),
+                    getString(R.string.nt_chip_silk),
+                    getString(R.string.bg_black),
+                    getString(R.string.bg_wallpaper)
+                ),
+                bgEntries.indexOf(prefs.background).coerceAtLeast(0)
+            ) {
+                prefs.background = bgEntries[it]
+                applySettingsBackdrop()
+            }
 
             lateinit var qualityRow: ItemSettingRowBinding
             qualityRow = SettingsUi.choiceRow(
@@ -442,9 +474,17 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.actionRow(card, getString(R.string.nt_setting_advanced), getString(R.string.nt_setting_advanced_sub)) {
                 Intents.start(this, Intent(this, com.android.launcher3.settings.SettingsActivity::class.java))
             }
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "16" }))
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "18" }))
         }
         refreshAll()
+    }
+
+    private fun applySettingsBackdrop() {
+        if (prefs.background == NothingPrefs.Background.BLACK) {
+            binding.settingsRoot.setBackgroundColor(getColor(R.color.nothing_bg))
+        } else {
+            binding.settingsRoot.background = DotGridDrawable.forTier(this)
+        }
     }
 
     private fun tintAllSectionDots(root: View) {
@@ -477,7 +517,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
         val titleMatrix = DotMatrixView(this).apply {
-            text = "STUDIO 16"
+            text = "STUDIO 18"
             dotColor = getColor(R.color.dot_on)
             accentIndices = setOf(7, 8)
             dotScale = 0.40f
@@ -533,7 +573,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
         val enterDesk = TextView(this).apply {
-            setText(R.string.nt_desk_launch)
+            setText(R.string.nt_standby_hud_pill)
             textSize = 10.5f
             setTextColor(getColor(R.color.pill_active_text))
             setBackgroundResource(R.drawable.bg_pill_white)

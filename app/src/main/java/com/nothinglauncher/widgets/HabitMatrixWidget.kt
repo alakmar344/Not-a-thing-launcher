@@ -53,12 +53,13 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             grid.applySurfaceColors(sc)
             title.setTextColor(sc.textPrimary)
             streakTv.setTextColor(sc.textSecondary)
-            title.text = prefs.habitTitle.uppercase(Locale.getDefault())
+            title.text = prefs.habitTitle.trim().lowercase(Locale.getDefault())
+                .replaceFirstChar { it.titlecase(Locale.getDefault()) }
             val dates = prefs.habitDates
             val streak = computeStreak(dates)
             val best = maxOf(prefs.habitBestStreak, streak)
             if (best > prefs.habitBestStreak) prefs.habitBestStreak = best
-            streakTv.text = if (best > streak && streak > 0) "${streak}D \u00B7 BEST ${best}D" else "${streak}D"
+            streakTv.text = "${streak}d"
             val doneToday = dates.contains(todayKey())
             toggleBtn.setText(if (doneToday) R.string.habit_done else R.string.habit_log)
             toggleBtn.setBackgroundResource(if (doneToday) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)

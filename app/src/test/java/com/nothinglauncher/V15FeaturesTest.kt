@@ -168,7 +168,7 @@ class V15FeaturesTest {
     @Test
     fun nothingPrefsExportsVersion16AndClampsSoundscapePreset() {
         val obj = JSONObject(prefs.exportToJson())
-        assertEquals(16, obj.getInt("version"))
+        assertEquals(18, obj.getInt("version"))
 
         val lowPayload = JSONObject().apply {
             put("version", 16)
@@ -235,7 +235,7 @@ class V15FeaturesTest {
         }
         val dotTexts = mutableListOf<String>()
         collectDotTitles(rightCol, dotTexts)
-        assertTrue("Expected STUDIO 16 hero header", dotTexts.any { it == "STUDIO 16" })
+        assertTrue("Expected STUDIO 18 hero header", dotTexts.any { it == "STUDIO 18" })
         assertEquals(NothingPrefs.IconStyle.DOTS, NothingIconLogic.currentStyle(activity))
     }
 

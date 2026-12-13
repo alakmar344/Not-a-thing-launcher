@@ -14,6 +14,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
@@ -22,26 +23,34 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import androidx.collection.LruCache
 import com.nothinglauncher.perf.VisualTier
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.pow
+import kotlin.math.sign
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
- * Turns any app icon into a consistent circular launcher icon in the Nothing OS design language.
+ * Turns any app icon (adaptive, legacy raster, OEM-framed, monochrome, or icon-pack) into a crisp
+ * optical Squircle or Circle icon without double-shrinking, legacy solid blobs, or vanishing hues.
  *
  * Styles:
- * - **MONO:** Android 13+ monochrome layer or sparse adaptive foreground as crisp glyph in disc;
- *   colorful non-sparse icons extract high-contrast monochrome silhouettes rather than muddy grey.
- * - **DOTS:** Hardware LED dot-matrix glyph — samples the app's monochrome/silhouette mask onto
- *   a 13x13 circular dot grid inside the disc!
- * - **COLOR:** Original artwork uniformly clipped to a circle.
+ * - **COLOR ("Pure"):** Native artwork framed edge-to-edge with a subtle optical glass rim.
+ * - **MONO ("Ink"):** Multi-channel perceptual silhouette extraction (luminance + 3D chroma + Sobel edges)
+ *   on a matte obsidian or alabaster ceramic housing.
+ * - **GLASS ("Glass"):** Smoked translucent Crystal Glass lens with directional catchlight & rim + crisp glyph.
+ * - **DOTS ("Matrix"):** 3x3 supersampled 13x13 tactile dot-matrix glyph.
  */
 object IconFactory {
 
-    private const val DISC_COLOR_DARK = 0xFF1C1C1F.toInt()
-    private const val GLYPH_COLOR_DARK = 0xFFF2F2F0.toInt()
-    private const val RIM_COLOR_DARK = 0xFF2C2C31.toInt()
+    private const val DISC_COLOR_DARK = 0xFF19191E.toInt()
+    private const val GLYPH_COLOR_DARK = 0xFFF4F4F1.toInt()
+    private const val RIM_COLOR_DARK = 0xFF2D2D36.toInt()
 
-    private const val DISC_COLOR_LIGHT = 0xFFECECE8.toInt()
-    private const val GLYPH_COLOR_LIGHT = 0xFF0E0E10.toInt()
-    private const val RIM_COLOR_LIGHT = 0xFFD8D8D4.toInt()
+    private const val DISC_COLOR_LIGHT = 0xFFECEAE3.toInt()
+    private const val GLYPH_COLOR_LIGHT = 0xFF111114.toInt()
+    private const val RIM_COLOR_LIGHT = 0xFFD2D0C8.toInt()
 
     private const val DOT_GRID = 13
     private const val DOT_SUB = 3
@@ -49,6 +58,23 @@ object IconFactory {
     private const val SPARSE_PROBE = 48
     private const val STENCIL_RES = 96
     private const val MAX_SCRATCH_BMP_PX = 384
+    private const val SQUIRCLE_STEPS = 72
+    private const val SQUIRCLE_EXP = 4.5f
+
+    // Precomputed normalized [0..1] superellipse unit curve: zero trig/pow during runtime icon loads.
+    private val SQUIRCLE_X = FloatArray(SQUIRCLE_STEPS)
+    private val SQUIRCLE_Y = FloatArray(SQUIRCLE_STEPS)
+
+    init {
+        val power = 2.0 / SQUIRCLE_EXP
+        for (i in 0 until SQUIRCLE_STEPS) {
+            val theta = (2.0 * Math.PI * i) / SQUIRCLE_STEPS
+            val c = cos(theta)
+            val s = sin(theta)
+            SQUIRCLE_X[i] = (0.5 + 0.5 * sign(c) * abs(c).pow(power)).toFloat()
+            SQUIRCLE_Y[i] = (0.5 + 0.5 * sign(s) * abs(s).pow(power)).toFloat()
+        }
+    }
 
     private fun defaultCacheMaxBytes(): Int =
         (Runtime.getRuntime().maxMemory() / 16).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
@@ -57,18 +83,12 @@ object IconFactory {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
 
-    // Immutable shared ColorFilters eliminate per-icon native filter allocations.
     private val MONO_TINT_DARK = PorterDuffColorFilter(GLYPH_COLOR_DARK, PorterDuff.Mode.SRC_IN)
     private val MONO_TINT_LIGHT = PorterDuffColorFilter(GLYPH_COLOR_LIGHT, PorterDuff.Mode.SRC_IN)
-    private val GREY_ADAPTIVE_DARK = buildGreyFilter(1.05f, 12f)
-    private val GREY_ADAPTIVE_LIGHT = buildGreyFilter(1.05f, -14f)
-    private val GREY_LEGACY_DARK = buildGreyFilter(1.05f, 18f)
-    private val GREY_LEGACY_LIGHT = buildGreyFilter(1.05f, -15f)
 
-    // Precomputed 13x13 circular dot mask (skip diagonal corners without per-pixel sqrt/mul).
     private val DOT_MASK_13 = BooleanArray(DOT_GRID * DOT_GRID).apply {
         val center = (DOT_GRID - 1) / 2f
-        val maxDistSq = (DOT_GRID * 0.50f) * (DOT_GRID * 0.50f)
+        val maxDistSq = (DOT_GRID * 0.51f) * (DOT_GRID * 0.51f)
         for (row in 0 until DOT_GRID) {
             for (col in 0 until DOT_GRID) {
                 val dx = col - center
@@ -78,12 +98,11 @@ object IconFactory {
         }
     }
 
-    /** Per-thread reusable scratch buffers so icon rendering creates zero temp Bitmaps/Paints/Arrays. */
     private class ThreadScratch {
         val paintFill = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         val paintBitmap = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        val paintLegacy = Paint(Paint.FILTER_BITMAP_FLAG)
+        val paintLegacy = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         val paintDotOn = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintDotMid = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintDotOff = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -101,11 +120,15 @@ object IconFactory {
         val paintGlassBody = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintGlassSheen = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintGlassRim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        val rectTmp = RectF()
 
         var scratchBitmap: Bitmap? = null
         var scratchSize: Int = 0
-        var lastCircleSize: Int = -1
-        val circlePath = Path()
+        var lastShapeSize: Int = -1
+        var lastShapeType: NothingPrefs.IconShape? = null
+        var lastRimInset: Float = -1f
+        val shapePath = Path()
+        val rimPath = Path()
 
         fun acquireBitmap(size: Int): Bitmap {
             val existing = scratchBitmap
@@ -128,13 +151,37 @@ object IconFactory {
             }
         }
 
-        fun circlePath(size: Int): Path {
-            if (lastCircleSize != size) {
-                circlePath.reset()
-                circlePath.addCircle(size / 2f, size / 2f, size / 2f, Path.Direction.CW)
-                lastCircleSize = size
+        fun shapePath(size: Int, shape: NothingPrefs.IconShape): Path {
+            if (lastShapeSize != size || lastShapeType != shape) {
+                buildContour(shapePath, size.toFloat(), 0f, shape)
+                lastShapeSize = size
+                lastShapeType = shape
+                lastRimInset = -1f
             }
-            return circlePath
+            return shapePath
+        }
+
+        fun rimPath(size: Int, inset: Float, shape: NothingPrefs.IconShape): Path {
+            if (lastShapeSize != size || lastShapeType != shape || abs(lastRimInset - inset) > 0.05f) {
+                buildContour(rimPath, size.toFloat(), inset, shape)
+                lastRimInset = inset
+            }
+            return rimPath
+        }
+
+        private fun buildContour(out: Path, sizeF: Float, inset: Float, shape: NothingPrefs.IconShape) {
+            out.reset()
+            val half = sizeF * 0.5f
+            if (shape == NothingPrefs.IconShape.CIRCLE) {
+                out.addCircle(half, half, (half - inset).coerceAtLeast(1f), Path.Direction.CW)
+                return
+            }
+            val span = (sizeF - inset * 2f).coerceAtLeast(2f)
+            out.moveTo(inset + SQUIRCLE_X[0] * span, inset + SQUIRCLE_Y[0] * span)
+            for (i in 1 until SQUIRCLE_STEPS) {
+                out.lineTo(inset + SQUIRCLE_X[i] * span, inset + SQUIRCLE_Y[i] * span)
+            }
+            out.close()
         }
     }
 
@@ -175,10 +222,11 @@ object IconFactory {
         resources: Resources,
         style: NothingPrefs.IconStyle,
         sizePx: Int,
-        cacheKey: String
+        cacheKey: String,
+        shape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
     ): BitmapDrawable? {
         val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
-        val fullKey = "${cacheKey}_${style.name}_${sizePx}_$isLight"
+        val fullKey = "${cacheKey}_${style.name}_${shape.name}_${sizePx}_$isLight"
         val cached = iconCache.get(fullKey) ?: return null
         return if (!cached.isRecycled) BitmapDrawable(resources, cached) else null
     }
@@ -188,10 +236,11 @@ object IconFactory {
         source: Drawable,
         style: NothingPrefs.IconStyle,
         sizePx: Int,
-        cacheKey: String? = null
+        cacheKey: String? = null,
+        shape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
     ): Drawable {
         val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
-        val fullKey = if (cacheKey != null) "${cacheKey}_${style.name}_${sizePx}_$isLight" else null
+        val fullKey = if (cacheKey != null) "${cacheKey}_${style.name}_${shape.name}_${sizePx}_$isLight" else null
         if (fullKey != null) {
             val cached = iconCache.get(fullKey)
             if (cached != null && !cached.isRecycled) {
@@ -205,16 +254,22 @@ object IconFactory {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) source.monochrome else null
             )
         } else null
-        val drawable = renderInternal(resources, source, layers, style, sizePx, isLight)
+        val drawable = renderInternal(resources, source, layers, style, shape, sizePx, isLight)
         if (fullKey != null && drawable is BitmapDrawable && drawable.bitmap != null) {
             iconCache.put(fullKey, drawable.bitmap)
         }
         return drawable
     }
 
-    fun renderLayers(resources: Resources, layers: Layers, style: NothingPrefs.IconStyle, sizePx: Int): Drawable {
+    fun renderLayers(
+        resources: Resources,
+        layers: Layers,
+        style: NothingPrefs.IconStyle,
+        sizePx: Int,
+        shape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
+    ): Drawable {
         val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
-        return renderInternal(resources, layers.foreground ?: layers.background ?: ColorDrawable(0), layers, style, sizePx, isLight)
+        return renderInternal(resources, layers.foreground ?: layers.background ?: ColorDrawable(0), layers, style, shape, sizePx, isLight)
     }
 
     private fun renderInternal(
@@ -222,6 +277,7 @@ object IconFactory {
         source: Drawable,
         layers: Layers?,
         style: NothingPrefs.IconStyle,
+        shape: NothingPrefs.IconShape,
         sizePx: Int,
         isLight: Boolean
     ): Drawable {
@@ -229,29 +285,45 @@ object IconFactory {
         val sizePx = sizePx.coerceAtLeast(1)
         val bitmap = try {
             when (style) {
-                NothingPrefs.IconStyle.MONO -> renderMono(source, layers, sizePx, isLight)
-                NothingPrefs.IconStyle.DOTS -> renderDotGlyph(source, layers, sizePx, isLight)
-                NothingPrefs.IconStyle.COLOR -> renderColor(source, layers, sizePx, isLight)
-                NothingPrefs.IconStyle.GLASS -> renderGlass(source, layers, sizePx, isLight)
+                NothingPrefs.IconStyle.MONO -> renderMono(source, layers, shape, sizePx, isLight)
+                NothingPrefs.IconStyle.DOTS -> renderDotGlyph(source, layers, shape, sizePx, isLight)
+                NothingPrefs.IconStyle.COLOR -> renderColor(source, layers, shape, sizePx, isLight)
+                NothingPrefs.IconStyle.GLASS -> renderGlass(source, layers, shape, sizePx, isLight)
             }
         } catch (_: Exception) {
-            renderFallback(source, sizePx, isLight)
+            renderFallback(source, shape, sizePx, isLight)
         }
         return BitmapDrawable(resources, bitmap)
     }
 
-    private fun drawDisc(canvas: Canvas, size: Int, isLight: Boolean, s: ThreadScratch) {
+    private fun drawHousing(canvas: Canvas, size: Int, shape: NothingPrefs.IconShape, isLight: Boolean, s: ThreadScratch) {
         val discColor = if (isLight) DISC_COLOR_LIGHT else DISC_COLOR_DARK
         val rimColor = if (isLight) RIM_COLOR_LIGHT else RIM_COLOR_DARK
-        val half = size / 2f
         val fill = s.paintFill
         fill.color = discColor
-        canvas.drawCircle(half, half, half, fill)
-        val strokeW = size / 56f
+        canvas.drawPath(s.shapePath(size, shape), fill)
+        val strokeW = (size / 54f).coerceAtLeast(1.2f)
         val rim = s.paintStroke
         rim.color = rimColor
         rim.strokeWidth = strokeW
-        canvas.drawCircle(half, half, half - strokeW / 2f, rim)
+        canvas.drawPath(s.rimPath(size, strokeW * 0.5f, shape), rim)
+    }
+
+    private fun drawOpticalRim(canvas: Canvas, size: Int, shape: NothingPrefs.IconShape, isLight: Boolean, s: ThreadScratch) {
+        val sizeF = size.toFloat()
+        val strokeW = (size / 42f).coerceAtLeast(1.2f)
+        val colors = if (isLight) {
+            intArrayOf(0xD6FFFFFF.toInt(), 0x3894928B, 0x24111114)
+        } else {
+            intArrayOf(0x4EFFFFFF, 0x1AFFFFFF, 0x0AFFFFFF)
+        }
+        s.paintGlassRim.strokeWidth = strokeW
+        s.paintGlassRim.shader = LinearGradient(
+            0f, 0f, sizeF, sizeF,
+            colors, floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawPath(s.rimPath(size, strokeW * 0.5f, shape), s.paintGlassRim)
     }
 
     private fun drawLayer(canvas: Canvas, layer: Drawable, size: Int, filterPaint: Paint? = null, s: ThreadScratch? = null) {
@@ -270,13 +342,19 @@ object IconFactory {
         }
     }
 
-    private fun renderMono(source: Drawable, layers: Layers?, size: Int, isLight: Boolean): Bitmap {
+    private fun renderMono(
+        source: Drawable,
+        layers: Layers?,
+        shape: NothingPrefs.IconShape,
+        size: Int,
+        isLight: Boolean
+    ): Bitmap {
         val s = scratchTL.get()!!
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        drawDisc(canvas, size, isLight, s)
-        canvas.save()
-        canvas.clipPath(s.circlePath(size))
+        drawHousing(canvas, size, shape, isLight, s)
+        val save = canvas.save()
+        canvas.clipPath(s.shapePath(size, shape))
 
         val monochrome = layers?.monochrome
         val foreground = layers?.foreground
@@ -292,43 +370,41 @@ object IconFactory {
                 s.paintBitmap.colorFilter = null
             }
             else -> {
-                // High-contrast duotone luminance stencil extraction: turns colored app artwork
-                // into a crisp white/ink symbol inside the disc rather than washed-out grey.
                 extractDuotoneStencil(source, layers, isLight, s)
                 s.paintBitmap.colorFilter = null
-                canvas.drawBitmap(
-                    s.stencilProbe,
-                    null,
-                    android.graphics.RectF(0f, 0f, size.toFloat(), size.toFloat()),
-                    s.paintBitmap
-                )
+                s.rectTmp.set(0f, 0f, size.toFloat(), size.toFloat())
+                canvas.drawBitmap(s.stencilProbe, null, s.rectTmp, s.paintBitmap)
             }
         }
-        canvas.restore()
+        canvas.restoreToCount(save)
         return bmp
     }
 
-    private fun renderGlass(source: Drawable, layers: Layers?, size: Int, isLight: Boolean): Bitmap {
+    private fun renderGlass(
+        source: Drawable,
+        layers: Layers?,
+        shape: NothingPrefs.IconShape,
+        size: Int,
+        isLight: Boolean
+    ): Bitmap {
         val s = scratchTL.get()!!
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val half = size / 2f
         val sizeF = size.toFloat()
 
-        // Smoked translucent Liquid Glass disc body
-        val topCol = if (isLight) 0xEBFFFFFF.toInt() else 0xC224242C.toInt()
-        val botCol = if (isLight) 0xCCEDEAE3.toInt() else 0xA0111116.toInt()
+        // Smoked translucent Crystal Glass lens body
+        val topCol = if (isLight) 0xEBFFFFFF.toInt() else 0xC622222A.toInt()
+        val botCol = if (isLight) 0xCDEAE7DF.toInt() else 0xA8101015.toInt()
         s.paintGlassBody.shader = LinearGradient(0f, 0f, 0f, sizeF, topCol, botCol, Shader.TileMode.CLAMP)
-        canvas.drawCircle(half, half, half, s.paintGlassBody)
+        canvas.drawPath(s.shapePath(size, shape), s.paintGlassBody)
 
-        canvas.save()
-        canvas.clipPath(s.circlePath(size))
+        val save = canvas.save()
+        canvas.clipPath(s.shapePath(size, shape))
 
-        // Crisp white/ink glyph inside the glass disc
         val monochrome = layers?.monochrome
         val foreground = layers?.foreground
         val prevAlpha = s.paintBitmap.alpha
-        s.paintBitmap.alpha = 238
+        s.paintBitmap.alpha = 242
         when {
             monochrome != null -> {
                 s.paintBitmap.colorFilter = if (isLight) MONO_TINT_LIGHT else MONO_TINT_DARK
@@ -343,47 +419,38 @@ object IconFactory {
             else -> {
                 extractDuotoneStencil(source, layers, isLight, s)
                 s.paintBitmap.colorFilter = null
-                canvas.drawBitmap(
-                    s.stencilProbe,
-                    null,
-                    android.graphics.RectF(0f, 0f, sizeF, sizeF),
-                    s.paintBitmap
-                )
+                s.rectTmp.set(0f, 0f, sizeF, sizeF)
+                canvas.drawBitmap(s.stencilProbe, null, s.rectTmp, s.paintBitmap)
             }
         }
         s.paintBitmap.alpha = prevAlpha
 
-        // Soft upper catchlight wash inside top 35% of the glass lens
+        // Upper catchlight strictly inside clipped shapePath
         s.paintGlassSheen.shader = LinearGradient(
             0f, 0f, 0f, sizeF * 0.42f,
-            if (isLight) 0x52FFFFFF else 0x22FFFFFF,
+            if (isLight) 0x56FFFFFF else 0x22FFFFFF,
             0x00FFFFFF,
             Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(half, half, half, s.paintGlassSheen)
-        canvas.restore()
+        canvas.drawRect(0f, 0f, sizeF, sizeF * 0.45f, s.paintGlassSheen)
+        canvas.restoreToCount(save)
 
-        // 1px directional specular rim stroke (top-left catchlight -> bottom-right shadow)
-        val strokeW = (size / 34f).coerceAtLeast(1.4f)
+        val strokeW = (size / 36f).coerceAtLeast(1.3f)
         val rimColors = if (isLight) {
-            intArrayOf(0xE8FFFFFF.toInt(), 0x70D4D2CC, 0x3AC0BEB8)
+            intArrayOf(0xECFFFFFF.toInt(), 0x76D4D2CC, 0x3AC0BEB8)
         } else {
-            intArrayOf(0x66FFFFFF, 0x24FFFFFF, 0x10FFFFFF)
+            intArrayOf(0x6EFFFFFF, 0x26FFFFFF, 0x10FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(
             0f, 0f, sizeF, sizeF,
-            rimColors, floatArrayOf(0f, 0.42f, 1f),
+            rimColors, floatArrayOf(0f, 0.40f, 1f),
             Shader.TileMode.CLAMP
         )
-        canvas.drawCircle(half, half, half - strokeW * 0.5f, s.paintGlassRim)
+        canvas.drawPath(s.rimPath(size, strokeW * 0.5f, shape), s.paintGlassRim)
         return bmp
     }
 
-    /**
-     * Reuses per-thread [STENCIL_RES] buffers to convert any colored adaptive/legacy icon into
-     * a crisp anti-aliased duotone glyph mask matching the outer icon's contrast polarity.
-     */
     private fun extractDuotoneStencil(source: Drawable, layers: Layers?, isLight: Boolean, s: ThreadScratch) {
         val probe = s.stencilProbe
         probe.eraseColor(Color.TRANSPARENT)
@@ -393,7 +460,7 @@ object IconFactory {
             layers.background?.let { drawLayer(pc, it, STENCIL_RES, null, s) }
             layers.foreground?.let { drawLayer(pc, it, STENCIL_RES, null, s) }
         } else {
-            val inner = (STENCIL_RES * 0.70f).toInt().coerceAtLeast(1)
+            val inner = (STENCIL_RES * 0.78f).toInt().coerceAtLeast(1)
             val off = (STENCIL_RES - inner) / 2
             val d = source.mutate()
             d.setBounds(off, off, off + inner, off + inner)
@@ -405,35 +472,72 @@ object IconFactory {
         probe.setPixels(pixels, 0, STENCIL_RES, 0, 0, STENCIL_RES, STENCIL_RES)
     }
 
+    /**
+     * Unified perimeter-aware perceptual glyph extractor:
+     * 1) Detects tight opaque content bounding box (fixes legacy/OEM icons shrunk at 0.70–0.78x).
+     * 2) Samples background RGB + luminance along the true outer border of the content.
+     * 3) Scores each interior pixel using max(luminanceDiff, 3D chromaDistance) + local edge cue,
+     *    preserving multi-color / equal-luminance app symbols cleanly without solid-blob collapse.
+     */
     internal fun computeDuotoneStencilPixels(pixels: IntArray, isLight: Boolean) {
+        val res = STENCIL_RES
         val total = pixels.size
-        var bgLumSum = 0L
-        var bgCount = 0
-        val ringRMinSq = (STENCIL_RES * 0.36f) * (STENCIL_RES * 0.36f)
-        val ringRMaxSq = (STENCIL_RES * 0.48f) * (STENCIL_RES * 0.48f)
-        val center = STENCIL_RES / 2f
-
+        var minX = res
+        var maxX = -1
+        var minY = res
+        var maxY = -1
         for (i in 0 until total) {
-            val p = pixels[i]
-            val a = p ushr 24
-            if (a < 0x30) continue
-            val x = i % STENCIL_RES
-            val y = i / STENCIL_RES
-            val dx = x - center
-            val dy = y - center
-            val rSq = dx * dx + dy * dy
-            if (rSq in ringRMinSq..ringRMaxSq) {
-                val r = (p ushr 16) and 0xFF
-                val g = (p ushr 8) and 0xFF
-                val b = p and 0xFF
-                bgLumSum += (r * 77 + g * 150 + b * 29) shr 8
-                bgCount++
+            if ((pixels[i] ushr 24) >= 0x30) {
+                val x = i % res
+                val y = i / res
+                if (x < minX) minX = x
+                if (x > maxX) maxX = x
+                if (y < minY) minY = y
+                if (y > maxY) maxY = y
+            }
+        }
+        if (maxX <= minX || maxY <= minY) return
+
+        val bw = maxX - minX + 1
+        val bh = maxY - minY + 1
+        val cx = (minX + maxX) * 0.5f
+        val cy = (minY + maxY) * 0.5f
+        val rx = bw * 0.5f
+        val ry = bh * 0.5f
+
+        var borderTotal = 0
+        var borderOpaque = 0
+        var bgRSum = 0L
+        var bgGSum = 0L
+        var bgBSum = 0L
+        var bgLSum = 0L
+
+        for (y in minY..maxY) {
+            val rowOff = y * res
+            val ny = abs(y - cy) / ry.coerceAtLeast(1f)
+            for (x in minX..maxX) {
+                val nx = abs(x - cx) / rx.coerceAtLeast(1f)
+                val radial = max(nx, ny)
+                if (radial < 0.72f || radial > 0.96f) continue
+                borderTotal++
+                val p = pixels[rowOff + x]
+                val a = p ushr 24
+                if (a >= 0x60) {
+                    borderOpaque++
+                    val r = (p ushr 16) and 0xFF
+                    val g = (p ushr 8) and 0xFF
+                    val b = p and 0xFF
+                    bgRSum += r
+                    bgGSum += g
+                    bgBSum += b
+                    bgLSum += (r * 77 + g * 150 + b * 29) shr 8
+                }
             }
         }
 
         val glyphRgb = (if (isLight) GLYPH_COLOR_LIGHT else GLYPH_COLOR_DARK) and 0x00FFFFFF
-        // If most outer ring is transparent -> shaped legacy icon: preserve pure alpha silhouette.
-        if (bgCount < (STENCIL_RES * STENCIL_RES) / 14) {
+        // Transparent shaped logo (no opaque background card): preserve crisp alpha silhouette.
+        if (borderTotal == 0 || borderOpaque < (borderTotal * 0.35f).toInt()) {
             for (i in 0 until total) {
                 val a = pixels[i] ushr 24
                 val outA = if (a > 0x20) ((a - 0x20) * 255 / (255 - 0x20)).coerceIn(0, 255) else 0
@@ -442,39 +546,107 @@ object IconFactory {
             return
         }
 
-        val bgLum = (bgLumSum / bgCount).toInt()
-        for (i in 0 until total) {
-            val p = pixels[i]
-            val a = p ushr 24
-            if (a < 0x28) {
-                pixels[i] = 0
-                continue
+        val bgR = (bgRSum / borderOpaque).toFloat()
+        val bgG = (bgGSum / borderOpaque).toFloat()
+        val bgB = (bgBSum / borderOpaque).toFloat()
+        val bgL = (bgLSum / borderOpaque).toFloat()
+
+        // Precompute grayscale luminance for fast edge gradient pass without extra allocation.
+        var interiorOpaque = 0
+        var litOut = 0
+        val outAlpha = IntArray(total)
+        val rawContrast = FloatArray(total)
+
+        for (y in minY..maxY) {
+            val rowOff = y * res
+            for (x in minX..maxX) {
+                val idx = rowOff + x
+                val p = pixels[idx]
+                val a = p ushr 24
+                if (a < 0x28) continue
+                interiorOpaque++
+                val r = (p ushr 16) and 0xFF
+                val g = (p ushr 8) and 0xFF
+                val b = p and 0xFF
+                val lum = ((r * 77 + g * 150 + b * 29) shr 8).toFloat()
+                val lumDiff = abs(lum - bgL)
+
+                val dR = r - bgR
+                val dG = g - bgG
+                val dB = b - bgB
+                val rBar = (r + bgR) * 0.5f
+                val chromaDist = sqrt(
+                    (2f + rBar / 256f) * dR * dR +
+                        4f * dG * dG +
+                        (2f + (255f - rBar) / 256f) * dB * dB
+                ) * 0.42f
+
+                // Local 1-px neighbor edge magnitude helps separate chromatic strokes cleanly.
+                var edge = 0f
+                if (x > minX && y > minY) {
+                    val left = pixels[idx - 1]
+                    val top = pixels[idx - res]
+                    val dLx = abs(((left ushr 16) and 0xFF) - r) +
+                        abs(((left ushr 8) and 0xFF) - g) +
+                        abs((left and 0xFF) - b)
+                    val dTx = abs(((top ushr 16) and 0xFF) - r) +
+                        abs(((top ushr 8) and 0xFF) - g) +
+                        abs((top and 0xFF) - b)
+                    edge = (dLx + dTx) * 0.14f
+                }
+
+                val sig = max(lumDiff, chromaDist) + edge
+                rawContrast[idx] = sig
+                val norm = ((sig - 15f) / 42f).coerceIn(0f, 1f)
+                val smooth = norm * norm * (3f - 2f * norm)
+                val outA = ((smooth * 255f).toInt() * a / 255).coerceIn(0, 255)
+                outAlpha[idx] = outA
+                if (outA >= 0x58) litOut++
             }
-            val r = (p ushr 16) and 0xFF
-            val g = (p ushr 8) and 0xFF
-            val b = p and 0xFF
-            val lum = (r * 77 + g * 150 + b * 29) shr 8
-            val diff = kotlin.math.abs(lum - bgLum)
-            // Soft threshold ramp [16..56] yields smooth anti-aliased crisp glyphs without jagged edges.
-            val norm = ((diff - 16) / 40f).coerceIn(0f, 1f)
-            val smooth = norm * norm * (3f - 2f * norm)
-            val outA = ((smooth * 255f).toInt() * a / 255).coerceIn(0, 255)
-            pixels[i] = if (outA > 4) (outA shl 24) or glyphRgb else 0
+        }
+
+        // Guard against unusual gradient cards collapsing to an empty icon or a >78% solid blob.
+        val coverage = if (interiorOpaque > 0) litOut.toFloat() / interiorOpaque else 0f
+        if (interiorOpaque > 0 && (coverage > 0.78f || coverage < 0.025f)) {
+            val scale = if (coverage > 0.78f) 0.55f else 1.8f
+            for (y in minY..maxY) {
+                val rowOff = y * res
+                for (x in minX..maxX) {
+                    val idx = rowOff + x
+                    val a = pixels[idx] ushr 24
+                    if (a < 0x28) {
+                        pixels[idx] = 0
+                        continue
+                    }
+                    val adj = rawContrast[idx] * scale
+                    val norm = ((adj - 18f) / 38f).coerceIn(0f, 1f)
+                    val smooth = norm * norm * (3f - 2f * norm)
+                    val outA = ((smooth * 255f).toInt() * a / 255).coerceIn(0, 255)
+                    pixels[idx] = if (outA > 6) (outA shl 24) or glyphRgb else 0
+                }
+            }
+            return
+        }
+
+        for (i in 0 until total) {
+            val a = outAlpha[i]
+            pixels[i] = if (a > 6) (a shl 24) or glyphRgb else 0
         }
     }
 
-    /**
-     * Procedural LED dot-matrix icon renderer: samples the icon's glyph or luminance silhouette
-     * at 3x supersampling (39x39) and box-filters each 3x3 block onto a 3-tier intensity 13x13
-     * circular LED grid inside the disc, preserving fine strokes with zero per-icon allocations.
-     */
-    private fun renderDotGlyph(source: Drawable, layers: Layers?, size: Int, isLight: Boolean): Bitmap {
+    private fun renderDotGlyph(
+        source: Drawable,
+        layers: Layers?,
+        shape: NothingPrefs.IconShape,
+        size: Int,
+        isLight: Boolean
+    ): Bitmap {
         val s = scratchTL.get()!!
         val grid = DOT_GRID
         val hi = DOT_HI
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        drawDisc(canvas, size, isLight, s)
+        drawHousing(canvas, size, shape, isLight, s)
 
         val probe = s.dotProbe
         probe.eraseColor(Color.TRANSPARENT)
@@ -496,7 +668,7 @@ object IconFactory {
                 layers.background?.let { drawLayer(pc, it, hi, null, s) }
                 layers.foreground?.let { drawLayer(pc, it, hi, null, s) }
             }
-            else -> drawLegacy(pc, source, hi, null, s)
+            else -> drawLegacyCentered(pc, source, hi, null, s)
         }
 
         val pixels = s.dotPixels
@@ -509,7 +681,7 @@ object IconFactory {
         val dotR = pitch * 0.39f
         val midR = dotR * 0.80f
         val dimR = dotR * 0.66f
-        val offR = dotR * 0.52f
+        val offR = dotR * 0.50f
         val onColor = if (isLight) GLYPH_COLOR_LIGHT else GLYPH_COLOR_DARK
         val onPaint = s.paintDotOn
         onPaint.color = onColor
@@ -518,15 +690,17 @@ object IconFactory {
         midPaint.alpha = 175
         val offPaint = s.paintDotOff
         offPaint.color = if (isLight) RIM_COLOR_LIGHT else RIM_COLOR_DARK
-        offPaint.alpha = 105
+        offPaint.alpha = 95
 
+        val clipSave = canvas.save()
+        canvas.clipPath(s.shapePath(size, shape))
         var cy = pad + 0.5f * pitch
         for (row in 0 until grid) {
             val rowOff = row * grid
             var cx = pad + 0.5f * pitch
             for (col in 0 until grid) {
                 val idx = rowOff + col
-                if (DOT_MASK_13[idx]) {
+                if (shape == NothingPrefs.IconShape.SQUIRCLE || DOT_MASK_13[idx]) {
                     when (cellTiers[idx]) {
                         3 -> canvas.drawCircle(cx, cy, dotR, onPaint)
                         2 -> canvas.drawCircle(cx, cy, midR, midPaint)
@@ -542,12 +716,14 @@ object IconFactory {
             }
             cy += pitch
         }
+        canvas.restoreToCount(clipSave)
         return bmp
     }
 
     /**
      * 3x3 supersampled box-filter quantization onto a 13x13 4-level LED matrix (`0..3`).
-     * Transparent-margin legacy silhouettes automatically fall back to alpha coverage.
+     * Transparent-margin legacy silhouettes fall back to alpha coverage; filled cards extract
+     * perceptual chromatic + luminance contrast relative to border colors.
      */
     internal fun computeDotTiersFromPixels(
         pixels: IntArray,
@@ -557,10 +733,15 @@ object IconFactory {
     ) {
         val grid = DOT_GRID
         val hi = DOT_HI
-        var lumSum = 0L
-        var lumCount = 0
-        var minLum = 255
-        var maxLum = 0
+        val cellR = IntArray(grid * grid)
+        val cellG = IntArray(grid * grid)
+        val cellB = IntArray(grid * grid)
+        var opaqueCells = 0
+        var borderR = 0L
+        var borderG = 0L
+        var borderB = 0L
+        var borderL = 0L
+        var borderCells = 0
 
         for (row in 0 until grid) {
             val baseY = row * DOT_SUB
@@ -568,6 +749,9 @@ object IconFactory {
             for (col in 0 until grid) {
                 val baseX = col * DOT_SUB
                 var aSum = 0
+                var rSum = 0
+                var gSum = 0
+                var bSum = 0
                 var lSum = 0
                 var visCount = 0
                 for (sy in 0 until DOT_SUB) {
@@ -580,6 +764,9 @@ object IconFactory {
                             val r = (p ushr 16) and 0xFF
                             val g = (p ushr 8) and 0xFF
                             val b = p and 0xFF
+                            rSum += r
+                            gSum += g
+                            bSum += b
                             lSum += (r * 77 + g * 150 + b * 29) shr 8
                             visCount++
                         }
@@ -588,19 +775,34 @@ object IconFactory {
                 val avgA = aSum / (DOT_SUB * DOT_SUB)
                 val outIdx = outRow + col
                 outTiers[outIdx] = avgA
+                val avgR = if (visCount > 0) rSum / visCount else 0
+                val avgG = if (visCount > 0) gSum / visCount else 0
+                val avgB = if (visCount > 0) bSum / visCount else 0
                 val avgL = if (visCount > 0) lSum / visCount else 0
+                cellR[outIdx] = avgR
+                cellG[outIdx] = avgG
+                cellB[outIdx] = avgB
                 scratchLum[outIdx] = avgL
-                if (!forceAlphaMask && avgA > 0x40) {
-                    lumSum += avgL
-                    lumCount++
-                    if (avgL < minLum) minLum = avgL
-                    if (avgL > maxLum) maxLum = avgL
+                if (!forceAlphaMask && avgA > 0x50) {
+                    opaqueCells++
+                    val onBorder = row <= 1 || row >= grid - 2 || col <= 1 || col >= grid - 2
+                    if (onBorder) {
+                        borderR += avgR
+                        borderG += avgG
+                        borderB += avgB
+                        borderL += avgL
+                        borderCells++
+                    }
                 }
             }
         }
-        val avgLum = if (lumCount > 0) (lumSum / lumCount).toInt() else 128
-        // If foreground pixels sit on transparency or share uniform luminance, alpha is the glyph.
-        val useAlphaMask = forceAlphaMask || lumCount < 90 || (maxLum - minLum < 20 && lumCount < 120)
+
+        val useAlphaMask = forceAlphaMask || opaqueCells < (grid * grid) / 2 || borderCells == 0
+        val bgR = if (borderCells > 0) (borderR / borderCells).toFloat() else 0f
+        val bgG = if (borderCells > 0) (borderG / borderCells).toFloat() else 0f
+        val bgB = if (borderCells > 0) (borderB / borderCells).toFloat() else 0f
+        val bgL = if (borderCells > 0) (borderL / borderCells).toFloat() else 0f
+
         for (i in 0 until grid * grid) {
             val a = outTiers[i]
             outTiers[i] = if (useAlphaMask) {
@@ -610,14 +812,23 @@ object IconFactory {
                     a > 0x16 -> 1
                     else -> 0
                 }
-            } else if (a > 0x50) {
-                val l = scratchLum[i]
-                val diff = kotlin.math.abs(l - avgLum)
-                val polarityOk = if (avgLum > 128) l < avgLum + 12 else l > avgLum - 12
+            } else if (a > 0x48) {
+                val l = scratchLum[i].toFloat()
+                val lumDiff = abs(l - bgL)
+                val dR = cellR[i] - bgR
+                val dG = cellG[i] - bgG
+                val dB = cellB[i] - bgB
+                val rBar = (cellR[i] + bgR) * 0.5f
+                val chromaDist = sqrt(
+                    (2f + rBar / 256f) * dR * dR +
+                        4f * dG * dG +
+                        (2f + (255f - rBar) / 256f) * dB * dB
+                ) * 0.42f
+                val sig = max(lumDiff, chromaDist)
                 when {
-                    polarityOk && diff > 32 -> 3
-                    polarityOk && diff > 18 -> 2
-                    polarityOk && diff > 9 -> 1
+                    sig > 44f -> 3
+                    sig > 26f -> 2
+                    sig > 14f -> 1
                     else -> 0
                 }
             } else {
@@ -626,40 +837,87 @@ object IconFactory {
         }
     }
 
-    private fun renderColor(source: Drawable, layers: Layers?, size: Int, isLight: Boolean): Bitmap {
+    private fun renderColor(
+        source: Drawable,
+        layers: Layers?,
+        shape: NothingPrefs.IconShape,
+        size: Int,
+        isLight: Boolean
+    ): Bitmap {
         val s = scratchTL.get()!!
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         if (layers != null) {
-            canvas.save()
-            canvas.clipPath(s.circlePath(size))
+            val save = canvas.save()
+            canvas.clipPath(s.shapePath(size, shape))
             layers.background?.let { drawLayer(canvas, it, size, null, s) }
             layers.foreground?.let { drawLayer(canvas, it, size, null, s) }
-            canvas.restore()
+            canvas.restoreToCount(save)
         } else {
-            drawDisc(canvas, size, isLight, s)
-            canvas.save()
-            canvas.clipPath(s.circlePath(size))
-            drawLegacy(canvas, source, size, null, s)
-            canvas.restore()
+            val opaqueCard = isLegacyCardOpaque(source, size, s)
+            if (opaqueCard) {
+                val save = canvas.save()
+                canvas.clipPath(s.shapePath(size, shape))
+                // Slightly crop outer 4% edge to clear OEM launcher pre-rounded fringes.
+                val pad = -(size * 0.04f).toInt()
+                val d = source.mutate()
+                d.setBounds(pad, pad, size - pad, size - pad)
+                d.draw(canvas)
+                canvas.restoreToCount(save)
+            } else {
+                drawHousing(canvas, size, shape, isLight, s)
+                val save = canvas.save()
+                canvas.clipPath(s.shapePath(size, shape))
+                drawLegacyCentered(canvas, source, size, null, s)
+                canvas.restoreToCount(save)
+            }
         }
+        drawOpticalRim(canvas, size, shape, isLight, s)
         return bmp
     }
 
-    private fun renderFallback(source: Drawable, size: Int, isLight: Boolean): Bitmap {
+    private fun isLegacyCardOpaque(source: Drawable, size: Int, s: ThreadScratch): Boolean {
+        val probe = s.sparseProbe
+        probe.eraseColor(Color.TRANSPARENT)
+        val tc = s.auxCanvas
+        tc.setBitmap(probe)
+        val d = source.mutate()
+        d.setBounds(0, 0, SPARSE_PROBE, SPARSE_PROBE)
+        d.draw(tc)
+        val pixels = s.sparsePixels
+        probe.getPixels(pixels, 0, SPARSE_PROBE, 0, 0, SPARSE_PROBE, SPARSE_PROBE)
+        val minBand = SPARSE_PROBE / 5
+        val maxBand = SPARSE_PROBE - minBand
+        var checked = 0
+        var opaque = 0
+        for (y in minBand until maxBand) {
+            val rowOff = y * SPARSE_PROBE
+            for (x in minBand until maxBand) {
+                checked++
+                if ((pixels[rowOff + x] ushr 24) > 0xD0) opaque++
+            }
+        }
+        d.setBounds(0, 0, size, size)
+        return checked > 0 && opaque.toFloat() / checked > 0.84f
+    }
+
+    private fun renderFallback(source: Drawable, shape: NothingPrefs.IconShape, size: Int, isLight: Boolean): Bitmap {
         val s = scratchTL.get()!!
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        drawDisc(canvas, size, isLight, s)
+        drawHousing(canvas, size, shape, isLight, s)
+        val save = canvas.save()
+        canvas.clipPath(s.shapePath(size, shape))
         try {
-            drawLegacy(canvas, source, size, null, s)
+            drawLegacyCentered(canvas, source, size, null, s)
         } catch (_: Exception) {
         }
+        canvas.restoreToCount(save)
         return bmp
     }
 
-    private fun drawLegacy(canvas: Canvas, source: Drawable, size: Int, paint: Paint?, s: ThreadScratch) {
-        val inner = (size * 0.70f).toInt().coerceAtLeast(1)
+    private fun drawLegacyCentered(canvas: Canvas, source: Drawable, size: Int, paint: Paint?, s: ThreadScratch) {
+        val inner = (size * 0.72f).toInt().coerceAtLeast(1)
         val offset = (size - inner) / 2
         val tmp = s.acquireBitmap(size)
         val tc = s.auxCanvas
@@ -699,20 +957,6 @@ object IconFactory {
             }
         }
         d.setBounds(-size / 4, -size / 4, size + size / 4, size + size / 4)
-        return inside > 0 && opaque.toFloat() / inside < 0.55f
-    }
-
-    private fun buildGreyFilter(contrast: Float, lift: Float): ColorMatrixColorFilter {
-        val m = ColorMatrix().apply { setSaturation(0f) }
-        val c = ColorMatrix(
-            floatArrayOf(
-                contrast, 0f, 0f, 0f, lift,
-                0f, contrast, 0f, 0f, lift,
-                0f, 0f, contrast, 0f, lift,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-        m.postConcat(c)
-        return ColorMatrixColorFilter(m)
+        return inside > 0 && opaque.toFloat() / inside < 0.50f
     }
 }

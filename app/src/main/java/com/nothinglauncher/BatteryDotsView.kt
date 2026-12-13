@@ -30,7 +30,20 @@ class BatteryDotsView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     private val density = resources.displayMetrics.density
-    private val dotCount = 40
+    private val sweepArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val trackArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val percentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk_medium) } catch (e: Exception) { null }
+        letterSpacing = -0.02f
+    }
+    private val arcRect = android.graphics.RectF()
 
     private val onPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.ink) }
     private val offPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.paper_dot_off) }
@@ -140,107 +153,60 @@ class BatteryDotsView @JvmOverloads constructor(
             if (charging) ", ${context.getString(R.string.charging)}" else ""
     }
 
-    private val ringX = FloatArray(40)
-    private val ringY = FloatArray(40)
-    private val innerTickX = FloatArray(4)
-    private val innerTickY = FloatArray(4)
-    private var geomW = -1
-    private var geomH = -1
-    private var geomCx = 0f
-    private var geomCy = 0f
-    private var geomDotR = 0f
-    private var geomRingR = 0f
-
-    private fun ensureGeometry() {
-        if (geomW == width && geomH == height) return
-        geomW = width
-        geomH = height
-        val availW = width - paddingLeft - paddingRight
-        val availH = height - paddingTop - paddingBottom
-        val size = min(availW, availH).toFloat()
-        if (size <= 0f) {
-            geomRingR = 0f
-            return
-        }
-        val cx = paddingLeft + availW / 2f
-        val cy = paddingTop + availH / 2f
-        val dotR = size * 0.026f
-        val ringR = size / 2f - dotR * 1.6f
-        geomCx = cx
-        geomCy = cy
-        geomDotR = dotR
-        geomRingR = ringR
-        for (i in 0 until 40) {
-            ringX[i] = cx + ringR * COS_40[i]
-            ringY[i] = cy + ringR * SIN_40[i]
-        }
-        val innerR = ringR * 0.80f
-        for (k in 0 until 4) {
-            val idx = k * 10
-            innerTickX[k] = cx + innerR * COS_40[idx]
-            innerTickY[k] = cy + innerR * SIN_40[idx]
-        }
-    }
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        ensureGeometry()
-        val ringR = geomRingR
+        val availW = (width - paddingLeft - paddingRight).toFloat()
+        val availH = (height - paddingTop - paddingBottom).toFloat()
+        val size = min(availW, availH)
+        if (size <= 0f) return
+
+        val cx = paddingLeft + availW * 0.5f
+        val cy = paddingTop + availH * 0.52f
+        val strokeW = (size * 0.068f).coerceIn(4f * density, 7.5f * density)
+        val ringR = (size * 0.41f) - strokeW * 0.5f
         if (ringR <= 0f) return
-        val cx = geomCx
-        val cy = geomCy
-        val dotR = geomDotR
-        val litCount = (level / 100f * dotCount).roundToInt()
+
+        arcRect.set(cx - ringR, cy - ringR, cx + ringR, cy + ringR)
+        val startAngle = 140f
+        val fullSweep = 260f
+        val frac = (level / 100f).coerceIn(0f, 1f)
         val low = level <= lowThreshold && !charging
-        val litPaint = if (low) accentPaint else onPaint
-        val offR = dotR * 0.8f
 
-        for (i in 0 until dotCount) {
-            val x = ringX[i]
-            val y = ringY[i]
-            when {
-                i < litCount -> canvas.drawCircle(x, y, dotR, litPaint)
-                charging && i == litCount -> {
-                    canvas.drawCircle(x, y, dotR * (1.55f + 0.4f * pulse), haloPaint)
-                    accentPaint.alpha = (90 + 165 * pulse).toInt()
-                    canvas.drawCircle(x, y, dotR * (0.9f + 0.3f * pulse), accentPaint)
-                    accentPaint.alpha = 255
-                }
-                else -> canvas.drawCircle(x, y, offR, offPaint)
-            }
-        }
-        val innerPipR = dotR * 0.48f
-        for (k in 0 until 4) {
-            val p = if (k == 0 && (charging || low)) accentPaint else offPaint
-            canvas.drawCircle(innerTickX[k], innerTickY[k], innerPipR, p)
+        trackArcPaint.color = offPaint.color
+        trackArcPaint.strokeWidth = strokeW
+        canvas.drawArc(arcRect, startAngle, fullSweep, false, trackArcPaint)
+
+        if (frac > 0.01f) {
+            sweepArcPaint.color = if (low) accentPaint.color else onPaint.color
+            sweepArcPaint.strokeWidth = strokeW
+            canvas.drawArc(arcRect, startAngle, fullSweep * frac, false, sweepArcPaint)
         }
 
-        // Percentage in dot-matrix type.
-        val raster = DotFont.rasterizeCached(levelText)
-        val pitch = min(ringR * 0.17f, (ringR * 1.15f) / raster.columns.coerceAtLeast(1))
-        val r = pitch * 0.38f
-        val textW = raster.columns * pitch
-        val textH = DotFont.ROWS * pitch
-        val x0 = cx - textW / 2f
-        val y0 = cy - textH / 2f - 6f * density
-        val textPaint = if (low) accentPaint else onPaint
-        var ry = y0 + 0.5f * pitch
-        for (row in 0 until DotFont.ROWS) {
-            val rowLit = raster.lit[row]
-            var rx = x0 + 0.5f * pitch
-            for (col in 0 until raster.columns) {
-                if (rowLit[col]) canvas.drawCircle(rx, ry, r, textPaint)
-                rx += pitch
-            }
-            ry += pitch
+        // Precision live indicator tip at end of sweep arc
+        val tipAngleRad = Math.toRadians((startAngle + fullSweep * frac).toDouble())
+        val tipX = cx + ringR * cos(tipAngleRad).toFloat()
+        val tipY = cy + ringR * sin(tipAngleRad).toFloat()
+        val tipPaint = if (charging || low) accentPaint else onPaint
+        if (charging) {
+            haloPaint.alpha = (60 + 110 * pulse).toInt().coerceIn(0, 255)
+            canvas.drawCircle(tipX, tipY, strokeW * (0.95f + 0.35f * pulse), haloPaint)
         }
+        canvas.drawCircle(tipX, tipY, strokeW * 0.58f, tipPaint)
 
+        // Quiet human-case label above + crisp percentage inside arc
         val label = when {
-            charging -> labelCharging
-            low -> labelLow
-            else -> labelNormal
+            charging -> context.getString(R.string.charging)
+            low -> context.getString(R.string.battery_low)
+            else -> context.getString(R.string.battery)
         }
-        canvas.drawText(label, cx, y0 + textH + 16f * density, labelPaint)
+        labelPaint.letterSpacing = 0.02f
+        labelPaint.textSize = (size * 0.095f).coerceIn(10f * density, 13f * density)
+        canvas.drawText(label, cx, cy - ringR * 0.34f, labelPaint)
+
+        percentPaint.color = if (low) accentPaint.color else onPaint.color
+        percentPaint.textSize = (size * 0.25f).coerceIn(18f * density, 32f * density)
+        val pctY = cy + ringR * 0.24f - (percentPaint.ascent() + percentPaint.descent()) * 0.1f
+        canvas.drawText("$levelText%", cx, pctY, percentPaint)
     }
 
     private companion object {
