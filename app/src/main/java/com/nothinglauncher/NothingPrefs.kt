@@ -123,8 +123,12 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putInt(K_ACCENT_PALETTE, value.ordinal)
 
     var iconStyle: IconStyle
-        get() = IconStyle.entries.getOrElse(getInt(K_ICON_STYLE, 0)) { IconStyle.MONO }
+        get() = IconStyle.entries.getOrElse(getInt(K_ICON_STYLE, IconStyle.COLOR.ordinal)) { IconStyle.COLOR }
         set(value) = putInt(K_ICON_STYLE, value.ordinal)
+
+    var iconShape: IconShape
+        get() = IconShape.entries.getOrElse(getInt(K_ICON_SHAPE, IconShape.SQUIRCLE.ordinal)) { IconShape.SQUIRCLE }
+        set(value) = putInt(K_ICON_SHAPE, value.ordinal)
 
     var iconPackPackage: String
         get() = getStr(K_ICON_PACK)
@@ -167,8 +171,8 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putStr(K_ESSENTIAL_NOTE, value.trim())
 
     var clockFaceMode: Int
-        get() = getInt(K_CLOCK_FACE, 0).coerceIn(0, 3)
-        set(value) = putInt(K_CLOCK_FACE, value.coerceIn(0, 3))
+        get() = getInt(K_CLOCK_FACE, 0).coerceIn(0, 4)
+        set(value) = putInt(K_CLOCK_FACE, value.coerceIn(0, 4))
 
     var worldClockZoneId: String
         get() = getStr(K_WORLD_ZONE, "UTC").ifBlank { "UTC" }
@@ -490,11 +494,12 @@ class NothingPrefs private constructor(context: Context) {
             .orEmpty()
         val safeFolderApps = quickFolderApps.filter { it.substringBefore('/') !in hidden }
 
-        put("version", 16)
+        put("version", 18)
         put("background", background.name)
         put("visualQuality", visualQuality.name)
         put("accentPalette", accentPalette.name)
         put("iconStyle", iconStyle.name)
+        put("iconShape", iconShape.name)
         put("iconPackPackage", iconPackPackage)
         put("showSeconds", showSeconds)
         put("hideHomeLabels", hideHomeLabels)
@@ -594,6 +599,9 @@ class NothingPrefs private constructor(context: Context) {
             o.optString("iconStyle").takeIf { it.isNotEmpty() }?.let { n ->
                 IconStyle.entries.firstOrNull { it.name == n }?.let { iconStyle = it }
             }
+            o.optString("iconShape").takeIf { it.isNotEmpty() }?.let { n ->
+                IconShape.entries.firstOrNull { it.name == n }?.let { iconShape = it }
+            }
             if (o.has("iconPackPackage")) {
                 val pkg = o.optString("iconPackPackage", "").trim().take(256)
                 if (pkg.isEmpty() || PACKAGE_REGEX.matches(pkg)) iconPackPackage = pkg
@@ -610,7 +618,7 @@ class NothingPrefs private constructor(context: Context) {
             if (o.has("focusMode")) focusMode = o.optBoolean("focusMode", focusMode)
             if (o.has("weatherCity")) weatherCity = o.optString("weatherCity", "").trim().take(80)
             if (o.has("essentialNote")) essentialNote = o.optString("essentialNote", "").take(2000)
-            if (o.has("clockFaceMode")) clockFaceMode = o.optInt("clockFaceMode", 0).coerceIn(0, 3)
+            if (o.has("clockFaceMode")) clockFaceMode = o.optInt("clockFaceMode", 0).coerceIn(0, 4)
             if (o.has("worldClockZoneId")) {
                 val z = o.optString("worldClockZoneId", "UTC").trim()
                 if (isValidZoneId(z)) worldClockZoneId = z
@@ -752,12 +760,14 @@ class NothingPrefs private constructor(context: Context) {
     fun removeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
         sp?.unregisterOnSharedPreferenceChangeListener(listener)
 
-    enum class Background { DOTS, BLACK, WALLPAPER }
+    enum class Background { DOTS, BLACK, WALLPAPER, SILK }
 
     /** Settings -> Look -> Visual quality. AUTO follows [com.nothinglauncher.perf.VisualTier]. */
     enum class VisualQuality { AUTO, LITE, FULL }
 
     enum class IconStyle { MONO, COLOR, DOTS, GLASS }
+
+    enum class IconShape { SQUIRCLE, CIRCLE }
 
     enum class DrawerLayoutMode { GRID, LIST, CATEGORIES }
 
@@ -782,6 +792,7 @@ class NothingPrefs private constructor(context: Context) {
 
         internal const val K_ACCENT_PALETTE = "v13_accent_palette"
         private const val K_ICON_STYLE = "v13_icon_style"
+        internal const val K_ICON_SHAPE = "v18_icon_shape"
         private const val K_ICON_PACK = "v13_icon_pack"
         internal const val K_HIDE_HOME_LABELS = "v13_hide_home_labels"
         internal const val K_SHOW_SEARCH_PILL = "v13_show_search_pill"

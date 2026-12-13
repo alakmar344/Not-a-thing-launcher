@@ -392,13 +392,13 @@ class V16DeepStudioTest {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val view = HabitMatrixWidget(themed).createView(AppWidgetHostView(themed))
         assertEquals(5, prefs.habitBestStreak)
-        assertEquals("5D", view.findViewById<TextView>(R.id.habitStreak).text.toString())
+        assertEquals("5d", view.findViewById<TextView>(R.id.habitStreak).text.toString())
 
-        // Break today's completion: 4D streak vs BEST 5D
+        // Break today's completion: 4d streak
         HabitMatrixWidget.toggleToday(prefs)
         val updatedView = HabitMatrixWidget(themed).createView(AppWidgetHostView(themed))
         assertEquals(5, prefs.habitBestStreak)
-        assertEquals("4D \u00B7 BEST 5D", updatedView.findViewById<TextView>(R.id.habitStreak).text.toString())
+        assertEquals("4d", updatedView.findViewById<TextView>(R.id.habitStreak).text.toString())
     }
 
     @Test

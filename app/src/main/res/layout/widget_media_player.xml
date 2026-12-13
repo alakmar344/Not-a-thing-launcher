@@ -72,11 +72,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="@font/space_mono_bold"
+                android:fontFamily="@font/space_grotesk_medium"
                 android:maxLines="1"
                 android:text="@string/media_title_default"
                 android:textColor="@color/text_primary"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/mediaArtist"
@@ -85,10 +85,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:fontFamily="@font/space_mono_regular"
+                android:fontFamily="@font/space_grotesk"
                 android:maxLines="1"
                 android:text="@string/media_artist_default"
-                android:textSize="10sp" />
+                android:textSize="11.5sp" />
 
             <com.nothinglauncher.MediaDotsView
                 android:id="@+id/mediaVisualizer"

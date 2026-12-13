@@ -377,6 +377,7 @@ object CommandEngine {
                 val target = low.removePrefix("bg ").trim()
                 val bg = when {
                     target.startsWith("dot") || target.startsWith("gri") -> NothingPrefs.Background.DOTS
+                    target.startsWith("sil") -> NothingPrefs.Background.SILK
                     target.startsWith("bla") || target.startsWith("amo") || target.startsWith("pur") -> NothingPrefs.Background.BLACK
                     target.startsWith("wal") || target.startsWith("pho") -> NothingPrefs.Background.WALLPAPER
                     else -> null
@@ -384,6 +385,7 @@ object CommandEngine {
                 bg?.let { b ->
                     val label = when (b) {
                         NothingPrefs.Background.DOTS -> "Grid"
+                        NothingPrefs.Background.SILK -> "Silk"
                         NothingPrefs.Background.BLACK -> "Pure black"
                         NothingPrefs.Background.WALLPAPER -> "Wallpaper"
                     }

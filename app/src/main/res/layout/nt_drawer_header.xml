@@ -47,11 +47,11 @@
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:maxLines="1"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/drawer_mode_grid"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="@string/nt_drawer_mode_grid"
             android:textColor="@color/text_primary"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <ImageView
             android:id="@+id/drawerDesk"

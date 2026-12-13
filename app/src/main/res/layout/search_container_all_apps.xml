@@ -11,7 +11,7 @@
     android:focusableInTouchMode="true"
     android:fontFamily="@font/space_grotesk"
     android:gravity="start|center_vertical"
-    android:hint="@string/all_apps_search_bar_hint"
+    android:hint="@string/nt_drawer_search_clean_hint"
     android:imeOptions="actionSearch|flagNoExtractUi"
     android:importantForAutofill="no"
     android:inputType="text|textNoSuggestions|textCapWords"

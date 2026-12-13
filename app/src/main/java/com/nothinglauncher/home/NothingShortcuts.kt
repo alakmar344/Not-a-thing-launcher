@@ -91,42 +91,25 @@ object NothingShortcuts {
             val key = component.flattenToString()
             val current = prefs.customAppLabels[key] ?: mItemInfo.title?.toString().orEmpty()
             val ctx = mTarget
-            val padH = (20 * ctx.resources.displayMetrics.density).toInt()
-            val padV = (8 * ctx.resources.displayMetrics.density).toInt()
-            val input = EditText(ctx).apply {
-                setText(current)
-                setSelection(text?.length ?: 0)
-                hint = ctx.getString(R.string.nt_rename_app_hint)
-                setSingleLine(true)
-            }
-            val box = FrameLayout(ctx).apply {
-                setPadding(padH, padV, padH, padV)
-                addView(
-                    input,
-                    ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                )
-            }
-            android.app.AlertDialog.Builder(ctx)
-                .setTitle(R.string.nt_shortcut_rename)
-                .setView(box)
-                .setNeutralButton(R.string.nt_reset) { _, _ ->
+            Sheets.showTextInput(
+                context = ctx,
+                title = ctx.getString(R.string.nt_shortcut_rename),
+                hint = ctx.getString(R.string.nt_rename_app_hint),
+                initial = current,
+                maxLength = 32,
+                resetLabel = ctx.getString(R.string.nt_reset),
+                onReset = {
                     val map = prefs.customAppLabels.toMutableMap()
                     map.remove(key)
                     prefs.customAppLabels = map
                     NothingIconLogic.refreshAll(ctx)
                 }
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    val label = input.text?.toString()?.trim().orEmpty()
-                    val map = prefs.customAppLabels.toMutableMap()
-                    if (label.isEmpty()) map.remove(key) else map[key] = label
-                    prefs.customAppLabels = map
-                    NothingIconLogic.refreshAll(ctx)
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            ) { label ->
+                val map = prefs.customAppLabels.toMutableMap()
+                if (label.isEmpty()) map.remove(key) else map[key] = label
+                prefs.customAppLabels = map
+                NothingIconLogic.refreshAll(ctx)
+            }
         }
     }
 
@@ -214,6 +197,7 @@ object NothingShortcuts {
         root.addView(scroll)
 
         val style = NothingIconLogic.currentStyle(launcher)
+        val shape = NothingIconLogic.currentShape(launcher)
         val previewPx = (48 * d).toInt()
         val currentSpec = prefs.customAppIcons[key]
         val cols = 4
@@ -247,7 +231,7 @@ object NothingShortcuts {
             }
             val iv = ImageView(launcher).apply {
                 layoutParams = FrameLayout.LayoutParams(previewPx, previewPx, Gravity.CENTER)
-                val rendered = IconFactory.render(launcher.resources, rawDrawable!!, style, previewPx)
+                val rendered = IconFactory.render(launcher.resources, rawDrawable!!, style, previewPx, shape = shape)
                 setImageDrawable(rendered)
             }
             cell.addView(iv)

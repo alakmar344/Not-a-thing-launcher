@@ -3,10 +3,10 @@ package com.nothinglauncher.icons
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherPrefs
-import com.android.launcher3.icons.BaseIconFactory
 import com.android.launcher3.icons.BaseIconFactory.IconOptions
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.LauncherActivityCachingLogic
@@ -17,10 +17,12 @@ import com.nothinglauncher.NothingPrefs
 
 /**
  * Launcher3 builds every app icon and label through this class (`R.string.launcher_activity_logic_class`).
- * Supports:
- * - Built-in Nothing styles (`MONO`, `COLOR`, `DOTS` dot-glyph matrix)
- * - Installed third-party icon packs (`NothingPrefs.iconPackPackage`)
- * - Per-app custom display labels (`NothingPrefs.customAppLabels`)
+ *
+ * v18 rewrite:
+ * - Constructs [BitmapInfo] directly from the exact pixel-size bitmap rendered by [IconFactory]
+ *   so [BaseIconFactory.normalizeAndWrapToAdaptiveIcon] never double-shrinks or blurs icons.
+ * - Eliminates the fresh-install AOSP `THEMED_ICONS` override bug so user choice always wins.
+ * - Supports Squircle & Circle icon geometry alongside Pure, Ink, Glass, and Matrix styles.
  */
 class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) : LauncherActivityCachingLogic() {
 
@@ -50,34 +52,39 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) : Launche
         }
         val source = packDrawable ?: app.iconProvider.getIcon(info, idp.fillResIconDpi)
         val style = currentStyle(context)
+        val shape = currentShape(context)
         val rendered = IconFactory.render(
             context.resources,
             source,
             style,
             idp.iconBitmapSize,
-            cacheKey = "${compKey}_${prefs.iconPackPackage}_${customSpec}"
+            cacheKey = "${compKey}_${prefs.iconPackPackage}_${customSpec}",
+            shape = shape
         )
-        LauncherIcons.obtain(context).use { li ->
-            return li.createBadgedIconBitmap(
-                rendered as? BitmapDrawable ?: return super.loadIcon(context, info),
-                IconOptions()
-                    .setUser(info.user)
-                    .setShrinkNonAdaptiveIcons(false)
-                    .setBitmapGenerationMode(BaseIconFactory.MODE_DEFAULT)
-            )
-        }
+        val bmp = (rendered as? BitmapDrawable)?.bitmap ?: return super.loadIcon(context, info)
+        return wrapRenderedBitmap(context, info, bmp)
     }
 
     companion object {
-        fun currentStyle(context: Context): NothingPrefs.IconStyle {
-            val prefs = NothingPrefs.get(context)
-            // Keep monochrome/dots synced with Launcher3's themed-icons toggle when changed externally.
-            return when {
-                !Themes.isThemedIconEnabled(context) && prefs.iconStyle == NothingPrefs.IconStyle.MONO ->
-                    NothingPrefs.IconStyle.COLOR
-                else -> prefs.iconStyle
+        internal fun wrapRenderedBitmap(
+            context: Context,
+            info: LauncherActivityInfo,
+            bmp: Bitmap
+        ): BitmapInfo {
+            LauncherIcons.obtain(context).use { li ->
+                // createIconBitmap(Bitmap) preserves exact dimensions when matching mIconBitmapSize,
+                // extracting clean dominant hue for folder rings while keeping 1:1 sharpness.
+                val baseInfo = li.createIconBitmap(bmp)
+                val flagOp = li.getBitmapFlagOp(IconOptions().setUser(info.user))
+                return baseInfo.withFlags(flagOp)
             }
         }
+
+        fun currentStyle(context: Context): NothingPrefs.IconStyle =
+            NothingPrefs.get(context).iconStyle
+
+        fun currentShape(context: Context): NothingPrefs.IconShape =
+            NothingPrefs.get(context).iconShape
 
         fun applyStyle(context: Context, style: NothingPrefs.IconStyle) {
             val prefs = NothingPrefs.get(context)
@@ -86,16 +93,21 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) : Launche
             val themed = style != NothingPrefs.IconStyle.COLOR
             if (Themes.isThemedIconEnabled(context) != themed) {
                 LauncherPrefs.get(context).put(LauncherPrefs.THEMED_ICONS.to(themed))
-            } else {
-                refreshAll(context)
             }
+            refreshAll(context)
+        }
+
+        fun applyShape(context: Context, shape: NothingPrefs.IconShape) {
+            val prefs = NothingPrefs.get(context)
+            prefs.iconShape = shape
+            refreshAll(context)
         }
 
         fun isNight(context: Context): Int =
             if ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES) 1 else 0
 
-        /** Re-renders every cached icon (light/dark switch, icon style, icon pack, or custom rename). */
+        /** Re-renders every cached icon (light/dark switch, icon style, shape, pack, or rename). */
         fun refreshAll(context: Context) {
             IconFactory.clearCache()
             val app = LauncherAppState.getInstanceNoCreate() ?: return

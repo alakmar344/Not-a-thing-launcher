@@ -242,7 +242,12 @@ class DeskHudActivity : AppCompatActivity() {
                 true
             }
             KeyEvent.KEYCODE_C -> {
-                prefs.clockFaceMode = (prefs.clockFaceMode + 1) % 4
+                prefs.clockFaceMode = when (prefs.clockFaceMode) {
+                    0, 4 -> 1
+                    1 -> 2
+                    2 -> 3
+                    else -> 4
+                }
                 bindClockMeta(Calendar.getInstance())
                 true
             }
@@ -308,7 +313,12 @@ class DeskHudActivity : AppCompatActivity() {
         }
         val cycleFace = View.OnClickListener {
             Tactile.tick(it)
-            prefs.clockFaceMode = (prefs.clockFaceMode + 1) % 4
+            prefs.clockFaceMode = when (prefs.clockFaceMode) {
+                0, 4 -> 1
+                1 -> 2
+                2 -> 3
+                else -> 4
+            }
             bindClockMeta(Calendar.getInstance())
         }
         modePill.setOnClickListener(cycleFace)
@@ -684,7 +694,7 @@ class DeskHudActivity : AppCompatActivity() {
     }
 
     private fun bindClockMeta(cal: Calendar) {
-        val mode = prefs.clockFaceMode
+        val mode = if (prefs.clockFaceMode == 4) 0 else prefs.clockFaceMode
         val worldTz = if (mode == 3) TimeZone.getTimeZone(prefs.worldClockZoneId) else null
         clockView.timeZone = worldTz
         clockView.isVisible = mode == 0 || mode == 3

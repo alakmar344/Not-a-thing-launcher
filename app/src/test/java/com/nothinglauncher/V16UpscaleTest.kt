@@ -275,7 +275,7 @@ class V16UpscaleTest {
 
         val exported = prefs.exportToJson()
         val json = JSONObject(exported)
-        assertEquals(16, json.getInt("version"))
+        assertEquals(18, json.getInt("version"))
         assertTrue(json.getBoolean("focusAutoSound"))
         assertEquals(3, json.getInt("focusSessionsCount"))
         assertEquals(75, json.getInt("focusMinutesToday"))
@@ -289,8 +289,8 @@ class V16UpscaleTest {
         assertEquals(75, prefs.focusMinutesToday)
         assertEquals(AccentTheme.WidgetSurface.GLASS, prefs.widgetSurface("toggles"))
 
-        // Verify v16 title constant respects trademark policy
-        assertEquals("NOT A THING 16", context.getString(R.string.nt_entry_title_v14))
+        // Verify v18 title constant respects trademark policy
+        assertEquals("NOT A THING 18", context.getString(R.string.nt_entry_title_v14))
         assertFalse(context.getString(R.string.nt_setting_open_vault_sub).contains("3"))
     }
 }

@@ -19,6 +19,7 @@ class DrawerSearchBox @JvmOverloads constructor(
 
     override fun initializeSearch(appsView: ActivityAllAppsContainerView<*>) {
         super.initializeSearch(appsView)
+        background = com.nothinglauncher.LiquidGlassDrawable.forPill(context)
         // Swap stock DefaultAppSearchAlgorithm for NothingSearchAlgorithm using AllAppsSearchBarController's
         // existing text watcher, IME editor listener, and callback wiring.
         try {

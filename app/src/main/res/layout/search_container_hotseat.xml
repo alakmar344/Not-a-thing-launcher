@@ -3,12 +3,12 @@
 <com.nothinglauncher.home.HotseatSearchPill xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="@dimen/qsb_widget_height"
-    android:background="@drawable/bg_search_pill"
+    android:background="@null"
     android:contentDescription="@string/nt_search_hint_clean"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="20dp"
-    android:paddingEnd="6dp">
+    android:paddingStart="18dp"
+    android:paddingEnd="8dp">
 
     <ImageView
         android:layout_width="18dp"

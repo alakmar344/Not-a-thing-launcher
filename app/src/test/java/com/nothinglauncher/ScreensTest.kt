@@ -109,6 +109,7 @@ abstract class ScreensTest(private val night: Boolean) {
         AppWidgetHostView(ctx).also { w.onViewCreated(it) } to LinearLayout.LayoutParams(MATCH, dp(heightDp))
 
     private fun freezeClockWidget(root: View) {
+        root.findViewById<EditorialClockView?>(R.id.clockEditorial)?.previewTime = 10 to 9
         root.findViewById<DotMatrixClockView>(R.id.clock)?.previewTime = 10 to 9
         root.findViewById<SecondsTickerView>(R.id.secondsTicker)?.previewSecond = 37
     }
@@ -155,36 +156,56 @@ abstract class ScreensTest(private val night: Boolean) {
     @Test
     fun clockPowerOn() {
         val home = home(NothingPrefs.IconStyle.MONO)
+        fun findEditorial(v: View): EditorialClockView? = v as? EditorialClockView
+            ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { findEditorial(g.getChildAt(it)) } }
         fun find(v: View): DotMatrixClockView? = v as? DotMatrixClockView
             ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
-        requireNotNull(find(home)) { "no clock on home" }.reveal = 0.58f
+        findEditorial(home)?.visibility = View.GONE
+        val clock = requireNotNull(find(home)) { "no clock on home" }
+        clock.visibility = View.VISIBLE
+        clock.reveal = 0.58f
         paparazzi.snapshot(home)
     }
 
     @Test
     fun drawer() {
+        val stage = FrameLayout(ctx).apply {
+            background = DotGridDrawable.forTier(ctx)
+        }
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(color(R.color.nothing_bg))
             setPadding(0, dp(24), 0, 0)
         }
-        // Header from the overridden all_apps_content.xml, search box in the same pill style.
         val header = LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, column, false)
         header.findViewById<TextView>(R.id.drawerCount).text = "026"
+        header.findViewById<View>(R.id.drawerModeChip).background = LiquidGlassDrawable.forPill(ctx, radiusPx = 16f * density)
+        header.findViewById<View>(R.id.drawerVault).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)
+        header.findViewById<View>(R.id.drawerSettings).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)
         column.addView(header, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
         column.addView(TextView(ctx).apply {
-            background = ContextCompat.getDrawable(ctx, R.drawable.bg_search_pill)
+            background = LiquidGlassDrawable.forPill(ctx)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(20), 0, dp(20), 0)
-            text = ctx.getString(com.android.launcher3.R.string.all_apps_search_bar_hint)
+            text = ctx.getString(R.string.nt_drawer_search_clean_hint)
             setTextColor(color(R.color.text_secondary))
-            textSize = 16f
+            textSize = 15f
         }, LinearLayout.LayoutParams(MATCH, dp(48)).apply { setMargins(dp(20), dp(4), dp(20), dp(24)) })
-        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0) }
-        grid.addView(row(apps.take(4), NothingPrefs.IconStyle.MONO))
-        grid.addView(row(apps.drop(4), NothingPrefs.IconStyle.MONO), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
+        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(36), 0) }
+        grid.addView(row(apps.take(4), NothingPrefs.IconStyle.COLOR))
+        grid.addView(row(apps.drop(4), NothingPrefs.IconStyle.COLOR), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
         column.addView(grid)
-        paparazzi.snapshot(column)
+        stage.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
+        val wave = com.nothinglauncher.drawer.DotWaveIndexView(ctx).apply {
+            setActiveLetter("M")
+        }
+        stage.addView(
+            wave,
+            FrameLayout.LayoutParams(dp(56), MATCH, Gravity.END).apply {
+                topMargin = dp(140)
+                bottomMargin = dp(40)
+            }
+        )
+        paparazzi.snapshot(stage)
     }
 
     @Test
@@ -194,7 +215,11 @@ abstract class ScreensTest(private val night: Boolean) {
         val dots = sheet.findViewById<LinearLayout>(R.id.customizeAccentDots)
         val label = sheet.findViewById<TextView>(R.id.customizeAccentLabel)
         AccentTheme.populateSwatchStrip(ctx, dots, label, sizeDp = 20, gapDp = 8) {}
-        sheet.findViewById<TextView>(R.id.chipIconMono).apply {
+        sheet.findViewById<TextView>(R.id.chipIconColor).apply {
+            setBackgroundResource(R.drawable.bg_tile_active)
+            setTextColor(color(R.color.pill_active_text))
+        }
+        sheet.findViewById<TextView>(R.id.chipShapeSquircle).apply {
             setBackgroundResource(R.drawable.bg_tile_active)
             setTextColor(color(R.color.pill_active_text))
         }
@@ -203,21 +228,21 @@ abstract class ScreensTest(private val night: Boolean) {
             setTextColor(color(R.color.pill_active_text))
         }
         sheet.findViewById<View>(R.id.themeCardLiquid)?.background =
-            LiquidGlassDrawable.forCard(ctx, radiusPx = 20f * ctx.resources.displayMetrics.density)
-        sheet.findViewById<View>(R.id.themePreviewGlassChip)?.background = LiquidGlassDrawable.forPill(ctx)
+            LiquidGlassDrawable.forCard(ctx, radiusPx = 20f * ctx.resources.displayMetrics.density, accentStrokeColor = color(R.color.nothing_red))
+        sheet.findViewById<View>(R.id.themePreviewGlassChip)?.background = LiquidGlassDrawable.forPill(ctx, radiusPx = 9f * density)
         listOf(
             Triple(R.id.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper),
             Triple(R.id.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets),
             Triple(R.id.tileShare, R.drawable.ic_backup, R.string.nt_tile_share),
-            Triple(R.id.tileSettings, R.drawable.ic_tune, R.string.nt_tile_settings)
+            Triple(R.id.tileSettings, R.drawable.ic_tune, R.string.nt_tile_preferences)
         ).forEach { (id, icon, lbl) ->
             val tile = sheet.findViewById<View>(id)
             tile.findViewById<ImageView>(R.id.tileIcon).setImageResource(icon)
             tile.findViewById<TextView>(R.id.tileLabel).setText(lbl)
         }
         val stage = FrameLayout(ctx).apply {
-            addView(home(NothingPrefs.IconStyle.MONO))
-            addView(View(ctx).apply { setBackgroundColor(0x99000000.toInt()) })
+            addView(home(NothingPrefs.IconStyle.COLOR))
+            addView(View(ctx).apply { setBackgroundColor(0x88000000.toInt()) })
             addView(sheet, FrameLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         }
         paparazzi.snapshot(stage)
@@ -237,8 +262,9 @@ abstract class ScreensTest(private val night: Boolean) {
         }
         SettingsUi.section(list, ctx.getString(R.string.section_look), accent)
         SettingsUi.card(list).also { card ->
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_icons), ctx.getString(R.string.setting_icons_sub), listOf(ctx.getString(R.string.icons_mono), ctx.getString(R.string.icons_color), ctx.getString(R.string.nt_chip_dots_clean), ctx.getString(R.string.nt_chip_glass)), 0) {}
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), ctx.getString(R.string.setting_background_sub), listOf(ctx.getString(R.string.bg_dots), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 0) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_style), ctx.getString(R.string.setting_icons_sub), listOf(ctx.getString(R.string.nt_chip_ink), ctx.getString(R.string.nt_chip_pure), ctx.getString(R.string.nt_chip_matrix), ctx.getString(R.string.nt_chip_glass)), 1) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_shape), ctx.getString(R.string.nt_setting_icon_shape_sub), listOf(ctx.getString(R.string.nt_shape_squircle), ctx.getString(R.string.nt_shape_circle)), 0) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), ctx.getString(R.string.setting_background_sub), listOf(ctx.getString(R.string.nt_chip_grid), ctx.getString(R.string.nt_chip_silk), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 0) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.setting_quality), ctx.getString(R.string.setting_quality_sub_auto, "7.4", 8, ctx.getString(R.string.quality_tier_rich)), listOf(ctx.getString(R.string.quality_auto), ctx.getString(R.string.quality_lite), ctx.getString(R.string.quality_full)), 0) {}
         }
         paparazzi.snapshot(root)
@@ -289,8 +315,8 @@ abstract class ScreensTest(private val night: Boolean) {
         val dates = (0 until 12).map { offset ->
             Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -offset) }.let { fmt.format(it.time) }
         }.toSet()
-        habitCard.findViewById<TextView>(R.id.habitTitle).text = "DEEP WORK"
-        habitCard.findViewById<TextView>(R.id.habitStreak).text = "12D"
+        habitCard.findViewById<TextView>(R.id.habitTitle).text = "Deep work"
+        habitCard.findViewById<TextView>(R.id.habitStreak).text = "12d"
         habitCard.findViewById<HabitPegboardView>(R.id.habitGrid).completedDates = dates
         habitCard.findViewById<TextView>(R.id.habitToggle).apply {
             setText(R.string.habit_done)

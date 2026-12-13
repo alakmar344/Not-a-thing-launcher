@@ -14,38 +14,43 @@ import android.graphics.Shader
 import android.graphics.drawable.Drawable
 
 /**
- * Allocation-free optical surface implementing Not a Thing's subtle Liquid Glass aesthetic:
- * calm smoked translucency paired with a top catchlight sheen and a 1dp directional
- * specular rim stroke (top-left light source -> bottom-right falloff).
- *
- * Works crisply across Android 8–17 without expensive shader blurs or extreme distortion.
+ * Allocation-free optical surface implementing v18's Quiet Luxury Liquid Glass aesthetic:
+ * smoked translucent body + upper catchlight sheen (strictly clipped inside the body silhouette so
+ * zero pixels protrude past rounded corners) + directional specular rim stroke.
  */
 class LiquidGlassDrawable(
     private val cornerRadiusPx: Float,
     private val darkMode: Boolean,
     private val rimWidthPx: Float,
-    private val style: Style = Style.CARD
+    private val style: Style = Style.CARD,
+    private val accentStrokeColor: Int = 0
 ) : Drawable() {
 
-    enum class Style { CARD, PILL, SHEET, ICON }
+    enum class Style { CARD, PILL, SHEET, ICON, TILE_FLAT }
 
     private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
         strokeWidth = rimWidthPx
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val selectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.style = Paint.Style.STROKE
     }
 
     private val cardRect = RectF()
     private val rimRect = RectF()
     private val sheenRect = RectF()
+    private val arcRect = RectF()
     private val shapePath = Path()
-    private val sheenPath = Path()
+    private val sheetRimPath = Path()
     private val cornerRadii = FloatArray(8)
-    private val sheenCornerRadii = FloatArray(8)
 
     private var lastW = -1
     private var lastH = -1
+    private var effectiveRadius = cornerRadiusPx
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
@@ -54,6 +59,7 @@ class LiquidGlassDrawable(
         if (w <= 0 || h <= 0) {
             lastW = w
             lastH = h
+            shapePath.reset()
             return
         }
 
@@ -65,31 +71,33 @@ class LiquidGlassDrawable(
 
         cardRect.set(l, t, r, b)
         rimRect.set(l + halfStroke, t + halfStroke, r - halfStroke, b - halfStroke)
+        effectiveRadius = minOf(cornerRadiusPx, h * 0.5f, w * 0.5f)
 
-        val effectiveRadius = if (style == Style.PILL || style == Style.ICON) {
-            minOf(cornerRadiusPx, h * 0.5f, w * 0.5f)
-        } else {
-            minOf(cornerRadiusPx, h * 0.5f, w * 0.5f)
-        }
-
+        shapePath.reset()
         if (style == Style.SHEET) {
             cornerRadii[0] = effectiveRadius; cornerRadii[1] = effectiveRadius
             cornerRadii[2] = effectiveRadius; cornerRadii[3] = effectiveRadius
             cornerRadii[4] = 0f; cornerRadii[5] = 0f
             cornerRadii[6] = 0f; cornerRadii[7] = 0f
-            shapePath.reset()
             shapePath.addRoundRect(cardRect, cornerRadii, Path.Direction.CW)
+
+            // Open-bottom rim path: traces only left edge -> top-left arc -> top edge -> top-right arc -> right edge.
+            val rIn = (effectiveRadius - halfStroke).coerceAtLeast(1f)
+            sheetRimPath.reset()
+            sheetRimPath.moveTo(rimRect.left, rimRect.bottom)
+            sheetRimPath.lineTo(rimRect.left, rimRect.top + rIn)
+            arcRect.set(rimRect.left, rimRect.top, rimRect.left + rIn * 2f, rimRect.top + rIn * 2f)
+            sheetRimPath.arcTo(arcRect, 180f, 90f, false)
+            sheetRimPath.lineTo(rimRect.right - rIn, rimRect.top)
+            arcRect.set(rimRect.right - rIn * 2f, rimRect.top, rimRect.right, rimRect.top + rIn * 2f)
+            sheetRimPath.arcTo(arcRect, 270f, 90f, false)
+            sheetRimPath.lineTo(rimRect.right, rimRect.bottom)
+        } else {
+            shapePath.addRoundRect(cardRect, effectiveRadius, effectiveRadius, Path.Direction.CW)
         }
 
-        val sheenH = (h * 0.16f).coerceIn(10f, effectiveRadius * 1.4f)
-        sheenRect.set(l + rimWidthPx, t + rimWidthPx, r - rimWidthPx, (t + sheenH).coerceAtMost(b))
-        val innerR = (effectiveRadius - rimWidthPx).coerceAtLeast(0f)
-        sheenCornerRadii[0] = innerR; sheenCornerRadii[1] = innerR
-        sheenCornerRadii[2] = innerR; sheenCornerRadii[3] = innerR
-        sheenCornerRadii[4] = 0f; sheenCornerRadii[5] = 0f
-        sheenCornerRadii[6] = 0f; sheenCornerRadii[7] = 0f
-        sheenPath.reset()
-        sheenPath.addRoundRect(sheenRect, sheenCornerRadii, Path.Direction.CW)
+        val sheenH = (h * 0.34f).coerceIn(10f, maxOf(effectiveRadius * 1.4f, h * 0.36f))
+        sheenRect.set(l, t, r, (t + sheenH).coerceAtMost(b))
 
         if (w != lastW || h != lastH) {
             lastW = w
@@ -100,41 +108,66 @@ class LiquidGlassDrawable(
 
     private fun rebuildShaders(l: Float, t: Float, r: Float, b: Float, sheenBottom: Float) {
         val (topColor, bottomColor) = when (style) {
-            Style.SHEET -> if (darkMode) 0xEB18181E.toInt() to 0xF50E0E12.toInt()
-            else 0xF7FFFFFF.toInt() to 0xEEF3F1EC.toInt()
-            Style.PILL -> if (darkMode) 0xCC1E1E24.toInt() to 0xAD111116.toInt()
-            else 0xE6FFFFFF.toInt() to 0xCCF0EDE6.toInt()
-            Style.ICON -> if (darkMode) 0xBA24242C.toInt() to 0x99121217.toInt()
-            else 0xE8FFFFFF.toInt() to 0xC8EDEAE3.toInt()
-            Style.CARD -> if (darkMode) 0xB81D1D23.toInt() to 0x96101014.toInt()
-            else 0xDEFFFFFF.toInt() to 0xB8EFECE6.toInt()
+            Style.SHEET -> if (darkMode) 0xEB151519.toInt() to 0xF70A0A0D.toInt()
+            else 0xFAFFFFFF.toInt() to 0xF2F3F1EB.toInt()
+            Style.PILL -> if (darkMode) 0xD11B1B21.toInt() to 0xB5101015.toInt()
+            else 0xEBFFFFFF.toInt() to 0xD6EFECE4.toInt()
+            Style.ICON -> if (darkMode) 0xC222222A.toInt() to 0xA6111116.toInt()
+            else 0xECFFFFFF.toInt() to 0xCEEBE7DE.toInt()
+            Style.TILE_FLAT,
+            Style.CARD -> if (darkMode) 0xC419191F.toInt() to 0xA80F0F13.toInt()
+            else 0xE6FFFFFF.toInt() to 0xC9EEEBE3.toInt()
         }
         bodyPaint.shader = LinearGradient(l, t, l, b, topColor, bottomColor, Shader.TileMode.CLAMP)
 
-        val sheenStart = if (darkMode) 0x16FFFFFF else 0x42FFFFFF
-        sheenPaint.shader = LinearGradient(l, t, l, sheenBottom.coerceAtLeast(t + 1f), sheenStart, 0x00FFFFFF, Shader.TileMode.CLAMP)
+        val sheenStart = when (style) {
+            Style.TILE_FLAT -> 0x00FFFFFF
+            else -> if (darkMode) 0x1AFFFFFF else 0x4EFFFFFF
+        }
+        sheenPaint.shader = LinearGradient(
+            l, t, l, sheenBottom.coerceAtLeast(t + 1f),
+            sheenStart, 0x00FFFFFF,
+            Shader.TileMode.CLAMP
+        )
 
         val rimColors = if (darkMode) {
-            intArrayOf(0x40FFFFFF, 0x1BFFFFFF, 0x0CFFFFFF)
+            intArrayOf(0x46FFFFFF, 0x1DFFFFFF, 0x0EFFFFFF)
         } else {
-            intArrayOf(0xD4FFFFFF.toInt(), 0x6BD4D2CC, 0x3AC0BEB8)
+            intArrayOf(0xDCFFFFFF.toInt(), 0x7AD5D2CA, 0x42BFBCB2)
         }
-        val rimPositions = floatArrayOf(0f, 0.40f, 1f)
-        rimPaint.shader = LinearGradient(l, t, r, b, rimColors, rimPositions, Shader.TileMode.CLAMP)
+        rimPaint.shader = LinearGradient(l, t, r, b, rimColors, floatArrayOf(0f, 0.40f, 1f), Shader.TileMode.CLAMP)
     }
 
     override fun draw(canvas: Canvas) {
-        if (cardRect.isEmpty) return
-        val effectiveRadius = minOf(cornerRadiusPx, cardRect.height() * 0.5f, cardRect.width() * 0.5f)
+        if (cardRect.isEmpty || shapePath.isEmpty) return
+
+        canvas.drawPath(shapePath, bodyPaint)
+
+        // Strict clip to shapePath eliminates shoulder/corner sheen protrusion completely.
+        val save = canvas.save()
+        canvas.clipPath(shapePath)
+        canvas.drawRect(sheenRect, sheenPaint)
+        canvas.restoreToCount(save)
+
         if (style == Style.SHEET) {
-            canvas.drawPath(shapePath, bodyPaint)
-            canvas.drawPath(sheenPath, sheenPaint)
-            canvas.drawRoundRect(rimRect, effectiveRadius, effectiveRadius, rimPaint)
+            canvas.drawPath(sheetRimPath, rimPaint)
         } else {
-            canvas.drawRoundRect(cardRect, effectiveRadius, effectiveRadius, bodyPaint)
-            canvas.drawPath(sheenPath, sheenPaint)
             val rimRadius = (effectiveRadius - rimWidthPx * 0.5f).coerceAtLeast(0f)
             canvas.drawRoundRect(rimRect, rimRadius, rimRadius, rimPaint)
+            if (accentStrokeColor != 0) {
+                val selW = (rimWidthPx * 1.9f).coerceAtLeast(2f)
+                selectionPaint.strokeWidth = selW
+                selectionPaint.color = accentStrokeColor
+                val halfSel = selW * 0.5f
+                arcRect.set(
+                    cardRect.left + halfSel,
+                    cardRect.top + halfSel,
+                    cardRect.right - halfSel,
+                    cardRect.bottom - halfSel
+                )
+                val selR = (effectiveRadius - halfSel).coerceAtLeast(0f)
+                canvas.drawRoundRect(arcRect, selR, selR, selectionPaint)
+            }
         }
     }
 
@@ -142,6 +175,7 @@ class LiquidGlassDrawable(
         bodyPaint.alpha = alpha
         sheenPaint.alpha = alpha
         rimPaint.alpha = alpha
+        selectionPaint.alpha = alpha
         invalidateSelf()
     }
 
@@ -149,6 +183,7 @@ class LiquidGlassDrawable(
         bodyPaint.colorFilter = colorFilter
         sheenPaint.colorFilter = colorFilter
         rimPaint.colorFilter = colorFilter
+        selectionPaint.colorFilter = colorFilter
         invalidateSelf()
     }
 
@@ -164,10 +199,11 @@ class LiquidGlassDrawable(
         fun forCard(
             context: Context,
             darkMode: Boolean = isNight(context),
-            radiusPx: Float = context.resources.getDimension(R.dimen.tile_radius)
+            radiusPx: Float = context.resources.getDimension(R.dimen.tile_radius),
+            accentStrokeColor: Int = 0
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (1f * d).coerceAtLeast(1f), Style.CARD)
+            return LiquidGlassDrawable(radiusPx, darkMode, (0.95f * d).coerceAtLeast(1f), Style.CARD, accentStrokeColor)
         }
 
         fun forPill(
@@ -176,13 +212,13 @@ class LiquidGlassDrawable(
             radiusPx: Float = 28f * context.resources.displayMetrics.density
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (1f * d).coerceAtLeast(1f), Style.PILL)
+            return LiquidGlassDrawable(radiusPx, darkMode, (0.95f * d).coerceAtLeast(1f), Style.PILL)
         }
 
         fun forSheet(
             context: Context,
             darkMode: Boolean = isNight(context),
-            radiusPx: Float = 32f * context.resources.displayMetrics.density
+            radiusPx: Float = 30f * context.resources.displayMetrics.density
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
             return LiquidGlassDrawable(radiusPx, darkMode, (1f * d).coerceAtLeast(1f), Style.SHEET)
@@ -194,7 +230,7 @@ class LiquidGlassDrawable(
             radiusPx: Float
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (1f * d).coerceAtLeast(1f), Style.ICON)
+            return LiquidGlassDrawable(radiusPx, darkMode, (0.9f * d).coerceAtLeast(1f), Style.ICON)
         }
     }
 }

@@ -117,15 +117,21 @@ class DrawerHeader @JvmOverloads constructor(
         val chip = findViewById<TextView>(R.id.drawerModeChip) ?: return
         val mode = NothingPrefs.get(context).drawerLayoutMode
         val resId = when (mode) {
-            NothingPrefs.DrawerLayoutMode.GRID -> R.string.drawer_mode_grid
-            NothingPrefs.DrawerLayoutMode.LIST -> R.string.drawer_mode_list
-            NothingPrefs.DrawerLayoutMode.CATEGORIES -> R.string.drawer_mode_cats
+            NothingPrefs.DrawerLayoutMode.GRID -> R.string.nt_drawer_mode_grid
+            NothingPrefs.DrawerLayoutMode.LIST -> R.string.nt_drawer_mode_list
+            NothingPrefs.DrawerLayoutMode.CATEGORIES -> R.string.nt_drawer_mode_groups
         }
         chip.setText(resId)
+        val d = resources.displayMetrics.density
+        chip.background = com.nothinglauncher.LiquidGlassDrawable.forPill(context, radiusPx = 16f * d)
         chip.setTextColor(
             if (mode == NothingPrefs.DrawerLayoutMode.GRID) context.getColor(R.color.text_primary)
             else com.nothinglauncher.AccentTheme.accentColor(context)
         )
+        findViewById<View?>(R.id.drawerVault)?.background =
+            com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, radiusPx = 18f * d)
+        findViewById<View?>(R.id.drawerSettings)?.background =
+            com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, radiusPx = 18f * d)
     }
 
     private var lastRecentsSig: String? = null
@@ -172,11 +178,12 @@ class DrawerHeader @JvmOverloads constructor(
             return
         }
         val style = NothingIconLogic.currentStyle(context)
+        val shape = NothingIconLogic.currentShape(context)
         val packPkg = prefs.iconPackPackage
         val night = NothingIconLogic.isNight(context)
         val customLabels = prefs.customAppLabels
         val sig = buildString(128) {
-            append(style.ordinal).append('|').append(packPkg).append('|').append(night).append('|')
+            append(style.ordinal).append('|').append(shape.ordinal).append('|').append(packPkg).append('|').append(night).append('|')
             for (cn in recent) {
                 val flat = cn.flattenToString()
                 append(flat).append('=').append(customLabels[flat] ?: "").append(';')
@@ -208,14 +215,14 @@ class DrawerHeader @JvmOverloads constructor(
                 isFocusable = true
             }
             val compFlat = cn.flattenToString()
-            val cacheKey = "recent:$compFlat:${style.name}:$packPkg:$night"
+            val cacheKey = "recent:$compFlat:${style.name}:${shape.name}:$packPkg:$night"
             val iv = ImageView(context).apply {
-                val cached = IconFactory.getCached(resources, style, iconPx, cacheKey)
+                val cached = IconFactory.getCached(resources, style, iconPx, cacheKey, shape)
                 setImageDrawable(
                     cached ?: run {
                         val raw = (if (packPkg.isNotBlank()) IconPackManager.loadIconForComponent(context, packPkg, cn) else null)
                             ?: info.getBadgedIcon(0)
-                        IconFactory.render(resources, raw, style, iconPx, cacheKey = cacheKey)
+                        IconFactory.render(resources, raw, style, iconPx, cacheKey = cacheKey, shape = shape)
                     }
                 )
             }

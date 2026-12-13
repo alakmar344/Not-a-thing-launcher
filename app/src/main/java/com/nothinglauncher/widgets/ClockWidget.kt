@@ -12,6 +12,7 @@ import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.AnalogDotClockView
 import com.nothinglauncher.DotMatrixClockView
 import com.nothinglauncher.DotMatrixView
+import com.nothinglauncher.EditorialClockView
 import com.nothinglauncher.Intents
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
@@ -24,8 +25,12 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Multi-face Nothing Clock element:
- * Tap mode pill (`24H`/`AM`/`ANALOG`/`WORD`/`WORLD`) to cycle faces; tap body to open Alarms.
+ * Multi-face Signature Clock element:
+ * - `0` (Default v18): Clean Editorial typographic numerals + crimson micro-dot colon
+ * - `4`: Classic Dot-Matrix LED clock
+ * - `1`: Precision Analog dial
+ * - `2`: Word clock
+ * - `3`: World timezone clock
  */
 class ClockWidget(context: Context) : NothingWidget(context) {
     override val labelRes = R.string.element_clock
@@ -42,6 +47,7 @@ class ClockWidget(context: Context) : NothingWidget(context) {
         val prefs = NothingPrefs.get(ctx)
         val liveDot = root.findViewById<View>(R.id.liveDot)
         val clockLabel = root.findViewById<TextView>(R.id.clockLabel)
+        val editorial = root.findViewById<EditorialClockView?>(R.id.clockEditorial)
         val clock = root.findViewById<DotMatrixClockView>(R.id.clock)
         val analog = root.findViewById<AnalogDotClockView>(R.id.clockAnalog)
         val word = root.findViewById<DotMatrixView>(R.id.clockWord)
@@ -62,6 +68,8 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             clockLabel.setTextColor(sc.textSecondary)
             meridiem.setTextColor(sc.textPrimary)
             date.setTextColor(sc.textSecondary)
+            editorial?.textColor = sc.onDot
+            editorial?.accentColor = accent
             clock.dotColor = sc.onDot
             clock.offColor = sc.offDot
             clock.accentColor = accent
@@ -75,10 +83,12 @@ class ClockWidget(context: Context) : NothingWidget(context) {
 
             val mode = prefs.clockFaceMode
             clock.timeZone = if (mode == 3) TimeZone.getTimeZone(prefs.worldClockZoneId) else null
-            clock.isVisible = mode == 0 || mode == 3
+            editorial?.timeZone = null
+            editorial?.isVisible = mode == 0
+            clock.isVisible = mode == 3 || mode == 4
             analog.isVisible = mode == 1
             word.isVisible = mode == 2
-            ticker.isVisible = (mode == 0) && prefs.showSeconds
+            ticker.isVisible = (mode == 0 || mode == 4) && prefs.showSeconds
         }
 
         fun bindDate(cal: Calendar) {
@@ -95,6 +105,13 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                     } else {
                         DateFormat.format("a", cal).toString().uppercase(Locale.getDefault())
                     }
+                }
+                4 -> {
+                    clockLabel.setText(R.string.clock_mode_matrix)
+                    date.text = DateFormat.format(
+                        DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), cal
+                    )
+                    meridiem.text = ctx.getString(R.string.nt_chip_matrix).uppercase(Locale.getDefault())
                 }
                 1 -> {
                     clockLabel.setText(R.string.clock_mode_analog)
@@ -145,13 +162,21 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             }
         })
 
+        editorial?.onMinuteChanged = ::bindDate
         clock.onMinuteChanged = ::bindDate
         bindDate(Calendar.getInstance())
+        editorial?.tick()
         clock.tick()
 
         meridiem.setOnClickListener {
             Tactile.tick(it)
-            prefs.clockFaceMode = (prefs.clockFaceMode + 1) % 4
+            prefs.clockFaceMode = when (prefs.clockFaceMode) {
+                0 -> 4
+                4 -> 1
+                1 -> 2
+                2 -> 3
+                else -> 0
+            }
             bindDate(Calendar.getInstance())
         }
         root.setOnClickListener { Intents.openAlarms(it.context, it) }

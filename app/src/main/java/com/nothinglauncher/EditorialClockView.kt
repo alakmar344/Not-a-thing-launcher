@@ -1,0 +1,202 @@
+package com.nothinglauncher
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.text.format.DateFormat
+import android.util.AttributeSet
+import android.view.View
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import java.util.Calendar
+import java.util.TimeZone
+import kotlin.math.min
+
+/**
+ * Quiet Luxury typographic hero clock (Concept 1):
+ * clean geometric sans numerals ("10" "09") separated by a precision crimson/accent micro-dot colon.
+ */
+class EditorialClockView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+
+    var timeZone: TimeZone? = null
+        set(value) {
+            if (field?.id != value?.id) {
+                field = value
+                cal = Calendar.getInstance(value ?: TimeZone.getDefault())
+                lastKey = -1
+                tick()
+            }
+        }
+
+    var previewTime: Pair<Int, Int>? = null
+        set(value) {
+            field = value
+            tick()
+            updateRunning()
+        }
+
+    var onMinuteChanged: ((Calendar) -> Unit)? = null
+
+    var textColor: Int = ContextCompat.getColor(context, R.color.dot_on)
+        set(value) {
+            field = value
+            digitPaint.color = value
+            invalidate()
+        }
+
+    var accentColor: Int = ContextCompat.getColor(context, R.color.nothing_red)
+        set(value) {
+            field = value
+            dotPaint.color = value
+            glowPaint.color = value
+            glowPaint.alpha = 0x3A
+            invalidate()
+        }
+
+    var blinkColon: Boolean = true
+        set(value) {
+            field = value
+            tick()
+        }
+
+    private val density = resources.displayMetrics.density
+    private val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = textColor
+        typeface = try {
+            ResourcesCompat.getFont(context, R.font.space_grotesk)
+        } catch (_: Exception) {
+            null
+        }
+        letterSpacing = -0.04f
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accentColor
+        alpha = 0x3A
+    }
+
+    private var cal: Calendar = Calendar.getInstance()
+    private var hourStr = "10"
+    private var minStr = "09"
+    private var colonVisible = true
+    private var lastKey = -1
+    private var lastMinuteStamp = -1L
+    private var running = false
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            tick()
+            if (running) postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+        }
+    }
+
+    init {
+        tick()
+    }
+
+    fun tick() {
+        val c = cal
+        val preview = previewTime
+        if (preview != null) {
+            c.timeInMillis = System.currentTimeMillis()
+            c.set(Calendar.HOUR_OF_DAY, preview.first)
+            c.set(Calendar.MINUTE, preview.second)
+            c.set(Calendar.SECOND, 0)
+        } else {
+            c.timeInMillis = System.currentTimeMillis()
+        }
+        val is24 = try { DateFormat.is24HourFormat(context) } catch (_: Exception) { true }
+        val hour = c.get(Calendar.HOUR_OF_DAY)
+        val minute = c.get(Calendar.MINUTE)
+        val key = (hour * 60 + minute) * 2 + if (is24) 1 else 0
+        if (key != lastKey) {
+            lastKey = key
+            val h = if (is24) hour else if (hour % 12 == 0) 12 else hour % 12
+            hourStr = if (is24 && h < 10) "0$h" else h.toString()
+            minStr = if (minute < 10) "0$minute" else minute.toString()
+            contentDescription = "$hourStr:$minStr"
+            invalidate()
+        }
+        val nextColon = !blinkColon || preview != null || c.get(Calendar.SECOND) % 2 == 0
+        if (nextColon != colonVisible) {
+            colonVisible = nextColon
+            invalidate()
+        }
+        val stamp = c.timeInMillis / 60_000L
+        if (stamp != lastMinuteStamp) {
+            lastMinuteStamp = stamp
+            onMinuteChanged?.invoke(c)
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = (width - paddingLeft - paddingRight).toFloat()
+        val h = (height - paddingTop - paddingRight).toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        val textSize = min(h * 0.78f, w * 0.28f).coerceAtLeast(26f * density)
+        digitPaint.textSize = textSize
+
+        val hw = digitPaint.measureText(hourStr)
+        val mw = digitPaint.measureText(minStr)
+        val dotR = (textSize * 0.056f).coerceIn(2.2f * density, 4.4f * density)
+        val colonGap = textSize * 0.24f
+        val totalW = hw + colonGap + mw
+
+        val startX = paddingLeft + ((w - totalW) * 0.5f).coerceAtLeast(0f)
+        val baselineY = paddingTop + h * 0.5f - (digitPaint.ascent() + digitPaint.descent()) * 0.5f
+
+        canvas.drawText(hourStr, startX, baselineY, digitPaint)
+
+        val colonCx = startX + hw + colonGap * 0.5f
+        val visualCenterY = baselineY + (digitPaint.ascent() + digitPaint.descent()) * 0.5f
+        val sepY = textSize * 0.145f
+        if (colonVisible) {
+            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 1.9f, glowPaint)
+            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 1.9f, glowPaint)
+            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR, dotPaint)
+            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR, dotPaint)
+        }
+
+        canvas.drawText(minStr, startX + hw + colonGap, baselineY, digitPaint)
+    }
+
+    private fun updateRunning() {
+        val shouldRun = isAttachedToWindow && windowVisibility == VISIBLE && visibility == VISIBLE && isShown && previewTime == null
+        if (shouldRun == running) return
+        running = shouldRun
+        removeCallbacks(ticker)
+        if (running) post(ticker)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        updateRunning()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        running = false
+        removeCallbacks(ticker)
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        updateRunning()
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        updateRunning()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        updateRunning()
+    }
+}

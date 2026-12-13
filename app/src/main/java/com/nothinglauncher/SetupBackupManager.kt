@@ -1,7 +1,6 @@
 package com.nothinglauncher
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -11,8 +10,6 @@ import android.text.TextUtils
 import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import com.nothinglauncher.icons.NothingIconLogic
@@ -30,7 +27,7 @@ object SetupBackupManager {
     const val REQ_EXPORT_BACKUP = 1301
     const val REQ_IMPORT_BACKUP = 1302
 
-    private const val EXPORT_FILENAME = "not-a-thing-v16-setup.json"
+    private const val EXPORT_FILENAME = "not-a-thing-v18-setup.json"
     private const val OP_EXPORT = "backup_export"
     private const val OP_IMPORT = "backup_import"
 
@@ -73,7 +70,9 @@ object SetupBackupManager {
                 p.tactileSound = true
                 p.nightDimDots = false
                 p.focusMode = false
-                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.MONO)
+                p.iconShape = NothingPrefs.IconShape.SQUIRCLE
+                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.DARK)
+                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.COLOR)
             }
             Preset.MONOLITH -> {
                 p.background = NothingPrefs.Background.BLACK
@@ -86,6 +85,8 @@ object SetupBackupManager {
                 p.tactileSound = false
                 p.nightDimDots = true
                 p.focusMode = true
+                p.iconShape = NothingPrefs.IconShape.CIRCLE
+                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.CONTRAST)
                 NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.DOTS)
             }
             Preset.COMMAND -> {
@@ -99,11 +100,13 @@ object SetupBackupManager {
                 p.tactileSound = true
                 p.nightDimDots = false
                 p.focusMode = false
+                p.iconShape = NothingPrefs.IconShape.SQUIRCLE
+                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.PAPER)
                 NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.MONO)
             }
             Preset.STUDIO -> {
                 p.background = NothingPrefs.Background.WALLPAPER
-                p.accentPalette = AccentTheme.Palette.AMBER
+                p.accentPalette = AccentTheme.Palette.DYNAMIC
                 p.showSeconds = true
                 p.hideHomeLabels = false
                 p.showSearchPill = true
@@ -112,7 +115,9 @@ object SetupBackupManager {
                 p.tactileSound = true
                 p.nightDimDots = false
                 p.focusMode = false
-                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.COLOR)
+                p.iconShape = NothingPrefs.IconShape.SQUIRCLE
+                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.LIQUID)
+                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.GLASS)
             }
         }
     }
@@ -191,47 +196,80 @@ object SetupBackupManager {
     private fun showExportOptionsDialog(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
         val d = activity.resources.displayMetrics.density
-        val pad = (18 * d).toInt()
+        val pad = (20 * d).toInt()
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, (10 * d).toInt(), pad, (6 * d).toInt())
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(pad, (14 * d).toInt(), pad, pad)
+        }
+        container.addView(View(activity).apply {
+            setBackgroundResource(R.drawable.bg_drag_handle)
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * d).toInt()
+            }
+        })
+        container.addView(TextView(activity).apply {
+            setText(R.string.nt_export_dialog_title)
+            textSize = 18f
+            setTextColor(activity.getColor(R.color.text_primary))
+        })
+
+        var includeVault = false
+        val dialog = Sheets.create(activity, container)
+        DeviceAuthGate.applySecureWindow(dialog)
+
+        fun modeOption(titleRes: Int): LinearLayout = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (10 * d).toInt() }
+            isClickable = true
+            isFocusable = true
+            Tactile.press(this)
+            addView(TextView(activity).apply {
+                setText(titleRes)
+                textSize = 14f
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
         }
 
-        val group = RadioGroup(activity).apply { orientation = RadioGroup.VERTICAL }
-        val rbSetupOnly = RadioButton(activity).apply {
-            id = View.generateViewId()
-            setText(R.string.nt_export_mode_setup)
-            isChecked = true
-        }
-        val rbEncrypted = RadioButton(activity).apply {
-            id = View.generateViewId()
-            setText(R.string.nt_export_mode_encrypted)
-        }
-        group.addView(rbSetupOnly)
-        group.addView(rbEncrypted)
-        container.addView(group)
+        val optSetup = modeOption(R.string.nt_export_mode_setup)
+        val optEncrypted = modeOption(R.string.nt_export_mode_encrypted)
+        container.addView(optSetup)
+        container.addView(optEncrypted)
 
         container.addView(TextView(activity).apply {
             setText(R.string.nt_export_hidden_note)
             textSize = 12f
-            setPadding(0, (8 * d).toInt(), 0, (4 * d).toInt())
+            setTextColor(activity.getColor(R.color.text_secondary))
+            setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         })
 
         val passBox = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
-            setPadding(0, (6 * d).toInt(), 0, 0)
+            setPadding(0, (8 * d).toInt(), 0, 0)
         }
-        val etPass = EditText(activity).apply {
-            setHint(R.string.nt_export_passphrase_hint)
+        fun passField(hintRes: Int) = EditText(activity).apply {
+            setHint(hintRes)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setBackgroundResource(R.drawable.bg_tile_dark)
+            setTextColor(activity.getColor(R.color.text_primary))
+            setHintTextColor(activity.getColor(R.color.text_tertiary))
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (8 * d).toInt() }
         }
-        val etConfirm = EditText(activity).apply {
-            setHint(R.string.nt_export_passphrase_confirm)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        }
+        val etPass = passField(R.string.nt_export_passphrase_hint)
+        val etConfirm = passField(R.string.nt_export_passphrase_confirm)
         val errorView = TextView(activity).apply {
-            setTextColor(0xFFFF4D4F.toInt())
+            setTextColor(0xFFD71921.toInt())
             textSize = 12f
             visibility = View.GONE
         }
@@ -240,25 +278,53 @@ object SetupBackupManager {
         passBox.addView(errorView)
         container.addView(passBox)
 
-        group.setOnCheckedChangeListener { _, checkedId ->
-            passBox.visibility = if (checkedId == rbEncrypted.id) View.VISIBLE else View.GONE
+        fun syncSelection() {
+            optSetup.setBackgroundResource(if (!includeVault) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+            (optSetup.getChildAt(0) as TextView).setTextColor(
+                activity.getColor(if (!includeVault) R.color.pill_active_text else R.color.text_primary)
+            )
+            optEncrypted.setBackgroundResource(if (includeVault) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+            (optEncrypted.getChildAt(0) as TextView).setTextColor(
+                activity.getColor(if (includeVault) R.color.pill_active_text else R.color.text_primary)
+            )
+            passBox.visibility = if (includeVault) View.VISIBLE else View.GONE
             errorView.visibility = View.GONE
         }
+        optSetup.setOnClickListener { Tactile.tick(it); includeVault = false; syncSelection() }
+        optEncrypted.setOnClickListener { Tactile.tick(it); includeVault = true; syncSelection() }
+        syncSelection()
 
-        val dialog = AlertDialog.Builder(activity)
-            .setTitle(R.string.nt_export_dialog_title)
-            .setView(container)
-            .setNegativeButton(android.R.string.cancel) { _, _ ->
+        val actions = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (14 * d).toInt() }
+        }
+        val btnCancel = TextView(activity).apply {
+            setText(android.R.string.cancel)
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            setTextColor(activity.getColor(R.color.text_secondary))
+            setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
+            Tactile.press(this)
+            setOnClickListener {
                 etPass.text?.clear()
                 etConfirm.text?.clear()
                 clearPendingExport()
+                dialog.dismiss()
             }
-            .setPositiveButton(R.string.nt_export_continue, null)
-            .create()
-        DeviceAuthGate.applySecureWindow(dialog)
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val includeVault = group.checkedRadioButtonId == rbEncrypted.id
+        }
+        val btnContinue = TextView(activity).apply {
+            setText(R.string.nt_export_continue)
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_pill_white)
+            setTextColor(activity.getColor(R.color.pill_active_text))
+            setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
+            Tactile.press(this)
+            setOnClickListener {
                 val spec = if (includeVault) {
                     val p1 = etPass.text
                     val p2 = etConfirm.text
@@ -279,7 +345,6 @@ object SetupBackupManager {
                 } else {
                     PendingExportSpec(includeVault = false, passphrase = null)
                 }
-
                 clearPendingExport()
                 activeExportToken = DeviceAuthGate.mintActionGrant(OP_EXPORT, spec)
                 dialog.dismiss()
@@ -298,7 +363,12 @@ object SetupBackupManager {
                 }
             }
         }
-        dialog.show()
+        actions.addView(btnCancel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        actions.addView(android.widget.Space(activity).apply { layoutParams = LinearLayout.LayoutParams((10 * d).toInt(), 1) })
+        actions.addView(btnContinue, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f))
+        container.addView(actions)
+
+        Sheets.showSafely(activity, dialog)
     }
 
     private fun startLockedImportPicker(activity: Activity) {
@@ -377,11 +447,24 @@ object SetupBackupManager {
     ) {
         if (activity.isFinishing || activity.isDestroyed) return
         val d = activity.resources.displayMetrics.density
-        val pad = (18 * d).toInt()
+        val pad = (20 * d).toInt()
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, (10 * d).toInt(), pad, (6 * d).toInt())
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(pad, (14 * d).toInt(), pad, pad)
         }
+        container.addView(View(activity).apply {
+            setBackgroundResource(R.drawable.bg_drag_handle)
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * d).toInt()
+            }
+        })
+        container.addView(TextView(activity).apply {
+            setText(R.string.nt_import_confirm_title)
+            textSize = 18f
+            setTextColor(activity.getColor(R.color.text_primary))
+        })
         val sb = StringBuilder(activity.getString(R.string.nt_import_summary_setup, inspection.schemaVersion))
         when {
             inspection.hasEncryptedVault -> sb.append(activity.getString(R.string.nt_import_summary_vault_enc))
@@ -391,6 +474,8 @@ object SetupBackupManager {
         container.addView(TextView(activity).apply {
             text = sb.toString()
             textSize = 13f
+            setTextColor(activity.getColor(R.color.text_secondary))
+            setPadding(0, (8 * d).toInt(), 0, (12 * d).toInt())
         })
 
         var etPass: EditText? = null
@@ -399,25 +484,51 @@ object SetupBackupManager {
             etPass = EditText(activity).apply {
                 setHint(R.string.nt_import_passphrase_hint)
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                setBackgroundResource(R.drawable.bg_tile_dark)
+                setTextColor(activity.getColor(R.color.text_primary))
+                setHintTextColor(activity.getColor(R.color.text_tertiary))
+                setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
             }.also { container.addView(it) }
             errorView = TextView(activity).apply {
-                setTextColor(0xFFFF4D4F.toInt())
+                setTextColor(0xFFD71921.toInt())
                 textSize = 12f
                 visibility = View.GONE
+                setPadding(0, (6 * d).toInt(), 0, 0)
             }.also { container.addView(it) }
         }
 
-        val dialog = AlertDialog.Builder(activity)
-            .setTitle(R.string.nt_import_confirm_title)
-            .setView(container)
-            .setNegativeButton(android.R.string.cancel) { _, _ ->
-                etPass?.text?.clear()
-            }
-            .setPositiveButton(R.string.nt_import_confirm_accept, null)
-            .create()
+        val dialog = Sheets.create(activity, container)
         DeviceAuthGate.applySecureWindow(dialog)
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+
+        val actions = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (16 * d).toInt() }
+        }
+        val btnCancel = TextView(activity).apply {
+            setText(android.R.string.cancel)
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            setTextColor(activity.getColor(R.color.text_secondary))
+            setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
+            Tactile.press(this)
+            setOnClickListener {
+                etPass?.text?.clear()
+                dialog.dismiss()
+            }
+        }
+        val btnAccept = TextView(activity).apply {
+            setText(R.string.nt_import_confirm_accept)
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_pill_white)
+            setTextColor(activity.getColor(R.color.pill_active_text))
+            setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
+            Tactile.press(this)
+            setOnClickListener {
                 val prefs = NothingPrefs.get(activity)
                 val status = if (inspection.hasEncryptedVault) {
                     val editable = etPass?.text
@@ -452,7 +563,12 @@ object SetupBackupManager {
                 }
             }
         }
-        dialog.show()
+        actions.addView(btnCancel, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        actions.addView(android.widget.Space(activity).apply { layoutParams = LinearLayout.LayoutParams((10 * d).toInt(), 1) })
+        actions.addView(btnAccept, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f))
+        container.addView(actions)
+
+        Sheets.showSafely(activity, dialog)
     }
 
     @JvmOverloads
@@ -509,21 +625,24 @@ object SetupBackupManager {
 
     fun showPresetsSheet(activity: Activity, onApplied: () -> Unit) {
         val d = activity.resources.displayMetrics.density
-        val pad = (16 * d).toInt()
+        val pad = (20 * d).toInt()
         val container = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(pad, (12 * d).toInt(), pad, pad)
+            setBackgroundResource(R.drawable.bg_sheet)
+            setPadding(pad, (14 * d).toInt(), pad, pad)
         }
-        val title = DotMatrixView(activity).apply {
-            text = activity.getString(R.string.nt_presets_title)
-            dotColor = activity.getColor(R.color.text_primary)
-            dotScale = 0.40f
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                (20 * d).toInt()
-            )
-        }
-        container.addView(title)
+        container.addView(View(activity).apply {
+            setBackgroundResource(R.drawable.bg_drag_handle)
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * d).toInt()
+            }
+        })
+        container.addView(TextView(activity).apply {
+            setText(R.string.nt_presets_title)
+            textSize = 18f
+            setTextColor(activity.getColor(R.color.text_primary))
+        })
         val sheet = Sheets.create(activity, container)
         Preset.entries.forEach { preset ->
             val card = LinearLayout(activity).apply {

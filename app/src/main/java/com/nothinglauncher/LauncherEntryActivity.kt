@@ -31,6 +31,7 @@ import com.nothinglauncher.settings.NothingSettingsActivity
 class LauncherEntryActivity : AppCompatActivity() {
 
     private var appliedPresetIndex = -1
+    private var skipNextResumeRefresh = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +44,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         }
         appliedPresetIndex = detectActivePresetIndex()
         applyEntryBackdrop()
+        skipNextResumeRefresh = true
 
         val column = findViewById<View>(R.id.entryColumn)
         BigScreenUi.applyMaxWidth(column, 780)
@@ -98,6 +100,7 @@ class LauncherEntryActivity : AppCompatActivity() {
 
         buildPresets()
         bindAccentStrip()
+        refreshStatus()
         refreshMiniPreview()
         SetupBackupManager.handleIncomingSetupUri(this, intent?.data) {
             appliedPresetIndex = detectActivePresetIndex()
@@ -124,6 +127,10 @@ class LauncherEntryActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (skipNextResumeRefresh) {
+            skipNextResumeRefresh = false
+            return
+        }
         appliedPresetIndex = detectActivePresetIndex()
         applyEntryBackdrop()
         buildPresets()
@@ -178,29 +185,31 @@ class LauncherEntryActivity : AppCompatActivity() {
 
         val iconsRow = findViewById<LinearLayout?>(R.id.entryPreviewIcons) ?: return
         iconsRow.removeAllViews()
-        val isGlassIcons = prefs.iconStyle.name == "GLASS"
-        val isPaper = prefs.widgetSurface("clock") == AccentTheme.WidgetSurface.PAPER
-        repeat(4) { idx ->
-            val disc = View(this).apply {
-                background = if (isGlassIcons) {
-                    LiquidGlassDrawable.forIconDisc(this@LauncherEntryActivity, radiusPx = 18f * d)
-                } else {
-                    GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        val fill = when {
-                            idx == 1 -> accent
-                            isPaper -> 0xFFE3E1DA.toInt()
-                            else -> 0xFF222228.toInt()
-                        }
-                        setColor(fill)
-                        setStroke((1 * d).toInt().coerceAtLeast(1), getColor(R.color.hairline_strong))
-                    }
-                }
+        val style = NothingIconLogic.currentStyle(this)
+        val shape = NothingIconLogic.currentShape(this)
+        val sizePx = (40 * d).toInt()
+        val sampleIcons = listOf(
+            R.drawable.ic_wallpaper to 0xFF3E6CE8.toInt(),
+            R.drawable.ic_globe to 0xFF2FA168.toInt(),
+            R.drawable.ic_play to 0xFFD74238.toInt(),
+            R.drawable.ic_tune to 0xFF363842.toInt()
+        )
+        sampleIcons.forEachIndexed { idx, (glyphRes, bgCol) ->
+            val fgRaw = ContextCompat.getDrawable(this, glyphRes)?.mutate()?.apply {
+                setTint(android.graphics.Color.WHITE)
             }
-            val lp = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply {
-                if (idx > 0) marginStart = (18 * d).toInt()
+            val layers = IconFactory.Layers(
+                android.graphics.drawable.ColorDrawable(bgCol),
+                if (fgRaw != null) android.graphics.drawable.InsetDrawable(fgRaw, 0.34f) else null,
+                null
+            )
+            val iv = android.widget.ImageView(this).apply {
+                setImageDrawable(IconFactory.renderLayers(resources, layers, style, sizePx, shape = shape))
             }
-            iconsRow.addView(disc, lp)
+            val lp = LinearLayout.LayoutParams(sizePx, sizePx).apply {
+                if (idx > 0) marginStart = (16 * d).toInt()
+            }
+            iconsRow.addView(iv, lp)
         }
     }
 
@@ -209,7 +218,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         return when {
             p.background == NothingPrefs.Background.DOTS &&
                 p.accentPalette == AccentTheme.Palette.RED &&
-                p.iconStyle == NothingPrefs.IconStyle.MONO &&
+                p.iconStyle == NothingPrefs.IconStyle.COLOR &&
                 !p.focusMode &&
                 !p.hideHomeLabels -> SetupBackupManager.Preset.TELEMETRY.ordinal
             p.background == NothingPrefs.Background.BLACK &&
@@ -222,8 +231,8 @@ class LauncherEntryActivity : AppCompatActivity() {
                 p.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.LIST &&
                 !p.focusMode -> SetupBackupManager.Preset.COMMAND.ordinal
             p.background == NothingPrefs.Background.WALLPAPER &&
-                p.accentPalette == AccentTheme.Palette.AMBER &&
-                p.iconStyle == NothingPrefs.IconStyle.COLOR &&
+                p.accentPalette == AccentTheme.Palette.DYNAMIC &&
+                p.iconStyle == NothingPrefs.IconStyle.GLASS &&
                 !p.focusMode -> SetupBackupManager.Preset.STUDIO.ordinal
             else -> -1
         }

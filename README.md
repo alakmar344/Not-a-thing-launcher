@@ -7,7 +7,7 @@ An independent, minimalist dot-matrix Android home screen built for phones first
 
 Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
 
-**Version 17** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 18** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
@@ -16,13 +16,11 @@ Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the No
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
 </p>
 
-## What's new
+## What's new in v18 (Atelier Edition)
 
-- **Subtle Liquid Glass & Quiet Luxury Polish:** [`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) brings directional `1dp` specular catchlight rims and smoked translucency to the floating Search Capsule, bottom sheets, `GLASS` widget surfaces (`SurfacePreset.LIQUID`), and optional `GLASS` circular icons alongside Wallpaper `DYNAMIC` accent extraction.
-- **Decluttered Home Studio, Crisp Stencil Icons & Layout Lock:** [`CustomizeSheet`](app/src/main/java/com/nothinglauncher/home/CustomizeSheet.kt) groups customization into 4 calm sections (`Obsidian · Paper · Monolith · Liquid` look cards, `Mono · Dots · Glass · Color` icons + `Grid · Pure · Photo` canvas, inline accents, and `Share`); [`IconFactory`](app/src/main/java/com/nothinglauncher/IconFactory.kt) extracts sharp duotone stencils in `MONO`; per-app icon picking (`NothingShortcuts.CHANGE_ICON`) and `lockHomeLayout` drag protection ship out of the box.
-- **Dot-Wave A–Z Drawer, Checklist `-1` Space & 2 Serene Widgets (15 Total):** Phone `-1` Space gains interactive tappable dot checklists and serene morning hierarchy; the App Drawer adds a Niagara-style right-edge [`DotWaveIndexView`](app/src/main/java/com/nothinglauncher/drawer/DotWaveIndexView.kt) A–Z thumb scrubber; and `Customize → Widgets` adds swipeable [`BentoStackWidget`](app/src/main/java/com/nothinglauncher/widgets/BentoStackWidget.kt) and 365-dot [`YearDotsWidget`](app/src/main/java/com/nothinglauncher/widgets/YearDotsWidget.kt).
-- **5-Second Museum Setup Poster & `NT2:` QR Sharing (`3.08 MB` APK):** [`ShareSetupSheet`](app/src/main/java/com/nothinglauncher/share/ShareSetupSheet.kt) renders a `1080×1350` PNG home recipe poster with a pure-Kotlin dot-matrix QR (`nothing://setup?c=NT2:...`) and visual before/after import preview while keeping Hidden Vault data and private notes strictly isolated.
-- **v16 Foundations:** Supersampled `3×3` `DOTS` icons, `DotBarView` telemetry, 4-pattern Matrix Desk HUD (`REACTOR` / `BREATHE` / `SPECTRUM` / `RADAR`), scientific/swatch Command Search, biometric/`DeviceAuthGate` locked Vault backups (`PBKDF2` + `AES-256-GCM`), and compiled ART Baseline Profile (`baseline-prof.txt`).
+- **Signature Aesthetic & Optical Liquid Glass ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`AccentTheme`](app/src/main/java/com/nothinglauncher/AccentTheme.kt), [`DotGridDrawable`](app/src/main/java/com/nothinglauncher/DotGridDrawable.kt)):** Refined **Noir Obsidian** (`#060608`) and **Warm Alabaster** (`#F5F4F0`) surfaces with `Background.SILK` graded ambient canvases, strictly silhouette-clipped sheen catchlights, open-bottom frosted glass `Sheets` across every dialog and confirmation, and a calm `EditorialClockView` hero face.
+- **Zero-Defect Squircle & Stencil Icon Engine ([`IconFactory`](app/src/main/java/com/nothinglauncher/IconFactory.kt), [`NothingIconLogic`](app/src/main/java/com/nothinglauncher/icons/NothingIconLogic.kt)):** Rebuilt around continuous `SQUIRCLE` (`Pure` default) and `CIRCLE` geometry with 1:1 native scaling (zero double-shrink), opaque-card detection for legacy artwork, and 3D perceptual chroma + edge duotone stencil extraction (`Ink`, `Glass`, `Matrix`).
+- **Tailored Home, Drawer, `-1` Space & Customize Studio:** Fixed right-edge [`DotWaveIndexView`](app/src/main/java/com/nothinglauncher/drawer/DotWaveIndexView.kt) thumb scrubbing without stock fast-scroller overlap, real `IconFactory` icon previews in [`LauncherEntryActivity`](app/src/main/java/com/nothinglauncher/LauncherEntryActivity.kt), 260° arc `BatteryDotsView`, Cubic-Bezier `WeatherDotsView`, and clean `Grid / List / Groups` drawer controls alongside portable `NT2:` QR posters (`ShareSetupSheet`) and 15 interactive widgets.
 
 Full guide: [`docs/FEATURES.md`](docs/FEATURES.md).
 
@@ -50,8 +48,8 @@ On Windows use `gradlew.bat`. Paparazzi screenshots run on JVM layoutlib without
 (note: Windows Application Control environments that block `libicuuc_stubdata.dll` can still
 run non-Paparazzi unit/Robolectric tests such as `VisualTierTest`, `LauncherRuntimeTest`,
 `V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`,
-`V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, `V16UpscaleTest`, `V16DeepStudioTest`, and
-`V17PolishAndShareTest`).
+`V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, `V16UpscaleTest`, `V16DeepStudioTest`,
+`V17PolishAndShareTest`, and `V18AtelierAndIconsTest`).
 
 ## Docs
 

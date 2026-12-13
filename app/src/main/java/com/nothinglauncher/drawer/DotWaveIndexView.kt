@@ -100,9 +100,9 @@ class DotWaveIndexView @JvmOverloads constructor(
         val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
         val isNight = LiquidGlassDrawable.isNight(context)
 
-        val baseX = width - paddingRight - 14f * density
-        val maxWaveDx = 20f * density
-        val waveRadius = step * 3.4f
+        val baseX = width - paddingRight - 13f * density
+        val maxWaveDx = 22f * density
+        val waveRadius = step * 3.8f
 
         val textBaselineOffset = -(labelPaint.ascent() + labelPaint.descent()) * 0.5f
 
@@ -113,37 +113,42 @@ class DotWaveIndexView @JvmOverloads constructor(
                 val dist = abs(cy - touchY)
                 if (dist < waveRadius) {
                     val norm = (dist / waveRadius) * (Math.PI.toFloat() * 0.5f)
-                    waveShift = cos(norm) * maxWaveDx
+                    val cosine = cos(norm)
+                    waveShift = cosine * cosine * maxWaveDx
                 }
             }
             val cx = baseX - waveShift
             val isActive = i == activeIndex
-            if (isActive) {
+            if (isActive && touching) {
                 dotPaint.color = accent
-                canvas.drawCircle(cx, cy, 4.5f * density, dotPaint)
-            } else if (i % 2 == 0 || touching) {
-                labelPaint.color = if (touching && waveShift > maxWaveDx * 0.5f) primaryColor else dimColor
-                labelPaint.alpha = if (touching) 240 else 170
+                canvas.drawCircle(cx, cy, 4.2f * density, dotPaint)
+            } else if (isActive) {
+                dotPaint.color = accent
+                canvas.drawCircle(cx, cy, 3.2f * density, dotPaint)
+            } else if (touching && waveShift > maxWaveDx * 0.25f) {
+                labelPaint.color = primaryColor
+                labelPaint.alpha = 230
                 canvas.drawText(LETTERS[i], cx, cy + textBaselineOffset, labelPaint)
             } else {
                 dotPaint.color = dimColor
-                dotPaint.alpha = 115
-                canvas.drawCircle(cx, cy, 1.5f * density, dotPaint)
+                dotPaint.alpha = if (i % 3 == 0) 150 else 85
+                canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.6f * density else 1.15f * density, dotPaint)
             }
         }
 
         if (touching && activeIndex in LETTERS.indices) {
-            val bubbleSize = 46f * density
-            val bx = (width - paddingRight - 68f * density).coerceAtLeast(4f * density)
-            val by = (touchY - bubbleSize * 0.5f).coerceIn(
+            val bubbleW = 46f * density
+            val bubbleH = 38f * density
+            val bx = (width - paddingRight - 70f * density).coerceAtLeast(2f * density)
+            val by = (touchY - bubbleH * 0.5f).coerceIn(
                 paddingTop.toFloat(),
-                (height - paddingBottom - bubbleSize).coerceAtLeast(paddingTop.toFloat())
+                (height - paddingBottom - bubbleH).coerceAtLeast(paddingTop.toFloat())
             )
-            bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
-            bubbleBgPaint.color = if (isNight) 0xE61A1A20.toInt() else 0xF4FFFFFF.toInt()
-            bubbleRimPaint.color = accent
-            canvas.drawRoundRect(bubbleRect, bubbleSize * 0.5f, bubbleSize * 0.5f, bubbleBgPaint)
-            canvas.drawRoundRect(bubbleRect, bubbleSize * 0.5f, bubbleSize * 0.5f, bubbleRimPaint)
+            bubbleRect.set(bx, by, bx + bubbleW, by + bubbleH)
+            bubbleBgPaint.color = if (isNight) 0xEB18181F.toInt() else 0xF5FFFFFF.toInt()
+            bubbleRimPaint.color = if (isNight) 0x48FFFFFF else 0xFFD0CEC6.toInt()
+            canvas.drawRoundRect(bubbleRect, bubbleH * 0.5f, bubbleH * 0.5f, bubbleBgPaint)
+            canvas.drawRoundRect(bubbleRect, bubbleH * 0.5f, bubbleH * 0.5f, bubbleRimPaint)
             bubbleTextPaint.color = primaryColor
             val tOff = -(bubbleTextPaint.ascent() + bubbleTextPaint.descent()) * 0.5f
             canvas.drawText(LETTERS[activeIndex], bubbleRect.centerX(), bubbleRect.centerY() + tOff, bubbleTextPaint)

@@ -2,9 +2,8 @@ package com.nothinglauncher.drawer
 
 import android.content.Context
 import android.util.AttributeSet
-import android.view.Gravity
 import android.view.View
-import android.widget.FrameLayout
+import android.widget.RelativeLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -190,25 +189,37 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private fun ensureDotWaveAttached() {
         if (dotWaveIndex != null) return
         val d = resources.displayMetrics.density
-        val wave = DotWaveIndexView(context).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                (82 * d).toInt(),
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                Gravity.END or Gravity.CENTER_VERTICAL
-            ).apply {
-                topMargin = (128 * d).toInt()
-                bottomMargin = (44 * d).toInt()
+        val headerId = com.nothinglauncher.R.id.all_apps_header
+        val lp = RelativeLayout.LayoutParams(
+            (72 * d).toInt(),
+            RelativeLayout.LayoutParams.MATCH_PARENT
+        ).apply {
+            addRule(RelativeLayout.ALIGN_PARENT_END)
+            addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
+            if (findViewById<View?>(headerId) != null) {
+                addRule(RelativeLayout.ALIGN_TOP, headerId)
+                topMargin = (12 * d).toInt()
+            } else {
+                topMargin = (124 * d).toInt()
             }
+            bottomMargin = (36 * d).toInt()
+        }
+        val wave = DotWaveIndexView(context).apply {
+            layoutParams = lp
             onLetterSelected = { letter -> scrollToLetter(letter) }
         }
         addView(wave)
         dotWaveIndex = wave
+        updateDotWaveVisibility()
     }
 
     private fun updateDotWaveVisibility() {
         val wave = dotWaveIndex ?: return
         val showWave = !isSearching && prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES
         wave.visibility = if (showWave) View.VISIBLE else View.GONE
+        findViewById<View?>(com.nothinglauncher.R.id.fast_scroller)?.visibility =
+            if (showWave) View.GONE else View.VISIBLE
+        if (showWave) wave.bringToFront()
     }
 
     private fun scrollToLetter(letter: String) {

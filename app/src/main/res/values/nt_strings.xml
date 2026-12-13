@@ -267,8 +267,8 @@
     <string name="nt_folder_pick_title">APP STACK APPS</string>
     <string name="nt_folder_pick_sub">Pick 1 app for Max Icon mode, or up to 4 for Stack</string>
     <string name="nt_folder_configure">Configure apps</string>
-    <string name="nt_entry_title_v14">NOT A THING 16</string>
-    <string name="nt_preset_telemetry_v14">Telemetry v16</string>
+    <string name="nt_entry_title_v14">NOT A THING 18</string>
+    <string name="nt_preset_telemetry_v14">Obsidian Signature</string>
     <string name="nt_desk_shift_note">AMBIENT PIXEL SHIFT</string>
     <string name="nt_desk_mode_cockpit">COCKPIT</string>
     <string name="nt_desk_mode_clock">CLOCK</string>
@@ -430,4 +430,27 @@
     <string name="nt_share_apply_btn">Apply Look</string>
     <string name="nt_share_invalid">Not a valid Not a Thing setup link or code</string>
     <string name="nt_share_applied">Look applied</string>
+
+    <!-- v18 (New v0) Signature Quiet Luxury & Optical Glass -->
+    <string name="nt_theme_alabaster">Alabaster</string>
+    <string name="nt_theme_crystal">Crystal</string>
+    <string name="nt_customize_studio_title">Customize Studio</string>
+    <string name="nt_customize_aesthetic">Aesthetic</string>
+    <string name="nt_customize_shape">Shape</string>
+    <string name="nt_shape_squircle">Squircle</string>
+    <string name="nt_shape_circle">Circle</string>
+    <string name="nt_chip_ink">Ink</string>
+    <string name="nt_chip_matrix">Matrix</string>
+    <string name="nt_chip_silk">Silk</string>
+    <string name="nt_tile_preferences">Preferences</string>
+    <string name="nt_setting_icon_shape">Icon geometry</string>
+    <string name="nt_setting_icon_shape_sub">Optical continuous squircle or classic circle</string>
+    <string name="nt_accent_crimson">Signal Crimson</string>
+    <string name="nt_space_title_ambient">Ambient Space</string>
+    <string name="nt_space_today">Today</string>
+    <string name="nt_space_voice_short">Voice</string>
+    <string name="nt_standby_hud_pill">StandBy HUD</string>
+    <string name="nt_drawer_search_clean_hint">Search apps, calculations, commands…</string>
+    <string name="clock_mode_editorial">EDITORIAL</string>
+    <string name="clock_mode_matrix">LED MATRIX</string>
 </resources>

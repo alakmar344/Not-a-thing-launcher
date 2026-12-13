@@ -125,7 +125,12 @@ class NothingDreamService : DreamService() {
 
         val cycleFace = View.OnClickListener {
             Tactile.tick(it)
-            prefs.clockFaceMode = (prefs.clockFaceMode + 1) % 4
+            prefs.clockFaceMode = when (prefs.clockFaceMode) {
+                0, 4 -> 1
+                1 -> 2
+                2 -> 3
+                else -> 4
+            }
             tickCal.timeInMillis = System.currentTimeMillis()
             bindClock(tickCal)
         }
@@ -198,7 +203,7 @@ class NothingDreamService : DreamService() {
         word.accentColor = accent
         seconds.accentColor = accent
 
-        val mode = prefs.clockFaceMode
+        val mode = if (prefs.clockFaceMode == 4) 0 else prefs.clockFaceMode
         val worldTz = if (mode == 3) TimeZone.getTimeZone(prefs.worldClockZoneId) else null
         digital.timeZone = worldTz
         digital.isVisible = mode == 0 || mode == 3
