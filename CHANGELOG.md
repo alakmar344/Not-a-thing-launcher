@@ -6,6 +6,20 @@ dates.
 
 ## [Unreleased]
 
+### Fixed
+- **Dock & Optical Depth Precision ([`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`HotseatSearchPill`](app/src/main/java/com/nothinglauncher/home/HotseatSearchPill.kt), [`NothingFolderIcon`](app/src/main/java/com/nothinglauncher/home/NothingFolderIcon.kt)):**
+  - Kept dock icons and dock folders permanently label-free (`setTextVisibility(false)`) even when home screen labels are enabled, preventing text clipping against the dock capsule, and aligned non-scalable phone search pill width with `DeviceProfile.getHotseatLayoutPadding()`.
+  - Enforced `showSearchPill = false` across AOSP `Hotseat.setInsets()` resets, deferred search keyboard focus until `ALL_APPS` becomes visible (`ALL_APPS_GONE_VISIBILITY`), reused cached `LiquidGlassDrawable` instances on pill/dock refreshes, and kept `applyDockGlass()` synchronized dynamically via an additive dock layout listener.
+  - Updated `updateOpticalDepth()` to fade `hotseat` cleanly to `0f` (instead of pinning `0.15f`) and clear `RenderEffect` shaders when completely covered by Drawer or `-1` Space, while stepping blur transitions to reduce shader churn.
+  - Scaled `NothingFolderIcon.GlassPreviewBackground` dynamically with AOSP `PreviewBackground` drag-accept/hover animations.
+- **Drawer Scroll, Search Offloading, Battery LUT & Media Lifecycle ([`NothingAllAppsContainerView`](app/src/main/java/com/nothinglauncher/drawer/NothingAllAppsContainerView.kt), [`NothingSearchAdapterProvider`](app/src/main/java/com/nothinglauncher/drawer/NothingSearchAdapterProvider.kt), [`BatteryDotsView`](app/src/main/java/com/nothinglauncher/BatteryDotsView.kt), [`MediaSessionRepository`](app/src/main/java/com/nothinglauncher/MediaSessionRepository.kt)):**
+  - Enabled `isSpanIndexCacheEnabled` and `isSpanGroupIndexCacheEnabled` on the drawer `SpanSizeLookup` wrapper and coalesced `categorySyncObserver` callbacks.
+  - Checked `!info.bitmap.isNullOrLowRes()` in search list rows and moved cache-miss icon rendering onto `MODEL_EXECUTOR` instead of the UI thread.
+  - Replaced per-frame 36-dot trig/resource string lookups in `BatteryDotsView.onDraw()` with precomputed `COS_36`/`SIN_36` tables and cached status strings, and added `MediaSessionRepository.pause()`/`resume()` tied to `NothingLauncher.onStart()`/`onStop()`.
+
+### Added
+- **Verification ([`DockAndBugFixesTest`](app/src/test/java/com/nothinglauncher/DockAndBugFixesTest.kt), [`LauncherRuntimeTest`](app/src/test/java/com/nothinglauncher/LauncherRuntimeTest.kt)):** Added regression coverage for dock label exclusion, search pill insets override & drawable reuse, optical blur clearing, folder accept-scale drawing, drawer span caching, battery LUT rendering, and media session pause/resume.
+
 ## [20] — Signature Editorial & Precision Line
 
 ### Added

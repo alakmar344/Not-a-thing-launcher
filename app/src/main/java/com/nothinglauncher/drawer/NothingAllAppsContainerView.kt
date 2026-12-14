@@ -63,20 +63,29 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var dotWaveIndex: DotWaveIndexView? = null
 
     private val categorySyncObserver = object : RecyclerView.AdapterDataObserver() {
-        private val schedule = Runnable {
+        val schedule = Runnable {
             if (!applyingCategories) applyCategoriesIfNeeded()
         }
 
         override fun onChanged() {
-            if (!applyingCategories) post(schedule)
+            if (!applyingCategories) {
+                removeCallbacks(schedule)
+                post(schedule)
+            }
         }
 
         override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-            if (!applyingCategories) post(schedule)
+            if (!applyingCategories) {
+                removeCallbacks(schedule)
+                post(schedule)
+            }
         }
 
         override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
-            if (!applyingCategories) post(schedule)
+            if (!applyingCategories) {
+                removeCallbacks(schedule)
+                post(schedule)
+            }
         }
     }
 
@@ -132,6 +141,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val baseSizer = adapter.layoutManager.spanSizeLookup
         val drawerListCols = BigScreenUi.drawerListColumns(context).coerceAtLeast(1)
         adapter.layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            init {
+                isSpanIndexCacheEnabled = true
+                isSpanGroupIndexCacheEnabled = true
+            }
+
             override fun getSpanSize(position: Int): Int {
                 val items = appsList.adapterItems
                 val item = if (position in items.indices) items[position] else null
@@ -297,6 +311,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     }
 
     private fun applyCategoriesIfNeeded(forceRebuild: Boolean = false) {
+        removeCallbacks(categorySyncObserver.schedule)
         if (isSearching) return
         if (prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
         applyCategoriesToList(mainAppsList, mainAdapter, forceRebuild)

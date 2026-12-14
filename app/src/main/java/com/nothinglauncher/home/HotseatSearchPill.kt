@@ -28,6 +28,9 @@ class HotseatSearchPill @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
 
+    private var glassBg: LiquidGlassDrawable? = null
+    private var lastGlassNight: Boolean? = null
+
     override fun onFinishInflate() {
         super.onFinishInflate()
         Tactile.press(this, 0.98f)
@@ -56,12 +59,32 @@ class HotseatSearchPill @JvmOverloads constructor(
         refreshAccent()
     }
 
+    override fun setVisibility(visibility: Int) {
+        // Hotseat.setInsets() unconditionally restores mQsb to VISIBLE on insets/rotation changes;
+        // enforce the user's showSearchPill toggle so a hidden pill never re-appears.
+        val resolved = if (visibility == View.VISIBLE && !NothingPrefs.get(context).showSearchPill) {
+            View.GONE
+        } else {
+            visibility
+        }
+        super.setVisibility(resolved)
+    }
+
     fun refreshVisibility() {
         isVisible = NothingPrefs.get(context).showSearchPill
     }
 
     fun refreshAccent() {
-        background = LiquidGlassDrawable.forPill(context)
+        val isNight = LiquidGlassDrawable.isNight(context)
+        val cached = glassBg
+        if (cached != null && lastGlassNight == isNight && background === cached) {
+            cached.invalidateSelf()
+        } else {
+            val drawable = LiquidGlassDrawable.forPill(context, darkMode = isNight)
+            glassBg = drawable
+            lastGlassNight = isNight
+            background = drawable
+        }
         findViewById<View?>(R.id.pillAccentDot)?.let { AccentTheme.tintDot(it, context) }
     }
 
@@ -82,10 +105,14 @@ class HotseatSearchPill @JvmOverloads constructor(
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
             return
         }
-        val inset = dp.workspacePadding.left + dp.cellLayoutPaddingPx.left
+        val hsPad = dp.getHotseatLayoutPadding(context)
+        val hotseatContentWidth = (dp.widthPx - hsPad.left - hsPad.right).coerceAtLeast(0)
         val rawWidth = if (offeredMode == MeasureSpec.EXACTLY && offeredWidth > 0) {
             offeredWidth
+        } else if (hotseatContentWidth > 0) {
+            hotseatContentWidth
         } else {
+            val inset = dp.workspacePadding.left + dp.cellLayoutPaddingPx.left
             (dp.widthPx - 2 * inset).coerceAtLeast(0)
         }
         val density = resources.displayMetrics.density
@@ -104,7 +131,14 @@ class HotseatSearchPill @JvmOverloads constructor(
         val launcher = Launcher.getLauncher(context)
         launcher.stateManager.goToState(LauncherState.ALL_APPS)
         if (search) {
-            launcher.appsView.searchUiManager.editText?.showKeyboard()
+            val edit = launcher.appsView.searchUiManager.editText ?: return
+            // With ALL_APPS_GONE_VISIBILITY enabled, EditText may still be GONE on the call frame.
+            edit.postDelayed({
+                if (!launcher.isInState(LauncherState.NORMAL) && edit.isShown) {
+                    edit.requestFocus()
+                    edit.showKeyboard()
+                }
+            }, 40L)
         }
     }
 }

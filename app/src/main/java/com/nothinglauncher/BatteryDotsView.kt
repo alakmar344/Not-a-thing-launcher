@@ -178,9 +178,8 @@ class BatteryDotsView @JvmOverloads constructor(
         sweepArcPaint.color = activeColor
 
         for (i in 0 until dotCount) {
-            val angle = -90.0 + i * (360.0 / dotCount)
-            val dx = cx + ringR * cos(Math.toRadians(angle)).toFloat()
-            val dy = cy + ringR * sin(Math.toRadians(angle)).toFloat()
+            val dx = cx + ringR * COS_36[i]
+            val dy = cy + ringR * SIN_36[i]
             val isLit = i < litCount
             val isTip = charging && litCount > 0 && i == litCount - 1
             if (isTip) {
@@ -203,7 +202,7 @@ class BatteryDotsView @JvmOverloads constructor(
         canvas.drawText("$levelText%", cx, pctY, percentPaint)
 
         if (charging || low) {
-            val status = if (charging) context.getString(R.string.charging) else context.getString(R.string.battery_low)
+            val status = if (charging) labelCharging else labelLow
             labelPaint.color = if (low) accentPaint.color else onPaint.color
             labelPaint.alpha = if (low) 255 else 160
             labelPaint.textSize = (size * 0.088f).coerceIn(9.5f * density, 11.5f * density)
@@ -213,8 +212,8 @@ class BatteryDotsView @JvmOverloads constructor(
     }
 
     private companion object {
-        val COS_40 = FloatArray(40) { i -> cos(Math.toRadians(-90.0 + i * 360.0 / 40.0)).toFloat() }
-        val SIN_40 = FloatArray(40) { i -> sin(Math.toRadians(-90.0 + i * 360.0 / 40.0)).toFloat() }
+        val COS_36 = FloatArray(36) { i -> cos(Math.toRadians(-90.0 + i * 360.0 / 36.0)).toFloat() }
+        val SIN_36 = FloatArray(36) { i -> sin(Math.toRadians(-90.0 + i * 360.0 / 36.0)).toFloat() }
     }
 
     private fun updatePulse() {

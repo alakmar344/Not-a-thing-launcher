@@ -147,6 +147,23 @@ object MediaSessionRepository {
         update(State(permissionGranted = ctx != null && hasNotificationAccess(ctx)))
     }
 
+    /** Detaches active session callbacks while the host UI is stopped to eliminate background wakeups. */
+    fun pause() {
+        unregisterManagerListener()
+        detachController()
+    }
+
+    /** Re-attaches session callbacks when the host returns to foreground if previously started. */
+    fun resume(context: Context) {
+        if (listeners.isEmpty()) return
+        if (!started) {
+            start(context)
+        } else {
+            appContext = context.applicationContext
+            refresh()
+        }
+    }
+
     fun refresh() {
         val ctx = appContext ?: return
         registerManagerListener(ctx)
