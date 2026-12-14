@@ -43,6 +43,7 @@ import com.nothinglauncher.DotGridDrawable
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
+import com.nothinglauncher.MascotView
 import com.nothinglauncher.HardwareControlRepository
 import com.nothinglauncher.Intents
 import com.nothinglauncher.MediaArtDotsView
@@ -670,8 +671,22 @@ class EssentialSpaceOverlay(
         bindMedia(MediaSessionRepository.state)
     }
 
+    private fun resolveSpaceMascotMood(prefs: NothingPrefs): MascotView.Mood {
+        val state = MediaSessionRepository.state
+        val mediaPlaying = state.permissionGranted && state.hasSession && state.isPlaying
+        val hour = cal.get(Calendar.HOUR_OF_DAY)
+        return when {
+            prefs.focusMode -> MascotView.Mood.FOCUS
+            mediaPlaying -> MascotView.Mood.JAMMING
+            hour >= 22 || hour < 6 -> MascotView.Mood.SLEEPY
+            hour < 12 -> MascotView.Mood.HAPPY
+            else -> MascotView.Mood.CALM
+        }
+    }
+
     private fun bindBriefing() {
         val view = rootView ?: return
+        val prefs = NothingPrefs.get(launcher)
         cal.timeInMillis = System.currentTimeMillis()
         val hour = cal.get(Calendar.HOUR_OF_DAY)
         val greeting = when {
@@ -682,6 +697,15 @@ class EssentialSpaceOverlay(
         view.findViewById<TextView>(R.id.essentialGreeting).text =
             DateFormat.format("EEEE, MMM d", cal).toString()
         view.findViewById<TextView>(R.id.essentialBriefingHeadline).text = greeting
+
+        view.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
+            val show = prefs.showMascot
+            mascot.isVisible = show
+            if (show) {
+                mascot.syncFromPrefs(launcher)
+                mascot.mood = resolveSpaceMascotMood(prefs)
+            }
+        }
 
         val weather = WeatherRepository.cached(NothingPrefs.get(launcher))
         view.findViewById<TextView>(R.id.essentialWeatherPill).text =
@@ -917,6 +941,12 @@ class EssentialSpaceOverlay(
         view.findViewById<MediaDotsView?>(R.id.spaceMediaBars)?.apply {
             accentColor = accent
             isPlaying = canControl && state.isPlaying
+        }
+        view.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
+            val prefs = NothingPrefs.get(launcher)
+            if (prefs.showMascot) {
+                mascot.mood = resolveSpaceMascotMood(prefs)
+            }
         }
         val art = view.findViewById<MediaArtDotsView?>(R.id.spaceMediaArt)
         val showArt = VisualTier.current(launcher) != VisualTier.Tier.LITE &&

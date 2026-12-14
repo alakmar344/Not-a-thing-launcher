@@ -38,12 +38,12 @@ object SetupPosterRenderer {
         val canvas = Canvas(bmp)
 
         val isPaperPoster = payload.surfacePresetName == AccentTheme.SurfacePreset.PAPER.name
-        val bgColor = if (isPaperPoster) 0xFFF3F2ED.toInt() else 0xFF0B0B0E.toInt()
-        val cardBg = if (isPaperPoster) 0xFFFFFFFF.toInt() else 0xFF141419.toInt()
-        val cardRim = if (isPaperPoster) 0xFFD9D7D0.toInt() else 0xFF282830.toInt()
-        val textPrimary = if (isPaperPoster) 0xFF141418.toInt() else 0xFFF4F4F2.toInt()
-        val textSecondary = if (isPaperPoster) 0xFF6B6B72.toInt() else 0xFF9C9CA1.toInt()
-        val dotOff = if (isPaperPoster) 0xFFE2E0D9.toInt() else 0xFF1A1A20.toInt()
+        val bgColor = if (isPaperPoster) 0xFFF3F1EC.toInt() else 0xFF0F1014.toInt()
+        val cardBg = if (isPaperPoster) 0xFFF8F7F3.toInt() else 0xFF1A1C23.toInt()
+        val cardRim = if (isPaperPoster) 0xFFE3E0D8.toInt() else 0xFF282B35.toInt()
+        val textPrimary = if (isPaperPoster) 0xFF26272C.toInt() else 0xFFE4E3DE.toInt()
+        val textSecondary = if (isPaperPoster) 0xFF72737A.toInt() else 0xFF93949D.toInt()
+        val dotOff = if (isPaperPoster) 0xFFE6E3DC.toInt() else 0xFF20222A.toInt()
         val accent = if (payload.accentPalette == AccentTheme.Palette.DYNAMIC) {
             AccentTheme.resolveDynamicAccent(context)
         } else {
@@ -64,15 +64,32 @@ object SetupPosterRenderer {
         }
 
         val groteskMed = runCatching {
-            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold)
-        }.getOrNull() ?: Typeface.DEFAULT_BOLD
-        val monoReg = runCatching {
             androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
-        }.getOrNull() ?: Typeface.MONOSPACE
+        }.getOrNull() ?: Typeface.DEFAULT
+        val monoReg = runCatching {
+            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta)
+        }.getOrNull() ?: Typeface.DEFAULT
 
-        // 2. Top museum eyebrow header
+        // 2. Top museum eyebrow header + Pip emblem
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
-        canvas.drawCircle(92f, 92f, 11f, dotPaint)
+        if (payload.showMascot) {
+            val badgeRect = RectF(74f, 74f, 112f, 112f)
+            val badgeBody = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cardBg }
+            val badgeRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 2f
+                color = cardRim
+            }
+            val badgeRadius = if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) 19f else 13f
+            canvas.drawRoundRect(badgeRect, badgeRadius, badgeRadius, badgeBody)
+            canvas.drawRoundRect(badgeRect, badgeRadius, badgeRadius, badgeRim)
+            val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textPrimary }
+            canvas.drawCircle(88f, 92f, 2.7f, eyePaint)
+            canvas.drawCircle(98f, 92f, 2.7f, eyePaint)
+            canvas.drawCircle(107f, 79f, 4.2f, dotPaint)
+        } else {
+            canvas.drawCircle(92f, 92f, 11f, dotPaint)
+        }
 
         val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = groteskMed

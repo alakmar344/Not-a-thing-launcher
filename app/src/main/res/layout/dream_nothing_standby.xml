@@ -27,6 +27,15 @@
                 android:background="@drawable/dot_red"
                 android:visibility="gone" />
 
+            <com.nothinglauncher.MascotView
+                android:id="@+id/dreamMascot"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginEnd="10dp"
+                app:mascotInteractive="false"
+                app:mascotMood="sleepy"
+                app:mascotStatic="true" />
+
             <TextView
                 android:id="@+id/dreamDate"
                 style="@style/Text.Label"
@@ -72,7 +81,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 app:dmDotColor="@color/dot_on"
-                app:dmDotScale="0.41"
+                app:dmDotScale="0.36"
                 app:dmGlow="true"
                 app:dmOffColor="@color/dot_off"
                 app:dmPanel="true"
@@ -90,7 +99,7 @@
                 android:layout_height="match_parent"
                 android:visibility="gone"
                 app:dmDotColor="@color/dot_on"
-                app:dmDotScale="0.38"
+                app:dmDotScale="0.34"
                 app:dmGlow="true"
                 app:dmGravity="center"
                 app:dmOffColor="@color/dot_off"
@@ -124,7 +133,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/plus_jakarta_semibold"
+                    android:fontFamily="@font/plus_jakarta_medium"
                     android:maxLines="1"
                     android:textSize="13sp" />
 

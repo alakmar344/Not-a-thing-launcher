@@ -51,7 +51,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/plus_jakarta_semibold"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:letterSpacing="-0.01"
                 android:text="@string/derived_app_name"
                 android:textColor="@color/text_secondary"
@@ -62,7 +62,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_pill_outline"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:paddingStart="10dp"
                 android:paddingTop="4dp"
                 android:paddingEnd="10dp"
@@ -72,25 +72,47 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Clean Heading -->
-        <TextView
+        <!-- Clean Heading + Pip Mascot -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:fontFamily="@font/plus_jakarta_semibold"
-            android:letterSpacing="-0.02"
-            android:text="@string/nt_entry_choose_look"
-            android:textColor="@color/text_primary"
-            android:textSize="28sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/space_grotesk"
-            android:text="@string/nt_entry_choose_sub"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
+            <com.nothinglauncher.MascotView
+                android:id="@+id/entryMascot"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="14dp"
+                app:mascotInteractive="true"
+                app:mascotMood="happy" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:letterSpacing="-0.015"
+                    android:text="@string/nt_entry_choose_look"
+                    android:textColor="@color/text_primary"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/plus_jakarta"
+                    android:text="@string/nt_entry_choose_sub"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
 
         <!-- Live Mini Home Preview Card -->
         <LinearLayout
@@ -141,7 +163,7 @@
                         android:id="@+id/entryPreviewSummary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/space_grotesk_medium"
+                        android:fontFamily="@font/plus_jakarta_medium"
                         android:text="21° · Clear"
                         android:textColor="@color/text_primary"
                         android:textSize="12sp" />
@@ -180,7 +202,7 @@
                 android:background="@drawable/bg_pill_white"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:foreground="@drawable/fg_ripple_pill"
                 android:gravity="center"
                 android:text="@string/nt_entry_set_home"
@@ -195,7 +217,7 @@
                 android:background="@drawable/bg_tile_dark"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:foreground="@drawable/fg_ripple_pill"
                 android:gravity="center"
                 android:text="@string/nt_entry_open_home"
@@ -208,7 +230,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:fontFamily="@font/space_grotesk_medium"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:text="@string/nt_presets_short"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
@@ -236,7 +258,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:text="@string/nt_customize_accent"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
@@ -255,7 +277,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="@font/space_grotesk"
+                android:fontFamily="@font/plus_jakarta"
                 android:gravity="end"
                 android:maxLines="1"
                 android:textColor="@color/text_secondary"
@@ -278,7 +300,7 @@
                 android:background="@drawable/bg_pill_outline"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:foreground="@drawable/fg_ripple_pill"
                 android:gravity="center"
                 android:text="@string/nt_tile_settings"
@@ -295,7 +317,7 @@
                 android:background="@drawable/bg_pill_outline"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:foreground="@drawable/fg_ripple_pill"
                 android:gravity="center"
                 android:text="@string/nt_desk_launch"
@@ -312,7 +334,7 @@
                 android:background="@drawable/bg_pill_outline"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:foreground="@drawable/fg_ripple_pill"
                 android:gravity="center"
                 android:text="@string/nt_backup_export_short"
@@ -329,7 +351,7 @@
                 android:background="@drawable/bg_pill_outline"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:foreground="@drawable/fg_ripple_pill"
                 android:gravity="center"
                 android:text="@string/nt_backup_import_short"
@@ -350,7 +372,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:text="@string/nt_entry_capabilities"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />

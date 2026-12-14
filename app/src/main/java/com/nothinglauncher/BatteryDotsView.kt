@@ -40,9 +40,9 @@ class BatteryDotsView @JvmOverloads constructor(
     }
     private val percentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (e: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
         fontFeatureSettings = "tnum"
-        letterSpacing = -0.03f
+        letterSpacing = -0.02f
     }
     private val arcRect = android.graphics.RectF()
 
@@ -51,7 +51,7 @@ class BatteryDotsView @JvmOverloads constructor(
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.nothing_red) }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accentPaint.color
-        alpha = 0x38
+        alpha = 0x22
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.ink_secondary)
@@ -90,7 +90,7 @@ class BatteryDotsView @JvmOverloads constructor(
         set(value) {
             accentPaint.color = value
             haloPaint.color = value
-            haloPaint.alpha = 0x38
+            haloPaint.alpha = 0x22
             invalidate()
         }
 
@@ -164,7 +164,7 @@ class BatteryDotsView @JvmOverloads constructor(
         val cx = paddingLeft + availW * 0.5f
         val cy = paddingTop + availH * 0.5f
         val dotCount = 36
-        val dotR = (size * 0.024f).coerceIn(1.8f * density, 3.2f * density)
+        val dotR = (size * 0.021f).coerceIn(1.6f * density, 2.8f * density)
         val ringR = (size * 0.42f) - dotR * 2f
         if (ringR <= 0f) return
 
@@ -183,9 +183,9 @@ class BatteryDotsView @JvmOverloads constructor(
             val isLit = i < litCount
             val isTip = charging && litCount > 0 && i == litCount - 1
             if (isTip) {
-                haloPaint.alpha = (60 + 110 * pulse).toInt().coerceIn(0, 255)
-                canvas.drawCircle(dx, dy, dotR * (1.7f + 0.4f * pulse), haloPaint)
-                canvas.drawCircle(dx, dy, dotR * 1.25f, accentPaint)
+                haloPaint.alpha = (40 + 75 * pulse).toInt().coerceIn(0, 255)
+                canvas.drawCircle(dx, dy, dotR * (1.55f + 0.35f * pulse), haloPaint)
+                canvas.drawCircle(dx, dy, dotR * 1.2f, accentPaint)
             } else {
                 canvas.drawCircle(
                     dx, dy,

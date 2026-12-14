@@ -70,7 +70,7 @@ class KineticMatrixView @JvmOverloads constructor(
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.nothing_red)
-        alpha = 68
+        alpha = 36
     }
     private val dotGlowEnabled = com.nothinglauncher.perf.VisualTier.effects(context).dotGlow
 
@@ -79,7 +79,7 @@ class KineticMatrixView @JvmOverloads constructor(
         set(value) {
             accentPaint.color = value
             glowPaint.color = value
-            glowPaint.alpha = 68
+            glowPaint.alpha = 36
             invalidate()
         }
 
@@ -748,12 +748,12 @@ class KineticMatrixView @JvmOverloads constructor(
             for (c in 0 until COLS) cellCx[c] = (c + 0.5f) * cellW
             for (r in 0 until ROWS) cellCy[r] = (r + 0.5f) * cellH
         }
-        val baseR = min(cellW, cellH) * 0.24f
+        val baseR = min(cellW, cellH) * 0.21f
         val dimR = baseR * 0.72f
-        val lifeAliveR = baseR * 1.45f
-        val foodR = baseR * 1.5f
-        val headR = baseR * 1.55f
-        val bodyR = baseR * 1.3f
+        val lifeAliveR = baseR * 1.42f
+        val foodR = baseR * 1.45f
+        val headR = baseR * 1.50f
+        val bodyR = baseR * 1.28f
 
         if (mode == Mode.SNAKE) {
             java.util.Arrays.fill(snakeDrawFlags, 0.toByte())
@@ -811,9 +811,9 @@ class KineticMatrixView @JvmOverloads constructor(
         }
 
         if (mode == Mode.GRAVITY) {
-            val beadR = min(cellW, cellH) * 0.42f
+            val beadR = min(cellW, cellH) * 0.36f
             val accentBeadR = beadR * 1.12f
-            val glowBeadR = accentBeadR * 1.5f
+            val glowBeadR = accentBeadR * 1.45f
             for (i in 0 until BEAD_COUNT) {
                 val px = beadX[i] * cellW
                 val py = beadY[i] * cellH

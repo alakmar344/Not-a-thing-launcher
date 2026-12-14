@@ -18,4 +18,19 @@
             <enum name="end" value="2" />
         </attr>
     </declare-styleable>
+
+    <declare-styleable name="MascotView">
+        <attr name="mascotMood" format="enum">
+            <enum name="calm" value="0" />
+            <enum name="happy" value="1" />
+            <enum name="curious" value="2" />
+            <enum name="focus" value="3" />
+            <enum name="sleepy" value="4" />
+            <enum name="jamming" value="5" />
+            <enum name="charging" value="6" />
+            <enum name="guardian" value="7" />
+        </attr>
+        <attr name="mascotInteractive" format="boolean" />
+        <attr name="mascotStatic" format="boolean" />
+    </declare-styleable>
 </resources>

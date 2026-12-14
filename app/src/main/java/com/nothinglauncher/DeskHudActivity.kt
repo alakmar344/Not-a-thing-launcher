@@ -196,7 +196,10 @@ class DeskHudActivity : AppCompatActivity() {
         clockView.glow = fx.dotGlow
         wordView.glow = fx.dotGlow
         batteryBolt.isVisible = batteryView.charging
-        batteryView.onStateChanged = { _, charging -> batteryBolt.isVisible = charging }
+        batteryView.onStateChanged = { _, charging ->
+            batteryBolt.isVisible = charging
+            syncDeskMascot()
+        }
 
         wireControls()
         applyDeskMode(Mode.fromPref(prefs.deskMode))
@@ -645,6 +648,7 @@ class DeskHudActivity : AppCompatActivity() {
         batteryView.accentColor = accent
         weatherView.accentColor = accent
         glyphCanvas.accentColor = accent
+        syncDeskMascot()
 
         bindTopBar()
         bindClockMeta(Calendar.getInstance())
@@ -680,6 +684,26 @@ class DeskHudActivity : AppCompatActivity() {
         )
     }
 
+    private fun syncDeskMascot() {
+        val mascot = findViewById<MascotView?>(R.id.deskMascot) ?: return
+        val show = prefs.showMascot
+        mascot.isVisible = show
+        if (!show) return
+        mascot.syncFromPrefs(this)
+        val deskMode = Mode.fromPref(prefs.deskMode)
+        val media = MediaSessionRepository.state
+        val playing = media.permissionGranted && media.hasSession && media.isPlaying
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        mascot.mood = when {
+            deskMode == Mode.FOCUS || prefs.focusMode -> MascotView.Mood.FOCUS
+            playing || FocusSoundEngine.isPlaying() -> MascotView.Mood.JAMMING
+            batteryView.charging -> MascotView.Mood.CHARGING
+            deskMode == Mode.GLYPH -> MascotView.Mood.CURIOUS
+            hour >= 22 || hour < 6 -> MascotView.Mood.SLEEPY
+            else -> MascotView.Mood.CALM
+        }
+    }
+
     private fun bindTopBar() {
         val activeAwake = prefs.deskKeepAwake
         awakeBtn.setBackgroundResource(if (activeAwake) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
@@ -691,6 +715,7 @@ class DeskHudActivity : AppCompatActivity() {
             tv.setBackgroundResource(if (selected) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
             tv.setTextColor(getColor(if (selected) R.color.pill_active_text else R.color.text_secondary))
         }
+        syncDeskMascot()
     }
 
     private fun bindClockMeta(cal: Calendar) {
@@ -807,6 +832,7 @@ class DeskHudActivity : AppCompatActivity() {
             }
             setTextColor(getColor(if (canControl && state.isPlaying) R.color.text_primary else R.color.text_secondary))
         }
+        syncDeskMascot()
     }
 
     private fun bindToggles() {

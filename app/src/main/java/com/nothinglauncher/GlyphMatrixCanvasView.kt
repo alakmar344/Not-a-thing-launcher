@@ -258,7 +258,7 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         latticeAngle = angles
 
         val outerR = size * 0.40f
-        gOuterDotR = (size * 0.017f).coerceAtLeast(2.2f * density)
+        gOuterDotR = (size * 0.0145f).coerceAtLeast(1.8f * density)
         for (i in 0 until OUTER_DOTS) {
             outerX[i] = cx + outerR * COS_48[i]
             outerY[i] = cy + outerR * SIN_48[i]
@@ -428,7 +428,7 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
             }
             if (effects.dotGlow && (lit || isAccent)) {
                 glowPaint.color = if (isAccent) accentPaint.color else onPaint.color
-                glowPaint.alpha = if (isAccent) 0x45 else 0x18
+                glowPaint.alpha = if (isAccent) 0x26 else 0x0E
                 canvas.drawCircle(x, y, outerGlowR, glowPaint)
             }
             canvas.drawCircle(x, y, if (isAccent) outerAccentR else outerDotR, p)

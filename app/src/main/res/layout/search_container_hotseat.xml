@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v10 search pill under the dock (Launcher3's hotseat search slot). -->
 <com.nothinglauncher.home.HotseatSearchPill xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="@dimen/qsb_widget_height"
     android:background="@null"
@@ -11,11 +12,21 @@
     android:paddingEnd="8dp">
 
     <ImageView
+        android:id="@+id/pillSearchIcon"
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_search"
-        android:tint="@color/text_secondary" />
+        android:tint="@color/text_secondary"
+        android:visibility="gone" />
+
+    <com.nothinglauncher.MascotView
+        android:id="@+id/pillMascot"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:importantForAccessibility="no"
+        app:mascotInteractive="false"
+        app:mascotMood="curious" />
 
     <TextView
         android:layout_width="0dp"

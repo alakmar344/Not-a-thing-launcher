@@ -9,12 +9,14 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import com.android.launcher3.Launcher
 import com.android.launcher3.widget.picker.WidgetsFullSheet
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.Intents
 import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
@@ -98,7 +100,7 @@ object CustomizeSheet {
                 useGlass: Boolean = false
             ) {
                 val selected = activePreset == preset
-                val strokeWidth = if (selected) (2.2f * d).toInt().coerceAtLeast(2) else (1f * d).toInt().coerceAtLeast(1)
+                val strokeWidth = if (selected) (1.35f * d).toInt().coerceAtLeast(1) else (0.55f * d).toInt().coerceAtLeast(1)
                 if (useGlass) {
                     card.background = LiquidGlassDrawable.forCard(
                         launcher,
@@ -109,21 +111,22 @@ object CustomizeSheet {
                     card.background = GradientDrawable().apply {
                         cornerRadius = radius
                         setColor(fill)
-                        val stroke = if (selected) accent else ContextCompat.getColor(launcher, R.color.hairline_strong)
+                        val stroke = if (selected) ((accent and 0x00FFFFFF) or 0xCC000000.toInt())
+                        else ContextCompat.getColor(launcher, R.color.hairline_glass)
                         setStroke(strokeWidth, stroke)
                     }
                 }
-                card.scaleX = if (selected) 1.03f else 1f
-                card.scaleY = if (selected) 1.03f else 1f
+                card.scaleX = if (selected) 1.015f else 1f
+                card.scaleY = if (selected) 1.015f else 1f
             }
 
-            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF141418.toInt())
-            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF5F4EE.toInt())
-            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF1D1D22.toInt())
+            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF181920.toInt())
+            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF5F3EE.toInt())
+            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF21232B.toInt())
             styleCard(
                 b.themeCardLiquid,
                 AccentTheme.SurfacePreset.LIQUID,
-                0xB81D1D23.toInt(),
+                0xBD1D1F26.toInt(),
                 useGlass = true
             )
             b.themePreviewGlassChip.background = LiquidGlassDrawable.forPill(launcher, radiusPx = 9f * d)
@@ -146,6 +149,13 @@ object CustomizeSheet {
             styleChip(b.chipBgWall, bg == NothingPrefs.Background.WALLPAPER)
 
             applyThemeCardAppearance()
+
+            val showMascot = prefs.showMascot
+            b.customizeMascot.isVisible = showMascot
+            if (showMascot) {
+                b.customizeMascot.syncFromPrefs(launcher)
+                b.customizeMascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
+            }
         }
 
         fun wireThemeCard(card: View, preset: AccentTheme.SurfacePreset) {
@@ -159,6 +169,7 @@ object CustomizeSheet {
                 AccentTheme.notifyThemeChanged()
                 (launcher as? NothingLauncher)?.refreshBackdropPublic()
                 syncStudioChips()
+                b.customizeMascot.reactTap()
             }
         }
         wireThemeCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK)
@@ -172,6 +183,13 @@ object CustomizeSheet {
                 Tactile.tick(it)
                 NothingIconLogic.applyStyle(launcher, style)
                 syncStudioChips()
+                b.customizeMascot.lookX = when (style) {
+                    NothingPrefs.IconStyle.MONO -> -0.6f
+                    NothingPrefs.IconStyle.DOTS -> -0.2f
+                    NothingPrefs.IconStyle.GLASS -> 0.2f
+                    NothingPrefs.IconStyle.COLOR -> 0.6f
+                }
+                b.customizeMascot.reactTap()
             }
         }
         wireIconChip(b.chipIconMono, NothingPrefs.IconStyle.MONO)
@@ -185,6 +203,8 @@ object CustomizeSheet {
                 Tactile.tick(it)
                 NothingIconLogic.applyShape(launcher, shape)
                 syncStudioChips()
+                b.customizeMascot.lookX = if (shape == NothingPrefs.IconShape.CIRCLE) 0.5f else -0.5f
+                b.customizeMascot.reactTap()
             }
         }
         wireShapeChip(b.chipShapeSquircle, NothingPrefs.IconShape.SQUIRCLE)
@@ -229,6 +249,8 @@ object CustomizeSheet {
             AccentTheme.notifyThemeChanged()
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()
             applyThemeCardAppearance()
+            syncStudioChips()
+            b.customizeMascot.reactTap()
         }
 
         Sheets.showSafely(launcher, dialog)
@@ -285,7 +307,7 @@ object CustomizeSheet {
         val title = TextView(context).apply {
             text = context.getString(R.string.nt_setting_widget_surfaces)
             textSize = 18f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold)
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
             setTextColor(context.getColor(R.color.text_primary))
         }
         container.addView(title)

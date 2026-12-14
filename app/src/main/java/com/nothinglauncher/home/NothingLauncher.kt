@@ -120,6 +120,15 @@ class NothingLauncher : Launcher() {
                 (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
             }
             NothingPrefs.K_RECENT_APPS, NothingPrefs.K_DRAWER_RECENTS -> refreshDrawerHeader()
+            NothingPrefs.K_SHOW_MASCOT -> {
+                refreshDrawerHeader()
+                refreshSearchPillVisibility()
+                com.nothinglauncher.AccentTheme.notifyThemeChanged()
+            }
+            NothingPrefs.K_ICON_SHAPE -> {
+                refreshDrawerHeader()
+                refreshSearchPillVisibility()
+            }
             NothingPrefs.K_DRAWER_MODE -> {
                 appliedDrawerMode = prefs.drawerLayoutMode
                 (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()

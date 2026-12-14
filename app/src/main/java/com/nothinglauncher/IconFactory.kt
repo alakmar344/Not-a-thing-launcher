@@ -44,13 +44,13 @@ import kotlin.math.sqrt
  */
 object IconFactory {
 
-    private const val DISC_COLOR_DARK = 0xFF19191E.toInt()
-    private const val GLYPH_COLOR_DARK = 0xFFF4F4F1.toInt()
-    private const val RIM_COLOR_DARK = 0xFF2D2D36.toInt()
+    private const val DISC_COLOR_DARK = 0xFF1E2027.toInt()
+    private const val GLYPH_COLOR_DARK = 0xFFE2E1DC.toInt()
+    private const val RIM_COLOR_DARK = 0xFF2B2D36.toInt()
 
-    private const val DISC_COLOR_LIGHT = 0xFFECEAE3.toInt()
-    private const val GLYPH_COLOR_LIGHT = 0xFF111114.toInt()
-    private const val RIM_COLOR_LIGHT = 0xFFD2D0C8.toInt()
+    private const val DISC_COLOR_LIGHT = 0xFFEAE7DF.toInt()
+    private const val GLYPH_COLOR_LIGHT = 0xFF2B2C32.toInt()
+    private const val RIM_COLOR_LIGHT = 0xFFDAD7CE.toInt()
 
     private const val DOT_GRID = 13
     private const val DOT_SUB = 3
@@ -59,7 +59,7 @@ object IconFactory {
     private const val STENCIL_RES = 96
     private const val MAX_SCRATCH_BMP_PX = 384
     private const val SQUIRCLE_STEPS = 72
-    private const val SQUIRCLE_EXP = 4.5f
+    private const val SQUIRCLE_EXP = 3.5f
 
     // Precomputed normalized [0..1] superellipse unit curve: zero trig/pow during runtime icon loads.
     private val SQUIRCLE_X = FloatArray(SQUIRCLE_STEPS)
@@ -308,20 +308,22 @@ object IconFactory {
         val fill = s.paintFill
         fill.color = discColor
         canvas.drawPath(s.shapePath(size, shape), fill)
-        val strokeW = (size / 54f).coerceAtLeast(1.2f)
+        val strokeW = (size / 68f).coerceAtLeast(1f)
         val rim = s.paintStroke
         rim.color = rimColor
+        rim.alpha = 150
         rim.strokeWidth = strokeW
         canvas.drawPath(s.rimPath(size, strokeW * 0.5f, shape), rim)
+        rim.alpha = 255
     }
 
     private fun drawOpticalRim(canvas: Canvas, size: Int, shape: NothingPrefs.IconShape, isLight: Boolean, s: ThreadScratch) {
         val sizeF = size.toFloat()
-        val strokeW = (size / 42f).coerceAtLeast(1.2f)
+        val strokeW = (size / 56f).coerceAtLeast(1f)
         val colors = if (isLight) {
-            intArrayOf(0xD6FFFFFF.toInt(), 0x3894928B, 0x24111114)
+            intArrayOf(0x68FFFFFF, 0x2294928B, 0x10111114)
         } else {
-            intArrayOf(0x4EFFFFFF, 0x1AFFFFFF, 0x0AFFFFFF)
+            intArrayOf(0x24FFFFFF, 0x0CFFFFFF, 0x04FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(
@@ -432,19 +434,19 @@ object IconFactory {
 
         // Upper catchlight strictly inside clipped shapePath
         s.paintGlassSheen.shader = LinearGradient(
-            0f, 0f, 0f, sizeF * 0.42f,
-            if (isLight) 0x56FFFFFF else 0x22FFFFFF,
+            0f, 0f, 0f, sizeF * 0.45f,
+            if (isLight) 0x26FFFFFF else 0x0EFFFFFF,
             0x00FFFFFF,
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, sizeF, sizeF * 0.45f, s.paintGlassSheen)
         canvas.restoreToCount(save)
 
-        val strokeW = (size / 36f).coerceAtLeast(1.3f)
+        val strokeW = (size / 52f).coerceAtLeast(1f)
         val rimColors = if (isLight) {
-            intArrayOf(0xECFFFFFF.toInt(), 0x76D4D2CC, 0x3AC0BEB8)
+            intArrayOf(0x88FFFFFF.toInt(), 0x3AD4D2CC, 0x1CC0BEB8)
         } else {
-            intArrayOf(0x6EFFFFFF, 0x26FFFFFF, 0x10FFFFFF)
+            intArrayOf(0x2EFFFFFF, 0x12FFFFFF, 0x06FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(

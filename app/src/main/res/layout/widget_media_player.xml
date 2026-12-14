@@ -82,7 +82,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="@font/plus_jakarta_semibold"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:maxLines="1"
                 android:text="@string/media_title_default"
                 android:textColor="@color/text_primary"

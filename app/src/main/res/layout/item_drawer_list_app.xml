@@ -35,7 +35,7 @@
         android:layout_marginStart="16dp"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="@font/plus_jakarta_medium"
+        android:fontFamily="@font/plus_jakarta"
         android:maxLines="1"
-        android:textSize="15.5sp" />
+        android:textSize="15sp" />
 </LinearLayout>

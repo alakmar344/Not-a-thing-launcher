@@ -51,9 +51,9 @@ object SettingsUi {
             val d = card.resources.displayMetrics.density
             val divider = View(card.context).apply {
                 setBackgroundColor(ContextCompat.getColor(context, R.color.hairline))
-                alpha = 0.55f
+                alpha = 0.42f
             }
-            card.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (0.6f * d).toInt().coerceAtLeast(1)).apply {
+            card.addView(divider, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (0.5f * d).toInt().coerceAtLeast(1)).apply {
                 marginStart = (20 * d).toInt()
             })
         }
@@ -107,7 +107,7 @@ object SettingsUi {
         private val d = resources.displayMetrics.density
         private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ContextCompat.getColor(context, R.color.pill_active_bg)
-            setShadowLayer(2.5f * d, 0f, 1f * d, 0x26000000)
+            setShadowLayer(1.5f * d, 0f, 0.5f * d, 0x0E000000)
         }
         private val pillRect = RectF()
         private var thumbPos = 0f
@@ -176,7 +176,7 @@ object SettingsUi {
         val ctx = card.context
         val d = ctx.resources.displayMetrics.density
         val padPx = (3 * d).toInt()
-        val grotesk = try { ResourcesCompat.getFont(ctx, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
+        val grotesk = try { ResourcesCompat.getFont(ctx, R.font.plus_jakarta) } catch (e: Exception) { null }
 
         val container = SegmentedCapsuleView(ctx, options.size, padPx)
         val labelRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -295,7 +295,7 @@ object SettingsUi {
             imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, if (destructive) R.color.nothing_red else R.color.text_tertiary))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        b.rowTrailing.addView(icon, FrameLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt()))
+        b.rowTrailing.addView(icon, FrameLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
         if (destructive) b.rowTitle.setTextColor(ContextCompat.getColor(ctx, R.color.nothing_red))
         b.root.setOnClickListener { onClick() }
         return b

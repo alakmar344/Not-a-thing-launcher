@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             style="@style/TextHeadline"
-            android:fontFamily="@font/plus_jakarta_semibold"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:layout_weight="1"
             android:background="@android:color/transparent"
             android:gravity="center_horizontal"

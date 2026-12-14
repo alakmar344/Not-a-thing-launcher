@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v18 Customize Studio bottom sheet with optical Liquid Glass cards and shape/style controls. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_sheet"
@@ -23,6 +24,14 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <com.nothinglauncher.MascotView
+            android:id="@+id/customizeMascot"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="10dp"
+            app:mascotInteractive="true"
+            app:mascotMood="happy" />
+
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -39,7 +48,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:paddingStart="12dp"
@@ -84,9 +93,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/plus_jakarta"
                 android:text="10:09"
-                android:textColor="#F4F4F1"
+                android:textColor="#E4E3DE"
                 android:textSize="14sp" />
 
             <View
@@ -94,16 +103,16 @@
                 android:layout_height="3dp"
                 android:layout_marginTop="6dp"
                 android:layout_marginBottom="10dp"
-                android:background="#3A3A44" />
+                android:background="#363844" />
 
             <TextView
                 android:id="@+id/themeLabelObsidian"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/plus_jakarta"
                 android:maxLines="1"
                 android:text="@string/nt_theme_obsidian"
-                android:textColor="#F4F4F1"
+                android:textColor="#E4E3DE"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -128,9 +137,9 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/plus_jakarta"
                 android:text="10:09"
-                android:textColor="#18181B"
+                android:textColor="#26272C"
                 android:textSize="14sp" />
 
             <View
@@ -138,16 +147,16 @@
                 android:layout_height="3dp"
                 android:layout_marginTop="6dp"
                 android:layout_marginBottom="10dp"
-                android:background="#D4D2CA" />
+                android:background="#DDDAD2" />
 
             <TextView
                 android:id="@+id/themeLabelPaper"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/plus_jakarta"
                 android:maxLines="1"
                 android:text="@string/nt_theme_alabaster"
-                android:textColor="#18181B"
+                android:textColor="#26272C"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -195,10 +204,10 @@
                 android:id="@+id/themeLabelMonolith"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/plus_jakarta"
                 android:maxLines="1"
                 android:text="@string/nt_theme_monolith"
-                android:textColor="#F4F4F1"
+                android:textColor="#E4E3DE"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -248,7 +257,7 @@
                 android:id="@+id/themeLabelLiquid"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/plus_jakarta"
                 android:maxLines="1"
                 android:text="@string/nt_theme_crystal"
                 android:textColor="@color/text_primary"
@@ -280,7 +289,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_chip_pure"
@@ -297,7 +306,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_chip_ink"
@@ -314,7 +323,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_chip_glass"
@@ -331,7 +340,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:maxLines="1"
@@ -363,7 +372,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_shape_squircle"
@@ -380,7 +389,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_shape_circle"
@@ -412,7 +421,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_chip_grid"
@@ -429,7 +438,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_chip_silk"
@@ -446,7 +455,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/nt_chip_photo"

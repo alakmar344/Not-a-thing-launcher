@@ -30,8 +30,8 @@ class NothingSwitch @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        setShadowLayer(2.4f * density, 0f, 1.0f * density, 0x33000000)
+        color = 0xFFF5F4F0.toInt()
+        setShadowLayer(1.6f * density, 0f, 0.6f * density, 0x16000000)
     }
     private val rect = RectF()
     private var offColor = ContextCompat.getColor(context, R.color.hairline_strong)
@@ -115,7 +115,7 @@ class NothingSwitch @JvmOverloads constructor(
         val r = rect.height() / 2f
         val p = progress.coerceIn(0f, 1f)
         val offTrackColor = Color.argb(
-            if (LiquidGlassDrawable.isNight(context)) 0x48 else 0x36,
+            if (LiquidGlassDrawable.isNight(context)) 0x3C else 0x2A,
             Color.red(offColor), Color.green(offColor), Color.blue(offColor)
         )
         trackPaint.color = blendColors(offTrackColor, onColor, p)

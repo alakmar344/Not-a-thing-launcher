@@ -30,14 +30,14 @@ class DotRingGaugeView @JvmOverloads constructor(
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.nothing_red) }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.nothing_red)
-        alpha = 64
+        alpha = 36
     }
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.dot_on)
         textAlign = Paint.Align.CENTER
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
         fontFeatureSettings = "tnum"
-        letterSpacing = -0.03f
+        letterSpacing = -0.02f
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
@@ -68,7 +68,7 @@ class DotRingGaugeView @JvmOverloads constructor(
         set(value) {
             accentPaint.color = value
             haloPaint.color = value
-            haloPaint.alpha = 64
+            haloPaint.alpha = 36
             invalidate()
         }
 
@@ -107,7 +107,7 @@ class DotRingGaugeView @JvmOverloads constructor(
         }
         val cx = paddingLeft + availW / 2f
         val cy = paddingTop + availH / 2f
-        val dotR = size * 0.025f
+        val dotR = size * 0.021f
         val ringR = size / 2f - dotR * 1.8f
         geomCx = cx
         geomCy = cy

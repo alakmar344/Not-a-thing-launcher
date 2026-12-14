@@ -28,7 +28,7 @@
             android:clickable="true"
             android:ellipsize="end"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_semibold"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:maxLines="1"
             android:textColor="@color/text_primary"
             android:textSize="12.5sp" />

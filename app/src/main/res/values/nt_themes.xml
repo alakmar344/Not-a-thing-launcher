@@ -176,7 +176,7 @@
     </style>
 
     <style name="DropTargetButton" parent="DropTargetButtonBase">
-        <item name="android:fontFamily">@font/plus_jakarta_semibold</item>
+        <item name="android:fontFamily">@font/plus_jakarta_medium</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0.02</item>
     </style>

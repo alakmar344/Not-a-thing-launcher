@@ -27,6 +27,7 @@ import com.nothinglauncher.DotMatrixClockView
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.Intents
 import com.nothinglauncher.LauncherEntryActivity
+import com.nothinglauncher.MascotView
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
@@ -93,6 +94,8 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
 
         buildUnifiedSettings()
+        syncHeaderMascot()
+        statusRefreshers += { syncHeaderMascot() }
         if (savedInstanceState == null && VisualTier.effects(this).entranceMotion &&
             VisualTier.motionAllowed(this)
         ) {
@@ -116,6 +119,16 @@ class NothingSettingsActivity : AppCompatActivity() {
     override fun onDestroy() {
         dialog?.dismiss()
         super.onDestroy()
+    }
+
+    private fun syncHeaderMascot() {
+        val mascot = binding.root.findViewById<MascotView?>(R.id.settingsMascot) ?: return
+        val show = prefs.showMascot
+        mascot.isVisible = show
+        if (show) {
+            mascot.syncFromPrefs(this)
+            mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.CALM
+        }
     }
 
     private fun refreshAll() {
@@ -321,6 +334,18 @@ class NothingSettingsActivity : AppCompatActivity() {
                 prefs.tactileSound
             ) { prefs.tactileSound = it }
 
+            SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_show_mascot),
+                getString(R.string.nt_setting_show_mascot_sub),
+                prefs.showMascot
+            ) { enabled ->
+                prefs.showMascot = enabled
+                refreshAll()
+                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { m ->
+                    if (enabled) m.reactTap()
+                }
+            }
+
             SettingsUi.actionRow(card, getString(R.string.nt_choose_wallpaper), null, trailingIcon = R.drawable.ic_wallpaper) {
                 Intents.openWallpaperPicker(this)
             }
@@ -500,10 +525,16 @@ class NothingSettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
+        val studioMascot = MascotView(this).apply {
+            mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
+            layoutParams = LinearLayout.LayoutParams((30 * d).toInt(), (30 * d).toInt()).apply {
+                marginEnd = (10 * d).toInt()
+            }
+        }
         val headerTitle = TextView(this).apply {
             setText(R.string.nt_desk_title)
             textSize = 18f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(this@NothingSettingsActivity, R.font.plus_jakarta_semibold)
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(this@NothingSettingsActivity, R.font.plus_jakarta_medium)
             setTextColor(getColor(R.color.text_primary))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
@@ -514,6 +545,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
         }
+        headerRow.addView(studioMascot)
         headerRow.addView(headerTitle)
         headerRow.addView(palettePill)
         card.addView(headerRow)
@@ -598,6 +630,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             liveSeconds.accentColor = ac
             liveSeconds.isVisible = prefs.showSeconds
             palettePill.text = getString(prefs.accentPalette.labelRes)
+            studioMascot.isVisible = prefs.showMascot
+            if (prefs.showMascot) {
+                studioMascot.syncFromPrefs(this@NothingSettingsActivity)
+                studioMascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
+            }
         }
         syncPreview()
         statusRefreshers += ::syncPreview

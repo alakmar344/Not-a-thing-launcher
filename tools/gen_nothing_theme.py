@@ -29,13 +29,13 @@ OUT = os.path.join(ROOT, "app/src/main/res-launcher3-theme")
 
 TONES = [0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
 
-# Bone-white to black greys (very slightly warm, like Nothing OS) and Nothing red.
-GREY = ["#FFFFFF", "#F8F8F6", "#F4F4F2", "#ECECE8", "#CDCDCA", "#B1B1AE", "#959593",
-        "#7A7A78", "#5F5F5E", "#3A3A3E", "#1C1C1F", "#111113", "#000000"]
-COOL_GREY = ["#FFFFFF", "#FAFAFA", "#F2F2F3", "#E5E5E7", "#C9C9CC", "#ADADB1", "#929296",
-             "#77777B", "#5D5D61", "#454548", "#2D2D30", "#19191B", "#000000"]
-RED = ["#FFFFFF", "#FFFBFA", "#FFEDEC", "#FFDAD7", "#FFB3AE", "#FF8982", "#F2554D",
-       "#D71921", "#B5121A", "#8C0C12", "#64080C", "#3F0306", "#000000"]
+# Warm oat/mist greys and muted ceramic coral-crimson for soft low-glare Launcher3 surfaces.
+GREY = ["#FAF9F6", "#F7F6F2", "#F3F1EC", "#ECEAE3", "#D4D2CA", "#B7B5AE", "#9B9994",
+        "#7E7D78", "#656561", "#383A44", "#21232B", "#15161C", "#0F1014"]
+COOL_GREY = ["#FAF9F6", "#F7F7F5", "#F1F1EF", "#E6E5E1", "#CECDD0", "#B1B1B6", "#95969D",
+             "#797A82", "#60616A", "#464852", "#2D2F39", "#1B1D24", "#0F1014"]
+RED = ["#FAF9F6", "#FCF7F6", "#F8ECEB", "#F0D6D4", "#E2B5B2", "#D9928E", "#D1716D",
+       "#C9524D", "#A84541", "#823532", "#5D2624", "#3C1817", "#141011"]
 
 PALETTE = {
     # Primary + secondary roles stay monochrome: Nothing uses black/white, not tinted accents.

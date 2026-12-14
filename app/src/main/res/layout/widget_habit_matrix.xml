@@ -27,7 +27,7 @@
             android:clickable="true"
             android:ellipsize="end"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_semibold"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:maxLines="1"
             android:textColor="@color/text_primary"
             android:textSize="13.5sp" />
@@ -49,7 +49,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_semibold"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:gravity="center"
             android:text="@string/habit_log"
             android:textSize="13sp" />

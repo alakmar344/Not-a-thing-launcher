@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.settings.NothingSettingsActivity
@@ -255,6 +256,22 @@ class LauncherEntryActivity : AppCompatActivity() {
 
     private fun refreshStatus() {
         findViewById<DotMatrixView?>(R.id.entryHero)?.dotColor = AccentTheme.accentColor(this)
+        findViewById<MascotView?>(R.id.entryMascot)?.let { mascot ->
+            val prefs = NothingPrefs.get(this)
+            val show = prefs.showMascot
+            mascot.isVisible = show
+            if (show) {
+                mascot.syncFromPrefs(this)
+                mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
+                mascot.lookX = when (appliedPresetIndex) {
+                    0 -> -0.5f
+                    1 -> -0.15f
+                    2 -> 0.15f
+                    3 -> 0.5f
+                    else -> 0f
+                }
+            }
+        }
 
         val isDefault = isDefaultHome()
         findViewById<TextView>(R.id.entryHomeStatus).apply {
@@ -351,6 +368,7 @@ class LauncherEntryActivity : AppCompatActivity() {
                     bindAccentStrip()
                     refreshStatus()
                     refreshMiniPreview()
+                    findViewById<MascotView?>(R.id.entryMascot)?.reactTap()
                 }
             }
         }

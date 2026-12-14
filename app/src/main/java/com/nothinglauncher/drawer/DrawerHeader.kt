@@ -20,6 +20,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.allapps.AllAppsStore
 import com.nothinglauncher.IconFactory
 import com.nothinglauncher.Intents
+import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
@@ -43,6 +44,7 @@ class DrawerHeader @JvmOverloads constructor(
     }
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         bindModeChip()
+        bindMascot()
         bindRecents()
     }
     private var store: AllAppsStore<*>? = null
@@ -103,7 +105,20 @@ class DrawerHeader @JvmOverloads constructor(
     fun refresh() {
         updateCount()
         bindModeChip()
+        bindMascot()
         bindRecents()
+    }
+
+    private fun bindMascot() {
+        val prefs = NothingPrefs.get(context)
+        val show = prefs.showMascot
+        findViewById<MascotView?>(R.id.drawerMascot)?.let { mascot ->
+            mascot.isVisible = show
+            if (show) {
+                mascot.syncFromPrefs(context)
+                mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.CURIOUS
+            }
+        }
     }
 
     override fun onDetachedFromWindow() {

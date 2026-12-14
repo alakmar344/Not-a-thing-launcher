@@ -1,4 +1,4 @@
-# ART Baseline Profile for Not a Thing Launcher v21
+# ART Baseline Profile for Not a Thing Launcher v22
 # Targets hot cold-start, workspace/drawer scroll, icon rendering, zero-idle gating, and dot-matrix draw paths.
 
 Lcom/nothinglauncher/NothingApplication;
@@ -41,6 +41,10 @@ Lcom/nothinglauncher/BatteryDotsView;
 HSPLcom/nothinglauncher/BatteryDotsView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/DotBarView;
 HSPLcom/nothinglauncher/DotBarView;->onDraw(Landroid/graphics/Canvas;)V
+Lcom/nothinglauncher/MascotView;
+HSPLcom/nothinglauncher/MascotView;->onDraw(Landroid/graphics/Canvas;)V
+HSPLcom/nothinglauncher/MascotView;->ensureBodyPath(FF)V
+HSPLcom/nothinglauncher/MascotView;->syncFromPrefs(Landroid/content/Context;)V
 Lcom/nothinglauncher/widgets/HabitPegboardView;
 HSPLcom/nothinglauncher/widgets/HabitPegboardView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/NothingSwitch;
@@ -98,6 +102,7 @@ Lcom/nothinglauncher/widgets/WeatherWidget;
 Lcom/nothinglauncher/widgets/DeskBriefingWidget;
 Lcom/nothinglauncher/widgets/YearDotsWidget;
 Lcom/nothinglauncher/widgets/BentoStackWidget;
+Lcom/nothinglauncher/widgets/CompanionWidget;
 Lcom/nothinglauncher/WeatherRepository;
 Lcom/nothinglauncher/NotificationDigestRepository;
 Lcom/nothinglauncher/HardwareControlRepository;
