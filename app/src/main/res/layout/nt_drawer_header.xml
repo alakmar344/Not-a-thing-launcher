@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.nothinglauncher.drawer.DrawerHeader xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -14,14 +15,22 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <com.nothinglauncher.MascotView
+            android:id="@+id/drawerMascot"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginEnd="8dp"
+            app:mascotInteractive="true"
+            app:mascotMood="curious" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/plus_jakarta_bold"
-            android:letterSpacing="-0.02"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:letterSpacing="-0.01"
             android:text="@string/nt_drawer_title"
             android:textColor="@color/text_primary"
-            android:textSize="26sp" />
+            android:textSize="23sp" />
 
         <TextView
             android:id="@+id/drawerCount"
@@ -31,7 +40,7 @@
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:maxLines="1"
             android:textColor="@color/text_tertiary"
             android:textSize="13sp" />
@@ -44,7 +53,7 @@
             android:background="@drawable/bg_pill_outline"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/plus_jakarta"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:maxLines="1"

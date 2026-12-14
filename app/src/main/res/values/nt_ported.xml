@@ -1,39 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Resources of the Not a Thing elements (ported from the v10 launcher). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="dot_off">#DDDCDA</color>
-    <color name="dot_on">#111114</color>
-    <color name="hairline">#DEDCD6</color>
-    <color name="hairline_strong">#C2C0B8</color>
-    <color name="ink">#111114</color>
-    <color name="ink_secondary">#686764</color>
-    <color name="nothing_bg">#F5F4F0</color>
-    <color name="nothing_black">#000000</color>
-    <color name="nothing_red">#D71921</color>
-    <color name="nothing_white">#FFFFFF</color>
-    <color name="paper">#FBFBF8</color>
-    <color name="paper_dot_off">#D5D3CD</color>
-    <color name="tile_light_stroke">#DCDAD3</color>
-    <color name="pill_active_bg">#111114</color>
-    <color name="pill_active_text">#FFFFFF</color>
-    <color name="ripple_dark">#14000000</color>
-    <color name="ripple_light">#18000000</color>
-    <color name="surface">#FAF9F6</color>
-    <color name="surface_frosted">#D8FFFFFF</color>
-    <color name="hairline_glass">#1E111114</color>
-    <color name="surface_dark">#0D0D11</color>
-    <color name="surface_raised">#EBEAE4</color>
-    <color name="surface_sheet">#F5F7F6F2</color>
-    <color name="text_highlight">#40D71921</color>
-    <color name="text_primary">#111114</color>
-    <color name="text_secondary">#646360</color>
-    <color name="text_tertiary">#94928D</color>
-    <dimen name="card_radius">24dp</dimen>
+    <color name="dot_off">#E4E2DC</color>
+    <color name="dot_on">#2C2D33</color>
+    <color name="hairline">#E6E4DD</color>
+    <color name="hairline_strong">#D4D2CA</color>
+    <color name="ink">#27282E</color>
+    <color name="ink_secondary">#706F6B</color>
+    <color name="nothing_bg">#F3F1EC</color>
+    <color name="nothing_black">#141519</color>
+    <color name="nothing_red">#C9524D</color>
+    <color name="nothing_white">#FAF9F5</color>
+    <color name="paper">#F8F7F3</color>
+    <color name="paper_dot_off">#DFDDD6</color>
+    <color name="tile_light_stroke">#E6E4DD</color>
+    <color name="pill_active_bg">#E5E2D9</color>
+    <color name="pill_active_text">#26272C</color>
+    <color name="ripple_dark">#10000000</color>
+    <color name="ripple_light">#12000000</color>
+    <color name="surface">#F7F6F1</color>
+    <color name="surface_frosted">#DCFFFFFF</color>
+    <color name="hairline_glass">#10111114</color>
+    <color name="surface_dark">#15161C</color>
+    <color name="surface_raised">#ECEAE3</color>
+    <color name="surface_sheet">#F6F6F4EF</color>
+    <color name="text_highlight">#2CC9524D</color>
+    <color name="text_primary">#26272C</color>
+    <color name="text_secondary">#6B6A66</color>
+    <color name="text_tertiary">#9B9994</color>
+    <dimen name="card_radius">26dp</dimen>
     <dimen name="clock_matrix_height">96dp</dimen>
     <dimen name="page_margin">16dp</dimen>
     <dimen name="text_label">11sp</dimen>
     <dimen name="tile_padding">18dp</dimen>
-    <dimen name="tile_radius">28dp</dimen>
+    <dimen name="tile_radius">30dp</dimen>
     <string name="back">Back</string>
     <string name="battery">Battery</string>
     <string name="battery_low">Low</string>
@@ -71,7 +71,7 @@
     </style>
     <style name="Text.Body" parent="">
         <item name="android:fontFamily">@font/plus_jakarta</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">14.5sp</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:includeFontPadding">false</item>
     </style>
@@ -80,7 +80,7 @@
         <item name="android:textColor">@color/text_secondary</item>
     </style>
     <style name="Text.Label" parent="">
-        <item name="android:fontFamily">@font/plus_jakarta_medium</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:letterSpacing">0.01</item>
@@ -88,9 +88,9 @@
         <item name="android:includeFontPadding">false</item>
     </style>
     <style name="Text.Title" parent="">
-        <item name="android:fontFamily">@font/plus_jakarta_semibold</item>
-        <item name="android:textSize">20sp</item>
-        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFamily">@font/plus_jakarta_medium</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">-0.01</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:includeFontPadding">false</item>
     </style>

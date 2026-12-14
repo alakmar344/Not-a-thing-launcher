@@ -6,6 +6,20 @@ dates.
 
 ## [Unreleased]
 
+## [22] — Softened Materiality & Pip Companion
+
+### Added
+- **Pip Companion Mascot ([`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt)) & 16th Widget ([`CompanionWidget`](app/src/main/java/com/nothinglauncher/widgets/CompanionWidget.kt)):**
+  - Created an original zero-allocation, `HomeSurfaceVisibility`- and `VisualTier`-gated superellipse mascot ("Pip") with 8 animated moods (`CALM`, `HAPPY`, `CURIOUS`, `FOCUS`, `SLEEPY`, `JAMMING`, `CHARGING`, `GUARDIAN`), dark/light/paper surface adaptation, icon-geometry sync (`Squircle`/`Circle`), spring tap bounce (`reactTap()`), and gaze direction (`lookX`/`lookY`).
+  - Integrated Pip across 11 launcher surfaces (Home `HotseatSearchPill`, `DrawerHeader`, `CustomizeSheet` live studio mirroring, `-1` Today Space morning briefing, `HiddenVaultSheet` guardian, `NothingSettingsActivity` header & tablet hero card, `LauncherEntryActivity` setup hub, `DeskHudActivity`, `NothingDreamService`, `DeskBriefingWidget`, `SetupPosterRenderer`, and adaptive launcher icon vectors `ic_launcher_*`), controlled globally via **Preferences → Mascot companion** (`showMascot`, persisted in JSON backups and `NT2:` setup links).
+  - Registered `CompanionWidget` in `R.array.custom_widget_providers` and added `"companion"` across `AccentTheme.WIDGET_SURFACE_KEYS` (17 keys), `ScreensTest.widgetsShowcase`, `baseline-prof.txt`, and [`V22SoftMascotTest`](app/src/test/java/com/nothinglauncher/V22SoftMascotTest.kt).
+
+### Changed
+- **Global Palette, Glass, Icon Geometry & Typography Softening:**
+  - Replaced pure `#000000`/`#FFFFFF` extremes and harsh red/active-pill inversions with warm cream paper (`#F3F1EC`/`#F8F7F3`), dusk slate (`#0F1014`/`#20222A`), soft tonal active pills (`#E5E2D9` light / `#323541` dark), muted hardware accents (`#C9524D` Crimson, `#D6914C` Amber, `#52A675` Phosphor, `#5E84C2` Cobalt, `#929399` Graphite), and gentler wallpaper accent HSV clamping (`0.26–0.56` saturation, `0.56–0.84` value).
+  - Relaxed `IconFactory.SQUIRCLE_EXP` and `DotWaveIndexView` loupe geometry (`4.5 → 3.5`), toned down `LiquidGlassDrawable` and XML card rim strokes to `0.6–0.7dp` with diffused top catchlights, stepped heavy `bold`/`semibold` weights down to `plus_jakarta` / `plus_jakarta_medium` with relaxed editorial clock tracking (`-0.025`), and refined dot-matrix radii, grid contrast, and switch shadows across widgets and overlays.
+- **Test Updates:** Updated widget array and surface key assertions in `V13FeaturesTest` (`16` custom widgets) and `V16UpscaleTest` (`17` surface keys).
+
 ## [21] — Zero-Idle Engine, Fast App Loading & Dock Precision
 
 ### Added

@@ -349,6 +349,9 @@ abstract class ScreensTest(private val night: Boolean) {
             snakeScore = 4
         }
         column.addView(kineticCard, LinearLayout.LayoutParams(MATCH, dp(128)).apply { topMargin = dp(10) })
+
+        val companionCard = com.nothinglauncher.widgets.CompanionWidget(ctx).createView(AppWidgetHostView(ctx))
+        column.addView(companionCard, LinearLayout.LayoutParams(MATCH, dp(102)).apply { topMargin = dp(10) })
         paparazzi.snapshot(backdrop(column))
     }
 

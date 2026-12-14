@@ -11,7 +11,7 @@
     <TextClock
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/plus_jakarta_semibold"
+        android:fontFamily="@font/plus_jakarta_medium"
         android:format12Hour="h:mm"
         android:format24Hour="HH:mm"
         android:textColor="@color/text_primary"

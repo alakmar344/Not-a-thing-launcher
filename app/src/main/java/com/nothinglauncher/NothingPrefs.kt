@@ -152,6 +152,10 @@ class NothingPrefs private constructor(context: Context) {
         get() = getBool(K_SHOW_SEARCH_PILL, true)
         set(value) = putBool(K_SHOW_SEARCH_PILL, value)
 
+    var showMascot: Boolean
+        get() = getBool(K_SHOW_MASCOT, true)
+        set(value) = putBool(K_SHOW_MASCOT, value)
+
     var drawerLayoutMode: DrawerLayoutMode
         get() = DrawerLayoutMode.entries.getOrElse(getInt(K_DRAWER_MODE, 0)) { DrawerLayoutMode.GRID }
         set(value) = putInt(K_DRAWER_MODE, value.ordinal)
@@ -514,6 +518,7 @@ class NothingPrefs private constructor(context: Context) {
         put("showSeconds", showSeconds)
         put("hideHomeLabels", hideHomeLabels)
         put("showSearchPill", showSearchPill)
+        put("showMascot", showMascot)
         put("drawerLayoutMode", drawerLayoutMode.name)
         put("showDrawerRecents", showDrawerRecents)
         put("tactileSound", tactileSound)
@@ -619,6 +624,7 @@ class NothingPrefs private constructor(context: Context) {
             if (o.has("showSeconds")) showSeconds = o.optBoolean("showSeconds", showSeconds)
             if (o.has("hideHomeLabels")) hideHomeLabels = o.optBoolean("hideHomeLabels", hideHomeLabels)
             if (o.has("showSearchPill")) showSearchPill = o.optBoolean("showSearchPill", showSearchPill)
+            if (o.has("showMascot")) showMascot = o.optBoolean("showMascot", showMascot)
             o.optString("drawerLayoutMode").takeIf { it.isNotEmpty() }?.let { n ->
                 DrawerLayoutMode.entries.firstOrNull { it.name == n }?.let { drawerLayoutMode = it }
             }
@@ -806,6 +812,7 @@ class NothingPrefs private constructor(context: Context) {
         private const val K_ICON_PACK = "v13_icon_pack"
         internal const val K_HIDE_HOME_LABELS = "v13_hide_home_labels"
         internal const val K_SHOW_SEARCH_PILL = "v13_show_search_pill"
+        internal const val K_SHOW_MASCOT = "v22_show_mascot"
         internal const val K_DRAWER_MODE = "v13_drawer_mode"
         internal const val K_DRAWER_RECENTS = "v13_drawer_recents"
         private const val K_TACTILE_SOUND = "v13_tactile_sound"

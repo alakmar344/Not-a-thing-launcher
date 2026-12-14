@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="120dp"
+    android:viewportWidth="240"
+    android:viewportHeight="120">
+    <path android:fillColor="#16171D" android:pathData="M24,4 H216 A20,20 0 0,1 236,24 V96 A20,20 0 0,1 216,116 H24 A20,20 0 0,1 4,96 V24 A20,20 0 0,1 24,4 Z" />
+    <!-- Pip miniature silhouette on left -->
+    <path android:fillColor="#C9524D" android:pathData="M56,28 a3.5,3.5 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#2A2C37" android:pathData="M56,38 C73,38 80,43 80,58 C80,73 73,78 56,78 C39,78 32,73 32,58 C32,43 39,38 56,38 Z" />
+    <path android:fillColor="#E4E3DE" android:pathData="M48,54 a2.6,3.4 0 1,0 0.01,0 Z M64,54 a2.6,3.4 0 1,0 0.01,0 Z" />
+    <!-- Status lines on right -->
+    <path android:fillColor="#E4E3DE" android:pathData="M98,42 H152 A4,4 0 0,1 156,46 A4,4 0 0,1 152,50 H98 A4,4 0 0,1 94,46 A4,4 0 0,1 98,42 Z" />
+    <path android:fillColor="#888992" android:pathData="M98,60 H198 A3,3 0 0,1 201,63 A3,3 0 0,1 198,66 H98 A3,3 0 0,1 95,63 A3,3 0 0,1 98,60 Z" />
+    <path android:fillColor="#2D2F3A" android:pathData="M104,78 H152 A10,10 0 0,1 162,88 A10,10 0 0,1 152,98 H104 A10,10 0 0,1 94,88 A10,10 0 0,1 104,78 Z" />
+</vector>

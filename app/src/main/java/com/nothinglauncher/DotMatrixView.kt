@@ -84,7 +84,7 @@ open class DotMatrixView @JvmOverloads constructor(
             onPaint.color = value
             glowPaint.color = value
             cornerPipPaint.color = value
-            cornerPipPaint.alpha = 0x55
+            cornerPipPaint.alpha = 0x38
             invalidate()
         }
 
@@ -112,7 +112,7 @@ open class DotMatrixView @JvmOverloads constructor(
         set(value) { field = value.coerceAtLeast(0); requestLayout(); invalidate() }
 
     /** Dot radius as a fraction of the dot pitch. */
-    var dotScale: Float = 0.36f
+    var dotScale: Float = 0.33f
         set(value) { field = value.coerceIn(0.1f, 0.5f); invalidate() }
 
     var letterSpacingCols: Int = 1
@@ -206,14 +206,14 @@ open class DotMatrixView @JvmOverloads constructor(
             accentColor = a.getColor(R.styleable.DotMatrixView_dmAccentColor, accentPaint.color)
             panel = a.getBoolean(R.styleable.DotMatrixView_dmPanel, false)
             panelPadRows = a.getInt(R.styleable.DotMatrixView_dmPanelPadRows, 1)
-            dotScale = a.getFloat(R.styleable.DotMatrixView_dmDotScale, 0.36f)
+            dotScale = a.getFloat(R.styleable.DotMatrixView_dmDotScale, 0.33f)
             letterSpacingCols = a.getInt(R.styleable.DotMatrixView_dmLetterSpacing, 1)
             maxPitchDp = a.getDimension(R.styleable.DotMatrixView_dmMaxPitchDp, 0f) / density
             glow = a.getBoolean(R.styleable.DotMatrixView_dmGlow, false)
             gravityMode = a.getInt(R.styleable.DotMatrixView_dmGravity, 1)
             text = a.getString(R.styleable.DotMatrixView_dmText) ?: ""
         }
-        glowPaint.alpha = 0x22
+        glowPaint.alpha = 0x16
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
@@ -382,8 +382,8 @@ open class DotMatrixView @JvmOverloads constructor(
         val paint = if (isAccent) accentPaint else onPaint
         if (glow) {
             glowPaint.color = paint.color
-            glowPaint.alpha = if (isAccent) 0x40 else 0x16
-            canvas.drawCircle(cx, cy, r * 1.55f, glowPaint)
+            glowPaint.alpha = if (isAccent) 0x24 else 0x10
+            canvas.drawCircle(cx, cy, r * 1.45f, glowPaint)
         }
         canvas.drawCircle(cx, cy, r, paint)
     }

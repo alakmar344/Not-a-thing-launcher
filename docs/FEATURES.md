@@ -1,12 +1,18 @@
 # Features
 
-Not a Thing Launcher **v21** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a **zero-idle occlusion/sleep engine (`HomeSurfaceVisibility`)**, ART `profileinstaller` AOT compilation, **Plus Jakarta Sans** architectural typography, crisp `0.75–0.85dp` hairline smoked-glass framing, frosted [`NothingFolderIcon`](../app/src/main/java/com/nothinglauncher/home/NothingFolderIcon.kt) Home folders, continuous gesture-coupled `RenderEffect` blur, label-free floating Dock, spring-gliding controls, surgical dot-matrix craft inside instrument widgets (`BatteryDotsView`, `BatteryCalendarWidget`, `WeatherDotsView`, `DotRingGaugeView`, `HabitMatrixWidget`), idle vinyl cover-art [`MediaWidget`](../app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt), scientific Command Search, and offline encrypted backups across Android 8.0 – 17.
+Not a Thing Launcher **v22** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a **zero-idle occlusion/sleep engine (`HomeSurfaceVisibility`)**, ART `profileinstaller` AOT compilation, warm **Plus Jakarta Sans** architectural typography (restrained Regular/Medium weights with gentle contrast), diffused `0.6–0.7dp` frosted glass framing, the original **Pip** pebble-squircle mascot across 11 launcher surfaces + **Pip Companion** widget, frosted [`NothingFolderIcon`](../app/src/main/java/com/nothinglauncher/home/NothingFolderIcon.kt) Home folders, continuous gesture-coupled `RenderEffect` blur, label-free floating Dock, spring-gliding controls, surgical dot-matrix craft inside instrument widgets (`BatteryDotsView`, `BatteryCalendarWidget`, `WeatherDotsView`, `DotRingGaugeView`, `HabitMatrixWidget`), idle vinyl cover-art [`MediaWidget`](../app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt), scientific Command Search, and offline encrypted backups across Android 8.0 – 17.
 
 All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. Historical v15.6, v15, v13, v12, and pre-v11 feature catalogs live under [`archive/`](archive/).
 
+## Pip Mascot & Softened Materiality
+
+- **Pip Companion Identity ([`MascotView`](../app/src/main/java/com/nothinglauncher/MascotView.kt)):** A signature superellipse creature crafted from the launcher's squircle geometry (`circleShape` synced to icon shape) and overhead accent beacon, supporting 8 expressively animated moods (`CALM`, `HAPPY`, `CURIOUS`, `FOCUS`, `SLEEPY`, `JAMMING`, `CHARGING`, `GUARDIAN`), spring tap bounce (`reactTap()`), dark/light/paper tone matching, and strict `HomeSurfaceVisibility` / `VisualTier` sleep gating.
+- **Pervasive Signature Integration:** Appears interactively across Home search (`HotseatSearchPill`), App Drawer header (`DrawerHeader`), Customize Studio (`CustomizeSheet`, reacting live to theme/shape/icon/accent edits), `-1` Today Space morning briefing (`EssentialSpaceOverlay`), Hidden Vault guardian (`HiddenVaultSheet`), Preferences & tablet Studio hero card (`NothingSettingsActivity`), Setup Hub (`LauncherEntryActivity`), StandBy HUD (`DeskHudActivity`), StandBy Dream (`NothingDreamService`), Desk Briefing widget (`DeskBriefingWidget`), `SetupPosterRenderer` museum badge, and the adaptive app icon — toggleable cleanly via **Preferences → Mascot companion** (and synced via JSON backups & `NT2:` setup links).
+- **Softened Palette, Glass & Typography:** Warm cream paper (`#F3F1EC` / `#F8F7F3`) and deep dusk slate (`#0F1014`), muted hardware accents (`#C9524D` Crimson, `#D6914C` Amber, `#52A675` Phosphor, `#5E84C2` Cobalt, `#929399` Graphite), HSV-clamped wallpaper accents, diffused `0.6–0.7dp` `LiquidGlassDrawable` catchlights, gentler `3.5`-exponent pebble squircles (`IconFactory`), and softened tonal active pills instead of stark binary inversions.
+
 ## Quiet Luxury, Subtle Liquid Glass & Viral Setup Sharing
 
-- **Subtle Liquid Glass (`LiquidGlassDrawable`) & Dynamic Wallpaper Accent:** Floating Search Capsule, bottom sheets, `GLASS` surfaces (`SurfacePreset.LIQUID`), and optional `GLASS` circular icons combine calm smoked translucency with a soft top catchlight and a `1dp` directional specular rim (`AccentTheme.Palette.DYNAMIC` extracts your wallpaper's vibrant hue on API 27+).
+- **Subtle Liquid Glass (`LiquidGlassDrawable`) & Dynamic Wallpaper Accent:** Floating Search Capsule, bottom sheets, `GLASS` surfaces (`SurfacePreset.LIQUID`), and optional `GLASS` icons combine calm smoked translucency with a diffused top catchlight and a `0.6–0.7dp` directional rim (`AccentTheme.Palette.DYNAMIC` extracts your wallpaper's muted hue on API 27+).
 - **Signature Customize Studio, Ink/Glass/Pure Icons & Layout Lock:** Customize Studio features visual `Obsidian · Alabaster · Monolith · Crystal` look cards, `Pure · Ink · Glass · Matrix` icon styles, `Squircle · Circle` icon geometry, `Grid · Silk · Photo` canvas pills (`Background.SILK`), inline accents, and `Preferences · Wallpaper · Widgets · Share` tiles without `recreate()` flashes. `IconFactory` extracts crisp 3D-chroma + edge duotone stencils (`computeDuotoneStencilPixels()`), `NothingShortcuts.CHANGE_ICON` lets you pick custom glyphs per app, and Settings adds **Lock home layout**.
 - **Calm `-1` Morning Space Checklists & Dot-Wave Drawer:** Phone `-1` Space turns `[ ]` / `- ` lines in Quick Note into tappable dot checkboxes (`toggleChecklistLine()`) while removing noisy RAM/Storage clutter; the App Drawer adds a Niagara-style right-edge A–Z `DotWaveIndexView` thumb scrubber in `List` and `Grid` views.
 - **5-Second Museum Setup Poster & `NT2:` QR Sharing:** Tap **Customize → Share** to export or share a `1080×1350` setup poster PNG with a circular dot-matrix QR (`nothing://setup?c=NT2:...`) and preview incoming themes cleanly before applying — Vault apps and private notes never leave your device unless you perform a `DeviceAuthGate`-encrypted backup.
@@ -34,20 +40,20 @@ Launch from Customize, Drawer Header button, Desk Briefing widget, or a home ges
 
 ## Per-Widget Surfaces, App Stack & Weather Telemetry
 
-- **Widget Surfaces (`AccentTheme.WidgetSurface` & `SurfacePreset`):** Override any of the 14 elements (including **Hardware Toggles**) independently or apply batch presets (**Default**, **Studio Mix**, **All Obsidian**, **All Paper**, **All Glass**) between **Default**, **Obsidian Dark**, **Bone Paper**, and **Frosted Glass** from Customize → *Widget surfaces* or Settings → *Widget surfaces* (included in JSON backup exports/imports, with live widget auto-sync).
+- **Widget Surfaces (`AccentTheme.WidgetSurface` & `SurfacePreset`):** Override any of the 17 surface keys (`"companion"` included alongside **Hardware Toggles**) independently or apply batch presets (**Default**, **Studio Mix**, **All Obsidian**, **All Paper**, **All Glass**) between **Default**, **Obsidian Dark**, **Bone Paper**, and **Frosted Glass** from Customize → *Widget surfaces* or Settings → *Widget surfaces* (included in JSON backup exports/imports, with live widget auto-sync).
 - **App Stack (`SmartFolderWidget`):** Configure 1 app for an oversized **Max Icon** card or up to 4 apps for a classic 2×2 stack (supports icon packs & cached icons).
 - **Enhanced Weather (`WeatherDotsView`):** Displays wind speed (`KM/H`) and an accent-tinted 12-hour precipitation probability baseline along the bottom of the wide sparkline, aligned to the forecast location's local timezone.
 
 ## Visuals, Accents & Quality Tiers
 
-- **5 Hardware Accent Palettes (`AccentTheme`):** **Signal Red** (`#D71921`), **Warm Amber**, **Phosphor Green**, **Cobalt Blue**, and **Pure Monochrome**.
+- **5 Hardware Accent Palettes (`AccentTheme`):** Muted **Signal Crimson** (`#C9524D`), **Warm Amber**, **Phosphor Green**, **Cobalt Blue**, and **Graphite Monochrome**.
 - **Interactive Dot-Grid (`DotGridDrawable`), Icons & Physics:** Dot grid / solid / wallpaper backdrops with parallax light pool, empty-space ripples, Night-dimming, Focus Mode attenuation, Pure Monochrome / Original Colour / **13×13 Dot-Matrix Symbols** icons + ADW/Nova icon packs, `SpringAnimation` rebound + optional 4 ms mechanical click audio (cached HAL-safe static buffer), and automatic **Lite / Balanced / Full** `VisualTier` scaling (honouring system reduced-motion & Battery Saver across all animators).
 
 ## `-1` Dock Space Overlay
 
 Swipe right from Home page 0 to reveal Daily Briefing (greeting, weather pill, alarm & calendar event), Hardware Switchboard, Scratchpad Note & local `.m4a` Voice Memos, Focus Timer / Stopwatch + **Procedural Soundscapes**, **On-Device Notification Digest**, Device Vitals, plus Tablet Habit Matrix check-in and Now Playing Media Deck (with full card-area swipe-to-dismiss and strict listener teardown on close).
 
-## 15 Dot-Matrix Widgets
+## 16 Dot-Matrix Widgets
 
 Available under *Not a Thing* in `Customize → Widgets`:
 
@@ -66,6 +72,7 @@ Available under *Not a Thing* in `Customize → Widgets`:
 13. **Kinetic Matrix (`KineticMatrixWidget`)** — Live `GRAVITY` tilt beads, Conway's `LIFE`, and playable Dot `SNAKE` on Home.
 14. **Bento Stack (`BentoStackWidget`)** — Vertically swipeable Clock, Weather, Battery, Focus & Year card stack with edge indicator rail.
 15. **Year Progress (`YearDotsWidget`)** — 365/366-dot year grid highlighting today in your accent color.
+16. **Pip Companion (`CompanionWidget`)** — Live animated Pip mascot widget reacting to Focus Timer, charging state, active media, daily habits, cached weather, and night hours with tap mood cycling.
 
 ## Offline Command Search, 3-Mode Smart Drawer & Hidden Vault
 

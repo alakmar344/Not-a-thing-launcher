@@ -53,7 +53,7 @@ class EditorialClockView @JvmOverloads constructor(
             field = value
             dotPaint.color = value
             glowPaint.color = value
-            glowPaint.alpha = 0x3A
+            glowPaint.alpha = 0x1A
             invalidate()
         }
 
@@ -72,17 +72,17 @@ class EditorialClockView @JvmOverloads constructor(
     private val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textColor
         typeface = try {
-            ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold)
+            ResourcesCompat.getFont(context, R.font.plus_jakarta_regular)
         } catch (_: Exception) {
             null
         }
         fontFeatureSettings = "tnum"
-        letterSpacing = -0.045f
+        letterSpacing = -0.025f
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accentColor
-        alpha = 0x3A
+        alpha = 0x1A
     }
 
     private var cal: Calendar = Calendar.getInstance()
@@ -159,7 +159,7 @@ class EditorialClockView @JvmOverloads constructor(
 
         val hw = digitPaint.measureText(hourStr)
         val mw = digitPaint.measureText(minStr)
-        val dotR = (textSize * 0.056f).coerceIn(2.2f * density, 4.4f * density)
+        val dotR = (textSize * 0.048f).coerceIn(2.0f * density, 3.8f * density)
         val colonGap = textSize * 0.24f
         val totalW = hw + colonGap + mw
 

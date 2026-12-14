@@ -22,7 +22,7 @@
         android:layout_width="wrap_content"
         android:layout_height="26dp"
         android:background="@drawable/bg_pill_white"
-        android:fontFamily="@font/plus_jakarta_semibold"
+        android:fontFamily="@font/plus_jakarta_medium"
         android:gravity="center"
         android:minWidth="34dp"
         android:paddingStart="10dp"
@@ -43,9 +43,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta_semibold"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:maxLines="1"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/cmdSubtitle"

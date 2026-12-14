@@ -62,7 +62,7 @@
             android:layout_marginBottom="8dp"
             android:layout_weight="1"
             app:dmDotColor="@color/dot_on"
-            app:dmDotScale="0.38"
+            app:dmDotScale="0.34"
             app:dmGravity="start"
             app:dmMaxPitchDp="7.5dp" />
 

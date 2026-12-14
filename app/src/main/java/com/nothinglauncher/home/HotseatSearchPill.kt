@@ -10,6 +10,7 @@ import com.android.launcher3.LauncherState
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.BigScreenUi
 import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
@@ -86,6 +87,16 @@ class HotseatSearchPill @JvmOverloads constructor(
             background = drawable
         }
         findViewById<View?>(R.id.pillAccentDot)?.let { AccentTheme.tintDot(it, context) }
+        val prefs = NothingPrefs.get(context)
+        val showMascot = prefs.showMascot
+        findViewById<View?>(R.id.pillSearchIcon)?.isVisible = !showMascot
+        findViewById<MascotView?>(R.id.pillMascot)?.let { mascot ->
+            mascot.isVisible = showMascot
+            if (showMascot) {
+                mascot.syncFromPrefs(context)
+                mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.CURIOUS
+            }
+        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

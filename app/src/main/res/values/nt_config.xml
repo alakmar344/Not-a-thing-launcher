@@ -21,6 +21,7 @@
         <item>com.nothinglauncher.widgets.KineticMatrixWidget</item>
         <item>com.nothinglauncher.widgets.BentoStackWidget</item>
         <item>com.nothinglauncher.widgets.YearDotsWidget</item>
+        <item>com.nothinglauncher.widgets.CompanionWidget</item>
     </string-array>
 
     <!-- Every app icon and label is rendered by the Not a Thing icon factory. -->

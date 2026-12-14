@@ -46,11 +46,11 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val bubbleBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bubbleRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1f * density
+        strokeWidth = 0.7f * density
     }
     private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 19f * density
+        textSize = 18f * density
         typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
     }
     private val bubbleRect = RectF()
@@ -152,8 +152,8 @@ class DotWaveIndexView @JvmOverloads constructor(
             )
             bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
             buildSquircleBubblePath(bubbleRect)
-            bubbleBgPaint.color = if (isNight) 0xEB1C1C23.toInt() else 0xF5FFFFFF.toInt()
-            bubbleRimPaint.color = if (isNight) 0x38FFFFFF else 0x42000000
+            bubbleBgPaint.color = if (isNight) 0xEB1E2027.toInt() else 0xF5FAF9F6.toInt()
+            bubbleRimPaint.color = if (isNight) 0x1EFFFFFF else 0x1E000000
             canvas.drawPath(bubblePath, bubbleBgPaint)
             canvas.drawPath(bubblePath, bubbleRimPaint)
             bubbleTextPaint.color = primaryColor
@@ -164,7 +164,7 @@ class DotWaveIndexView @JvmOverloads constructor(
 
     private fun buildSquircleBubblePath(r: RectF) {
         bubblePath.reset()
-        val power = 2.0 / 4.5
+        val power = 2.0 / 3.5
         val cx = r.centerX()
         val cy = r.centerY()
         val rx = r.width() * 0.5f

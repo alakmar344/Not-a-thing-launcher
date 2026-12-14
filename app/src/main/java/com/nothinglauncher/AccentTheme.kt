@@ -21,12 +21,12 @@ import androidx.core.content.ContextCompat
 object AccentTheme {
 
     enum class Palette(val colorHex: Int, val labelRes: Int) {
-        RED(0xFFD71921.toInt(), R.string.accent_red),
-        AMBER(0xFFFF8C1A.toInt(), R.string.accent_amber),
-        PHOSPHOR(0xFF00D964.toInt(), R.string.accent_phosphor),
-        COBALT(0xFF3B82F6.toInt(), R.string.accent_cobalt),
-        MONO(0xFF9C9CA1.toInt(), R.string.accent_mono),
-        DYNAMIC(0xFFD71921.toInt(), R.string.accent_dynamic)
+        RED(0xFFC9524D.toInt(), R.string.accent_red),
+        AMBER(0xFFD6914C.toInt(), R.string.accent_amber),
+        PHOSPHOR(0xFF52A675.toInt(), R.string.accent_phosphor),
+        COBALT(0xFF5E84C2.toInt(), R.string.accent_cobalt),
+        MONO(0xFF929399.toInt(), R.string.accent_mono),
+        DYNAMIC(0xFFC9524D.toInt(), R.string.accent_dynamic)
     }
 
     enum class WidgetSurface(val labelRes: Int) {
@@ -61,7 +61,8 @@ object AccentTheme {
         "kinetic" to R.string.element_kinetic,
         "toggles" to R.string.element_toggles,
         "bento_stack" to R.string.nt_bento_widget_label,
-        "year_dots" to R.string.nt_year_widget_label
+        "year_dots" to R.string.nt_year_widget_label,
+        "companion" to R.string.element_companion
     )
 
     private val CONTRAST_MAP: Map<String, WidgetSurface> = mapOf(
@@ -80,7 +81,8 @@ object AccentTheme {
         "kinetic" to WidgetSurface.DARK,
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
-        "year_dots" to WidgetSurface.PAPER
+        "year_dots" to WidgetSurface.PAPER,
+        "companion" to WidgetSurface.GLASS
     )
 
     private val LIQUID_MAP: Map<String, WidgetSurface> = mapOf(
@@ -99,7 +101,8 @@ object AccentTheme {
         "kinetic" to WidgetSurface.DARK,
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
-        "year_dots" to WidgetSurface.GLASS
+        "year_dots" to WidgetSurface.GLASS,
+        "companion" to WidgetSurface.GLASS
     )
 
     fun applySurfacePreset(context: Context, preset: SurfacePreset) {
@@ -159,10 +162,10 @@ object AccentTheme {
                 textSecondary = ContextCompat.getColor(context, R.color.ink_secondary)
             )
             useDark -> SurfaceColors(
-                onDot = 0xFFF4F4F2.toInt(),
-                offDot = 0xFF1D1D21.toInt(),
-                textPrimary = 0xFFF4F4F2.toInt(),
-                textSecondary = 0xFF9C9CA1.toInt()
+                onDot = 0xFFE3E2DD.toInt(),
+                offDot = 0xFF1F2128.toInt(),
+                textPrimary = 0xFFE4E3DE.toInt(),
+                textSecondary = 0xFF9A9BA3.toInt()
             )
             else -> SurfaceColors(
                 onDot = ContextCompat.getColor(context, R.color.dot_on),
@@ -196,8 +199,8 @@ object AccentTheme {
                     }
                     if (best != null) {
                         Color.colorToHSV(best, hsv)
-                        hsv[1] = hsv[1].coerceIn(0.45f, 0.88f)
-                        hsv[2] = hsv[2].coerceIn(0.58f, 0.94f)
+                        hsv[1] = hsv[1].coerceIn(0.26f, 0.56f)
+                        hsv[2] = hsv[2].coerceIn(0.56f, 0.84f)
                         return Color.HSVToColor(0xFF, hsv)
                     }
                 }
@@ -233,7 +236,7 @@ object AccentTheme {
 
     fun createSwatchDrawable(context: Context, palette: Palette, selected: Boolean): GradientDrawable {
         val d = context.resources.displayMetrics.density
-        val strokePx = if (selected) (2.5f * d).toInt().coerceAtLeast(2) else (1 * d).toInt().coerceAtLeast(1)
+        val strokePx = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.75f * d).toInt().coerceAtLeast(1)
         val isNight = LiquidGlassDrawable.isNight(context)
         val strokeColor = ContextCompat.getColor(
             context,
@@ -241,10 +244,10 @@ object AccentTheme {
         )
         if (palette == Palette.DYNAMIC) {
             val dynamicCol = resolveDynamicAccent(context)
-            val secondaryCol = if (isNight) 0xFF8A7FF6.toInt() else 0xFF6B5EE8.toInt()
+            val secondaryCol = if (isNight) 0xFF7D74C8.toInt() else 0xFF6B62B8.toInt()
             return GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(dynamicCol, secondaryCol, 0xFF3FB7D8.toInt())
+                intArrayOf(dynamicCol, secondaryCol, 0xFF5A9FB8.toInt())
             ).apply {
                 shape = GradientDrawable.OVAL
                 setStroke(strokePx, strokeColor)
@@ -286,8 +289,8 @@ object AccentTheme {
                 val v = views[idx]
                 val sel = palette == active
                 v.background = createSwatchDrawable(context, palette, sel)
-                v.scaleX = if (sel) 1.14f else 1f
-                v.scaleY = if (sel) 1.14f else 1f
+                v.scaleX = if (sel) 1.09f else 1f
+                v.scaleY = if (sel) 1.09f else 1f
                 v.isSelected = sel
             }
             labelView?.setText(active.labelRes)
@@ -336,15 +339,15 @@ object AccentTheme {
             }
             WidgetSurface.DARK -> view.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF17171D.toInt(), 0xFF0C0C10.toInt())
+                intArrayOf(0xFF1A1B22.toInt(), 0xFF121318.toInt())
             ).apply {
                 cornerRadius = radius
-                setStroke((0.6f * density).toInt().coerceAtLeast(1), 0x1AFFFFFF.toInt())
+                setStroke((0.55f * density).toInt().coerceAtLeast(1), 0x12FFFFFF.toInt())
             }
             WidgetSurface.PAPER -> view.background = GradientDrawable().apply {
                 cornerRadius = radius
                 setColor(ContextCompat.getColor(context, R.color.paper))
-                setStroke((0.85f * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.tile_light_stroke))
+                setStroke((0.55f * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.tile_light_stroke))
             }
             WidgetSurface.GLASS -> {
                 val isDark = LiquidGlassDrawable.isNight(context)

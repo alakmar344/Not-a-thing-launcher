@@ -166,7 +166,7 @@ class HabitPegboardView @JvmOverloads constructor(
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.nothing_red) }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accentPaint.color
-        alpha = 0x36
+        alpha = 0x20
     }
 
     var accentColor: Int
@@ -174,7 +174,7 @@ class HabitPegboardView @JvmOverloads constructor(
         set(value) {
             accentPaint.color = value
             haloPaint.color = value
-            haloPaint.alpha = 0x36
+            haloPaint.alpha = 0x20
             invalidate()
         }
 
@@ -220,9 +220,9 @@ class HabitPegboardView @JvmOverloads constructor(
         ensureMask()
         val pitchX = width / cols.toFloat()
         val pitchY = height / rows.toFloat()
-        val r = min(pitchX, pitchY) * 0.28f
-        val todayR = r * 1.25f
-        val offR = r * 0.8f
+        val r = min(pitchX, pitchY) * 0.24f
+        val todayR = r * 1.22f
+        val offR = r * 0.78f
 
         for (i in 0 until TOTAL_DAYS) {
             val row = i / cols

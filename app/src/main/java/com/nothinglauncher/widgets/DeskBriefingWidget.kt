@@ -7,10 +7,12 @@ import android.text.format.DateFormat
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
+import androidx.core.view.isVisible
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DeskHudActivity
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.HardwareControlRepository
+import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
@@ -37,6 +39,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
         val root = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, host, false)
         val dot = root.findViewById<View>(R.id.deskWidgetDot)
         val label = root.findViewById<TextView>(R.id.deskWidgetLabel)
+        val mascot = root.findViewById<MascotView?>(R.id.deskWidgetMascot)
         val weatherTv = root.findViewById<TextView>(R.id.deskWidgetWeather)
         val headline = root.findViewById<TextView>(R.id.deskWidgetHeadline)
         val sub = root.findViewById<TextView>(R.id.deskWidgetSub)
@@ -62,6 +65,20 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
 
             val cal = Calendar.getInstance()
             val h = cal.get(Calendar.HOUR_OF_DAY)
+            mascot?.let { m ->
+                val show = prefs.showMascot
+                m.isVisible = show
+                if (show) {
+                    m.syncFromPrefs(ctx)
+                    m.applySurfaceColors(sc)
+                    m.mood = when {
+                        prefs.focusMode -> MascotView.Mood.FOCUS
+                        h >= 22 || h < 6 -> MascotView.Mood.SLEEPY
+                        h < 12 -> MascotView.Mood.HAPPY
+                        else -> MascotView.Mood.CALM
+                    }
+                }
+            }
             headline.setText(
                 when {
                     h < 12 -> R.string.greeting_morning

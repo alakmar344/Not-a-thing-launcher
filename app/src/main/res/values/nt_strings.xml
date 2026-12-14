@@ -453,4 +453,19 @@
     <string name="nt_drawer_search_clean_hint">Search</string>
     <string name="clock_mode_editorial">Editorial</string>
     <string name="clock_mode_matrix">Matrix</string>
+
+    <!-- Pip Mascot & Companion Widget -->
+    <string name="nt_mascot_name">Pip</string>
+    <string name="nt_setting_show_mascot">Mascot companion</string>
+    <string name="nt_setting_show_mascot_sub">Show Pip across home, drawer &amp; sheets</string>
+    <string name="element_companion">Pip Companion</string>
+    <string name="element_companion_sub">Live mood companion reacting to weather, focus &amp; battery.</string>
+    <string name="nt_companion_calm">Quiet &amp; steady</string>
+    <string name="nt_companion_focus">Deep focus · %1$s</string>
+    <string name="nt_companion_charging">Charging · %1$d%%</string>
+    <string name="nt_companion_sleepy">Winding down</string>
+    <string name="nt_companion_habit_done">%1$dd streak · done today</string>
+    <string name="nt_companion_jamming">Listening · %1$s</string>
+    <string name="nt_companion_weather">%1$d° · %2$s</string>
+    <string name="nt_vault_guardian">Vault guarded</string>
 </resources>

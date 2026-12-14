@@ -14,6 +14,7 @@ import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.core.view.isVisible
 import com.nothinglauncher.Intents
+import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
@@ -92,11 +93,20 @@ object HiddenVaultSheet {
         val scroll = root.findViewById<View>(R.id.vaultScroll)
         val empty = root.findViewById<View>(R.id.vaultEmpty)
         val count = root.findViewById<TextView>(R.id.vaultCount)
+        val mascot = root.findViewById<MascotView?>(R.id.vaultMascot)
         val d = context.resources.displayMetrics.density
 
         fun populate() {
             list.removeAllViews()
             val hidden = prefs.hiddenPackages.sorted()
+            mascot?.let { m ->
+                val show = prefs.showMascot
+                m.isVisible = show
+                if (show) {
+                    m.syncFromPrefs(context)
+                    m.mood = if (hidden.isEmpty()) MascotView.Mood.CURIOUS else MascotView.Mood.GUARDIAN
+                }
+            }
             count.text = "${hidden.size} HIDDEN"
             empty.isVisible = hidden.isEmpty()
             scroll?.layoutParams = scroll?.layoutParams?.apply {

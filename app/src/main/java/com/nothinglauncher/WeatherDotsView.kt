@@ -38,7 +38,7 @@ class WeatherDotsView @JvmOverloads constructor(
     }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accentPaint.color
-        alpha = 0x40
+        alpha = 0x24
     }
     private val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.dot_on)
@@ -63,8 +63,8 @@ class WeatherDotsView @JvmOverloads constructor(
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_primary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13.5f, resources.displayMetrics)
-        letterSpacing = -0.01f
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
+        letterSpacing = -0.005f
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
     }
 
     var accentColor: Int
@@ -72,7 +72,7 @@ class WeatherDotsView @JvmOverloads constructor(
         set(value) {
             accentPaint.color = value
             haloPaint.color = value
-            haloPaint.alpha = 0x40
+            haloPaint.alpha = 0x24
             invalidate()
         }
 

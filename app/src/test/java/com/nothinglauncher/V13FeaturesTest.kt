@@ -13,6 +13,7 @@ import com.nothinglauncher.settings.NothingSettingsActivity
 import com.nothinglauncher.widgets.BatteryCalendarWidget
 import com.nothinglauncher.widgets.BentoStackWidget
 import com.nothinglauncher.widgets.ClockWidget
+import com.nothinglauncher.widgets.CompanionWidget
 import com.nothinglauncher.widgets.CompassStepWidget
 import com.nothinglauncher.widgets.DeskBriefingWidget
 import com.nothinglauncher.widgets.EssentialNoteWidget
@@ -229,10 +230,11 @@ class V13FeaturesTest {
         assertEquals(BatteryCalendarWidget::class.java.name, arr[1])
         assertEquals(WeatherWidget::class.java.name, arr[2])
         assertEquals(MediaWidget::class.java.name, arr[3])
-        assertEquals(15, arr.size)
+        assertEquals(16, arr.size)
         assertEquals(KineticMatrixWidget::class.java.name, arr[12])
         assertEquals(BentoStackWidget::class.java.name, arr[13])
-        assertEquals(YearDotsWidget::class.java.name, arr.last())
+        assertEquals(YearDotsWidget::class.java.name, arr[14])
+        assertEquals(CompanionWidget::class.java.name, arr.last())
 
         val widgets = listOf(
             ClockWidget(context),
@@ -249,7 +251,8 @@ class V13FeaturesTest {
             DeskBriefingWidget(context),
             KineticMatrixWidget(context),
             BentoStackWidget(context),
-            YearDotsWidget(context)
+            YearDotsWidget(context),
+            CompanionWidget(context)
         )
         val host = AppWidgetHostView(context)
         widgets.forEach { widget ->
