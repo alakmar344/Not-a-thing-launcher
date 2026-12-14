@@ -9,7 +9,7 @@
     android:layout_gravity="top|center_horizontal"
     android:background="@drawable/bg_search_pill"
     android:focusableInTouchMode="true"
-    android:fontFamily="@font/space_grotesk"
+    android:fontFamily="@font/plus_jakarta"
     android:gravity="start|center_vertical"
     android:hint="@string/nt_drawer_search_clean_hint"
     android:imeOptions="actionSearch|flagNoExtractUi"

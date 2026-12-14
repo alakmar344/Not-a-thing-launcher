@@ -727,7 +727,7 @@ class DeskHudActivity : AppCompatActivity() {
             val alarm = (getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
             cachedAlarmStr = alarm?.let {
                 val pat = if (DateFormat.is24HourFormat(this)) "EEE HH:mm" else "EEE h:mm a"
-                "ALARM ${DateFormat.format(pat, it.triggerTime)}"
+                "Alarm ${DateFormat.format(pat, it.triggerTime)}"
             }
             cachedEventStr = HardwareControlRepository.queryNextCalendarEvent(this)?.let {
                 "${it.timeLabel} · ${it.title}"
@@ -782,7 +782,7 @@ class DeskHudActivity : AppCompatActivity() {
             else -> state.title
         }
         findViewById<TextView>(R.id.deskMediaArtist).apply {
-            text = if (canControl) state.artist.uppercase(Locale.getDefault()) else ""
+            text = if (canControl) state.artist else ""
             isVisible = canControl && state.artist.isNotBlank()
         }
         val showArt = VisualTier.current(this) != VisualTier.Tier.LITE && canControl && state.artHalftone != null
@@ -801,7 +801,7 @@ class DeskHudActivity : AppCompatActivity() {
         findViewById<TextView?>(R.id.deskGlyphMediaPill)?.apply {
             text = if (canControl && state.title.isNotBlank()) {
                 val glyph = if (state.isPlaying) "❚❚ " else "▶ "
-                "$glyph${state.title.uppercase(Locale.getDefault())}"
+                "$glyph${state.title}"
             } else {
                 getString(R.string.media_label)
             }

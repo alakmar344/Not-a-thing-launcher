@@ -19,11 +19,11 @@
     <color name="ripple_dark">#14000000</color>
     <color name="ripple_light">#18000000</color>
     <color name="surface">#FAF9F6</color>
-    <color name="surface_frosted">#CCFFFFFF</color>
-    <color name="hairline_glass">#33FFFFFF</color>
+    <color name="surface_frosted">#D8FFFFFF</color>
+    <color name="hairline_glass">#1E111114</color>
     <color name="surface_dark">#0D0D11</color>
     <color name="surface_raised">#EBEAE4</color>
-    <color name="surface_sheet">#EBF7F6F2</color>
+    <color name="surface_sheet">#F5F7F6F2</color>
     <color name="text_highlight">#40D71921</color>
     <color name="text_primary">#111114</color>
     <color name="text_secondary">#646360</color>
@@ -43,14 +43,14 @@
     <string name="charging">Charging</string>
     <string name="clock_widget">Clock. Opens alarms.</string>
     <string name="element_battery_cal">Battery &amp; Date</string>
-    <string name="element_battery_cal_sub">40-dot battery ring &amp; calendar day</string>
-    <string name="element_clock">LED Clock</string>
-    <string name="element_clock_sub">Dot-matrix panel with seconds ticker</string>
-    <string name="element_media">Media Controller</string>
-    <string name="element_media_sub">Playback controls &amp; live waveform visualizer</string>
+    <string name="element_battery_cal_sub">Dot-ring battery gauge and calendar day</string>
+    <string name="element_clock">Clock</string>
+    <string name="element_clock_sub">Editorial, dot-matrix, analog, or world clock</string>
+    <string name="element_media">Media Player</string>
+    <string name="element_media_sub">Album sleeve, progress, and playback controls</string>
     <string name="element_weather">Weather</string>
-    <string name="element_weather_sub">Dot-matrix temperature &amp; conditions</string>
-    <string name="format_24h" translatable="false">24H</string>
+    <string name="element_weather_sub">Temperature, forecast curve, and conditions</string>
+    <string name="format_24h" translatable="false">24h</string>
     <string name="local_time">Local time</string>
     <string name="media_artist_default">Select a player</string>
     <string name="media_connect_hint">Open a music app</string>
@@ -70,7 +70,7 @@
         <item name="android:windowExitAnimation">@anim/sheet_exit</item>
     </style>
     <style name="Text.Body" parent="">
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:includeFontPadding">false</item>
@@ -80,16 +80,17 @@
         <item name="android:textColor">@color/text_secondary</item>
     </style>
     <style name="Text.Label" parent="">
-        <item name="android:fontFamily">@font/space_grotesk_medium</item>
-        <item name="android:textSize">11.5sp</item>
+        <item name="android:fontFamily">@font/plus_jakarta_medium</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/text_secondary</item>
-        <item name="android:letterSpacing">0.02</item>
+        <item name="android:letterSpacing">0.01</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:includeFontPadding">false</item>
     </style>
     <style name="Text.Title" parent="">
-        <item name="android:fontFamily">@font/space_grotesk_medium</item>
+        <item name="android:fontFamily">@font/plus_jakarta_semibold</item>
         <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">-0.02</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:includeFontPadding">false</item>
     </style>
@@ -111,8 +112,8 @@
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>
         <item name="android:textColorHighlight">@color/text_highlight</item>
-        <item name="android:fontFamily">@font/space_grotesk</item>
-        <item name="fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
+        <item name="fontFamily">@font/plus_jakarta</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
@@ -135,7 +136,7 @@
         <item name="android:windowAnimationStyle">@style/Animation.NothingLauncher.Sheet</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>

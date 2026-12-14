@@ -30,13 +30,28 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/text_primary" />
+                android:fontFamily="@font/plus_jakarta_medium"
+                android:textColor="@color/text_secondary"
+                android:textSize="12.5sp" />
 
             <View
                 android:id="@+id/calDot"
                 android:layout_width="6dp"
                 android:layout_height="6dp"
-                android:background="@drawable/dot_red" />
+                android:background="@drawable/dot_red"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/calWeekdayPill"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:background="@drawable/bg_pill_outline"
+                android:fontFamily="@font/plus_jakarta_medium"
+                android:gravity="center"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:textColor="@color/text_primary"
+                android:textSize="10.5sp" />
         </LinearLayout>
 
         <com.nothinglauncher.DotMatrixView
@@ -57,10 +72,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:fontFamily="@font/space_grotesk_medium"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:maxLines="1"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
 
         <LinearLayout
             android:id="@+id/calAlarmRow"

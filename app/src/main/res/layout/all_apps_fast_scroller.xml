@@ -9,7 +9,7 @@
         android:layout_alignTop="@+id/all_apps_header"
         android:layout_marginTop="@dimen/all_apps_header_bottom_padding"
         android:layout_marginEnd="@dimen/fastscroll_popup_margin"
-        android:fontFamily="@font/space_mono_bold"
+        android:fontFamily="@font/plus_jakarta_bold"
         android:textColor="@color/pill_active_text" />
 
     <com.android.launcher3.views.RecyclerViewFastScroller

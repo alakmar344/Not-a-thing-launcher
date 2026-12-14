@@ -7,7 +7,7 @@
 <resources>
     <style name="AppTheme" parent="@style/LauncherTheme">
         <!-- Not a Thing v10 surface on top of the stock theme. -->
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:colorAccent">@color/text_secondary</item>
         <item name="notificationDotColor">@color/nothing_red</item>
         <item name="popupNotificationDotColor">@color/nothing_red</item>
@@ -28,7 +28,7 @@
 
     <style name="AppTheme.DarkMainColor" parent="@style/LauncherTheme.DarkMainColor">
         <!-- Not a Thing v10 surface on top of the stock theme. -->
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:colorAccent">@color/text_secondary</item>
         <item name="notificationDotColor">@color/nothing_red</item>
         <item name="popupNotificationDotColor">@color/nothing_red</item>
@@ -49,7 +49,7 @@
 
     <style name="AppTheme.DarkText" parent="@style/LauncherTheme.DarkText">
         <!-- Not a Thing v10 surface on top of the stock theme. -->
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:colorAccent">@color/text_secondary</item>
         <item name="notificationDotColor">@color/nothing_red</item>
         <item name="popupNotificationDotColor">@color/nothing_red</item>
@@ -70,7 +70,7 @@
 
     <style name="AppTheme.Dark" parent="@style/LauncherTheme.Dark">
         <!-- Not a Thing v10 surface on top of the stock theme. -->
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:colorAccent">@color/text_secondary</item>
         <item name="notificationDotColor">@color/nothing_red</item>
         <item name="popupNotificationDotColor">@color/nothing_red</item>
@@ -91,7 +91,7 @@
 
     <style name="AppTheme.Dark.DarkMainColor" parent="@style/LauncherTheme.Dark.DarkMainColor">
         <!-- Not a Thing v10 surface on top of the stock theme. -->
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:colorAccent">@color/text_secondary</item>
         <item name="notificationDotColor">@color/nothing_red</item>
         <item name="popupNotificationDotColor">@color/nothing_red</item>
@@ -112,7 +112,7 @@
 
     <style name="AppTheme.Dark.DarkText" parent="@style/LauncherTheme.Dark.DarkText">
         <!-- Not a Thing v10 surface on top of the stock theme. -->
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:colorAccent">@color/text_secondary</item>
         <item name="notificationDotColor">@color/nothing_red</item>
         <item name="popupNotificationDotColor">@color/nothing_red</item>
@@ -168,17 +168,17 @@
 
     <!-- Icon labels, folder titles and headlines use the v10 typeface. -->
     <style name="BaseIconRoot" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
     </style>
 
     <style name="TextHeadline" parent="@android:style/TextAppearance.DeviceDefault.DialogWindowTitle">
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
     </style>
 
     <style name="DropTargetButton" parent="DropTargetButtonBase">
-        <item name="android:fontFamily">@font/space_mono_bold</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.08</item>
+        <item name="android:fontFamily">@font/plus_jakarta_semibold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.02</item>
     </style>
 
     <!-- Stock Launcher3 settings theme (same items as AOSP) with the Not a Thing font. -->
@@ -187,6 +187,6 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="preferenceTheme">@style/HomeSettings.PreferenceTheme</item>
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
     </style>
 </resources>

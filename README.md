@@ -3,11 +3,11 @@
 [![Build and Release APK](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml/badge.svg)](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/alakmar344/Not-a-thing-launcher?label=Latest%20Release&color=d71921)](https://github.com/alakmar344/Not-a-thing-launcher/releases/latest)
 
-An independent, minimalist dot-matrix Android home screen built for phones first and adaptive on big screens (tablets, foldables, and docked displays): monochrome, dot-matrix, tactile — with hardware phosphor accents used where something needs your attention.
+An independent, minimalist Android home screen built for phones first and adaptive on big screens: crisp architectural hairlines, **Plus Jakarta Sans** editorial typography, smoked translucent glass, and surgical dot-matrix precision inside instrument widgets.
 
 Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
 
-**Version 19** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 20** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
@@ -16,11 +16,11 @@ Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the No
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
 </p>
 
-## What's new in v19 (iOS-Grade Craft)
+## What's new in v20 (Signature Editorial & Precision Line)
 
-- **Live Optical Depth, Floating Dock & Frosted Folders ([`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt)):** Frame-coupled `API 31+ RenderEffect` Gaussian blur across App Drawer drag, `-1` Today Space slide, Folder opens, and Customize Studio, paired with borderless translucent surfaces, a floating frosted glass Dock capsule (`forDock()`), and `32dp` squircle Folder popups.
-- **Spring Switchgear, Squircle Media Art & Zero Truncation ([`NothingSwitch`](app/src/main/java/com/nothinglauncher/NothingSwitch.kt), [`SettingsUi`](app/src/main/java/com/nothinglauncher/SettingsUi.kt), [`MediaWidget`](app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt), [`HabitMatrixWidget`](app/src/main/java/com/nothinglauncher/widgets/HabitMatrixWidget.kt)):** Velocity-coupled spring toggles, gliding segmented capsules in Preferences, `52dp` squircle album art with subtle album-color glow on `MediaWidget`, cohesive frosted `BatteryCalendarWidget` tiles, calm `EditorialClockView`, and compact `✓`/`+` check toggles fixing Habit title clipping.
-- **Calm Editorial Voice Across Drawer, Today Space & Preferences:** Quiet `Space Grotesk Medium` labels, auto-hiding empty Digest cards in [`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt), superellipse `DotWaveIndexView` magnifying loupe, `Preferences` large title (`activity_settings.xml`), and clean Sentence Case across all widgets.
+- **Plus Jakarta Sans Typography & Hairline Craft ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`NothingFolderIcon`](app/src/main/java/com/nothinglauncher/home/NothingFolderIcon.kt)):** Bundled `Plus Jakarta Sans` Light–Bold weights with tabular numerals across every surface, crisp `0.75–0.85dp` hairline strokes, frosted Squircle/Circle Home folders via `folder_icon.xml`, and `0.94x` edit-mode workspace depth in [`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt).
+- **Surgical Dot-Matrix Inside Widgets Only ([`BatteryDotsView`](app/src/main/java/com/nothinglauncher/BatteryDotsView.kt), [`WeatherDotsView`](app/src/main/java/com/nothinglauncher/WeatherDotsView.kt), [`MediaWidget`](app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt)):** Preserved high-precision dot dials and numerals inside suited widgets (36-dot battery dial around crisp `%`, Calendar dot-matrix day numeral + weekday pill, micro-dot weather art + Light temperature + shaded Bezier forecast curve, sculpted idle vinyl cover art + fluid waveform pills) while stripping Nothing-era copycat headers, red-dot section prefixes, and filler copy.
+- **Decluttered Preferences & Calm Today Space ([`NothingSettingsActivity`](app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt), [`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt), [`bg_tile_light.xml`](app/src/main/res/drawable/bg_tile_light.xml)):** Concise single-line Settings cards without hardware diagnostics or verbose subtitles, Today view without `-1` RAM/Storage bars, opaque-ivory Alabaster card fix, and `40dp` blurred frosted sheets ([`Sheets`](app/src/main/java/com/nothinglauncher/Sheets.kt)).
 
 Full guide: [`docs/FEATURES.md`](docs/FEATURES.md).
 

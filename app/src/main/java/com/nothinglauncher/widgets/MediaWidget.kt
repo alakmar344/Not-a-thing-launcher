@@ -3,8 +3,11 @@ package com.nothinglauncher.widgets
 import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.HapticFeedbackConstants
@@ -79,8 +82,7 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 .replaceFirstChar { it.titlecase(Locale.getDefault()) }
             label.setText(if (state.permissionGranted) R.string.media_label else R.string.media_label_empty)
             label.isVisible = !canControl
-            dot.isVisible = !canControl || state.isPlaying
-            dot.alpha = if (state.isPlaying) 1f else 0.45f
+            dot.isVisible = false
             route.text = if (canControl) cleanRoute else ""
             route.isVisible = canControl && state.outputRoute.isNotBlank()
             title.text = when {
@@ -95,10 +97,19 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 NothingPrefs.get(ctx).iconStyle != NothingPrefs.IconStyle.DOTS
             val hasBmp = canControl && state.artBitmap != null && preferCover
             val hasDots = useHalftone && canControl && !hasBmp && state.artHalftone != null
-            coverView?.isVisible = hasBmp
-            if (hasBmp) coverView?.setImageBitmap(state.artBitmap)
-            artView.isVisible = hasDots
-            if (hasDots) artView.matrix = state.artHalftone
+            if (hasBmp) {
+                coverView?.isVisible = true
+                coverView?.setImageBitmap(state.artBitmap)
+                artView.isVisible = false
+            } else if (hasDots) {
+                coverView?.isVisible = false
+                artView.isVisible = true
+                artView.matrix = state.artHalftone
+            } else {
+                coverView?.isVisible = true
+                coverView?.setImageBitmap(buildVinylCover(accent, sc.textPrimary))
+                artView.isVisible = false
+            }
             if (canControl && state.artAccentColor != 0 && useHalftone) {
                 val glowAlpha = if (com.nothinglauncher.LiquidGlassDrawable.isNight(ctx)) 0x22 else 0x16
                 val wash = Color.argb(glowAlpha, Color.red(state.artAccentColor), Color.green(state.artAccentColor), Color.blue(state.artAccentColor))
@@ -160,5 +171,32 @@ class MediaWidget(context: Context) : NothingWidget(context) {
             it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
         return root
+    }
+
+    private fun buildVinylCover(accent: Int, ink: Int): Bitmap {
+        val s = 128
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val isDark = Color.luminance(ink) > 0.45f
+        val darkTone = if (isDark) 0xFF1A1A20.toInt() else 0xFFE9E7DF.toInt()
+        c.drawColor(darkTone)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cx = s * 0.5f
+        val cy = s * 0.5f
+        p.color = Color.argb(0x1E, Color.red(accent), Color.green(accent), Color.blue(accent))
+        c.drawRect(0f, 0f, s.toFloat(), cy, p)
+        p.color = if (isDark) 0xFF0E0E12.toInt() else 0xFF1E1E24.toInt()
+        c.drawCircle(cx, cy, s * 0.36f, p)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.6f
+        p.color = Color.argb(0x28, Color.red(ink), Color.green(ink), Color.blue(ink))
+        c.drawCircle(cx, cy, s * 0.28f, p)
+        c.drawCircle(cx, cy, s * 0.21f, p)
+        p.style = Paint.Style.FILL
+        p.color = accent
+        c.drawCircle(cx, cy, s * 0.12f, p)
+        p.color = darkTone
+        c.drawCircle(cx, cy, s * 0.036f, p)
+        return bmp
     }
 }

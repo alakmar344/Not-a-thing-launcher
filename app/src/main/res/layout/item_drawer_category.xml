@@ -15,15 +15,17 @@
         android:id="@+id/catDot"
         android:layout_width="6dp"
         android:layout_height="6dp"
-        android:background="@drawable/dot_red" />
+        android:background="@drawable/dot_red"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/catTitle"
         style="@style/Text.Label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:textColor="@color/text_secondary" />
+        android:fontFamily="@font/plus_jakarta_medium"
+        android:textColor="@color/text_secondary"
+        android:textSize="12.5sp" />
 
     <View
         android:layout_width="0dp"
@@ -39,13 +41,13 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_pill_outline"
-        android:fontFamily="@font/space_mono_bold"
-        android:paddingStart="7dp"
+        android:fontFamily="@font/plus_jakarta_medium"
+        android:paddingStart="8dp"
         android:paddingTop="2dp"
-        android:paddingEnd="7dp"
+        android:paddingEnd="8dp"
         android:paddingBottom="2dp"
         android:textColor="@color/text_tertiary"
-        android:textSize="9sp" />
+        android:textSize="10sp" />
 
     <ImageView
         android:id="@+id/catChevron"

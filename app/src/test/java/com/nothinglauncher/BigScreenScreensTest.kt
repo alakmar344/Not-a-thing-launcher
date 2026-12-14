@@ -92,7 +92,7 @@ class BigScreenScreensTest {
 
         val deskWidget = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, rowBottom, false)
         deskWidget.findViewById<TextView>(R.id.deskWidgetHeadline).setText(R.string.greeting_morning)
-        deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° LONDON"
+        deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° London"
         deskWidget.findViewById<TextView>(R.id.deskWidgetSub).text = "10:30 · Design Review • Alarm Thu 07:30"
         deskWidget.findViewById<TextView>(R.id.deskWidgetTimerBtn).text = "▶ 18:00"
         rowBottom.addView(deskWidget, LinearLayout.LayoutParams(0, dp(210), 1f))
@@ -123,11 +123,11 @@ class BigScreenScreensTest {
             centerText = "18:00"
             subtitle = ctx.getString(R.string.timer_running)
         }
-        root.findViewById<TextView>(R.id.deskTimerAction).text = "25M"
-        root.findViewById<TextView>(R.id.deskMediaTitle).text = "Matrix Studio 16"
-        root.findViewById<TextView>(R.id.deskMediaArtist).text = "DOT AUDIO SYSTEM"
+        root.findViewById<TextView>(R.id.deskTimerAction).text = "25m"
+        root.findViewById<TextView>(R.id.deskMediaTitle).text = "Midnight Echo"
+        root.findViewById<TextView>(R.id.deskMediaArtist).text = "Ambient Ensemble"
         root.findViewById<TextView>(R.id.deskNotePreview).text =
-            "Ship v16 Telemetry Studio · DotBar gauges, batch surfaces & dual-intensity icons"
+            "Finalize keynote deck\nReview design prototypes"
         paparazzi.snapshot(root)
     }
 
@@ -135,30 +135,25 @@ class BigScreenScreensTest {
     fun tabletEssentialSpace() {
         val root = LayoutInflater.from(ctx).inflate(R.layout.essential_space_overlay, null)
         root.background = DotGridDrawable.forTier(ctx)
-        root.findViewById<TextView>(R.id.essentialGreeting).text = "THURSDAY, NOV 26"
+        root.findViewById<TextView>(R.id.essentialGreeting).text = "Thursday, Nov 26"
         root.findViewById<TextView>(R.id.essentialBriefingHeadline).setText(R.string.greeting_morning)
-        root.findViewById<TextView>(R.id.essentialWeatherPill).text = "21° LONDON"
-        root.findViewById<TextView>(R.id.essentialBriefingSub).text = "11:00 · Architecture Sync • Alarm Thu 07:30"
+        root.findViewById<TextView>(R.id.essentialWeatherPill).text = "21° London"
+        root.findViewById<TextView>(R.id.essentialBriefingSub).text = "11:00 · Architecture Sync · Alarm 07:30"
         root.findViewById<TextView>(R.id.spaceNoteBody).text =
-            "Big-screen Bento Dock Space with live Habit Pegboard & Now Playing deck."
-        root.findViewById<TextView>(R.id.spaceVitalsText).text =
-            "STORAGE 94.2 / 256 GB   •   RAM 6.8 / 12.0 GB   •   SCREEN 2H 18M"
-        root.findViewById<TextView>(R.id.spaceBatteryBadge)?.text = "BAT 88%"
-        root.findViewById<DotBarView>(R.id.spaceStorageBar)?.progress01 = 0.37f
-        root.findViewById<DotBarView>(R.id.spaceRamBar)?.progress01 = 0.57f
+            "Prepare review deck and send prototypes before noon."
         root.findViewById<TextView>(R.id.spaceFocusStats)?.apply {
             visibility = View.VISIBLE
-            text = "2 SESSIONS · 50 MIN TODAY"
+            text = "2 sessions · 50m today"
         }
-        root.findViewById<TextView>(R.id.spaceHabitTitle).text = "DEEP WORK"
-        root.findViewById<TextView>(R.id.spaceHabitStreak).text = "12D"
+        root.findViewById<TextView>(R.id.spaceHabitTitle).text = "Deep work"
+        root.findViewById<TextView>(R.id.spaceHabitStreak).text = "12d"
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dates = (0 until 12).map { offset ->
             Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -offset) }.let { fmt.format(it.time) }
         }.toSet()
         root.findViewById<HabitPegboardView>(R.id.spaceHabitGrid).completedDates = dates
-        root.findViewById<TextView>(R.id.spaceMediaTitle)?.text = "Matrix Studio 16"
-        root.findViewById<TextView>(R.id.spaceMediaArtist)?.text = "DOT AUDIO SYSTEM"
+        root.findViewById<TextView>(R.id.spaceMediaTitle)?.text = "Midnight Echo"
+        root.findViewById<TextView>(R.id.spaceMediaArtist)?.text = "Ambient Ensemble"
         paparazzi.snapshot(root)
     }
 

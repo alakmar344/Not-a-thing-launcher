@@ -24,7 +24,8 @@
             android:id="@+id/liveDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/clockLabel"
@@ -46,11 +47,12 @@
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/fg_ripple_pill"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:gravity="center"
-            android:paddingStart="9dp"
-            android:paddingEnd="9dp"
-            android:textColor="@color/text_primary"
-            android:textSize="9sp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="10.5sp"
             android:text="@string/format_24h" />
     </LinearLayout>
 
@@ -103,15 +105,16 @@
         android:layout_height="8dp"
         android:layout_marginTop="6dp" />
 
-    <TextView
-        android:id="@+id/clockDate"
-        style="@style/Text.Body"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:gravity="center_horizontal"
-        android:maxLines="1"
-        android:textColor="@color/text_secondary"
-        android:textSize="13sp" />
+        <TextView
+            android:id="@+id/clockDate"
+            style="@style/Text.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:gravity="center_horizontal"
+            android:maxLines="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="13.5sp" />
 </LinearLayout>

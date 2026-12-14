@@ -51,7 +51,7 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 19f * density
-        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk_medium) } catch (_: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
     }
     private val bubbleRect = RectF()
     private val bubblePath = Path()

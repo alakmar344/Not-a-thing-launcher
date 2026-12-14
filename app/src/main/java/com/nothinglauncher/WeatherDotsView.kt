@@ -40,25 +40,31 @@ class WeatherDotsView @JvmOverloads constructor(
         color = accentPaint.color
         alpha = 0x40
     }
+    private val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.dot_on)
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_light) } catch (_: Exception) { null }
+        fontFeatureSettings = "tnum"
+        letterSpacing = -0.045f
+    }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11.5f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
         letterSpacing = 0.01f
-        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk) } catch (_: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta) } catch (_: Exception) { null }
     }
     private val sparkAxisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9f, resources.displayMetrics)
-        letterSpacing = 0.02f
-        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk_medium) } catch (_: Exception) { textPaint.typeface }
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
+        letterSpacing = 0.01f
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { textPaint.typeface }
         textAlign = Paint.Align.RIGHT
-        alpha = 0xAA
+        alpha = 0x99
     }
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_primary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
-        letterSpacing = 0.0f
-        typeface = try { ResourcesCompat.getFont(context, R.font.space_grotesk_medium) } catch (_: Exception) { null }
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13.5f, resources.displayMetrics)
+        letterSpacing = -0.01f
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
     }
 
     var accentColor: Int
@@ -73,10 +79,11 @@ class WeatherDotsView @JvmOverloads constructor(
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
         offPaint.color = sc.offDot
+        tempPaint.color = sc.textPrimary
         titlePaint.color = sc.textPrimary
         textPaint.color = sc.textSecondary
         sparkAxisPaint.color = sc.textSecondary
-        sparkAxisPaint.alpha = 0xAA
+        sparkAxisPaint.alpha = 0x99
         invalidate()
     }
 
@@ -250,10 +257,8 @@ class WeatherDotsView @JvmOverloads constructor(
         val padX = (if (compact) 12f else 14f) * density
         val padY = (if (compact) 14f else 16f) * density
 
-        // 1. Header: Accent dot + City name
-        val dotR = 2.5f * density
-        canvas.drawCircle(padX + dotR, padY, dotR, accentPaint)
-        val cityX = padX + dotR * 2f + 6f * density
+        // 1. Clean City header (no red-dot prefix)
+        val cityX = padX
         val maxCityW = (if (compact) width - padX - 28f * density - cityX else width - padX - cityX).coerceAtLeast(0f)
         if (fitCityKey != cityUpper || fitCityMaxW != maxCityW) {
             cachedCityFit = titlePaint.breakText(cityUpper, true, maxCityW, null)
@@ -262,28 +267,15 @@ class WeatherDotsView @JvmOverloads constructor(
         }
         canvas.drawText(cityUpper, 0, cachedCityFit, cityX, padY + 3.5f * density, titlePaint)
 
-        // 2. DotFont temperature
-        val raster = DotFont.rasterizeCached(temperature)
-        val availableH = height * (if (compact) 0.34f else 0.42f)
-        val maxTempW = width * (if (compact) 0.72f else 0.46f)
-        val pitch = min(availableH / DotFont.ROWS, maxTempW / raster.columns.coerceAtLeast(1))
-        val dotRadius = pitch * 0.36f
-        val tempY0 = padY + (if (compact) 16f else 18f) * density
-        var ry = tempY0 + 0.5f * pitch
-        for (row in 0 until DotFont.ROWS) {
-            val rowLit = raster.lit[row]
-            var rx = padX + 0.5f * pitch
-            for (col in 0 until raster.columns) {
-                if (rowLit[col]) canvas.drawCircle(rx, ry, dotRadius, onPaint)
-                rx += pitch
-            }
-            ry += pitch
-        }
+        // 2. Crisp Plus Jakarta Sans Light hero temperature
+        tempPaint.textSize = (if (compact) 32f else 42f) * density
+        val tempBaselineY = padY + (if (compact) 16f else 18f) * density - tempPaint.ascent()
+        canvas.drawText(temperature, padX, tempBaselineY, tempPaint)
 
-        // 3. Weather graphic (scaled cleanly for compact vs wide)
+        // 3. Precision micro-dot condition art
         if (compact) {
             canvas.save()
-            val iconScale = 0.65f
+            val iconScale = 0.68f
             val ix = width - padX - 18f * density
             val iy = padY + 4f * density
             canvas.translate(ix, iy)
@@ -292,7 +284,7 @@ class WeatherDotsView @JvmOverloads constructor(
             canvas.restore()
         } else {
             val iconCx = width - padX - 30f * density
-            val iconCy = tempY0 + (DotFont.ROWS * pitch) / 2f - 4f * density
+            val iconCy = padY + 18f * density + tempPaint.textSize * 0.48f
             drawConditionIcon(canvas, iconCx, iconCy)
         }
 
@@ -320,13 +312,18 @@ class WeatherDotsView @JvmOverloads constructor(
         }
     }
 
+    private val sparkFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sparkLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1.6f * density
+        strokeWidth = 1.8f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
     private val sparkPath = Path()
+    private val sparkFillPath = Path()
+    private var sparkGradTop = -1f
+    private var sparkGradBottom = -1f
+    private var sparkGradColor = 0
 
     private fun drawSparkline(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
         val count = min(hourlyTemps.size, 12)
@@ -351,12 +348,15 @@ class WeatherDotsView @JvmOverloads constructor(
         val heightSpan = bottom - top
 
         sparkPath.reset()
+        sparkFillPath.reset()
         sparkLinePaint.color = onPaint.color
-        sparkLinePaint.alpha = 0x99
+        sparkLinePaint.alpha = 0xB8
 
         var prevX = left
         var prevY = bottom - ((hourlyTemps[0] - minT).toFloat() / span) * heightSpan
         sparkPath.moveTo(prevX, prevY)
+        sparkFillPath.moveTo(prevX, bottom)
+        sparkFillPath.lineTo(prevX, prevY)
 
         var cx = left
         for (idx in 1 until count) {
@@ -364,9 +364,31 @@ class WeatherDotsView @JvmOverloads constructor(
             val cy = bottom - ((hourlyTemps[idx] - minT).toFloat() / span) * heightSpan
             val midX = (prevX + cx) * 0.5f
             sparkPath.cubicTo(midX, prevY, midX, cy, cx, cy)
+            sparkFillPath.cubicTo(midX, prevY, midX, cy, cx, cy)
             prevX = cx
             prevY = cy
         }
+        sparkFillPath.lineTo(prevX, bottom)
+        sparkFillPath.close()
+
+        val areaBase = onPaint.color
+        if (sparkGradTop != top || sparkGradBottom != bottom || sparkGradColor != areaBase) {
+            sparkGradTop = top
+            sparkGradBottom = bottom
+            sparkGradColor = areaBase
+            val fillStart = android.graphics.Color.argb(
+                0x2A,
+                android.graphics.Color.red(areaBase),
+                android.graphics.Color.green(areaBase),
+                android.graphics.Color.blue(areaBase)
+            )
+            sparkFillPaint.shader = android.graphics.LinearGradient(
+                0f, top, 0f, bottom,
+                fillStart, 0x00000000,
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawPath(sparkFillPath, sparkFillPaint)
         canvas.drawPath(sparkPath, sparkLinePaint)
 
         cx = left

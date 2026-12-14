@@ -23,7 +23,7 @@
         android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="@font/space_grotesk"
+        android:fontFamily="@font/plus_jakarta"
         android:importantForAccessibility="no"
         android:maxLines="1"
         android:text="@string/nt_search_hint_clean"
@@ -35,7 +35,8 @@
         android:layout_width="6dp"
         android:layout_height="6dp"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/dot_red" />
+        android:background="@drawable/dot_red"
+        android:visibility="gone" />
 
     <ImageView
         android:id="@+id/pillApps"

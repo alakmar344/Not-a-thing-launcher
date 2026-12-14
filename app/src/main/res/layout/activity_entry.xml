@@ -44,17 +44,18 @@
                 android:layout_width="7dp"
                 android:layout_height="7dp"
                 android:layout_marginEnd="8dp"
-                android:background="@drawable/dot_red" />
+                android:background="@drawable/dot_red"
+                android:visibility="gone" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/space_grotesk_medium"
-                android:letterSpacing="0.14"
-                android:text="NOT A THING"
+                android:fontFamily="@font/plus_jakarta_semibold"
+                android:letterSpacing="-0.01"
+                android:text="@string/derived_app_name"
                 android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/entryHomeStatus"
@@ -76,7 +77,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:fontFamily="@font/space_grotesk_medium"
+            android:fontFamily="@font/plus_jakarta_semibold"
+            android:letterSpacing="-0.02"
             android:text="@string/nt_entry_choose_look"
             android:textColor="@color/text_primary"
             android:textSize="28sp" />

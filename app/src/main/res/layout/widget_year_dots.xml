@@ -25,7 +25,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_semibold"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
@@ -33,7 +33,7 @@
                 android:id="@+id/yearSub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/space_mono_regular"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>

@@ -16,19 +16,20 @@
             android:id="@+id/timerDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/timerModeLabel"
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
+            android:fontFamily="@font/plus_jakarta_semibold"
             android:text="@string/timer_label"
-            android:textSize="10sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/timerActionBtn"

@@ -23,18 +23,20 @@
                 android:id="@+id/deskAccentDot"
                 android:layout_width="7dp"
                 android:layout_height="7dp"
-                android:background="@drawable/dot_red" />
+                android:background="@drawable/dot_red"
+                android:visibility="gone" />
 
             <TextView
                 style="@style/Text.Label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
+                android:fontFamily="@font/plus_jakarta_semibold"
                 android:maxLines="1"
                 android:text="@string/nt_desk_title"
-                android:textColor="@color/text_primary" />
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/deskAwakeBtn"
@@ -327,17 +329,17 @@
                                 android:id="@+id/deskTimerDot"
                                 android:layout_width="6dp"
                                 android:layout_height="6dp"
-                                android:background="@drawable/dot_red" />
+                                android:background="@drawable/dot_red"
+                                android:visibility="gone" />
 
                             <TextView
                                 android:id="@+id/deskTimerMode"
                                 style="@style/Text.Label"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
                                 android:layout_weight="1"
                                 android:text="@string/timer_label"
-                                android:textSize="9.5sp" />
+                                android:textSize="11sp" />
 
                             <TextView
                                 android:id="@+id/deskSoundscapeBtn"
@@ -466,13 +468,13 @@
                             android:id="@+id/deskMediaDot"
                             android:layout_width="6dp"
                             android:layout_height="6dp"
-                            android:background="@drawable/dot_red" />
+                            android:background="@drawable/dot_red"
+                            android:visibility="gone" />
 
                         <TextView
                             style="@style/Text.Label"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:text="@string/media_label" />
 
@@ -511,7 +513,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/space_mono_bold"
+                                android:fontFamily="@font/plus_jakarta_semibold"
                                 android:maxLines="1"
                                 android:textSize="13.5sp" />
 
@@ -522,7 +524,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/space_mono_regular"
+                                android:fontFamily="@font/plus_jakarta"
                                 android:maxLines="1"
                                 android:textSize="10sp" />
 
@@ -661,13 +663,13 @@
                             android:id="@+id/deskNoteDot"
                             android:layout_width="6dp"
                             android:layout_height="6dp"
-                            android:background="@drawable/dot_red" />
+                            android:background="@drawable/dot_red"
+                            android:visibility="gone" />
 
                         <TextView
                             style="@style/Text.Label"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:text="@string/essential_note_title" />
 
@@ -686,7 +688,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:fontFamily="@font/space_mono_regular"
+                        android:fontFamily="@font/plus_jakarta"
                         android:textSize="12.5sp" />
                 </LinearLayout>
 
@@ -721,13 +723,13 @@
                         android:id="@+id/deskGlyphDot"
                         android:layout_width="6dp"
                         android:layout_height="6dp"
-                        android:background="@drawable/dot_red" />
+                        android:background="@drawable/dot_red"
+                        android:visibility="gone" />
 
                     <TextView
                         style="@style/Text.Label"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:text="@string/nt_desk_mode_glyph" />
 
@@ -759,7 +761,7 @@
                         android:gravity="center"
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
-                        android:text="LVL 70%"
+                        android:text="70%"
                         android:textColor="@color/text_secondary"
                         android:textSize="8.5sp" />
 
@@ -768,7 +770,7 @@
                         style="@style/Text.Body"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/space_mono_bold"
+                        android:fontFamily="@font/plus_jakarta_semibold"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
                 </LinearLayout>

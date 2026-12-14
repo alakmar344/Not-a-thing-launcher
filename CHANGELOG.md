@@ -6,6 +6,21 @@ dates.
 
 ## [Unreleased]
 
+## [20] — Signature Editorial & Precision Line
+
+### Added
+- **Plus Jakarta Sans Typographic Architecture (`plus_jakarta_*.ttf`, [`plus_jakarta.xml`](app/src/main/res/font/plus_jakarta.xml)):** Bundled static Light, Regular, Medium, SemiBold, and Bold weights with tabular numerals across Home, Widgets, Drawer, Customize Studio, Today, StandBy, and Settings (`Space Mono` and chunky bitmap UI headers replaced across chrome).
+- **Hairline Frosted Home Folders ([`NothingFolderIcon`](app/src/main/java/com/nothinglauncher/home/NothingFolderIcon.kt), [`folder_icon.xml`](app/src/main/res/layout/folder_icon.xml)):** Styled workspace folders via Launcher3's `folder_icon.xml` extension point to render translucent frosted Squircle/Circle wells framed by crisp `0.85dp` architectural hairline rims.
+- **Edit-Mode Workspace Scale & Idle Vinyl Media Sleeve ([`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`MediaWidget`](app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt)):** Opening Customize Studio smoothly scales workspace and dock to `0.94x` beneath blurred sheets; [`MediaWidget`](app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt) now keeps a sculpted vinyl cover sleeve visible when no active track artwork is playing and replaces stacked dot equalizers in [`MediaDotsView`](app/src/main/java/com/nothinglauncher/MediaDotsView.kt) with fluid rounded waveform pills.
+- **Verification:** Added [`V20SignatureEditorialTest`](app/src/test/java/com/nothinglauncher/V20SignatureEditorialTest.kt) covering font loading, Alabaster card contrast, `NothingFolderIcon`, idle vinyl cover art, `WeatherDotsView`, and clean Settings/Today layouts.
+
+### Changed
+- **Surgical Dot-Matrix Boundaries & Architectural Hairlines:** Reserved tactile dot-matrix geometry strictly inside suitable instrument widgets (reintroducing a 36-dot dial gauge around clean tabular `%` in [`BatteryDotsView`](app/src/main/java/com/nothinglauncher/BatteryDotsView.kt), preserving dot-matrix numerals in [`BatteryCalendarWidget`](app/src/main/java/com/nothinglauncher/widgets/BatteryCalendarWidget.kt) beside a sleek weekday pill, micro-dot sky glyphs + Light temperature & shaded Bezier area curves in [`WeatherDotsView`](app/src/main/java/com/nothinglauncher/WeatherDotsView.kt), and tabular readout inside [`DotRingGaugeView`](app/src/main/java/com/nothinglauncher/DotRingGaugeView.kt)) while sharpening [`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) and XML cards to crisp `0.75–0.85dp` hairlines and whisper-quiet backdrop calibration ([`DotGridDrawable`](app/src/main/java/com/nothinglauncher/DotGridDrawable.kt)).
+- **Relic, Red-Dot & Filler Purge + Organized Controls:** Stripped decorative red-dot prefixes across widgets, settings sections, search bar, drawer categories, Today, and StandBy; replaced Nothing-clone terminology (`"Dock Space"`, `"Matrix Desk HUD"`, `"STUDIO 19"`, `"StandBy Dot Clock"`, `DotMatrixView` sheet/tablet headers) and multi-line explanatory filler subtitles across [`NothingSettingsActivity`](app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt) and [`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt); removed diagnostic hardware `Visual quality` UI controls and `-1` Today `Vitals` clutter.
+
+### Fixed
+- **Dark-Mode Alabaster Card & Sheet Bleed-Through ([`bg_tile_light.xml`](app/src/main/res/drawable/bg_tile_light.xml), [`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`Sheets`](app/src/main/java/com/nothinglauncher/Sheets.kt)):** Restored `@color/paper` fill on `bg_tile_light.xml` so the **Alabaster** card in [`CustomizeSheet`](app/src/main/java/com/nothinglauncher/home/CustomizeSheet.kt) renders crisp ivory with high-contrast dark ink instead of dark mud, and raised frosted sheet opacity paired with `40dp` `FLAG_BLUR_BEHIND` so home icons never bleed through sheet typography.
+
 ## [19] — iOS-Grade Craft: Continuous Optical Blur, Floating Glass Dock & Editorial Purity
 
 ### Added

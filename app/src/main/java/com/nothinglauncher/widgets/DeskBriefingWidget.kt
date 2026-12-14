@@ -70,7 +70,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
                 }
             )
             val w = WeatherRepository.cached(prefs)
-            weatherTv.text = if (w != null) "${w.temperature}\u00B0 ${w.city.uppercase()}" else ""
+            weatherTv.text = if (w != null) "${w.temperature}\u00B0 ${w.city}" else ""
             weatherTv.setTextColor(sc.textPrimary)
 
             val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock

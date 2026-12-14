@@ -133,6 +133,8 @@ class V15FeaturesTest {
         prefs.stopwatchAccumMs = 105 * 60_000L
         val sw = FocusTimerRepository.snapshot(context, nowMs = 1_000_000L)
         assertEquals("105:00", sw.display)
+        prefs.stopwatchAccumMs = 0L
+        prefs.timerStopwatchMode = false
     }
 
     @Test
@@ -227,15 +229,15 @@ class V15FeaturesTest {
         val rightCol = activity.findViewById<LinearLayout>(R.id.settingsListRight)
         assertTrue(rightCol.isVisible)
 
-        fun collectDotTitles(v: View, out: MutableList<String>) {
-            if (v is DotMatrixView) out += v.text
+        fun collectTitles(v: View, out: MutableList<String>) {
+            if (v is TextView) out += v.text.toString()
             if (v is android.view.ViewGroup) {
-                for (i in 0 until v.childCount) collectDotTitles(v.getChildAt(i), out)
+                for (i in 0 until v.childCount) collectTitles(v.getChildAt(i), out)
             }
         }
-        val dotTexts = mutableListOf<String>()
-        collectDotTitles(rightCol, dotTexts)
-        assertTrue("Expected STUDIO 19 hero header", dotTexts.any { it == "STUDIO 19" })
+        val texts = mutableListOf<String>()
+        collectTitles(rightCol, texts)
+        assertTrue("Expected StandBy hero header", texts.any { it == context.getString(R.string.nt_desk_title) })
         assertEquals(NothingPrefs.IconStyle.DOTS, NothingIconLogic.currentStyle(activity))
     }
 

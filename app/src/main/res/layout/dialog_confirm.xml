@@ -20,7 +20,7 @@
         android:id="@+id/confirmTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/space_grotesk_medium"
+        android:fontFamily="@font/plus_jakarta_semibold"
         android:textColor="@color/text_primary"
         android:textSize="18sp" />
 
@@ -45,7 +45,7 @@
             android:layout_height="46dp"
             android:layout_weight="1"
             android:background="@drawable/bg_pill_outline"
-            android:fontFamily="@font/space_grotesk_medium"
+            android:fontFamily="@font/plus_jakarta_semibold"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:text="@string/cancel"
@@ -62,7 +62,7 @@
             android:layout_height="46dp"
             android:layout_weight="1"
             android:background="@drawable/bg_pill_white"
-            android:fontFamily="@font/space_grotesk_medium"
+            android:fontFamily="@font/plus_jakarta_semibold"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
             android:textColor="@color/pill_active_text"

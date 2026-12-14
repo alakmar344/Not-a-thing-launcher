@@ -6,6 +6,6 @@
         android:endColor="@color/tile_sheen_bottom"
         android:startColor="@color/tile_sheen_top"
         android:type="linear" />
-    <stroke android:width="0.5dp" android:color="@color/hairline_glass" />
+    <stroke android:width="0.75dp" android:color="@color/hairline_glass" />
     <corners android:radius="@dimen/tile_radius" />
 </shape>

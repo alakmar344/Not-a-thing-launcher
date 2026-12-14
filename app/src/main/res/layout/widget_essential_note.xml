@@ -19,16 +19,17 @@
             android:id="@+id/noteWidgetDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:layout_weight="1"
+            android:fontFamily="@font/plus_jakarta_semibold"
             android:text="@string/essential_note_title"
-            android:textSize="10sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <TextView
@@ -39,10 +40,10 @@
         android:layout_marginTop="10dp"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="@font/space_mono_regular"
+        android:fontFamily="@font/plus_jakarta"
         android:lineSpacingExtra="3dp"
         android:maxLines="4"
-        android:textSize="12sp" />
+        android:textSize="13sp" />
 
     <LinearLayout
         android:id="@+id/noteWidgetMemoChip"

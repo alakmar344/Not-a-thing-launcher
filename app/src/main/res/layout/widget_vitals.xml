@@ -19,16 +19,17 @@
             android:id="@+id/vitalsDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/vitalsLabel"
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:textSize="10sp" />
+            android:fontFamily="@font/plus_jakarta_semibold"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <com.nothinglauncher.DotRingGaugeView

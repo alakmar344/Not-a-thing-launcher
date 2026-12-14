@@ -445,7 +445,7 @@ class NothingLauncher : Launcher() {
         )
 
         workspace?.let { ws ->
-            val scale = 1f - 0.065f * maxOf(drawerProgress, spaceProgress * 0.65f, folderProgress * 0.35f)
+            val scale = 1f - 0.065f * maxOf(drawerProgress, spaceProgress * 0.65f, folderProgress * 0.35f, customizeProgress * 0.90f)
             val alpha = 1f - 0.55f * maxOf(drawerProgress, spaceProgress)
             ws.scaleX = if (motion) scale else 1f
             ws.scaleY = if (motion) scale else 1f
@@ -461,6 +461,9 @@ class NothingLauncher : Launcher() {
         }
 
         hotseat?.let { hs ->
+            val hsScale = 1f - 0.055f * customizeProgress
+            hs.scaleX = if (motion) hsScale else 1f
+            hs.scaleY = if (motion) hsScale else 1f
             val hsAlpha = 1f - 0.85f * maxOf(drawerProgress, spaceProgress)
             hs.alpha = hsAlpha.coerceIn(0.05f, 1f)
             val targetBlurPx = if (allowBlur) ((hsDepth * 18f * density).toInt()).toFloat() else 0f

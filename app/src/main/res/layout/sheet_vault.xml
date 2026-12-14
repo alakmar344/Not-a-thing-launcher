@@ -28,13 +28,13 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.nothinglauncher.DotMatrixView
+            <TextView
+                style="@style/Text.Title"
                 android:layout_width="wrap_content"
-                android:layout_height="18dp"
-                app:dmDotColor="@color/dot_on"
-                app:dmDotScale="0.42"
-                app:dmGravity="start"
-                app:dmText="VAULT" />
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/plus_jakarta_semibold"
+                android:text="@string/vault_title"
+                android:textSize="18sp" />
 
             <TextView
                 android:id="@+id/vaultCount"

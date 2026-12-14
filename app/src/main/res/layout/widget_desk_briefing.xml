@@ -19,19 +19,20 @@
             android:id="@+id/deskWidgetDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/deskWidgetLabel"
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:maxLines="1"
             android:text="@string/nt_desk_title"
-            android:textSize="10sp" />
+            android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/deskWidgetWeather"
