@@ -298,9 +298,11 @@ abstract class ScreensTest(private val night: Boolean) {
         )
         column.addView(weatherCard, LinearLayout.LayoutParams(MATCH, dp(136)))
 
-        val mediaCard = LayoutInflater.from(ctx).inflate(R.layout.widget_media_player, column, false)
+        val mediaCard = com.nothinglauncher.widgets.MediaWidget(ctx).createView(AppWidgetHostView(ctx))
         mediaCard.findViewById<TextView>(R.id.mediaTitle).text = "Midnight Echo"
         mediaCard.findViewById<TextView>(R.id.mediaArtist).text = "Ambient Ensemble"
+        mediaCard.findViewById<TextView>(R.id.mediaArtist).visibility = View.VISIBLE
+        mediaCard.findViewById<MediaDotsView>(R.id.mediaVisualizer).isPlaying = true
         column.addView(mediaCard, LinearLayout.LayoutParams(MATCH, dp(144)).apply { topMargin = dp(10) })
 
         val bottomRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }

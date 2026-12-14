@@ -92,7 +92,7 @@ class BigScreenScreensTest {
 
         val deskWidget = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, rowBottom, false)
         deskWidget.findViewById<TextView>(R.id.deskWidgetHeadline).setText(R.string.greeting_morning)
-        deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° LONDON"
+        deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° London"
         deskWidget.findViewById<TextView>(R.id.deskWidgetSub).text = "10:30 · Design Review • Alarm Thu 07:30"
         deskWidget.findViewById<TextView>(R.id.deskWidgetTimerBtn).text = "▶ 18:00"
         rowBottom.addView(deskWidget, LinearLayout.LayoutParams(0, dp(210), 1f))

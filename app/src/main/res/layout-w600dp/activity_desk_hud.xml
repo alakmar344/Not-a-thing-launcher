@@ -788,7 +788,7 @@
                         android:gravity="center"
                         android:paddingStart="9dp"
                         android:paddingEnd="9dp"
-                        android:text="LVL 70%"
+                        android:text="70%"
                         android:textColor="@color/text_secondary"
                         android:textSize="9sp" />
 
