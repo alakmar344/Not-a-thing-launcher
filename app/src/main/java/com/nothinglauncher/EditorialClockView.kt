@@ -59,8 +59,13 @@ class EditorialClockView @JvmOverloads constructor(
 
     var blinkColon: Boolean = true
         set(value) {
+            if (field == value) return
             field = value
             tick()
+            if (running) {
+                removeCallbacks(ticker)
+                post(ticker)
+            }
         }
 
     private val density = resources.displayMetrics.density
@@ -85,13 +90,22 @@ class EditorialClockView @JvmOverloads constructor(
     private var minStr = "09"
     private var colonVisible = true
     private var lastKey = -1
+    private val visibilityListener = { updateRunning() }
     private var lastMinuteStamp = -1L
     private var running = false
 
     private val ticker = object : Runnable {
         override fun run() {
             tick()
-            if (running) postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+            if (running) {
+                val now = System.currentTimeMillis()
+                val delay = if (blinkColon && com.nothinglauncher.perf.VisualTier.motionAllowed(context)) {
+                    1000L - now % 1000L
+                } else {
+                    60_000L - now % 60_000L
+                }
+                postDelayed(this, delay)
+            }
         }
     }
 
@@ -171,7 +185,7 @@ class EditorialClockView @JvmOverloads constructor(
     }
 
     private fun updateRunning() {
-        val shouldRun = isAttachedToWindow && windowVisibility == VISIBLE && visibility == VISIBLE && isShown && previewTime == null
+        val shouldRun = previewTime == null && com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this)
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(ticker)
@@ -180,10 +194,12 @@ class EditorialClockView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
         updateRunning()
     }
 
     override fun onDetachedFromWindow() {
+        com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
         super.onDetachedFromWindow()
         running = false
         removeCallbacks(ticker)

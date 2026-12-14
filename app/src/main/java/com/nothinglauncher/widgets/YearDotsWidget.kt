@@ -69,10 +69,13 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
         val dateReceiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) = bind()
         }
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
-                AccentTheme.addThemeListener(themeListener)
+        var receiverRegistered = false
+        fun syncReceiver() {
+            val want = root.isAttachedToWindow &&
+                root.windowVisibility == View.VISIBLE &&
+                root.isShown &&
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(root)
+            if (want && !receiverRegistered) {
                 ContextCompat.registerReceiver(
                     ctx,
                     dateReceiver,
@@ -82,13 +85,31 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
                     },
                     ContextCompat.RECEIVER_NOT_EXPORTED
                 )
+                receiverRegistered = true
+                bind()
+            } else if (!want && receiverRegistered) {
+                try { ctx.unregisterReceiver(dateReceiver) } catch (_: IllegalArgumentException) {}
+                receiverRegistered = false
+            }
+        }
+        val visibilityListener = { syncReceiver() }
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                prefs.addListener(prefListener)
+                AccentTheme.addThemeListener(themeListener)
+                com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+                syncReceiver()
                 bind()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
                 prefs.removeListener(prefListener)
                 AccentTheme.removeThemeListener(themeListener)
-                try { ctx.unregisterReceiver(dateReceiver) } catch (_: IllegalArgumentException) {}
+                if (receiverRegistered) {
+                    try { ctx.unregisterReceiver(dateReceiver) } catch (_: IllegalArgumentException) {}
+                    receiverRegistered = false
+                }
             }
         })
         root.setOnClickListener {

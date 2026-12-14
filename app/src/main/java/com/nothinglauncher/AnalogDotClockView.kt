@@ -39,7 +39,11 @@ class AnalogDotClockView @JvmOverloads constructor(
     private val ticker = object : Runnable {
         override fun run() {
             invalidate()
-            if (running) postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+            if (running) {
+                val now = System.currentTimeMillis()
+                val delay = if (showSeconds) 1000L - now % 1000L else 60_000L - now % 60_000L
+                postDelayed(this, delay)
+            }
         }
     }
 
@@ -124,10 +128,25 @@ class AnalogDotClockView @JvmOverloads constructor(
 
         drawDotHand(canvas, cx, cy, radius, cos(hr * 30.0 * DEG_TO_RAD - HALF_PI).toFloat(), sin(hr * 30.0 * DEG_TO_RAD - HALF_PI).toFloat(), 0.54f, 4, 2.2f * density, onPaint)
         drawDotHand(canvas, cx, cy, radius, cos(min * 6.0 * DEG_TO_RAD - HALF_PI).toFloat(), sin(min * 6.0 * DEG_TO_RAD - HALF_PI).toFloat(), 0.78f, 6, 1.8f * density, onPaint)
-        drawDotHand(canvas, cx, cy, radius, COS_60[sec], SIN_60[sec], 0.86f, 7, 1.25f * density, accentPaint)
+        if (showSeconds) {
+            drawDotHand(canvas, cx, cy, radius, COS_60[sec], SIN_60[sec], 0.86f, 7, 1.25f * density, accentPaint)
+        }
         canvas.drawCircle(cx, cy, 4.4f * density, hubHaloPaint)
         canvas.drawCircle(cx, cy, 2.8f * density, accentPaint)
     }
+
+    var showSeconds: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (running) {
+                removeCallbacks(ticker)
+                post(ticker)
+            }
+            invalidate()
+        }
+
+    private val visibilityListener = { updateRunning() }
 
     private fun drawDotHand(
         canvas: Canvas, cx: Float, cy: Float, radius: Float,
@@ -151,15 +170,24 @@ class AnalogDotClockView @JvmOverloads constructor(
     }
 
     private fun updateRunning() {
-        val shouldRun = isAttachedToWindow && windowVisibility == VISIBLE && visibility == VISIBLE && isShown
+        val shouldRun = com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this)
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(ticker)
         if (running) post(ticker)
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); updateRunning() }
-    override fun onDetachedFromWindow() { running = false; removeCallbacks(ticker); super.onDetachedFromWindow() }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+        updateRunning()
+    }
+    override fun onDetachedFromWindow() {
+        com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+        running = false
+        removeCallbacks(ticker)
+        super.onDetachedFromWindow()
+    }
     override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); updateRunning() }
     override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); updateRunning() }
     override fun onVisibilityAggregated(isVisible: Boolean) { super.onVisibilityAggregated(isVisible); updateRunning() }

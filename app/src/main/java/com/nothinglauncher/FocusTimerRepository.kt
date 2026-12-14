@@ -132,6 +132,30 @@ object FocusTimerRepository {
         )
     }
 
+    /**
+     * Delay until the next visible second transition so running timers/stopwatches tick once per
+     * second aligned to boundary instead of polling multiple times per second.
+     */
+    fun nextTickDelayMs(context: Context, nowMs: Long = System.currentTimeMillis()): Long {
+        val p = NothingPrefs.get(context)
+        if (!p.timerRunning) return 1000L
+        return if (p.timerStopwatchMode) {
+            val elapsed = if (p.stopwatchStartMs > 0L) {
+                p.stopwatchAccumMs + (nowMs - p.stopwatchStartMs).coerceAtLeast(0L)
+            } else {
+                p.stopwatchAccumMs
+            }
+            ((1000L - (elapsed % 1000L)) + 16L).coerceIn(200L, 1020L)
+        } else {
+            val rem = (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
+            if (rem == 0L) 200L
+            else {
+                val mod = rem % 1000L
+                ((if (mod == 0L) 1000L else mod) + 16L).coerceIn(200L, 1020L)
+            }
+        }
+    }
+
     fun toggleStartPause(context: Context, nowMs: Long = System.currentTimeMillis()) {
         val p = NothingPrefs.get(context)
         if (p.timerStopwatchMode) {

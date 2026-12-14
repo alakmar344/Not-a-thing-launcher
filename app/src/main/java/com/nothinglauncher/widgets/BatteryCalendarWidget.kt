@@ -40,7 +40,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
         val row = object : LinearLayout(ctx) {
             override fun onWindowVisibilityChanged(visibility: Int) {
                 super.onWindowVisibilityChanged(visibility)
-                if (visibility == VISIBLE && isAttachedToWindow) onShown()
+                if (isAttachedToWindow) onShown()
             }
         }.apply {
             orientation = LinearLayout.HORIZONTAL
@@ -106,9 +106,13 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
         val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
             if (row.isAttachedToWindow) bindCalendar()
         }
-        row.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
+        var receiverRegistered = false
+        fun syncReceiver() {
+            val want = row.isAttachedToWindow &&
+                row.windowVisibility == View.VISIBLE &&
+                row.isShown &&
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(row)
+            if (want && !receiverRegistered) {
                 val filter = IntentFilter().apply {
                     addAction(Intent.ACTION_DATE_CHANGED)
                     addAction(Intent.ACTION_TIME_CHANGED)
@@ -118,12 +122,30 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                 androidx.core.content.ContextCompat.registerReceiver(
                     ctx, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
                 )
+                receiverRegistered = true
+                bindCalendar()
+            } else if (!want && receiverRegistered) {
+                try { ctx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
+                receiverRegistered = false
+            }
+        }
+        onShown = ::syncReceiver
+        val visibilityListener = { syncReceiver() }
+        row.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                prefs.addListener(prefListener)
+                com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+                syncReceiver()
                 bindCalendar()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
                 prefs.removeListener(prefListener)
-                try { ctx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
+                if (receiverRegistered) {
+                    try { ctx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
+                    receiverRegistered = false
+                }
             }
         })
         bindCalendar()

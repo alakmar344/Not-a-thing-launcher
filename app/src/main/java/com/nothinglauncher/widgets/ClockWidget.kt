@@ -82,13 +82,17 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             ticker.applySurfaceColors(sc)
 
             val mode = prefs.clockFaceMode
+            val showSec = prefs.showSeconds
             clock.timeZone = if (mode == 3) TimeZone.getTimeZone(prefs.worldClockZoneId) else null
             editorial?.timeZone = null
+            editorial?.blinkColon = showSec
+            clock.blinkColon = showSec
+            analog.showSeconds = showSec
             editorial?.isVisible = mode == 0
             clock.isVisible = mode == 3 || mode == 4
             analog.isVisible = mode == 1
             word.isVisible = mode == 2
-            ticker.isVisible = mode == 4 && prefs.showSeconds
+            ticker.isVisible = mode == 4 && showSec
             liveDot.isVisible = false
             clockLabel.visibility = if (mode == 0) View.INVISIBLE else View.VISIBLE
         }

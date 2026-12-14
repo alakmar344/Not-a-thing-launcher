@@ -58,6 +58,7 @@ import com.nothinglauncher.drawer.DrawerHeader
 import com.nothinglauncher.drawer.HiddenVaultSheet
 import com.nothinglauncher.drawer.NothingAllAppsContainerView
 import com.nothinglauncher.icons.NothingIconLogic
+import com.nothinglauncher.perf.HomeSurfaceVisibility
 import com.nothinglauncher.perf.VisualTier
 import com.nothinglauncher.space.EssentialSpaceOverlay
 import com.nothinglauncher.widgets.BatteryCalendarWidget
@@ -99,6 +100,9 @@ class NothingLauncher : Launcher() {
     private var isResumedState = false
     private var dockGlassDark: Boolean? = null
     private var dockGlassBg: InsetDrawable? = null
+    private val settlePageVisibility = Runnable {
+        HomeSurfaceVisibility.setActivePage(window?.decorView, workspace?.currentPage ?: -1)
+    }
     private var cachedDrawerHeaderRef: java.lang.ref.WeakReference<DrawerHeader>? = null
     private var cachedSearchPillRef: java.lang.ref.WeakReference<HotseatSearchPill>? = null
 
@@ -208,6 +212,7 @@ class NothingLauncher : Launcher() {
         applyBackdrop()
         applyCaffeineFlag()
         wireWorkspaceInteractions()
+        HomeSurfaceVisibility.registerHost(window.decorView, workspace)
         prefs.addListener(prefListener)
         // Icons are rendered for light or dark mode; re-render them after a switch.
         val night = NothingIconLogic.isNight(this)
@@ -223,6 +228,9 @@ class NothingLauncher : Launcher() {
 
     override fun onStart() {
         super.onStart()
+        HomeSurfaceVisibility.registerHost(window.decorView, workspace)
+        HomeSurfaceVisibility.setStarted(window.decorView, true)
+        HomeSurfaceVisibility.setActivePage(window.decorView, workspace?.currentPage ?: -1)
         MediaSessionRepository.resume(this)
     }
 
@@ -302,6 +310,7 @@ class NothingLauncher : Launcher() {
     }
 
     override fun onStop() {
+        HomeSurfaceVisibility.setStarted(window.decorView, false)
         MediaSessionRepository.pause()
         super.onStop()
     }
@@ -334,6 +343,8 @@ class NothingLauncher : Launcher() {
         override fun onDestroy() {
         overlayBlurAnimator?.cancel()
         customizeBlurAnimator?.cancel()
+        workspace?.removeCallbacks(settlePageVisibility)
+        HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
         super.onDestroy()
@@ -460,6 +471,7 @@ class NothingLauncher : Launcher() {
         val density = resources.displayMetrics.density
         val blurStep = (2f * density).coerceAtLeast(1f)
         val occluded = drawerProgress >= 0.99f || spaceProgress >= 0.99f
+        HomeSurfaceVisibility.setWorkspaceVisible(window?.decorView, !occluded)
 
         val wsDepth = maxOf(drawerProgress, spaceProgress, folderProgress, customizeProgress * 0.72f)
         val hsDepth = maxOf(
@@ -538,6 +550,10 @@ class NothingLauncher : Launcher() {
         }
         workspace?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
             updateBackdropParallax(scrollX)
+            val ws = workspace ?: return@setOnScrollChangeListener
+            HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
+            ws.removeCallbacks(settlePageVisibility)
+            ws.postDelayed(settlePageVisibility, 140L)
         }
         dragLayer?.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
             override fun onChildViewAdded(parent: View?, child: View?) {

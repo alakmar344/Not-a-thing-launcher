@@ -46,10 +46,20 @@ class DotMatrixClockView @JvmOverloads constructor(
     private var lastColonIndex = -2
     private var running = false
 
+    private val visibilityListener = { updateRunning() }
+
     private val ticker = object : Runnable {
         override fun run() {
             tick()
-            if (running) postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+            if (running) {
+                val now = System.currentTimeMillis()
+                val delay = if (blinkColon && com.nothinglauncher.perf.VisualTier.motionAllowed(context)) {
+                    1000L - now % 1000L
+                } else {
+                    60_000L - now % 60_000L
+                }
+                postDelayed(this, delay)
+            }
         }
     }
 
@@ -100,7 +110,7 @@ class DotMatrixClockView @JvmOverloads constructor(
     }
 
     private fun updateRunning() {
-        val shouldRun = isAttachedToWindow && windowVisibility == VISIBLE && visibility == VISIBLE && isShown && previewTime == null
+        val shouldRun = previewTime == null && com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this)
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(ticker)
@@ -110,11 +120,13 @@ class DotMatrixClockView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         attached += this
+        com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
         updateRunning()
     }
 
     override fun onDetachedFromWindow() {
         attached -= this
+        com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
         super.onDetachedFromWindow()
         running = false
         removeCallbacks(ticker)

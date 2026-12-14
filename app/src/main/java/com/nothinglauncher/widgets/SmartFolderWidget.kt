@@ -61,7 +61,10 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
         Tactile.press(maxContainer, 0.94f)
         slots.forEach { Tactile.press(it, 0.92f) }
 
+        var cachedDefaultApps: List<ComponentName>? = null
+
         fun resolveDefaultApps(): List<ComponentName> {
+            cachedDefaultApps?.let { return it }
             return try {
                 val hidden = prefs.hiddenPackages
                 val la = ctx.getSystemService(LauncherApps::class.java) ?: return emptyList()
@@ -74,6 +77,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     .take(4)
                     .map { it.componentName }
                     .toList()
+                    .also { cachedDefaultApps = it }
             } catch (_: Throwable) {
                 emptyList()
             }
@@ -117,23 +121,52 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                 return info?.getBadgedIcon(0) ?: try { ctx.packageManager.getActivityIcon(cn) } catch (_: Throwable) { null }
             }
 
+            fun bindIconAsync(iv: ImageView, cn: ComponentName, iconSize: Int, fallbackLabelView: TextView? = null) {
+                val packPkg = prefs.iconPackPackage
+                val key = "folder:${cn.flattenToString()}:${style.name}:$packPkg:$night"
+                iv.tag = key
+                val cached = IconFactory.getCached(ctx.resources, style, iconSize, key)
+                if (cached != null) {
+                    iv.setImageDrawable(cached)
+                    if (fallbackLabelView == null) {
+                        val custom = prefs.customAppLabels[cn.flattenToString()]
+                        if (custom != null) iv.contentDescription = custom
+                    }
+                    return
+                }
+                iv.setImageResource(R.drawable.nt_ic_apps)
+                val customLabel = prefs.customAppLabels[cn.flattenToString()]
+                if (fallbackLabelView != null) fallbackLabelView.text = customLabel ?: cn.packageName
+                else iv.contentDescription = customLabel ?: cn.packageName
+                val appCtx = ctx.applicationContext ?: ctx
+                com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                    val info = loadActivityInfo(la, cn)
+                    val raw = resolveRawIcon(cn, info)
+                    val rendered = raw?.let {
+                        IconFactory.render(ctx.resources, it, style, iconSize, cacheKey = key)
+                    }
+                    val resolvedLabel = customLabel ?: info?.label ?: cn.packageName
+                    iv.post {
+                        if (iv.tag == key) {
+                            if (rendered != null) iv.setImageDrawable(rendered)
+                            if (fallbackLabelView != null) {
+                                fallbackLabelView.text = resolvedLabel
+                            } else {
+                                iv.contentDescription = resolvedLabel
+                            }
+                        }
+                    }
+                }
+            }
+
             if (configured.size == 1) {
                 // Single-app Max Icon hero mode
                 val cn = configured.first()
                 maxContainer.isVisible = true
                 gridContainer.isVisible = false
-                val info = loadActivityInfo(la, cn)
                 val iconSize = (68 * ctx.resources.displayMetrics.density).toInt()
-                val raw = resolveRawIcon(cn, info)
-                if (raw != null) {
-                    val key = "folder:${cn.flattenToString()}:${style.name}:${prefs.iconPackPackage}:$night"
-                    maxIcon.setImageDrawable(IconFactory.render(ctx.resources, raw, style, iconSize, cacheKey = key))
-                } else {
-                    maxIcon.setImageResource(R.drawable.nt_ic_apps)
-                }
-                val label = prefs.customAppLabels[cn.flattenToString()] ?: info?.label ?: cn.packageName
-                maxLabel.text = label
                 maxLabel.setTextColor(sc.textPrimary)
+                bindIconAsync(maxIcon, cn, iconSize, maxLabel)
                 maxContainer.setOnClickListener { launchComponent(it, cn) }
                 return
             }
@@ -150,15 +183,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     iv.setOnClickListener(null)
                 } else {
                     iv.visibility = View.VISIBLE
-                    val info = loadActivityInfo(la, cn)
-                    val raw = resolveRawIcon(cn, info)
-                    if (raw != null) {
-                        val key = "folder:${cn.flattenToString()}:${style.name}:${prefs.iconPackPackage}:$night"
-                        iv.setImageDrawable(IconFactory.render(ctx.resources, raw, style, iconSize, cacheKey = key))
-                    } else {
-                        iv.setImageResource(R.drawable.nt_ic_apps)
-                    }
-                    iv.contentDescription = prefs.customAppLabels[cn.flattenToString()] ?: info?.label ?: cn.packageName
+                    bindIconAsync(iv, cn, iconSize, null)
                     iv.setOnClickListener { launchComponent(it, cn) }
                 }
             }

@@ -122,16 +122,30 @@ class DrawerHeader @JvmOverloads constructor(
             NothingPrefs.DrawerLayoutMode.CATEGORIES -> R.string.nt_drawer_mode_groups
         }
         chip.setText(resId)
+        val isNight = com.nothinglauncher.LiquidGlassDrawable.isNight(context)
         val d = resources.displayMetrics.density
-        chip.background = com.nothinglauncher.LiquidGlassDrawable.forPill(context, radiusPx = 16f * d)
+        val pillR = 16f * d
+        val pillBg = chip.background as? com.nothinglauncher.LiquidGlassDrawable
+        if (pillBg == null || !pillBg.matchesConfig(pillR, isNight, com.nothinglauncher.LiquidGlassDrawable.Style.PILL)) {
+            chip.background = com.nothinglauncher.LiquidGlassDrawable.forPill(context, darkMode = isNight, radiusPx = pillR)
+        }
         chip.setTextColor(
             if (mode == NothingPrefs.DrawerLayoutMode.GRID) context.getColor(R.color.text_primary)
             else com.nothinglauncher.AccentTheme.accentColor(context)
         )
-        findViewById<View?>(R.id.drawerVault)?.background =
-            com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, radiusPx = 18f * d)
-        findViewById<View?>(R.id.drawerSettings)?.background =
-            com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, radiusPx = 18f * d)
+        val discR = 18f * d
+        findViewById<View?>(R.id.drawerVault)?.let { v ->
+            val cur = v.background as? com.nothinglauncher.LiquidGlassDrawable
+            if (cur == null || !cur.matchesConfig(discR, isNight, com.nothinglauncher.LiquidGlassDrawable.Style.ICON)) {
+                v.background = com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, darkMode = isNight, radiusPx = discR)
+            }
+        }
+        findViewById<View?>(R.id.drawerSettings)?.let { v ->
+            val cur = v.background as? com.nothinglauncher.LiquidGlassDrawable
+            if (cur == null || !cur.matchesConfig(discR, isNight, com.nothinglauncher.LiquidGlassDrawable.Style.ICON)) {
+                v.background = com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, darkMode = isNight, radiusPx = discR)
+            }
+        }
     }
 
     private var lastRecentsSig: String? = null
@@ -198,14 +212,27 @@ class DrawerHeader @JvmOverloads constructor(
         row.removeAllViews()
         val d = resources.displayMetrics.density
         val iconPx = (24 * d).toInt()
-        val la = try { context.getSystemService(LauncherApps::class.java) } catch (_: Throwable) { null }
+        val myUser = Process.myUserHandle()
+        val currentStore = store
+        val la by lazy(LazyThreadSafetyMode.NONE) {
+            try { context.getSystemService(LauncherApps::class.java) } catch (_: Throwable) { null }
+        }
 
         for (cn in recent) {
-            val info = try {
-                la?.getActivityList(cn.packageName, Process.myUserHandle())?.firstOrNull { it.componentName == cn }
+            val compFlat = cn.flattenToString()
+            val storeApp = currentStore?.getApp(com.android.launcher3.util.ComponentKey(cn, myUser))
+            val storeBmp = storeApp?.bitmap?.takeIf { !it.isNullOrLowRes() }?.icon
+            val activityInfo = if (storeApp == null || (packPkg.isNotBlank() && IconFactory.getCached(resources, style, iconPx, "recent:$compFlat:${style.name}:${shape.name}:$packPkg:$night", shape) == null)) {
+                null
+            } else null
+            // Avoid synchronous Binder IPC when AllAppsStore already holds title and bitmap.
+            val labelText: CharSequence? = customLabels[compFlat] ?: storeApp?.title ?: try {
+                la?.getActivityList(cn.packageName, myUser)?.firstOrNull { it.componentName == cn }?.label
             } catch (_: Throwable) {
                 null
-            } ?: continue
+            }
+            if (labelText == null) continue
+
             val pill = LinearLayout(context).apply {
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -214,20 +241,41 @@ class DrawerHeader @JvmOverloads constructor(
                 isClickable = true
                 isFocusable = true
             }
-            val compFlat = cn.flattenToString()
             val cacheKey = "recent:$compFlat:${style.name}:${shape.name}:$packPkg:$night"
-            val iv = ImageView(context).apply {
-                val cached = IconFactory.getCached(resources, style, iconPx, cacheKey, shape)
-                setImageDrawable(
-                    cached ?: run {
-                        val raw = (if (packPkg.isNotBlank()) IconPackManager.loadIconForComponent(context, packPkg, cn) else null)
-                            ?: info.getBadgedIcon(0)
-                        IconFactory.render(resources, raw, style, iconPx, cacheKey = cacheKey, shape = shape)
+            val cached = IconFactory.getCached(resources, style, iconPx, cacheKey, shape)
+            val iv = ImageView(context)
+            when {
+                cached != null -> iv.setImageDrawable(cached)
+                storeBmp != null && packPkg.isBlank() -> iv.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, storeBmp))
+                else -> {
+                    if (storeBmp != null) {
+                        iv.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, storeBmp))
                     }
-                )
+                    val appCtx = context.applicationContext ?: context
+                    com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                        val raw = (if (packPkg.isNotBlank()) IconPackManager.loadIconForComponent(appCtx, packPkg, cn) else null)
+                            ?: try {
+                                la?.getActivityList(cn.packageName, myUser)
+                                    ?.firstOrNull { it.componentName == cn }
+                                    ?.getBadgedIcon(0)
+                            } catch (_: Throwable) {
+                                null
+                            }
+                        val rendered = raw?.let {
+                            IconFactory.render(resources, it, style, iconPx, cacheKey = cacheKey, shape = shape)
+                        }
+                        if (rendered != null) {
+                            iv.post {
+                                if (iv.isAttachedToWindow && lastRecentsSig == sig) {
+                                    iv.setImageDrawable(rendered)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             val tv = TextView(context).apply {
-                text = customLabels[compFlat] ?: info.label
+                text = labelText
                 textSize = 11f
                 maxLines = 1
                 setTextColor(context.getColor(R.color.text_primary))

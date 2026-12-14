@@ -265,6 +265,22 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     override fun rebindAdapters(force: Boolean) {
         super.rebindAdapters(force)
         ensureObserverAttached()
+        ensureDotWaveAttached()
+        val highTier = com.nothinglauncher.perf.VisualTier.current(context) != com.nothinglauncher.perf.VisualTier.Tier.LITE
+        fun tuneRv(rv: RecyclerView?) {
+            rv ?: return
+            rv.setHasFixedSize(true)
+            if (highTier) rv.setItemViewCacheSize(16)
+        }
+        tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view))
+        tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view_work))
+        tuneRv(activeRecyclerView)
+        tuneRv(searchRecyclerView)
+        AppCategorizer.prewarmAsync(context, appsStore?.apps) {
+            if (isAttachedToWindow && prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+                applyCategoriesIfNeeded(forceRebuild = true)
+            }
+        }
         searchRecyclerView?.let { srv ->
             @Suppress("UNCHECKED_CAST")
             searchAppsList = srv.apps as? AlphabeticalAppsList<Launcher>

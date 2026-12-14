@@ -37,24 +37,36 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
         context: Context,
         private val onVisibilityChangedCallback: (visible: Boolean) -> Unit
     ) : FrameLayout(context) {
+        private val hostVisibilityListener = { dispatchVisibility() }
+
+        private fun dispatchVisibility() {
+            onVisibilityChangedCallback(
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this)
+            )
+        }
+
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
-            onVisibilityChangedCallback(windowVisibility == VISIBLE && isShown)
+            com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(hostVisibilityListener)
+            dispatchVisibility()
         }
 
         override fun onDetachedFromWindow() {
+            com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(hostVisibilityListener)
             onVisibilityChangedCallback(false)
             super.onDetachedFromWindow()
         }
 
         override fun onWindowVisibilityChanged(visibility: Int) {
             super.onWindowVisibilityChanged(visibility)
-            onVisibilityChangedCallback(visibility == VISIBLE && isShown)
+            dispatchVisibility()
         }
 
         override fun onVisibilityAggregated(isVisible: Boolean) {
             super.onVisibilityAggregated(isVisible)
-            onVisibilityChangedCallback(isVisible && isShown)
+            onVisibilityChangedCallback(
+                isVisible && isShown && com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this)
+            )
         }
     }
 
