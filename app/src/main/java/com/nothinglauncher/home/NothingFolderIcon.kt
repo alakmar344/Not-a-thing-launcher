@@ -3,6 +3,7 @@ package com.nothinglauncher.home
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import com.android.launcher3.folder.FolderIcon
@@ -11,6 +12,7 @@ import com.android.launcher3.views.ActivityContext
 import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.icons.NothingIconLogic
+import kotlin.math.roundToInt
 
 /**
  * Custom [FolderIcon] wired via `res/layout/folder_icon.xml`:
@@ -34,6 +36,8 @@ class NothingFolderIcon @JvmOverloads constructor(
         private var glass: LiquidGlassDrawable? = null
         private var lastNight: Boolean? = null
         private var lastShape: NothingPrefs.IconShape? = null
+        private var restClipWidth = 0f
+        private val clipBounds = RectF()
         private val tmpBounds = Rect()
 
         override fun setup(
@@ -48,6 +52,22 @@ class NothingFolderIcon @JvmOverloads constructor(
             boxSize = dp.folderIconSizePx
             boxLeft = (availableSpaceX - boxSize) / 2
             boxTop = topPadding + dp.folderIconOffsetYPx
+            restClipWidth = 0f
+        }
+
+        @Suppress("DEPRECATION")
+        private fun currentScale(): Float {
+            if (!mIsAccepting && !mIsHovered && mScaleAnimator == null) {
+                if (restClipWidth <= 0f) {
+                    clipPath.computeBounds(clipBounds, true)
+                    restClipWidth = clipBounds.width()
+                }
+                return 1f
+            }
+            clipPath.computeBounds(clipBounds, true)
+            val cw = clipBounds.width()
+            val base = if (restClipWidth > 0f) restClipWidth else boxSize * 1.125f
+            return if (base > 0f && cw > 0f) (cw / base).coerceIn(0.8f, 1.35f) else 1f
         }
 
         override fun drawBackground(canvas: Canvas) {
@@ -67,7 +87,12 @@ class NothingFolderIcon @JvmOverloads constructor(
                 }
                 glass = LiquidGlassDrawable.forCard(ctx, darkMode = night, radiusPx = radius)
             }
-            tmpBounds.set(boxLeft, boxTop, boxLeft + boxSize, boxTop + boxSize)
+            val scale = currentScale()
+            val scaledSize = if (scale == 1f) boxSize else (boxSize * scale).roundToInt()
+            val expand = (scaledSize - boxSize) / 2
+            val left = boxLeft - expand
+            val top = boxTop - expand
+            tmpBounds.set(left, top, left + scaledSize, top + scaledSize)
             glass?.bounds = tmpBounds
             glass?.draw(canvas)
         }

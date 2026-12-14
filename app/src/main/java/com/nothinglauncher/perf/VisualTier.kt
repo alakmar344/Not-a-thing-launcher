@@ -115,7 +115,10 @@ object VisualTier {
     fun checkPastExits(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         val app = context.applicationContext
-        Thread({ scanExits(app) }, "nt-exit-check").apply { priority = Thread.MIN_PRIORITY }.start()
+        Thread({ scanExits(app) }, "nt-exit-check").apply {
+            priority = Thread.MIN_PRIORITY
+            isDaemon = true
+        }.start()
     }
 
     @RequiresApi(Build.VERSION_CODES.R)

@@ -3,7 +3,9 @@ package com.nothinglauncher.drawer
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.os.Looper
 import com.android.launcher3.model.data.AppInfo
+import com.android.launcher3.util.Executors
 import com.nothinglauncher.R
 import java.util.concurrent.ConcurrentHashMap
 
@@ -29,10 +31,44 @@ object AppCategorizer {
         bucketCache.clear()
     }
 
+    /** Pre-resolves OS category metadata off the UI thread so drawer switching has zero Binder stalls. */
+    fun prewarmAsync(context: Context, apps: Array<AppInfo>?, onUpdated: (() -> Unit)? = null) {
+        if (apps == null || apps.isEmpty()) return
+        val appCtx = context.applicationContext ?: context
+        val pkgs = HashSet<String>(apps.size)
+        for (i in apps.indices) {
+            val pkg = apps[i].componentName?.packageName?.lowercase()?.takeIf { it.isNotEmpty() } ?: continue
+            if (!bucketCache.containsKey(pkg)) pkgs.add(pkg)
+        }
+        if (pkgs.isEmpty()) return
+        Executors.MODEL_EXECUTOR.execute {
+            var changed = false
+            for (pkg in pkgs) {
+                val resolved = resolveBucket(appCtx, pkg)
+                val prev = bucketCache.put(pkg, resolved)
+                if (prev != resolved) changed = true
+            }
+            if (bucketCache.size > 1000) bucketCache.clear()
+            if (changed && onUpdated != null) {
+                Executors.MAIN_EXECUTOR.execute { onUpdated() }
+            }
+        }
+    }
+
     fun bucketFor(context: Context, info: AppInfo): Bucket {
         val pkg = info.componentName?.packageName.orEmpty().lowercase()
         if (pkg.isNotEmpty()) {
             bucketCache[pkg]?.let { return it }
+            // Never stall the UI thread with synchronous PackageManager Binder IPC for uncached apps.
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                val quick = heuristicBucket(pkg)
+                Executors.MODEL_EXECUTOR.execute {
+                    if (!bucketCache.containsKey(pkg)) {
+                        bucketCache[pkg] = resolveBucket(context.applicationContext ?: context, pkg)
+                    }
+                }
+                return quick
+            }
         }
         val bucket = resolveBucket(context, pkg)
         if (pkg.isNotEmpty()) {
@@ -66,7 +102,10 @@ object AppCategorizer {
         if (appInfo != null && (appInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0) {
             return Bucket.GAMES
         }
-        return when {
+        return heuristicBucket(pkg)
+    }
+
+    private fun heuristicBucket(pkg: String): Bucket = when {
             pkg == "com.google.android.gm" || pkg.endsWith(".gm") ||
                 pkg.contains("dialer") || pkg.contains("mms") || pkg.contains("messaging") ||
                 pkg.contains("whatsapp") || pkg.contains("telegram") || pkg.contains("signal") ||
@@ -89,5 +128,4 @@ object AppCategorizer {
             pkg.contains("game") -> Bucket.GAMES
             else -> Bucket.UTILITIES
         }
-    }
 }

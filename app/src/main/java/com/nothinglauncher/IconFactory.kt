@@ -77,7 +77,7 @@ object IconFactory {
     }
 
     private fun defaultCacheMaxBytes(): Int =
-        (Runtime.getRuntime().maxMemory() / 16).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        (Runtime.getRuntime().maxMemory() / 32).coerceAtMost(Int.MAX_VALUE.toLong()).toInt().coerceAtLeast(2 * 1024 * 1024)
 
     private val iconCache = object : LruCache<String, Bitmap>(defaultCacheMaxBytes()) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
@@ -106,17 +106,20 @@ object IconFactory {
         val paintDotOn = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintDotMid = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintDotOff = Paint(Paint.ANTI_ALIAS_FLAG)
-        val canvas = Canvas()
-        val auxCanvas = Canvas()
 
         val dotProbe: Bitmap = Bitmap.createBitmap(DOT_HI, DOT_HI, Bitmap.Config.ARGB_8888)
         val dotPixels = IntArray(DOT_HI * DOT_HI)
         val dotCellAlpha = IntArray(DOT_GRID * DOT_GRID)
         val dotCellLum = IntArray(DOT_GRID * DOT_GRID)
+        val dotCellR = IntArray(DOT_GRID * DOT_GRID)
+        val dotCellG = IntArray(DOT_GRID * DOT_GRID)
+        val dotCellB = IntArray(DOT_GRID * DOT_GRID)
         val sparseProbe: Bitmap = Bitmap.createBitmap(SPARSE_PROBE, SPARSE_PROBE, Bitmap.Config.ARGB_8888)
         val sparsePixels = IntArray(SPARSE_PROBE * SPARSE_PROBE)
         val stencilProbe: Bitmap = Bitmap.createBitmap(STENCIL_RES, STENCIL_RES, Bitmap.Config.ARGB_8888)
         val stencilPixels = IntArray(STENCIL_RES * STENCIL_RES)
+        val stencilOutAlpha = IntArray(STENCIL_RES * STENCIL_RES)
+        val stencilRawContrast = FloatArray(STENCIL_RES * STENCIL_RES)
         val paintGlassBody = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintGlassSheen = Paint(Paint.ANTI_ALIAS_FLAG)
         val paintGlassRim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -191,8 +194,10 @@ object IconFactory {
 
     fun configureForTier(context: Context) {
         val maxMem = Runtime.getRuntime().maxMemory()
-        val divisor = if (VisualTier.current(context) == VisualTier.Tier.LITE) 20 else 12
-        val target = (maxMem / divisor).coerceAtMost(Int.MAX_VALUE.toLong()).toInt().coerceAtLeast(2 * 1024 * 1024)
+        val lite = VisualTier.current(context) == VisualTier.Tier.LITE
+        val divisor = if (lite) 64 else 32
+        val minBytes = if (lite) 1 * 1024 * 1024 else 2 * 1024 * 1024
+        val target = (maxMem / divisor).coerceAtMost(Int.MAX_VALUE.toLong()).toInt().coerceAtLeast(minBytes)
         iconCache.resize(target)
     }
 
@@ -214,6 +219,7 @@ object IconFactory {
 
     fun clearCache() {
         iconCache.evictAll()
+        scratchTL.remove()
     }
 
     class Layers(val background: Drawable?, val foreground: Drawable?, val monochrome: Drawable?)
@@ -333,8 +339,7 @@ object IconFactory {
         if (filterPaint != null) {
             val scratch = s ?: scratchTL.get()!!
             val tmp = scratch.acquireBitmap(size)
-            scratch.canvas.setBitmap(tmp)
-            d.draw(scratch.canvas)
+            d.draw(Canvas(tmp))
             canvas.drawBitmap(tmp, 0f, 0f, filterPaint)
             scratch.releaseTemp(tmp)
         } else {
@@ -454,8 +459,7 @@ object IconFactory {
     private fun extractDuotoneStencil(source: Drawable, layers: Layers?, isLight: Boolean, s: ThreadScratch) {
         val probe = s.stencilProbe
         probe.eraseColor(Color.TRANSPARENT)
-        val pc = s.auxCanvas
-        pc.setBitmap(probe)
+        val pc = Canvas(probe)
         if (layers != null) {
             layers.background?.let { drawLayer(pc, it, STENCIL_RES, null, s) }
             layers.foreground?.let { drawLayer(pc, it, STENCIL_RES, null, s) }
@@ -468,7 +472,7 @@ object IconFactory {
         }
         val pixels = s.stencilPixels
         probe.getPixels(pixels, 0, STENCIL_RES, 0, 0, STENCIL_RES, STENCIL_RES)
-        computeDuotoneStencilPixels(pixels, isLight)
+        computeDuotoneStencilPixels(pixels, isLight, s.stencilOutAlpha, s.stencilRawContrast)
         probe.setPixels(pixels, 0, STENCIL_RES, 0, 0, STENCIL_RES, STENCIL_RES)
     }
 
@@ -479,7 +483,12 @@ object IconFactory {
      * 3) Scores each interior pixel using max(luminanceDiff, 3D chromaDistance) + local edge cue,
      *    preserving multi-color / equal-luminance app symbols cleanly without solid-blob collapse.
      */
-    internal fun computeDuotoneStencilPixels(pixels: IntArray, isLight: Boolean) {
+    internal fun computeDuotoneStencilPixels(
+        pixels: IntArray,
+        isLight: Boolean,
+        outAlpha: IntArray = IntArray(pixels.size),
+        rawContrast: FloatArray = FloatArray(pixels.size)
+    ) {
         val res = STENCIL_RES
         val total = pixels.size
         var minX = res
@@ -554,8 +563,7 @@ object IconFactory {
         // Precompute grayscale luminance for fast edge gradient pass without extra allocation.
         var interiorOpaque = 0
         var litOut = 0
-        val outAlpha = IntArray(total)
-        val rawContrast = FloatArray(total)
+        java.util.Arrays.fill(outAlpha, 0)
 
         for (y in minY..maxY) {
             val rowOff = y * res
@@ -650,8 +658,7 @@ object IconFactory {
 
         val probe = s.dotProbe
         probe.eraseColor(Color.TRANSPARENT)
-        val pc = s.canvas
-        pc.setBitmap(probe)
+        val pc = Canvas(probe)
         val monochrome = layers?.monochrome
         val foreground = layers?.foreground
         var maskMode = false
@@ -674,7 +681,7 @@ object IconFactory {
         val pixels = s.dotPixels
         probe.getPixels(pixels, 0, hi, 0, 0, hi, hi)
         val cellTiers = s.dotCellAlpha
-        computeDotTiersFromPixels(pixels, maskMode, cellTiers, s.dotCellLum)
+        computeDotTiersFromPixels(pixels, maskMode, cellTiers, s.dotCellLum, s.dotCellR, s.dotCellG, s.dotCellB)
 
         val pad = size * 0.165f
         val pitch = (size - 2f * pad) / grid
@@ -729,13 +736,13 @@ object IconFactory {
         pixels: IntArray,
         forceAlphaMask: Boolean,
         outTiers: IntArray,
-        scratchLum: IntArray = IntArray(DOT_GRID * DOT_GRID)
+        scratchLum: IntArray = IntArray(DOT_GRID * DOT_GRID),
+        cellR: IntArray = IntArray(DOT_GRID * DOT_GRID),
+        cellG: IntArray = IntArray(DOT_GRID * DOT_GRID),
+        cellB: IntArray = IntArray(DOT_GRID * DOT_GRID)
     ) {
         val grid = DOT_GRID
         val hi = DOT_HI
-        val cellR = IntArray(grid * grid)
-        val cellG = IntArray(grid * grid)
-        val cellB = IntArray(grid * grid)
         var opaqueCells = 0
         var borderR = 0L
         var borderG = 0L
@@ -879,8 +886,7 @@ object IconFactory {
     private fun isLegacyCardOpaque(source: Drawable, size: Int, s: ThreadScratch): Boolean {
         val probe = s.sparseProbe
         probe.eraseColor(Color.TRANSPARENT)
-        val tc = s.auxCanvas
-        tc.setBitmap(probe)
+        val tc = Canvas(probe)
         val d = source.mutate()
         d.setBounds(0, 0, SPARSE_PROBE, SPARSE_PROBE)
         d.draw(tc)
@@ -920,8 +926,7 @@ object IconFactory {
         val inner = (size * 0.72f).toInt().coerceAtLeast(1)
         val offset = (size - inner) / 2
         val tmp = s.acquireBitmap(size)
-        val tc = s.auxCanvas
-        tc.setBitmap(tmp)
+        val tc = Canvas(tmp)
         val d = source.mutate()
         d.setBounds(offset, offset, offset + inner, offset + inner)
         d.draw(tc)
@@ -933,8 +938,7 @@ object IconFactory {
         val probe = SPARSE_PROBE
         val tmp = s.sparseProbe
         tmp.eraseColor(Color.TRANSPARENT)
-        val tc = s.auxCanvas
-        tc.setBitmap(tmp)
+        val tc = Canvas(tmp)
         val extra = probe / 4
         val d = layer.mutate()
         d.setBounds(-extra, -extra, probe + extra, probe + extra)

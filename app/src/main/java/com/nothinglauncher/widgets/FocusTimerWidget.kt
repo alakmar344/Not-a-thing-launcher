@@ -75,7 +75,8 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
                 bind()
                 val st = FocusTimerRepository.snapshot(ctx)
                 if (visibleInWindow && st.running) {
-                    handler.postDelayed(this, 500L)
+                    // Align timer tick to next second boundary instead of polling 2x per second.
+                    handler.postDelayed(this, FocusTimerRepository.nextTickDelayMs(ctx))
                 } else {
                     runningLoop = false
                 }

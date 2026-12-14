@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
@@ -58,6 +59,12 @@ class LiquidGlassDrawable(
     private var lastW = -1
     private var lastH = -1
     private var effectiveRadius = cornerRadiusPx
+    private var hotspotShader: RadialGradient? = null
+    private var hotspotShaderRadius = -1f
+    private val hotspotMatrix = Matrix()
+
+    internal fun matchesConfig(radiusPx: Float, darkMode: Boolean, style: Style): Boolean =
+        this.darkMode == darkMode && this.style == style && kotlin.math.abs(this.cornerRadiusPx - radiusPx) < 0.5f
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
@@ -159,13 +166,20 @@ class LiquidGlassDrawable(
         if (pressed) {
             val cx = if (hotspotX >= 0f) hotspotX else cardRect.centerX()
             val cy = if (hotspotY >= 0f) hotspotY else cardRect.centerY()
-            val rad = maxOf(cardRect.width(), cardRect.height()) * 0.65f
-            hotspotPaint.shader = RadialGradient(
-                cx, cy, rad.coerceAtLeast(1f),
-                if (darkMode) 0x22FFFFFF else 0x33FFFFFF,
-                0x00FFFFFF,
-                Shader.TileMode.CLAMP
-            )
+            val rad = (maxOf(cardRect.width(), cardRect.height()) * 0.65f).coerceAtLeast(1f)
+            val shader = hotspotShader?.takeIf { kotlin.math.abs(hotspotShaderRadius - rad) < 1f }
+                ?: RadialGradient(
+                    0f, 0f, rad,
+                    if (darkMode) 0x22FFFFFF else 0x33FFFFFF,
+                    0x00FFFFFF,
+                    Shader.TileMode.CLAMP
+                ).also {
+                    hotspotShader = it
+                    hotspotShaderRadius = rad
+                }
+            hotspotMatrix.setTranslate(cx, cy)
+            shader.setLocalMatrix(hotspotMatrix)
+            hotspotPaint.shader = shader
             canvas.drawRect(cardRect, hotspotPaint)
         }
         canvas.restoreToCount(save)

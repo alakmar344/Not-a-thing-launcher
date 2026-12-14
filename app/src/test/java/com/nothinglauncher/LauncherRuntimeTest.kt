@@ -23,17 +23,21 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherState
+import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.widget.custom.CustomWidgetManager
 import com.android.launcher3.widget.picker.WidgetsFullSheet
 import com.nothinglauncher.home.CustomizeSheet
 import com.nothinglauncher.home.NothingLauncher
+import com.nothinglauncher.perf.VisualTier
 import com.nothinglauncher.settings.NothingSettingsActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -145,11 +149,64 @@ class LauncherRuntimeTest {
         val header = launcher.appsView.findViewById<View>(R.id.nt_drawer_header)
         println("[runtime] drawer open: header=${header != null}, search=${launcher.appsView.searchUiManager.editText != null}")
         assertTrue("drawer header must be in the drawer", header != null)
+        val gridLm = launcher.appsView.activeRecyclerView.layoutManager as androidx.recyclerview.widget.GridLayoutManager
+        assertTrue(gridLm.spanSizeLookup.isSpanIndexCacheEnabled)
+        assertTrue(gridLm.spanSizeLookup.isSpanGroupIndexCacheEnabled)
         launcher.appsView.searchUiManager.editText?.setText("set")
         pump()
         launcher.appsView.searchUiManager.editText?.setText("")
         launcher.stateManager.goToState(LauncherState.NORMAL, false)
         pump()
+
+        // Dock invariants: labels stay hidden even with hideHomeLabels=false, dock glass updates dynamically,
+        // and optical blur/hotseat alpha clear cleanly at full occlusion.
+        val prefs = NothingPrefs.get(launcher)
+        val prevQuality = prefs.visualQuality
+        val prevHideLabels = prefs.hideHomeLabels
+        prefs.visualQuality = NothingPrefs.VisualQuality.FULL
+        prefs.hideHomeLabels = false
+        VisualTier.invalidate()
+        val dockIcons = launcher.hotseat.shortcutsAndWidgets
+        val syntheticDockIcon = BubbleTextView(launcher).apply {
+            text = "Camera"
+            setTextVisibility(true)
+        }
+        launcher.hotseat.addViewToCellLayout(
+            syntheticDockIcon,
+            -1,
+            View.generateViewId(),
+            CellLayoutLayoutParams(0, 0, 1, 1),
+            true
+        )
+        dockIcons.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)
+        )
+        dockIcons.layout(0, 0, 1000, 200)
+        pump(4)
+        assertEquals(0f, BubbleTextView.TEXT_ALPHA_PROPERTY.get(syntheticDockIcon), 0.001f)
+        assertTrue(dockIcons.background is android.graphics.drawable.InsetDrawable)
+        launcher.onAllAppsTransition(0.5f)
+        val (wsMid, _) = launcher.debugOpticalBlurPx()
+        assertTrue("Expected intermediate workspace blur on FULL tier", wsMid > 0f)
+        launcher.onAllAppsTransition(1f)
+        assertEquals(0f, launcher.hotseat.alpha, 0.001f)
+        assertEquals(0f to 0f, launcher.debugOpticalBlurPx())
+        launcher.onAllAppsTransition(0f)
+        assertEquals(1f, launcher.hotseat.alpha, 0.001f)
+        launcher.hotseat.removeView(syntheticDockIcon)
+        dockIcons.measure(
+            View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)
+        )
+        dockIcons.layout(0, 0, 1000, 200)
+        pump(4)
+        if (dockIcons.childCount == 0) {
+            assertNull(dockIcons.background)
+        }
+        prefs.visualQuality = prevQuality
+        prefs.hideHomeLabels = prevHideLabels
+        VisualTier.invalidate()
 
         // Long-press menu (v10 customize sheet) and the stock widget picker.
         launcher.showDefaultOptions(100f, 100f)

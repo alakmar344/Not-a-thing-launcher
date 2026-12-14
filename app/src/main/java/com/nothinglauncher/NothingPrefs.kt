@@ -43,33 +43,43 @@ class NothingPrefs private constructor(context: Context) {
 
     private fun getBool(key: String, def: Boolean): Boolean {
         mem(key).let { if (it !== Unset) return it as? Boolean ?: def }
-        return sp?.getBoolean(key, def) ?: def
+        val loaded = sp?.getBoolean(key, def) ?: def
+        memFallback[key] = loaded
+        return loaded
     }
 
     private fun putBool(key: String, v: Boolean) = put(key, v) { putBoolean(key, v) }
 
     private fun getInt(key: String, def: Int): Int {
         mem(key).let { if (it !== Unset) return it as? Int ?: def }
-        return sp?.getInt(key, def) ?: def
+        val loaded = sp?.getInt(key, def) ?: def
+        memFallback[key] = loaded
+        return loaded
     }
 
     private fun putInt(key: String, v: Int) = put(key, v) { putInt(key, v) }
 
     private fun getLong(key: String, def: Long): Long {
         mem(key).let { if (it !== Unset) return it as? Long ?: def }
-        return sp?.getLong(key, def) ?: def
+        val loaded = sp?.getLong(key, def) ?: def
+        memFallback[key] = loaded
+        return loaded
     }
 
     private fun putLong(key: String, v: Long) = put(key, v) { putLong(key, v) }
 
     private fun getStr(key: String, def: String = ""): String {
         mem(key).let { if (it !== Unset) return (it as? String) ?: def }
-        return sp?.getString(key, def) ?: def
+        val loaded = sp?.getString(key, def) ?: def
+        memFallback[key] = loaded
+        return loaded
     }
 
     private fun getNullableStr(key: String): String? {
         mem(key).let { if (it !== Unset) return it as? String }
-        return sp?.getString(key, null)
+        val loaded = sp?.getString(key, null)
+        memFallback[key] = loaded ?: NULL
+        return loaded
     }
 
     private fun putStr(key: String, v: String?) = put(key, v) {

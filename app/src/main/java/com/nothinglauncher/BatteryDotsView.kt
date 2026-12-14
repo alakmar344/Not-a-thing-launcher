@@ -103,10 +103,10 @@ class BatteryDotsView @JvmOverloads constructor(
 
     private var pulse = 1f
     private var pulseAnimator: ValueAnimator? = null
-
+    private var lastPulseFrameAt = 0L
     private val lowThreshold = 15
-
     private var receiverRegistered = false
+    private val visibilityListener = { syncForegroundState() }
 
     private val pulseSteps = com.nothinglauncher.perf.VisualTier.effects(context).pulseSteps
 
@@ -178,9 +178,8 @@ class BatteryDotsView @JvmOverloads constructor(
         sweepArcPaint.color = activeColor
 
         for (i in 0 until dotCount) {
-            val angle = -90.0 + i * (360.0 / dotCount)
-            val dx = cx + ringR * cos(Math.toRadians(angle)).toFloat()
-            val dy = cy + ringR * sin(Math.toRadians(angle)).toFloat()
+            val dx = cx + ringR * COS_36[i]
+            val dy = cy + ringR * SIN_36[i]
             val isLit = i < litCount
             val isTip = charging && litCount > 0 && i == litCount - 1
             if (isTip) {
@@ -203,7 +202,7 @@ class BatteryDotsView @JvmOverloads constructor(
         canvas.drawText("$levelText%", cx, pctY, percentPaint)
 
         if (charging || low) {
-            val status = if (charging) context.getString(R.string.charging) else context.getString(R.string.battery_low)
+            val status = if (charging) labelCharging else labelLow
             labelPaint.color = if (low) accentPaint.color else onPaint.color
             labelPaint.alpha = if (low) 255 else 160
             labelPaint.textSize = (size * 0.088f).coerceIn(9.5f * density, 11.5f * density)
@@ -213,16 +212,44 @@ class BatteryDotsView @JvmOverloads constructor(
     }
 
     private companion object {
-        val COS_40 = FloatArray(40) { i -> cos(Math.toRadians(-90.0 + i * 360.0 / 40.0)).toFloat() }
-        val SIN_40 = FloatArray(40) { i -> sin(Math.toRadians(-90.0 + i * 360.0 / 40.0)).toFloat() }
+        val COS_36 = FloatArray(36) { i -> cos(Math.toRadians(-90.0 + i * 360.0 / 36.0)).toFloat() }
+        val SIN_36 = FloatArray(36) { i -> sin(Math.toRadians(-90.0 + i * 360.0 / 36.0)).toFloat() }
+    }
+
+    private fun isVisibleAndActive(): Boolean =
+        isAttachedToWindow &&
+            windowVisibility == VISIBLE &&
+            visibility == VISIBLE &&
+            isShown &&
+            com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this)
+
+    private fun syncReceiver() {
+        val wantReceiver = isVisibleAndActive()
+        if (wantReceiver && !receiverRegistered) {
+            try {
+                ContextCompat.registerReceiver(
+                    context, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+                receiverRegistered = true
+                queryInitialBattery()
+            } catch (_: Throwable) {}
+        } else if (!wantReceiver && receiverRegistered) {
+            try {
+                context.unregisterReceiver(batteryReceiver)
+                receiverRegistered = false
+            } catch (_: Throwable) {}
+        }
+    }
+
+    private fun syncForegroundState() {
+        syncReceiver()
+        updatePulse()
     }
 
     private fun updatePulse() {
         val shouldPulse = charging &&
-            isAttachedToWindow &&
-            windowVisibility == VISIBLE &&
-            visibility == VISIBLE &&
-            isShown &&
+            isVisibleAndActive() &&
             com.nothinglauncher.perf.VisualTier.motionAllowed(context)
         if (shouldPulse && pulseAnimator == null) {
             pulseAnimator = ValueAnimator.ofFloat(0f, 1f, 0f).apply {
@@ -231,10 +258,16 @@ class BatteryDotsView @JvmOverloads constructor(
                 interpolator = LinearInterpolator()
                 addUpdateListener {
                     val v = it.animatedValue as Float
-                    // Lite/balanced tiers quantise the pulse: the animator still ticks per frame
-                    // (cheap), but the ring only redraws when the visible step changes.
                     val q = if (pulseSteps > 0) (v * pulseSteps).roundToInt() / pulseSteps.toFloat() else v
-                    if (q != pulse) { pulse = q; invalidate() }
+                    if (q != pulse) {
+                        if (pulseSteps == 0) {
+                            val now = android.os.SystemClock.uptimeMillis()
+                            if (now - lastPulseFrameAt < 48L) return@addUpdateListener
+                            lastPulseFrameAt = now
+                        }
+                        pulse = q
+                        invalidate()
+                    }
                 }
                 start()
             }
@@ -247,21 +280,12 @@ class BatteryDotsView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        updatePulse()
-        if (!receiverRegistered) {
-            try {
-                // A protected system broadcast, so it is delivered to a not-exported receiver;
-                // stating the flag keeps this correct under Android 14+'s registration rules.
-                ContextCompat.registerReceiver(
-                    context, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                    ContextCompat.RECEIVER_NOT_EXPORTED
-                )
-                receiverRegistered = true
-            } catch (_: Throwable) {}
-        }
+        com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+        syncForegroundState()
     }
 
     override fun onDetachedFromWindow() {
+        com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
         super.onDetachedFromWindow()
         pulseAnimator?.cancel()
         pulseAnimator = null
@@ -275,16 +299,16 @@ class BatteryDotsView @JvmOverloads constructor(
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        updatePulse()
+        syncForegroundState()
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)
-        updatePulse()
+        syncForegroundState()
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
-        updatePulse()
+        syncForegroundState()
     }
 }

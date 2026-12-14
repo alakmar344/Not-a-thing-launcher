@@ -112,10 +112,14 @@ class KineticMatrixView @JvmOverloads constructor(
     internal val beadY = FloatArray(BEAD_COUNT) { 2f + (it / 6) * 2.4f }
     private val beadVx = FloatArray(BEAD_COUNT)
     private val beadVy = FloatArray(BEAD_COUNT)
+    @androidx.annotation.VisibleForTesting
+    internal fun isGravitySleeping(): Boolean = gravitySleeping
+
     private var accelGx = 0f
     private var accelGy = 3.2f
     private var hasSensorSample = false
-    private var gravityPhase = 0f
+    private var idleGravityTicks = 0
+    private var gravitySleeping = false
     private var touchActive = false
     private var touchGridX = COLS * 0.5f
     private var touchGridY = ROWS * 0.5f
@@ -150,6 +154,8 @@ class KineticMatrixView @JvmOverloads constructor(
     private var geomH = -1
     private val cellCx = FloatArray(COLS)
     private val cellCy = FloatArray(ROWS)
+    private val prevBeadX = FloatArray(BEAD_COUNT)
+    private val prevBeadY = FloatArray(BEAD_COUNT)
     private val snakeDrawFlags = ByteArray(COLS * ROWS)
     private var cachedDisplayRotation = Surface.ROTATION_0
 
@@ -159,6 +165,7 @@ class KineticMatrixView @JvmOverloads constructor(
     private var sensorRegistered = false
     private var running = false
     private var reportedWindowVisible: Boolean? = null
+    private val visibilityListener = { updateRunning() }
 
     init {
         kickGravityBeads()
@@ -345,10 +352,23 @@ class KineticMatrixView @JvmOverloads constructor(
             beadX[i] += beadVx[i] * dt * 5f
             beadY[i] += beadVy[i] * dt * 5f
 
-            if (beadX[i] < margin) { beadX[i] = margin; beadVx[i] = abs(beadVx[i]) * 0.68f }
-            if (beadX[i] > COLS - margin) { beadX[i] = COLS - margin; beadVx[i] = -abs(beadVx[i]) * 0.68f }
-            if (beadY[i] < margin) { beadY[i] = margin; beadVy[i] = abs(beadVy[i]) * 0.68f }
-            if (beadY[i] > ROWS - margin) { beadY[i] = ROWS - margin; beadVy[i] = -abs(beadVy[i]) * 0.68f }
+            if (beadX[i] < margin) {
+                beadX[i] = margin
+                beadVx[i] = if (abs(beadVx[i]) < 0.28f) 0f else abs(beadVx[i]) * 0.55f
+            }
+            if (beadX[i] > COLS - margin) {
+                beadX[i] = COLS - margin
+                beadVx[i] = if (abs(beadVx[i]) < 0.28f) 0f else -abs(beadVx[i]) * 0.55f
+            }
+            if (beadY[i] < margin) {
+                beadY[i] = margin
+                beadVy[i] = if (abs(beadVy[i]) < 0.28f) 0f else abs(beadVy[i]) * 0.55f
+            }
+            if (beadY[i] > ROWS - margin) {
+                beadY[i] = ROWS - margin
+                beadVy[i] = if (abs(beadVy[i]) < 0.28f) 0f else -abs(beadVy[i]) * 0.55f
+                beadVx[i] *= 0.85f
+            }
         }
         dragImpulseVx *= 0.65f
         dragImpulseVy *= 0.65f
@@ -356,21 +376,29 @@ class KineticMatrixView @JvmOverloads constructor(
         val minDist = 1.05f
         val minDistSq = minDist * minDist
         for (i in 0 until BEAD_COUNT) {
-            val xi = beadX[i]
-            val yi = beadY[i]
             for (j in i + 1 until BEAD_COUNT) {
-                val dx = beadX[j] - xi
-                val dy = beadY[j] - yi
+                val dx = beadX[j] - beadX[i]
+                val dy = beadY[j] - beadY[i]
                 val distSq = dx * dx + dy * dy
                 if (distSq > 0.000001f && distSq < minDistSq) {
                     val dist = kotlin.math.sqrt(distSq)
                     val push = (minDist - dist) * 0.45f
                     val nx = dx / dist
                     val ny = dy / dist
-                    beadX[i] -= nx * push
-                    beadY[i] -= ny * push
-                    beadX[j] += nx * push
-                    beadY[j] += ny * push
+                    beadX[i] = (beadX[i] - nx * push).coerceIn(margin, COLS - margin)
+                    beadY[i] = (beadY[i] - ny * push).coerceIn(margin, ROWS - margin)
+                    beadX[j] = (beadX[j] + nx * push).coerceIn(margin, COLS - margin)
+                    beadY[j] = (beadY[j] + ny * push).coerceIn(margin, ROWS - margin)
+                    if (beadY[i] >= ROWS - margin && beadVy[i] > 0f) beadVy[i] = 0f
+                    if (beadY[j] >= ROWS - margin && beadVy[j] > 0f) beadVy[j] = 0f
+                    val vn = (beadVx[j] - beadVx[i]) * nx + (beadVy[j] - beadVy[i]) * ny
+                    if (vn < 0f) {
+                        val imp = vn * 0.65f
+                        beadVx[i] += nx * imp
+                        beadVy[i] += ny * imp
+                        beadVx[j] -= nx * imp
+                        beadVy[j] -= ny * imp
+                    }
                 }
             }
         }
@@ -382,14 +410,36 @@ class KineticMatrixView @JvmOverloads constructor(
             val calmPower = !VisualTier.motionAllowed(context) && !touchActive
             when (mode) {
                 Mode.GRAVITY -> {
-                    gravityPhase += 0.08f
                     var gx = accelGx
                     var gy = accelGy
-                    if (!touchActive && (!hasSensorSample || hypot(gx, gy) < 0.45f)) {
-                        gx += sin(gravityPhase) * 1.4f
-                        gy = 1.6f + cos(gravityPhase * 0.7f) * 1.1f
+                    if (!touchActive && !hasSensorSample) {
+                        gx = 0f
+                        gy = 1.8f
+                    }
+                    var maxMoveSq = 0f
+                    if (!touchActive) {
+                        for (i in 0 until BEAD_COUNT) {
+                            prevBeadX[i] = beadX[i]
+                            prevBeadY[i] = beadY[i]
+                        }
                     }
                     stepPhysics(gx, gy, dt = if (calmPower) 0.045f else 0.032f)
+                    if (!touchActive) {
+                        for (i in 0 until BEAD_COUNT) {
+                            val dx = beadX[i] - prevBeadX[i]
+                            val dy = beadY[i] - prevBeadY[i]
+                            val dSq = dx * dx + dy * dy
+                            if (dSq > maxMoveSq) maxMoveSq = dSq
+                        }
+                        if (maxMoveSq < 0.0004f) idleGravityTicks++ else idleGravityTicks = 0
+                        if (idleGravityTicks >= 20 && (hasSensorSample || idleGravityTicks >= 28)) {
+                            gravitySleeping = true
+                            invalidate()
+                            return
+                        }
+                    } else {
+                        idleGravityTicks = 0
+                    }
                     invalidate()
                     postDelayed(this, if (calmPower) 64L else 32L)
                 }
@@ -407,17 +457,32 @@ class KineticMatrixView @JvmOverloads constructor(
         }
     }
 
+    private fun wakePhysics() {
+        idleGravityTicks = 0
+        if (gravitySleeping && running && mode == Mode.GRAVITY) {
+            gravitySleeping = false
+            removeCallbacks(ticker)
+            post(ticker)
+        }
+    }
+
     private fun updateRunning() {
         val effectiveWindowVisible = reportedWindowVisible ?: (windowVisibility == VISIBLE)
         val shouldRun = !VisualTier.isTestOverrideActive() &&
             isAttachedToWindow &&
             effectiveWindowVisible &&
             visibility == VISIBLE &&
-            isShown
+            isShown &&
+            com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this)
         val wantSensor = shouldRun && mode == Mode.GRAVITY && accelSensor != null
         if (wantSensor && !sensorRegistered) {
+            val rate = if (VisualTier.current(context) == VisualTier.Tier.RICH) {
+                SensorManager.SENSOR_DELAY_UI
+            } else {
+                SensorManager.SENSOR_DELAY_NORMAL
+            }
             sensorRegistered = sensorManager?.registerListener(
-                this, accelSensor, SensorManager.SENSOR_DELAY_GAME
+                this, accelSensor, rate
             ) == true
         } else if (!wantSensor && sensorRegistered) {
             sensorManager?.unregisterListener(this)
@@ -426,12 +491,17 @@ class KineticMatrixView @JvmOverloads constructor(
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(ticker)
-        if (running) post(ticker)
+        if (running) {
+            idleGravityTicks = 0
+            gravitySleeping = false
+            post(ticker)
+        }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         cachedDisplayRotation = currentDisplayRotation()
+        com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
         updateRunning()
         post { if (isAttachedToWindow) updateRunning() }
     }
@@ -444,6 +514,7 @@ class KineticMatrixView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         running = false
         reportedWindowVisible = null
+        com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
         removeCallbacks(ticker)
         if (sensorRegistered) {
             sensorManager?.unregisterListener(this)
@@ -501,8 +572,12 @@ class KineticMatrixView @JvmOverloads constructor(
             Surface.ROTATION_270 -> { sx = rawY; sy = rawX }
             else -> { sx = -rawX; sy = rawY }
         }
-        accelGx = sx.coerceIn(-12f, 12f)
-        accelGy = sy.coerceIn(-12f, 12f)
+        val clampedX = sx.coerceIn(-12f, 12f)
+        val clampedY = sy.coerceIn(-12f, 12f)
+        val delta = abs(clampedX - accelGx) + abs(clampedY - accelGy)
+        accelGx = clampedX
+        accelGy = clampedY
+        if (delta >= 0.35f) wakePhysics()
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -552,6 +627,7 @@ class KineticMatrixView @JvmOverloads constructor(
                         touchGridY = gy
                         dragImpulseVx = 0f
                         dragImpulseVy = 0f
+                        wakePhysics()
                         if (!running) {
                             stepPhysics(accelGx, accelGy)
                         }
@@ -564,6 +640,7 @@ class KineticMatrixView @JvmOverloads constructor(
                         touchActive = true
                         touchGridX = gx
                         touchGridY = gy
+                        wakePhysics()
                         if (!running) {
                             stepPhysics(accelGx, accelGy)
                         }

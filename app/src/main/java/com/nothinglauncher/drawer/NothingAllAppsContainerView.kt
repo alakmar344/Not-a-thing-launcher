@@ -63,20 +63,29 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var dotWaveIndex: DotWaveIndexView? = null
 
     private val categorySyncObserver = object : RecyclerView.AdapterDataObserver() {
-        private val schedule = Runnable {
+        val schedule = Runnable {
             if (!applyingCategories) applyCategoriesIfNeeded()
         }
 
         override fun onChanged() {
-            if (!applyingCategories) post(schedule)
+            if (!applyingCategories) {
+                removeCallbacks(schedule)
+                post(schedule)
+            }
         }
 
         override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-            if (!applyingCategories) post(schedule)
+            if (!applyingCategories) {
+                removeCallbacks(schedule)
+                post(schedule)
+            }
         }
 
         override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
-            if (!applyingCategories) post(schedule)
+            if (!applyingCategories) {
+                removeCallbacks(schedule)
+                post(schedule)
+            }
         }
     }
 
@@ -132,6 +141,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val baseSizer = adapter.layoutManager.spanSizeLookup
         val drawerListCols = BigScreenUi.drawerListColumns(context).coerceAtLeast(1)
         adapter.layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            init {
+                isSpanIndexCacheEnabled = true
+                isSpanGroupIndexCacheEnabled = true
+            }
+
             override fun getSpanSize(position: Int): Int {
                 val items = appsList.adapterItems
                 val item = if (position in items.indices) items[position] else null
@@ -251,6 +265,22 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     override fun rebindAdapters(force: Boolean) {
         super.rebindAdapters(force)
         ensureObserverAttached()
+        ensureDotWaveAttached()
+        val highTier = com.nothinglauncher.perf.VisualTier.current(context) != com.nothinglauncher.perf.VisualTier.Tier.LITE
+        fun tuneRv(rv: RecyclerView?) {
+            rv ?: return
+            rv.setHasFixedSize(true)
+            if (highTier) rv.setItemViewCacheSize(16)
+        }
+        tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view))
+        tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view_work))
+        tuneRv(activeRecyclerView)
+        tuneRv(searchRecyclerView)
+        AppCategorizer.prewarmAsync(context, appsStore?.apps) {
+            if (isAttachedToWindow && prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+                applyCategoriesIfNeeded(forceRebuild = true)
+            }
+        }
         searchRecyclerView?.let { srv ->
             @Suppress("UNCHECKED_CAST")
             searchAppsList = srv.apps as? AlphabeticalAppsList<Launcher>
@@ -297,6 +327,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     }
 
     private fun applyCategoriesIfNeeded(forceRebuild: Boolean = false) {
+        removeCallbacks(categorySyncObserver.schedule)
         if (isSearching) return
         if (prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
         applyCategoriesToList(mainAppsList, mainAdapter, forceRebuild)

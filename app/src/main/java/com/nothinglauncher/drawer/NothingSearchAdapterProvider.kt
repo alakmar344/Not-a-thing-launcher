@@ -210,11 +210,11 @@ class NothingSearchAdapterProvider(
             ""
         }
         holder.tag.text = if (position == 0 || currSec != prevSec) currSec else ""
+        view.tag = info
         val size = (36 * ctx.resources.displayMetrics.density).toInt()
-        val bmp = info.bitmap.icon
         val pkg = cn?.packageName ?: info.targetPackage
-        if (bmp != null) {
-            holder.iconView.setImageDrawable(android.graphics.drawable.BitmapDrawable(ctx.resources, bmp))
+        if (!info.bitmap.isNullOrLowRes()) {
+            holder.iconView.setImageDrawable(android.graphics.drawable.BitmapDrawable(ctx.resources, info.bitmap.icon))
         } else if (!pkg.isNullOrBlank()) {
             val packPkg = prefs.iconPackPackage
             val style = NothingIconLogic.currentStyle(ctx)
@@ -227,25 +227,35 @@ class NothingSearchAdapterProvider(
             if (cachedDrawable != null) {
                 holder.iconView.setImageDrawable(cachedDrawable)
             } else {
-                val customDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
-                    IconPackManager.loadOverrideDrawable(ctx, spec)
-                }
-                val packIcon = customDrawable ?: if (packPkg.isNotBlank() && cn != null) {
-                    IconPackManager.loadIconForComponent(ctx, packPkg, cn)
-                } else {
-                    null
-                }
-                val d = packIcon ?: try { ctx.packageManager.getApplicationIcon(pkg) } catch (_: Throwable) { null }
-                if (d != null) {
-                    holder.iconView.setImageDrawable(IconFactory.render(ctx.resources, d, style, size, cacheKey = cacheKey, shape = shape))
-                } else {
-                    holder.iconView.setImageDrawable(null)
+                // Keep placeholder if any and render missing/low-res icon off the UI thread.
+                holder.iconView.setImageDrawable(
+                    info.bitmap.icon?.let { android.graphics.drawable.BitmapDrawable(ctx.resources, it) }
+                )
+                com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                    val customDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
+                        IconPackManager.loadOverrideDrawable(ctx, spec)
+                    }
+                    val packIcon = customDrawable ?: if (packPkg.isNotBlank() && cn != null) {
+                        IconPackManager.loadIconForComponent(ctx, packPkg, cn)
+                    } else {
+                        null
+                    }
+                    val d = packIcon ?: try { ctx.packageManager.getApplicationIcon(pkg) } catch (_: Throwable) { null }
+                    val rendered = d?.let {
+                        IconFactory.render(ctx.resources, it, style, size, cacheKey = cacheKey, shape = shape)
+                    }
+                    if (rendered != null) {
+                        holder.iconView.post {
+                            if (view.tag === info) {
+                                holder.iconView.setImageDrawable(rendered)
+                            }
+                        }
+                    }
                 }
             }
         } else {
             holder.iconView.setImageDrawable(null)
         }
-        view.tag = info
     }
 
     override fun launchHighlightedItem(): Boolean {

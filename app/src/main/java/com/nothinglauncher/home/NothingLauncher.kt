@@ -58,6 +58,7 @@ import com.nothinglauncher.drawer.DrawerHeader
 import com.nothinglauncher.drawer.HiddenVaultSheet
 import com.nothinglauncher.drawer.NothingAllAppsContainerView
 import com.nothinglauncher.icons.NothingIconLogic
+import com.nothinglauncher.perf.HomeSurfaceVisibility
 import com.nothinglauncher.perf.VisualTier
 import com.nothinglauncher.space.EssentialSpaceOverlay
 import com.nothinglauncher.widgets.BatteryCalendarWidget
@@ -97,6 +98,11 @@ class NothingLauncher : Launcher() {
     private var overlayBlurAnimator: ValueAnimator? = null
     private var customizeBlurAnimator: ValueAnimator? = null
     private var isResumedState = false
+    private var dockGlassDark: Boolean? = null
+    private var dockGlassBg: InsetDrawable? = null
+    private val settlePageVisibility = Runnable {
+        HomeSurfaceVisibility.setActivePage(window?.decorView, workspace?.currentPage ?: -1)
+    }
     private var cachedDrawerHeaderRef: java.lang.ref.WeakReference<DrawerHeader>? = null
     private var cachedSearchPillRef: java.lang.ref.WeakReference<HotseatSearchPill>? = null
 
@@ -206,6 +212,7 @@ class NothingLauncher : Launcher() {
         applyBackdrop()
         applyCaffeineFlag()
         wireWorkspaceInteractions()
+        HomeSurfaceVisibility.registerHost(window.decorView, workspace)
         prefs.addListener(prefListener)
         // Icons are rendered for light or dark mode; re-render them after a switch.
         val night = NothingIconLogic.isNight(this)
@@ -218,6 +225,14 @@ class NothingLauncher : Launcher() {
 
     private var appliedBackground: NothingPrefs.Background? = null
     private var appliedTier: VisualTier.Tier? = null
+
+    override fun onStart() {
+        super.onStart()
+        HomeSurfaceVisibility.registerHost(window.decorView, workspace)
+        HomeSurfaceVisibility.setStarted(window.decorView, true)
+        HomeSurfaceVisibility.setActivePage(window.decorView, workspace?.currentPage ?: -1)
+        MediaSessionRepository.resume(this)
+    }
 
     override fun onResume() {
         super.onResume()
@@ -294,6 +309,12 @@ class NothingLauncher : Launcher() {
         pausedAt = SystemClock.elapsedRealtime()
     }
 
+    override fun onStop() {
+        HomeSurfaceVisibility.setStarted(window.decorView, false)
+        MediaSessionRepository.pause()
+        super.onStop()
+    }
+
     /**
      * When home goes to the background, close the widget picker: its previews are the
      * largest bitmaps Launcher3 holds for us and are rebuilt in a moment when reopened. Lite
@@ -322,6 +343,8 @@ class NothingLauncher : Launcher() {
         override fun onDestroy() {
         overlayBlurAnimator?.cancel()
         customizeBlurAnimator?.cancel()
+        workspace?.removeCallbacks(settlePageVisibility)
+        HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
         super.onDestroy()
@@ -360,6 +383,7 @@ class NothingLauncher : Launcher() {
                 window.setBackgroundDrawable(ColorDrawable(0))
             }
         }
+        dockGlassDark = null
         applyDockGlass()
     }
 
@@ -367,16 +391,23 @@ class NothingLauncher : Launcher() {
         val hs = hotseat ?: return
         val dockIcons = hs.shortcutsAndWidgets ?: return
         if (dockIcons.childCount == 0 || deviceProfile.isVerticalBarLayout) {
-            dockIcons.background = null
+            if (dockIcons.background != null) dockIcons.background = null
+            dockGlassBg = null
+            dockGlassDark = null
+            return
+        }
+        val isDark = LiquidGlassDrawable.isNight(this)
+        val existing = dockGlassBg
+        if (existing != null && dockGlassDark == isDark && dockIcons.background === existing) {
             return
         }
         val d = resources.displayMetrics.density
-        val isDark = LiquidGlassDrawable.isNight(this)
         val glass = LiquidGlassDrawable.forDock(this, isDark, 26f * d)
-        val topInset = (2 * d).toInt()
-        val bottomInset = if (prefs.hideHomeLabels) (6 * d).toInt() else (2 * d).toInt()
-        val horizOutset = 0
-        dockIcons.background = InsetDrawable(glass, horizOutset, topInset, horizOutset, bottomInset)
+        val vInset = (2 * d).toInt()
+        val inset = InsetDrawable(glass, 0, vInset, 0, vInset)
+        dockGlassDark = isDark
+        dockGlassBg = inset
+        dockIcons.background = inset
     }
 
     /** Frame-exact finger tracking from Launcher3's AllAppsTransitionController (60/120Hz). */
@@ -430,11 +461,17 @@ class NothingLauncher : Launcher() {
         }
     }
 
+    @androidx.annotation.VisibleForTesting
+    internal fun debugOpticalBlurPx(): Pair<Float, Float> = lastWorkspaceBlurPx to lastHotseatBlurPx
+
     private fun updateOpticalDepth() {
         val motion = VisualTier.motionAllowed(this)
         val tier = VisualTier.current(this)
         val allowBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && motion && tier != VisualTier.Tier.LITE
         val density = resources.displayMetrics.density
+        val blurStep = (2f * density).coerceAtLeast(1f)
+        val occluded = drawerProgress >= 0.99f || spaceProgress >= 0.99f
+        HomeSurfaceVisibility.setWorkspaceVisible(window?.decorView, !occluded)
 
         val wsDepth = maxOf(drawerProgress, spaceProgress, folderProgress, customizeProgress * 0.72f)
         val hsDepth = maxOf(
@@ -446,11 +483,12 @@ class NothingLauncher : Launcher() {
 
         workspace?.let { ws ->
             val scale = 1f - 0.065f * maxOf(drawerProgress, spaceProgress * 0.65f, folderProgress * 0.35f, customizeProgress * 0.90f)
-            val alpha = 1f - 0.55f * maxOf(drawerProgress, spaceProgress)
+            val alpha = if (occluded) 0f else (1f - 0.55f * maxOf(drawerProgress, spaceProgress)).coerceIn(0f, 1f)
             ws.scaleX = if (motion) scale else 1f
             ws.scaleY = if (motion) scale else 1f
-            ws.alpha = alpha.coerceIn(0.35f, 1f)
-            val targetBlurPx = if (allowBlur) ((wsDepth * 22f * density).toInt()).toFloat() else 0f
+            ws.alpha = alpha
+            val rawBlur = if (allowBlur && !occluded) wsDepth * 22f * density else 0f
+            val targetBlurPx = if (rawBlur >= 1f) kotlin.math.round(rawBlur / blurStep) * blurStep else 0f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastWorkspaceBlurPx) {
                 lastWorkspaceBlurPx = targetBlurPx
                 ws.setRenderEffect(
@@ -464,9 +502,10 @@ class NothingLauncher : Launcher() {
             val hsScale = 1f - 0.055f * customizeProgress
             hs.scaleX = if (motion) hsScale else 1f
             hs.scaleY = if (motion) hsScale else 1f
-            val hsAlpha = 1f - 0.85f * maxOf(drawerProgress, spaceProgress)
-            hs.alpha = hsAlpha.coerceIn(0.05f, 1f)
-            val targetBlurPx = if (allowBlur) ((hsDepth * 18f * density).toInt()).toFloat() else 0f
+            val hsAlpha = if (occluded) 0f else (1f - maxOf(drawerProgress, spaceProgress)).coerceIn(0f, 1f)
+            hs.alpha = hsAlpha
+            val rawBlur = if (allowBlur && !occluded) hsDepth * 18f * density else 0f
+            val targetBlurPx = if (rawBlur >= 1f) kotlin.math.round(rawBlur / blurStep) * blurStep else 0f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastHotseatBlurPx) {
                 lastHotseatBlurPx = targetBlurPx
                 hs.setRenderEffect(
@@ -486,8 +525,35 @@ class NothingLauncher : Launcher() {
     }
 
     private fun wireWorkspaceInteractions() {
+        hotseat?.shortcutsAndWidgets?.let { dockIcons ->
+            var lastCount = dockIcons.childCount
+            var posted = false
+            dockIcons.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                val count = dockIcons.childCount
+                val glassMismatch = (count > 0 && !deviceProfile.isVerticalBarLayout) != (dockGlassBg != null)
+                if ((count != lastCount || glassMismatch) && !posted) {
+                    lastCount = count
+                    posted = true
+                    dockIcons.post {
+                        posted = false
+                        if (isDestroyed) return@post
+                        applyDockGlass()
+                        for (i in 0 until dockIcons.childCount) {
+                            when (val c = dockIcons.getChildAt(i)) {
+                                is BubbleTextView -> c.setTextVisibility(false)
+                                is FolderIcon -> c.setTextVisible(false)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         workspace?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
             updateBackdropParallax(scrollX)
+            val ws = workspace ?: return@setOnScrollChangeListener
+            HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
+            ws.removeCallbacks(settlePageVisibility)
+            ws.postDelayed(settlePageVisibility, 140L)
         }
         dragLayer?.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
             override fun onChildViewAdded(parent: View?, child: View?) {
@@ -590,22 +656,23 @@ class NothingLauncher : Launcher() {
 
     private fun applyHomeLabelsVisibility() {
         val visible = !prefs.hideHomeLabels
-        fun applyContainer(vg: ViewGroup?) {
+        fun applyContainer(vg: ViewGroup?, targetVisible: Boolean) {
             if (vg == null) return
             for (i in 0 until vg.childCount) {
                 when (val child = vg.getChildAt(i)) {
-                    is BubbleTextView -> child.setTextVisibility(visible)
-                    is FolderIcon -> child.setTextVisible(visible)
+                    is BubbleTextView -> child.setTextVisibility(targetVisible)
+                    is FolderIcon -> child.setTextVisible(targetVisible)
                 }
             }
         }
-        hotseat?.shortcutsAndWidgets?.let { applyContainer(it) }
+        // Dock icons share compact cell height with no label room (matches AOSP CellLayout).
+        hotseat?.shortcutsAndWidgets?.let { applyContainer(it, false) }
         val ws = workspace ?: return
         for (p in 0 until ws.childCount) {
             val cell = ws.getChildAt(p) as? ViewGroup ?: continue
             for (c in 0 until cell.childCount) {
                 val shortcuts = cell.getChildAt(c) as? ViewGroup ?: continue
-                applyContainer(shortcuts)
+                applyContainer(shortcuts, visible)
             }
         }
     }

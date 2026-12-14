@@ -330,6 +330,8 @@ object AccentTheme {
             WidgetSurface.DEFAULT -> {
                 val isDark = LiquidGlassDrawable.isNight(context)
                 val useDarkSurface = isDark && !defaultLight
+                val cur = view.background as? LiquidGlassDrawable
+                if (cur != null && cur.matchesConfig(radius, useDarkSurface, LiquidGlassDrawable.Style.CARD)) return
                 view.background = LiquidGlassDrawable.forCard(context, useDarkSurface, radius)
             }
             WidgetSurface.DARK -> view.background = GradientDrawable(
@@ -346,6 +348,8 @@ object AccentTheme {
             }
             WidgetSurface.GLASS -> {
                 val isDark = LiquidGlassDrawable.isNight(context)
+                val cur = view.background as? LiquidGlassDrawable
+                if (cur != null && cur.matchesConfig(radius, isDark, LiquidGlassDrawable.Style.CARD)) return
                 view.background = LiquidGlassDrawable.forCard(context, isDark, radius)
             }
         }

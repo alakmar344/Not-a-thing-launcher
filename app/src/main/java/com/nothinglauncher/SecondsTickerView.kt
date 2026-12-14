@@ -49,6 +49,7 @@ class SecondsTickerView @JvmOverloads constructor(
     private val cal = Calendar.getInstance()
     private var second = cal.get(Calendar.SECOND)
     private var running = false
+    private val visibilityListener = { updateRunning() }
 
     init {
         // Purely decorative: the clock tile next to it already announces the time.
@@ -95,15 +96,24 @@ class SecondsTickerView @JvmOverloads constructor(
     }
 
     private fun updateRunning() {
-        val shouldRun = isAttachedToWindow && windowVisibility == VISIBLE && visibility == VISIBLE && isShown && previewSecond == null
+        val shouldRun = previewSecond == null && com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this)
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(ticker)
         if (running) post(ticker)
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); updateRunning() }
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); running = false; removeCallbacks(ticker) }
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+        updateRunning()
+    }
+    override fun onDetachedFromWindow() {
+        com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+        super.onDetachedFromWindow()
+        running = false
+        removeCallbacks(ticker)
+    }
     override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); updateRunning() }
     override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView, visibility); updateRunning() }
     override fun onVisibilityAggregated(isVisible: Boolean) { super.onVisibilityAggregated(isVisible); updateRunning() }
