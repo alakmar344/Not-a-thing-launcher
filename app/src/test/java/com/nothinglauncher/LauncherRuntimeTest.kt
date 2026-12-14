@@ -125,6 +125,13 @@ class LauncherRuntimeTest {
         val controller = Robolectric.buildActivity(NothingLauncher::class.java, home).setup()
         val launcher = controller.get()
         pump(80)
+        // Wait for background model/plugin binding under CPU load before asserting custom widgets.
+        var waitRounds = 0
+        while (waitRounds < 120 && CustomWidgetManager.INSTANCE.get(launcher).stream().count() < 4) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(50)
+            waitRounds++
+        }
         println("[runtime] home bound: workspace pages=${launcher.workspace.childCount}, views=${count(launcher.dragLayer)}")
 
         // Custom widgets registered with Launcher3 (the dot-matrix elements).

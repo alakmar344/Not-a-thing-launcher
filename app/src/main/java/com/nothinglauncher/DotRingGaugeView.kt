@@ -32,12 +32,19 @@ class DotRingGaugeView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.nothing_red)
         alpha = 64
     }
+    private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = ContextCompat.getColor(context, R.color.dot_on)
+        textAlign = Paint.Align.CENTER
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
+        fontFeatureSettings = "tnum"
+        letterSpacing = -0.03f
+    }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        letterSpacing = 0.10f
-        typeface = try { ResourcesCompat.getFont(context, R.font.space_mono_regular) } catch (_: Exception) { null }
+        letterSpacing = 0.01f
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
     }
 
     var progress01: Float = 0f
@@ -68,6 +75,7 @@ class DotRingGaugeView @JvmOverloads constructor(
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
         offPaint.color = sc.offDot
+        centerPaint.color = sc.onDot
         labelPaint.color = sc.textSecondary
         invalidate()
     }
@@ -164,26 +172,12 @@ class DotRingGaugeView @JvmOverloads constructor(
             }
         }
 
-        val raster = DotFont.rasterizeCached(centerText)
-        val pitch = min(ringR * 0.14f, (ringR * 1.25f) / raster.columns.coerceAtLeast(1))
-        val r = pitch * 0.37f
-        val textW = raster.columns * pitch
-        val textH = DotFont.ROWS * pitch
-        val x0 = cx - textW / 2f
-        val y0 = cy - textH / 2f - (if (subtitle.isNotBlank()) 6f * density else 0f)
-        var ry = y0 + 0.5f * pitch
-        for (row in 0 until DotFont.ROWS) {
-            val rowLit = raster.lit[row]
-            var rx = x0 + 0.5f * pitch
-            for (col in 0 until raster.columns) {
-                if (rowLit[col]) {
-                    canvas.drawCircle(rx, ry, r, onPaint)
-                }
-                rx += pitch
-            }
-            ry += pitch
-        }
-        if (subtitle.isNotBlank()) {
+        centerPaint.color = onPaint.color
+        centerPaint.textSize = (ringR * if (centerText.length >= 5) 0.44f else 0.56f).coerceIn(13f * density, 28f * density)
+        val hasSub = subtitle.isNotBlank()
+        val textCenterY = cy - (centerPaint.ascent() + centerPaint.descent()) * 0.5f - (if (hasSub) 5f * density else 0f)
+        canvas.drawText(centerText, cx, textCenterY, centerPaint)
+        if (hasSub) {
             val maxSubW = (ringR * 1.48f).coerceAtLeast(1f)
             if (drawnSubSource != subtitle || drawnSubMaxW != maxSubW) {
                 val fit = labelPaint.breakText(subtitle, true, maxSubW, null)
@@ -191,7 +185,7 @@ class DotRingGaugeView @JvmOverloads constructor(
                 drawnSubSource = subtitle
                 drawnSubMaxW = maxSubW
             }
-            canvas.drawText(drawnSubtitle, cx, y0 + textH + 14f * density, labelPaint)
+            canvas.drawText(drawnSubtitle, cx, textCenterY + 14f * density, labelPaint)
         }
     }
 

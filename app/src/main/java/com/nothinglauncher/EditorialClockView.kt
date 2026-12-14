@@ -67,11 +67,12 @@ class EditorialClockView @JvmOverloads constructor(
     private val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textColor
         typeface = try {
-            ResourcesCompat.getFont(context, R.font.space_grotesk)
+            ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold)
         } catch (_: Exception) {
             null
         }
-        letterSpacing = -0.04f
+        fontFeatureSettings = "tnum"
+        letterSpacing = -0.045f
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -139,7 +140,7 @@ class EditorialClockView @JvmOverloads constructor(
         val h = (height - paddingTop - paddingRight).toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val textSize = min(h * 0.78f, w * 0.28f).coerceAtLeast(26f * density)
+        val textSize = min(h * 0.84f, w * 0.30f).coerceAtLeast(28f * density)
         digitPaint.textSize = textSize
 
         val hw = digitPaint.measureText(hourStr)

@@ -15,7 +15,7 @@
         android:id="@+id/listAppTag"
         android:layout_width="20dp"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/space_grotesk_medium"
+        android:fontFamily="@font/plus_jakarta_medium"
         android:gravity="start"
         android:textColor="@color/text_tertiary"
         android:textSize="11.5sp" />
@@ -35,7 +35,7 @@
         android:layout_marginStart="16dp"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="@font/space_grotesk_medium"
+        android:fontFamily="@font/plus_jakarta_medium"
         android:maxLines="1"
         android:textSize="15.5sp" />
 </LinearLayout>

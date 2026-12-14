@@ -64,10 +64,10 @@ object SetupPosterRenderer {
         }
 
         val groteskMed = runCatching {
-            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.space_grotesk_medium)
+            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold)
         }.getOrNull() ?: Typeface.DEFAULT_BOLD
         val monoReg = runCatching {
-            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.space_mono_regular)
+            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
         }.getOrNull() ?: Typeface.MONOSPACE
 
         // 2. Top museum eyebrow header

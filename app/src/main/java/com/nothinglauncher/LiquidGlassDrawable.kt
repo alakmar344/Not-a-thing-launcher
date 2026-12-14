@@ -115,17 +115,17 @@ class LiquidGlassDrawable(
 
     private fun rebuildShaders(l: Float, t: Float, r: Float, b: Float, sheenBottom: Float) {
         val (topColor, bottomColor) = when (style) {
-            Style.SHEET -> if (darkMode) 0xE216161B.toInt() to 0xF00B0B0F.toInt()
-            else 0xF5FFFFFF.toInt() to 0xEBF4F2ED.toInt()
-            Style.DOCK -> if (darkMode) 0x94222229.toInt() to 0x7815151B.toInt()
-            else 0xCCFFFFFF.toInt() to 0xB8EFECE4.toInt()
-            Style.PILL -> if (darkMode) 0xA824242C.toInt() to 0x8E16161C.toInt()
-            else 0xE6FFFFFF.toInt() to 0xCEF2EFE7.toInt()
-            Style.ICON -> if (darkMode) 0xB825252E.toInt() to 0x9914141A.toInt()
-            else 0xEEFFFFFF.toInt() to 0xD2ECE8DF.toInt()
+            Style.SHEET -> if (darkMode) 0xF315151A.toInt() to 0xFA0C0C10.toInt()
+            else 0xFCFFFFFF.toInt() to 0xF5F3F1EC.toInt()
+            Style.DOCK -> if (darkMode) 0xAD202028.toInt() to 0x8F14141A.toInt()
+            else 0xDCFFFFFF.toInt() to 0xC6EFECE4.toInt()
+            Style.PILL -> if (darkMode) 0xB822222A.toInt() to 0x9C15151B.toInt()
+            else 0xEEFFFFFF.toInt() to 0xD8F2EFE7.toInt()
+            Style.ICON -> if (darkMode) 0xC423232C.toInt() to 0xA614141A.toInt()
+            else 0xF2FFFFFF.toInt() to 0xDCECE8DF.toInt()
             Style.TILE_FLAT,
-            Style.CARD -> if (darkMode) 0x9E202026.toInt() to 0x82141419.toInt()
-            else 0xE0FFFFFF.toInt() to 0xC7F1EFE9.toInt()
+            Style.CARD -> if (darkMode) 0xB21E1E24.toInt() to 0x96141419.toInt()
+            else 0xECFFFFFF.toInt() to 0xD6F1EFE9.toInt()
         }
         bodyPaint.shader = LinearGradient(l, t, l, b, topColor, bottomColor, Shader.TileMode.CLAMP)
 
@@ -140,9 +140,9 @@ class LiquidGlassDrawable(
         )
 
         val rimColors = if (darkMode) {
-            intArrayOf(0x36FFFFFF, 0x11FFFFFF, 0x04FFFFFF)
+            intArrayOf(0x48FFFFFF, 0x22FFFFFF, 0x16FFFFFF)
         } else {
-            intArrayOf(0xECFFFFFF.toInt(), 0x52E6E4DC, 0x14000000)
+            intArrayOf(0xFFFFFFFF.toInt(), 0x7EDCDAD2, 0x28000000)
         }
         rimPaint.shader = LinearGradient(l, t, r, b, rimColors, floatArrayOf(0f, 0.36f, 1f), Shader.TileMode.CLAMP)
     }
@@ -252,7 +252,7 @@ class LiquidGlassDrawable(
             accentStrokeColor: Int = 0
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (0.65f * d).coerceAtLeast(1f), Style.CARD, accentStrokeColor)
+            return LiquidGlassDrawable(radiusPx, darkMode, (0.85f * d).coerceAtLeast(1f), Style.CARD, accentStrokeColor)
         }
 
         fun forDock(
@@ -261,7 +261,7 @@ class LiquidGlassDrawable(
             radiusPx: Float = 28f * context.resources.displayMetrics.density
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (0.65f * d).coerceAtLeast(1f), Style.DOCK)
+            return LiquidGlassDrawable(radiusPx, darkMode, (0.85f * d).coerceAtLeast(1f), Style.DOCK)
         }
 
         fun forPill(
@@ -270,7 +270,7 @@ class LiquidGlassDrawable(
             radiusPx: Float = 28f * context.resources.displayMetrics.density
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (0.65f * d).coerceAtLeast(1f), Style.PILL)
+            return LiquidGlassDrawable(radiusPx, darkMode, (0.85f * d).coerceAtLeast(1f), Style.PILL)
         }
 
         fun forSheet(

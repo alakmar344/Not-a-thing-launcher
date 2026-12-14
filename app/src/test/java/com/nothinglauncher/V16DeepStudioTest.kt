@@ -431,7 +431,7 @@ class V16DeepStudioTest {
 
         gainPill.performClick()
         assertEquals(1.0f, prefs.soundscapeGain, 0.001f)
-        assertEquals("LVL 100%", gainPill.text.toString())
+        assertEquals("100%", gainPill.text.toString())
     }
 
     @Test

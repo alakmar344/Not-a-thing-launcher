@@ -402,7 +402,7 @@ class V14FeaturesTest {
         pill.performClick()
         assertEquals(2, prefs.kineticMode)
         assertEquals(context.getString(R.string.nt_kinetic_snake), pill.text.toString())
-        assertTrue(hint.text.toString().contains("SCORE"))
+        assertTrue(hint.text.toString().contains("Score", ignoreCase = true))
 
         pill.performClick()
         assertEquals(0, prefs.kineticMode)

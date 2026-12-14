@@ -193,7 +193,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             val current = grids.indexOf(currentGridName)
             if (current >= 0) {
                 SettingsUi.choiceRow(
-                    card, getString(R.string.nt_setting_grid), getString(R.string.nt_setting_grid_sub),
+                    card, getString(R.string.nt_setting_grid), null,
                     listOf("3 × 3", "4 × 4", "5 × 5"), current
                 ) { InvariantDeviceProfile.INSTANCE.get(this).setCurrentGrid(this, grids[it]) }
             } else {
@@ -201,26 +201,26 @@ class NothingSettingsActivity : AppCompatActivity() {
                 SettingsUi.infoRow(
                     card,
                     getString(R.string.nt_setting_big_bento),
-                    "$displayGrid · ${getString(R.string.nt_setting_big_bento_sub)}"
+                    displayGrid
                 )
             }
             SettingsUi.switchRow(
-                card, getString(R.string.setting_seconds), getString(R.string.setting_seconds_sub),
+                card, getString(R.string.setting_seconds), null,
                 prefs.showSeconds
             ) {
                 prefs.showSeconds = it
                 refreshAll()
             }
             SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_add_new), getString(R.string.nt_setting_add_new_sub),
+                card, getString(R.string.nt_setting_add_new), null,
                 launcherPrefs.getBoolean(KEY_ADD_ICON, true)
             ) { launcherPrefs.edit().putBoolean(KEY_ADD_ICON, it).apply() }
             SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_rotation), getString(R.string.nt_setting_rotation_sub),
+                card, getString(R.string.nt_setting_rotation), null,
                 LauncherPrefs.get(this).get(LauncherPrefs.ALLOW_ROTATION)
             ) { LauncherPrefs.get(this).put(LauncherPrefs.ALLOW_ROTATION.to(it)) }
             SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_lock_home), getString(R.string.nt_setting_lock_home_sub),
+                card, getString(R.string.nt_setting_lock_home), null,
                 prefs.lockHomeLayout
             ) { prefs.lockHomeLayout = it }
         }
@@ -241,7 +241,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.choiceRow(
                 card,
                 getString(R.string.nt_setting_icon_style),
-                getString(R.string.setting_icons_sub),
+                null,
                 listOf(
                     getString(R.string.nt_chip_ink),
                     getString(R.string.nt_chip_pure),
@@ -257,7 +257,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.choiceRow(
                 card,
                 getString(R.string.nt_setting_icon_shape),
-                getString(R.string.nt_setting_icon_shape_sub),
+                null,
                 listOf(getString(R.string.nt_shape_squircle), getString(R.string.nt_shape_circle)),
                 iconShapes.indexOf(NothingIconLogic.currentShape(this)).coerceAtLeast(0)
             ) { idx ->
@@ -287,7 +287,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 NothingPrefs.Background.WALLPAPER
             )
             SettingsUi.choiceRow(
-                card, getString(R.string.setting_background), getString(R.string.setting_background_sub),
+                card, getString(R.string.setting_background), null,
                 listOf(
                     getString(R.string.nt_chip_grid),
                     getString(R.string.nt_chip_silk),
@@ -300,30 +300,16 @@ class NothingSettingsActivity : AppCompatActivity() {
                 applySettingsBackdrop()
             }
 
-            lateinit var qualityRow: ItemSettingRowBinding
-            qualityRow = SettingsUi.choiceRow(
-                card, getString(R.string.setting_quality), qualitySubtitle(),
-                listOf(getString(R.string.quality_auto), getString(R.string.quality_lite), getString(R.string.quality_full)),
-                prefs.visualQuality.ordinal
-            ) {
-                val choice = NothingPrefs.VisualQuality.entries[it]
-                prefs.visualQuality = choice
-                if (choice == NothingPrefs.VisualQuality.AUTO) prefs.memoryPressureSeen = false
-                VisualTier.invalidate()
-                qualityRow.rowSubtitle.text = qualitySubtitle()
-                binding.settingsRoot.background = DotGridDrawable.forTier(this)
-            }
-
             SettingsUi.actionRow(
                 card,
                 getString(R.string.nt_setting_widget_surfaces),
-                getString(R.string.nt_setting_widget_surfaces_sub)
+                null
             ) {
                 CustomizeSheet.showWidgetSurfacesSheet(this)
             }
 
             SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_night_dim), getString(R.string.nt_setting_night_dim_sub),
+                card, getString(R.string.nt_setting_night_dim), null,
                 prefs.nightDimDots
             ) {
                 prefs.nightDimDots = it
@@ -381,23 +367,23 @@ class NothingSettingsActivity : AppCompatActivity() {
         // 4. ESSENTIAL SPACE, DESK HUD & PRIVACY
         SettingsUi.section(secondaryCol, getString(R.string.nt_section_essential), accent())
         SettingsUi.card(secondaryCol).also { card ->
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_desk_hud), getString(R.string.nt_setting_desk_hud_sub)) {
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_desk_hud), null) {
                 DeskHudActivity.launch(this)
             }
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_dream), getString(R.string.nt_setting_dream_sub)) {
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_dream), null) {
                 Intents.openDreamSettings(this)
             }
-            SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_mode), getString(R.string.nt_setting_focus_mode_sub), prefs.focusMode) {
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_mode), null, prefs.focusMode) {
                 prefs.focusMode = it
                 binding.settingsRoot.background = DotGridDrawable.forTier(this)
             }
-            SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), getString(R.string.nt_desk_subtitle), prefs.deskKeepAwake) {
+            SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), null, prefs.deskKeepAwake) {
                 prefs.deskKeepAwake = it
             }
             SettingsUi.switchRow(
                 card,
                 getString(R.string.nt_setting_focus_auto_sound),
-                getString(R.string.nt_setting_focus_auto_sound_sub),
+                null,
                 prefs.focusAutoSound
             ) {
                 prefs.focusAutoSound = it
@@ -423,9 +409,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                     refreshAll()
                 }
             }
-            dynamicRow(card, getString(R.string.nt_setting_open_vault), subProvider = {
-                getString(R.string.nt_setting_open_vault_sub)
-            }) {
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_open_vault), null) {
                 HiddenVaultSheet.openWithAuth(this) { refreshAll() }
             }
         }
@@ -450,16 +434,16 @@ class NothingSettingsActivity : AppCompatActivity() {
         // 6. PRESETS, BACKUP & HUB
         SettingsUi.section(secondaryCol, getString(R.string.nt_section_setup_backup), accent())
         SettingsUi.card(secondaryCol).also { card ->
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_open_hub), getString(R.string.nt_setting_open_hub_sub)) {
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_open_hub), null) {
                 startActivity(Intent(this, LauncherEntryActivity::class.java))
             }
-            SettingsUi.actionRow(card, getString(R.string.nt_presets_title), getString(R.string.nt_presets_short)) {
+            SettingsUi.actionRow(card, getString(R.string.nt_presets_title), null) {
                 SetupBackupManager.showPresetsSheet(this) { recreate() }
             }
-            SettingsUi.actionRow(card, getString(R.string.nt_backup_export), "JSON", trailingIcon = R.drawable.ic_backup) {
+            SettingsUi.actionRow(card, getString(R.string.nt_backup_export), null, trailingIcon = R.drawable.ic_backup) {
                 SetupBackupManager.launchExport(this)
             }
-            SettingsUi.actionRow(card, getString(R.string.nt_backup_import), ".nothing.json", trailingIcon = R.drawable.ic_backup) {
+            SettingsUi.actionRow(card, getString(R.string.nt_backup_import), null, trailingIcon = R.drawable.ic_backup) {
                 SetupBackupManager.launchImport(this)
             }
         }
@@ -471,10 +455,10 @@ class NothingSettingsActivity : AppCompatActivity() {
                 getString(if (isDefaultHome()) R.string.setting_default_on else R.string.setting_default_off)
             }) { requestDefaultHome() }
 
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_advanced), getString(R.string.nt_setting_advanced_sub)) {
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_advanced), null) {
                 Intents.start(this, Intent(this, com.android.launcher3.settings.SettingsActivity::class.java))
             }
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "19" }))
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "20" }))
         }
         refreshAll()
     }
@@ -516,23 +500,21 @@ class NothingSettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        val titleMatrix = DotMatrixView(this).apply {
-            text = "STUDIO 19"
-            dotColor = getColor(R.color.dot_on)
-            accentIndices = setOf(7, 8)
-            dotScale = 0.40f
-            layoutParams = LinearLayout.LayoutParams(0, (20 * d).toInt(), 1f)
+        val headerTitle = TextView(this).apply {
+            setText(R.string.nt_desk_title)
+            textSize = 18f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(this@NothingSettingsActivity, R.font.plus_jakarta_semibold)
+            setTextColor(getColor(R.color.text_primary))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val palettePill = TextView(this).apply {
-            textSize = 9.5f
-            isAllCaps = true
-            letterSpacing = 0.08f
+            textSize = 10.5f
             setTextColor(getColor(R.color.text_primary))
             setBackgroundResource(R.drawable.bg_pill_outline)
             gravity = android.view.Gravity.CENTER
             setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
         }
-        headerRow.addView(titleMatrix)
+        headerRow.addView(headerTitle)
         headerRow.addView(palettePill)
         card.addView(headerRow)
 
@@ -561,12 +543,13 @@ class NothingSettingsActivity : AppCompatActivity() {
         previewTile.addView(liveSeconds)
         card.addView(previewTile)
 
-        card.addView(TextView(this).apply {
-            setText(R.string.nt_setting_big_bento_sub)
+        val descTv = TextView(this).apply {
+            setText(R.string.nt_desk_subtitle)
             textSize = 12.5f
             setTextColor(getColor(R.color.text_secondary))
             setPadding(0, (10 * d).toInt(), 0, (12 * d).toInt())
-        })
+        }
+        card.addView(descTv)
 
         val actionsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -574,7 +557,7 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
         val enterDesk = TextView(this).apply {
             setText(R.string.nt_standby_hud_pill)
-            textSize = 10.5f
+            textSize = 11f
             setTextColor(getColor(R.color.pill_active_text))
             setBackgroundResource(R.drawable.bg_pill_white)
             gravity = android.view.Gravity.CENTER
@@ -588,8 +571,7 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
         val surfacesBtn = TextView(this).apply {
             setText(R.string.nt_setting_widget_surfaces)
-            textSize = 10.5f
-            isAllCaps = true
+            textSize = 11f
             setTextColor(getColor(R.color.text_primary))
             setBackgroundResource(R.drawable.bg_pill_outline)
             gravity = android.view.Gravity.CENTER
@@ -610,7 +592,7 @@ class NothingSettingsActivity : AppCompatActivity() {
 
         fun syncPreview() {
             val ac = AccentTheme.accentColor(this@NothingSettingsActivity)
-            titleMatrix.accentColor = ac
+            liveClock.accentColor = ac
             liveClock.accentColor = ac
             liveClock.glow = VisualTier.effects(this@NothingSettingsActivity).dotGlow
             liveSeconds.accentColor = ac

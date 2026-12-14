@@ -12,12 +12,15 @@
         android:id="@+id/sectionDot"
         android:layout_width="5dp"
         android:layout_height="5dp"
-        android:background="@drawable/dot_red" />
+        android:background="@drawable/dot_red"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/sectionTitle"
         style="@style/Text.Label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp" />
+        android:fontFamily="@font/plus_jakarta_medium"
+        android:letterSpacing="0.01"
+        android:textSize="12.5sp" />
 </LinearLayout>

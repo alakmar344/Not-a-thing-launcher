@@ -36,7 +36,7 @@ object Sheets {
                 addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                 attributes = attributes.apply {
                     blurBehindRadius = (BLUR_DP * context.resources.displayMetrics.density).toInt()
-                    dimAmount = 0.36f
+                    dimAmount = 0.52f
                 }
             }
         }
@@ -49,7 +49,7 @@ object Sheets {
         }
     }
 
-    private const val BLUR_DP = 24f
+    private const val BLUR_DP = 40f
 
     /** Shows [dialog] unless its activity is going away (avoids BadTokenException). */
     fun showSafely(context: Context, dialog: Dialog) {
@@ -157,7 +157,7 @@ object Sheets {
             textSize = 18f
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
             typeface = try {
-                androidx.core.content.res.ResourcesCompat.getFont(context, R.font.space_grotesk_medium)
+                androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
             } catch (_: Exception) {
                 null
             }

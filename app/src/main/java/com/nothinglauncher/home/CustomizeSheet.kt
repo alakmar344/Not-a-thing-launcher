@@ -282,14 +282,11 @@ object CustomizeSheet {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, (12 * d).toInt(), pad, pad)
         }
-        val title = DotMatrixView(context).apply {
-            text = context.getString(R.string.nt_setting_widget_surfaces).uppercase()
-            dotColor = context.getColor(R.color.text_primary)
-            dotScale = 0.40f
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                (18 * d).toInt()
-            )
+        val title = TextView(context).apply {
+            text = context.getString(R.string.nt_setting_widget_surfaces)
+            textSize = 18f
+            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold)
+            setTextColor(context.getColor(R.color.text_primary))
         }
         container.addView(title)
 

@@ -65,7 +65,7 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
             resetBtn.text = if (state.running || state.isStopwatch) {
                 ctx.getString(R.string.timer_reset)
             } else {
-                "${state.durationMinutes}M"
+                "${state.durationMinutes}m"
             }
         }
 

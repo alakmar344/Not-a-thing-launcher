@@ -232,7 +232,7 @@ class DotGridDrawable(
 
     override fun setAlpha(alpha: Int) {
         drawableAlpha = alpha.coerceIn(0, 255)
-        gridPaint.alpha = ((if (dimDots) 135 else 255) * drawableAlpha / 255f).roundToInt().coerceIn(0, 255)
+        gridPaint.alpha = ((if (dimDots) 85 else 130) * drawableAlpha / 255f).roundToInt().coerceIn(0, 255)
         updateLightMatrix()
         invalidateSelf()
     }
@@ -264,14 +264,14 @@ class DotGridDrawable(
             val night = LiquidGlassDrawable.isNight(context)
             val isSilk = prefs.background == NothingPrefs.Background.SILK
             val baseBg = context.getColor(R.color.nothing_bg)
-            val silkBot = if (night) 0xFF0A0B0F.toInt() else 0xFFEBE8E0.toInt()
-            val warmGlow = if (!fx.vignette) 0 else if (night) 0x16221916 else 0x44FFFFFF
+            val silkBot = if (night) 0xFF0A0B10.toInt() else 0xFFEBE8E0.toInt()
+            val warmGlow = if (!fx.vignette) 0 else if (night) 0x201D1E28 else 0x4CFFFFFF
             return DotGridDrawable(
                 density = context.resources.displayMetrics.density,
                 backgroundColor = baseBg,
                 dotColor = context.getColor(R.color.dot_off),
-                pitchDp = 20f,
-                dotRadiusDp = 0.85f,
+                pitchDp = 19f,
+                dotRadiusDp = 0.72f,
                 vignette = fx.vignette,
                 lightDotColor = if (fx.backdropLight && !isSilk) context.getColor(R.color.dot_lit_ambient) else 0,
                 rippleEnabled = !isSilk && tier != VisualTier.Tier.LITE && VisualTier.motionAllowed(context),

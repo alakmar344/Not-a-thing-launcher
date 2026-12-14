@@ -23,15 +23,16 @@
             android:id="@+id/mediaDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/mediaLabel"
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:layout_weight="1"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:text="@string/media_label"
             android:textColor="@color/text_secondary" />
 
@@ -81,11 +82,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="@font/space_grotesk_medium"
+                android:fontFamily="@font/plus_jakarta_semibold"
                 android:maxLines="1"
                 android:text="@string/media_title_default"
                 android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:textSize="14.5sp" />
 
             <TextView
                 android:id="@+id/mediaArtist"
@@ -94,10 +95,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:fontFamily="@font/space_grotesk"
+                android:fontFamily="@font/plus_jakarta"
                 android:maxLines="1"
                 android:text="@string/media_artist_default"
-                android:textSize="11.5sp" />
+                android:textSize="12sp" />
 
             <com.nothinglauncher.MediaDotsView
                 android:id="@+id/mediaVisualizer"

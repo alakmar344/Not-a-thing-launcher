@@ -176,7 +176,7 @@ object SettingsUi {
         val ctx = card.context
         val d = ctx.resources.displayMetrics.density
         val padPx = (3 * d).toInt()
-        val grotesk = try { ResourcesCompat.getFont(ctx, R.font.space_grotesk_medium) } catch (e: Exception) { null }
+        val grotesk = try { ResourcesCompat.getFont(ctx, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
 
         val container = SegmentedCapsuleView(ctx, options.size, padPx)
         val labelRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -237,7 +237,7 @@ object SettingsUi {
         }
         val labelPill = TextView(ctx).apply {
             textSize = 12f
-            typeface = try { ResourcesCompat.getFont(ctx, R.font.space_grotesk_medium) } catch (e: Exception) { null }
+            typeface = try { ResourcesCompat.getFont(ctx, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
             setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
         }
         val dotsHolder = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }

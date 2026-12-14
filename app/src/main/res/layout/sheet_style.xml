@@ -23,14 +23,15 @@
             android:layout_gravity="center_horizontal"
             android:background="@drawable/bg_drag_handle" />
 
-        <com.nothinglauncher.DotMatrixView
+        <TextView
+            style="@style/Text.Title"
             android:layout_width="wrap_content"
-            android:layout_height="18dp"
+            android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="12dp"
-            app:dmDotColor="@color/dot_on"
-            app:dmDotScale="0.42"
-            app:dmText="STYLE" />
+            android:fontFamily="@font/plus_jakarta_semibold"
+            android:text="@string/nt_tile_wallpaper"
+            android:textSize="18sp" />
     </LinearLayout>
 </FrameLayout>

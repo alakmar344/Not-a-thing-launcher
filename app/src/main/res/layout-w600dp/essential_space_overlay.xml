@@ -40,21 +40,22 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <com.nothinglauncher.DotMatrixView
-                        android:id="@+id/essentialHeaderDots"
+                    <TextView
+                        android:id="@+id/essentialHeaderTitle"
                         android:layout_width="wrap_content"
-                        android:layout_height="24dp"
-                        app:dmDotColor="@color/dot_on"
-                        app:dmDotScale="0.42"
-                        app:dmGravity="start"
-                        app:dmText="DOCK SPACE" />
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_bold"
+                        android:letterSpacing="-0.03"
+                        android:text="@string/essential_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="30sp" />
 
                     <TextView
                         android:id="@+id/essentialGreeting"
                         style="@style/Text.Label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="4dp"
                         android:text="@string/essential_subtitle" />
                 </LinearLayout>
 
@@ -115,14 +116,14 @@
                                 android:id="@+id/essentialBriefingDot"
                                 android:layout_width="6dp"
                                 android:layout_height="6dp"
-                                android:background="@drawable/dot_red" />
+                                android:background="@drawable/dot_red"
+                                android:visibility="gone" />
 
                             <TextView
                                 android:id="@+id/essentialBriefingLabel"
                                 style="@style/Text.Label"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:text="@string/essential_briefing" />
 
@@ -289,14 +290,13 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- System Vitals -->
+                    <!-- Vitals hidden on -1 Today to eliminate noisy hardware telemetry -->
                     <LinearLayout
+                        android:id="@+id/spaceVitalsCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_tile_dark"
-                        android:orientation="vertical"
-                        android:padding="18dp">
+                        android:visibility="gone"
+                        android:orientation="vertical">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -326,7 +326,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:fontFamily="@font/space_mono_regular"
+                            android:fontFamily="@font/plus_jakarta"
                             android:lineSpacingExtra="4dp"
                             android:textSize="12sp" />
 
@@ -374,14 +374,14 @@
                                 android:id="@+id/spaceHabitDot"
                                 android:layout_width="6dp"
                                 android:layout_height="6dp"
-                                android:background="@drawable/dot_red" />
+                                android:background="@drawable/dot_red"
+                                android:visibility="gone" />
 
                             <TextView
                                 android:id="@+id/spaceHabitTitle"
                                 style="@style/Text.Label"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:maxLines="1" />
@@ -445,13 +445,13 @@
                                 android:id="@+id/spaceRecDot"
                                 android:layout_width="6dp"
                                 android:layout_height="6dp"
-                                android:background="@drawable/dot_red" />
+                                android:background="@drawable/dot_red"
+                                android:visibility="gone" />
 
                             <TextView
                                 style="@style/Text.Label"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:text="@string/essential_capture" />
 
@@ -480,7 +480,7 @@
                             android:background="@drawable/fg_ripple_card"
                             android:clickable="true"
                             android:focusable="true"
-                            android:fontFamily="@font/space_mono_regular"
+                            android:fontFamily="@font/plus_jakarta"
                             android:lineSpacingExtra="5dp"
                             android:minHeight="84dp"
                             android:paddingTop="4dp"
@@ -643,13 +643,13 @@
                                 android:id="@+id/spaceMediaDot"
                                 android:layout_width="6dp"
                                 android:layout_height="6dp"
-                                android:background="@drawable/dot_red" />
+                                android:background="@drawable/dot_red"
+                                android:visibility="gone" />
 
                             <TextView
                                 style="@style/Text.Label"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:text="@string/media_label" />
 
@@ -688,7 +688,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:ellipsize="end"
-                                    android:fontFamily="@font/space_mono_bold"
+                                    android:fontFamily="@font/plus_jakarta_semibold"
                                     android:maxLines="1"
                                     android:textSize="13sp" />
 
@@ -699,7 +699,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:ellipsize="end"
-                                    android:fontFamily="@font/space_mono_regular"
+                                    android:fontFamily="@font/plus_jakarta"
                                     android:maxLines="1"
                                     android:textSize="10sp" />
 
@@ -769,13 +769,13 @@
                                 android:id="@+id/spaceDigestDot"
                                 android:layout_width="6dp"
                                 android:layout_height="6dp"
-                                android:background="@drawable/dot_red" />
+                                android:background="@drawable/dot_red"
+                                android:visibility="gone" />
 
                             <TextView
                                 style="@style/Text.Label"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
                                 android:layout_weight="1"
                                 android:text="@string/nt_digest_title" />
 

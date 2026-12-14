@@ -24,15 +24,16 @@
                 android:id="@+id/dreamAccentDot"
                 android:layout_width="7dp"
                 android:layout_height="7dp"
-                android:background="@drawable/dot_red" />
+                android:background="@drawable/dot_red"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/dreamDate"
                 style="@style/Text.Label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:layout_weight="1"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text_secondary" />
@@ -123,7 +124,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/space_mono_bold"
+                    android:fontFamily="@font/plus_jakarta_semibold"
                     android:maxLines="1"
                     android:textSize="13sp" />
 

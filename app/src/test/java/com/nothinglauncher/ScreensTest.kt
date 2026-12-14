@@ -262,16 +262,15 @@ abstract class ScreensTest(private val night: Boolean) {
         val accent = color(R.color.nothing_red)
         SettingsUi.section(list, ctx.getString(R.string.section_home), accent)
         SettingsUi.card(list).also { card ->
-            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_grid), ctx.getString(R.string.nt_setting_grid_sub), listOf("3 × 3", "4 × 4", "5 × 5"), 1) {}
-            SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), ctx.getString(R.string.setting_seconds_sub), true) {}
-            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_lock_home), ctx.getString(R.string.nt_setting_lock_home_sub), false) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_grid), null, listOf("3 × 3", "4 × 4", "5 × 5"), 1) {}
+            SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), null, true) {}
+            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_lock_home), null, false) {}
         }
         SettingsUi.section(list, ctx.getString(R.string.section_look), accent)
         SettingsUi.card(list).also { card ->
-            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_style), ctx.getString(R.string.setting_icons_sub), listOf(ctx.getString(R.string.nt_chip_ink), ctx.getString(R.string.nt_chip_pure), ctx.getString(R.string.nt_chip_matrix), ctx.getString(R.string.nt_chip_glass)), 1) {}
-            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_shape), ctx.getString(R.string.nt_setting_icon_shape_sub), listOf(ctx.getString(R.string.nt_shape_squircle), ctx.getString(R.string.nt_shape_circle)), 0) {}
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), ctx.getString(R.string.setting_background_sub), listOf(ctx.getString(R.string.nt_chip_grid), ctx.getString(R.string.nt_chip_silk), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 0) {}
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_quality), ctx.getString(R.string.setting_quality_sub_auto, "7.4", 8, ctx.getString(R.string.quality_tier_rich)), listOf(ctx.getString(R.string.quality_auto), ctx.getString(R.string.quality_lite), ctx.getString(R.string.quality_full)), 0) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_style), null, listOf(ctx.getString(R.string.nt_chip_ink), ctx.getString(R.string.nt_chip_pure), ctx.getString(R.string.nt_chip_matrix), ctx.getString(R.string.nt_chip_glass)), 1) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_shape), null, listOf(ctx.getString(R.string.nt_shape_squircle), ctx.getString(R.string.nt_shape_circle)), 0) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), null, listOf(ctx.getString(R.string.nt_chip_grid), ctx.getString(R.string.nt_chip_silk), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 1) {}
         }
         paparazzi.snapshot(root)
     }
@@ -301,7 +300,7 @@ abstract class ScreensTest(private val night: Boolean) {
 
         val mediaCard = LayoutInflater.from(ctx).inflate(R.layout.widget_media_player, column, false)
         mediaCard.findViewById<TextView>(R.id.mediaTitle).text = "Midnight Echo"
-        mediaCard.findViewById<TextView>(R.id.mediaArtist).text = "Dot Audio Studio"
+        mediaCard.findViewById<TextView>(R.id.mediaArtist).text = "Ambient Ensemble"
         column.addView(mediaCard, LinearLayout.LayoutParams(MATCH, dp(144)).apply { topMargin = dp(10) })
 
         val bottomRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -310,9 +309,9 @@ abstract class ScreensTest(private val night: Boolean) {
             progress01 = 0.72f
             highlightActive = true
             centerText = "18:00"
-            subtitle = ctx.getString(R.string.timer_running)
+            subtitle = ""
         }
-        timerCard.findViewById<TextView>(R.id.timerActionBtn).text = "25M"
+        timerCard.findViewById<TextView>(R.id.timerActionBtn).text = "25m"
         bottomRow.addView(timerCard, LinearLayout.LayoutParams(0, dp(164), 1f))
         bottomRow.addView(View(ctx), LinearLayout.LayoutParams(dp(12), 1))
 
@@ -373,7 +372,7 @@ abstract class ScreensTest(private val night: Boolean) {
             timerProgress01 = 0.68f
             isAudioActive = true
         }
-        root.findViewById<TextView>(R.id.deskGlyphMediaPill).text = "▶ MATRIX STUDIO 16"
+        root.findViewById<TextView>(R.id.deskGlyphMediaPill).text = "▶ Midnight Echo"
         root.findViewById<TextView>(R.id.deskGlyphTimerPill).text = "▶ 18:00"
         paparazzi.snapshot(root)
     }

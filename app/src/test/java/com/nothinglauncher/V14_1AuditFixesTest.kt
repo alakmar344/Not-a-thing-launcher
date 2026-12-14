@@ -29,11 +29,13 @@ class V14_1AuditFixesTest {
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         prefs = NothingPrefs.get(context)
+        prefs.hiddenPackages = emptySet()
         FocusSoundEngine.stop()
     }
 
     @After
     fun tearDown() {
+        prefs.hiddenPackages = emptySet()
         FocusSoundEngine.stop()
     }
 
@@ -188,7 +190,7 @@ class V14_1AuditFixesTest {
                 assertFalse("String '$s' unexpectedly contains '$bad'", s.contains(bad, ignoreCase = true))
             }
         }
-        assertTrue(context.getString(R.string.nt_entry_title_v14).contains("19"))
+        assertEquals("Not a Thing", context.getString(R.string.nt_entry_title_v14))
         assertNotEquals(0, R.drawable.ic_launcher_foreground)
         assertNotEquals(0, R.drawable.ic_launcher_monochrome)
     }

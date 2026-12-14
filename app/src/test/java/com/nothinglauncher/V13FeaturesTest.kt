@@ -122,6 +122,8 @@ class V13FeaturesTest {
     fun focusTimerAndStopwatchTrackDeterministicTimestamps() {
         val p = NothingPrefs.get(context)
         p.timerStopwatchMode = false
+        p.stopwatchAccumMs = 0L
+        p.stopwatchStartMs = 0L
         p.timerDurationMs = 10 * 60_000L
         FocusTimerRepository.reset(context)
 

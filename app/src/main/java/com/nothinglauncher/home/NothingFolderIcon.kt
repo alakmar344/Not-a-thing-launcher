@@ -1,0 +1,79 @@
+package com.nothinglauncher.home
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.util.AttributeSet
+import android.view.View
+import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.folder.PreviewBackground
+import com.android.launcher3.views.ActivityContext
+import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.icons.NothingIconLogic
+
+/**
+ * Custom [FolderIcon] wired via `res/layout/folder_icon.xml`:
+ * renders a frosted translucent Squircle or Circle folder well with a 0.85dp architectural
+ * hairline rim around the 2x2 preview icons instead of Launcher3's stock grey circle.
+ */
+class NothingFolderIcon @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : FolderIcon(context, attrs) {
+
+    override fun onFinishInflate() {
+        super.onFinishInflate()
+        setFolderBackground(GlassPreviewBackground(context))
+    }
+
+    private class GlassPreviewBackground(private val ctx: Context) : PreviewBackground() {
+        private var boxSize = 0
+        private var boxLeft = 0
+        private var boxTop = 0
+        private var glass: LiquidGlassDrawable? = null
+        private var lastNight: Boolean? = null
+        private var lastShape: NothingPrefs.IconShape? = null
+        private val tmpBounds = Rect()
+
+        override fun setup(
+            context: Context,
+            activity: ActivityContext,
+            invalidateDelegate: View?,
+            availableSpaceX: Int,
+            topPadding: Int
+        ) {
+            super.setup(context, activity, invalidateDelegate, availableSpaceX, topPadding)
+            val dp = activity.deviceProfile
+            boxSize = dp.folderIconSizePx
+            boxLeft = (availableSpaceX - boxSize) / 2
+            boxTop = topPadding + dp.folderIconOffsetYPx
+        }
+
+        override fun drawBackground(canvas: Canvas) {
+            if (boxSize <= 0) {
+                super.drawBackground(canvas)
+                return
+            }
+            val night = LiquidGlassDrawable.isNight(ctx)
+            val shape = NothingIconLogic.currentShape(ctx)
+            if (glass == null || lastNight != night || lastShape != shape) {
+                lastNight = night
+                lastShape = shape
+                val radius = if (shape == NothingPrefs.IconShape.CIRCLE) {
+                    boxSize * 0.5f
+                } else {
+                    boxSize * 0.28f
+                }
+                glass = LiquidGlassDrawable.forCard(ctx, darkMode = night, radiusPx = radius)
+            }
+            tmpBounds.set(boxLeft, boxTop, boxLeft + boxSize, boxTop + boxSize)
+            glass?.bounds = tmpBounds
+            glass?.draw(canvas)
+        }
+
+        override fun drawBackgroundStroke(canvas: Canvas) {
+            // Hairline rim is already cleanly rendered by LiquidGlassDrawable inside drawBackground.
+        }
+    }
+}

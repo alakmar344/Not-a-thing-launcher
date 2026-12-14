@@ -41,23 +41,19 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:layout_marginTop="8dp"
-                android:fontFamily="@font/space_grotesk_medium"
-                android:letterSpacing="-0.02"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="4dp"
+                android:fontFamily="@font/plus_jakarta_bold"
+                android:letterSpacing="-0.03"
                 android:text="@string/nt_tile_settings"
                 android:textColor="@color/text_primary"
-                android:textSize="30sp" />
+                android:textSize="34sp" />
 
             <TextView
                 android:id="@+id/settingsSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/space_grotesk"
-                android:text="@string/nt_entry_title_v14"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/settingsColumnsRow"

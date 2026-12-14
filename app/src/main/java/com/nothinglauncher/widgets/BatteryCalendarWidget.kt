@@ -78,11 +78,14 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             val monthTv = calendar.findViewById<TextView>(R.id.calMonth)
             val dayDots = calendar.findViewById<DotMatrixView>(R.id.calDay)
             val weekdayTv = calendar.findViewById<TextView>(R.id.calWeekday)
-            monthTv.setTextColor(calColors.textPrimary)
+            val weekdayPill = calendar.findViewById<TextView?>(R.id.calWeekdayPill)
+            monthTv.setTextColor(calColors.textSecondary)
             dayDots.dotColor = calColors.onDot
-            weekdayTv.setTextColor(calColors.textPrimary)
+            weekdayTv.setTextColor(calColors.textSecondary)
+            weekdayPill?.setTextColor(calColors.textPrimary)
             monthTv.text = DateFormat.format("MMMM", now).toString()
             dayDots.text = now.get(Calendar.DAY_OF_MONTH).toString()
+            weekdayPill?.text = DateFormat.format("EEE", now).toString()
             weekdayTv.text = DateFormat.format("EEEE", now)
             val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
             val alarmRow = calendar.findViewById<View>(R.id.calAlarmRow)

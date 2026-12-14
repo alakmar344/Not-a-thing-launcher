@@ -49,10 +49,11 @@ class MediaDotsView @JvmOverloads constructor(
     private val frameMs = com.nothinglauncher.perf.VisualTier.effects(context).visualizerFrameMs
 
     private var rng = 0x1A2B3C4D
-    private val barCounts = IntArray(16) { ((it * 7 + 3) % 5) + 1 }
+    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val activeBarPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val barRect = android.graphics.RectF()
+    private val barLevels = FloatArray(18) { 0.25f + 0.55f * (((it * 5 + 2) % 7) / 6f) }
     private var running = false
-    private val colCx = FloatArray(16)
-    private val rowCy = FloatArray(5)
     private var geomW = -1
     private var geomH = -1
 
@@ -64,8 +65,9 @@ class MediaDotsView @JvmOverloads constructor(
     private val animator = object : Runnable {
         override fun run() {
             if (!running) return
-            for (i in barCounts.indices) {
-                barCounts[i] = (barCounts[i] + nextRandStep()).coerceIn(1, 5)
+            for (i in barLevels.indices) {
+                val delta = nextRandStep() * 0.16f
+                barLevels[i] = (barLevels[i] + delta).coerceIn(0.18f, 0.96f)
             }
             invalidate()
             // Faster and smoother on capable phones, calmer (fewer redraws) on Lite ones.
@@ -119,36 +121,27 @@ class MediaDotsView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val cols = barCounts.size
-        val rows = 5
-        if (geomW != width || geomH != height) {
-            geomW = width
-            geomH = height
-            val colSpacing = w / cols
-            val rowSpacing = h / (rows + 1)
-            for (c in 0 until cols) colCx[c] = colSpacing * c + colSpacing * 0.5f
-            for (r in 0 until rows) rowCy[r] = h - rowSpacing * (r + 1)
-        }
-
-        val dotRadius = 2.2f * density
-        val peakR = dotRadius * 1.15f
-        val dimR = dotRadius * 0.85f
+        val cols = barLevels.size
+        val barW = (2.4f * density).coerceAtMost((w / cols) * 0.52f)
+        val step = w / cols
         val playing = isPlaying
 
         for (c in 0 until cols) {
-            val cx = colCx[c]
-            val litBars = if (playing) barCounts[c] else 1
-            for (r in 0 until rows) {
-                val isLit = r < litBars
-                val isPeak = playing && r == litBars - 1 && (c % 4 == 0 || litBars == rows)
-                val paint = when {
-                    isPeak -> accentPaint
-                    isLit -> onPaint
-                    else -> offPaint
+            val frac = if (playing) barLevels[c] else 0.18f
+            val bh = (h * frac).coerceAtLeast(barW * 1.4f)
+            val cx = step * c + step * 0.5f
+            val top = (h - bh) * 0.5f
+            barRect.set(cx - barW * 0.5f, top, cx + barW * 0.5f, top + bh)
+            val isPeak = playing && frac > 0.72f
+            val paint = if (isPeak) {
+                activeBarPaint.apply { color = accentPaint.color; alpha = 230 }
+            } else {
+                barPaint.apply {
+                    color = onPaint.color
+                    alpha = if (playing) 185 else 72
                 }
-                val rDot = if (isPeak) peakR else if (isLit) dotRadius else dimR
-                canvas.drawCircle(cx, rowCy[r], rDot, paint)
             }
+            canvas.drawRoundRect(barRect, barW * 0.5f, barW * 0.5f, paint)
         }
     }
 }

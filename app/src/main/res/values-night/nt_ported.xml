@@ -19,11 +19,11 @@
     <color name="ripple_dark">#14000000</color>
     <color name="ripple_light">#1FFFFFFF</color>
     <color name="surface">#0D0D11</color>
-    <color name="surface_frosted">#941E1E24</color>
-    <color name="hairline_glass">#1EFFFFFF</color>
+    <color name="surface_frosted">#AD1C1C22</color>
+    <color name="hairline_glass">#2CFFFFFF</color>
     <color name="surface_dark">#0B0B0E</color>
     <color name="surface_raised">#191920</color>
-    <color name="surface_sheet">#DB141419</color>
+    <color name="surface_sheet">#F2131318</color>
     <color name="text_highlight">#55D71921</color>
     <color name="text_primary">#F4F4F1</color>
     <color name="text_secondary">#9E9EA4</color>
@@ -46,8 +46,8 @@
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>
         <item name="android:textColorHighlight">@color/text_highlight</item>
-        <item name="android:fontFamily">@font/space_grotesk</item>
-        <item name="fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
+        <item name="fontFamily">@font/plus_jakarta</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
@@ -68,7 +68,7 @@
         <item name="android:windowAnimationStyle">@style/Animation.NothingLauncher.Sheet</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>

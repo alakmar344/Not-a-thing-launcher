@@ -16,21 +16,22 @@
             android:id="@+id/sfDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/sfTitle"
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:clickable="true"
             android:ellipsize="end"
             android:focusable="true"
+            android:fontFamily="@font/plus_jakarta_semibold"
             android:maxLines="1"
             android:textColor="@color/text_primary"
-            android:textSize="10sp" />
+            android:textSize="12.5sp" />
 
         <ImageView
             android:id="@+id/sfEditBtn"

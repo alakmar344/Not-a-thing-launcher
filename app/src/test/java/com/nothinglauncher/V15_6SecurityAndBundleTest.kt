@@ -206,9 +206,26 @@ class V15_6SecurityAndBundleTest {
     fun settingsHidesVaultCountVoiceMemoRejectsTraversalAndPasswordUsesAllClasses() {
         prefs.hiddenPackages = setOf("com.a.hidden", "com.b.hidden", "com.c.hidden")
         val activity = Robolectric.buildActivity(NothingSettingsActivity::class.java).setup().get()
-        val vaultSub = activity.getString(R.string.nt_setting_open_vault_sub)
-        assertTrue(vaultSub.isNotBlank())
-        assertFalse(vaultSub.contains("3"))
+        var vaultTitleFound = false
+        var vaultSubVisible = false
+        var vaultSubText = ""
+        fun walk(v: android.view.View) {
+            if (v is android.widget.TextView && v.id == R.id.rowTitle &&
+                v.text.toString() == activity.getString(R.string.nt_setting_open_vault)
+            ) {
+                vaultTitleFound = true
+                val sub = (v.parent as? android.view.View)?.findViewById<android.widget.TextView>(R.id.rowSubtitle)
+                vaultSubVisible = sub?.visibility == android.view.View.VISIBLE
+                vaultSubText = sub?.text?.toString().orEmpty()
+            }
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+        }
+        walk(activity.findViewById(R.id.settingsList))
+        assertTrue(vaultTitleFound)
+        assertFalse(vaultSubVisible)
+        assertFalse(vaultSubText.contains("3"))
 
         // Generated passwords always cover upper, lower, digit, and symbol classes cleanly.
         repeat(10) {

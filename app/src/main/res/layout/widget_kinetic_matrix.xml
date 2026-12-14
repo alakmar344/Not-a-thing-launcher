@@ -19,20 +19,21 @@
             android:id="@+id/kineticDot"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            android:background="@drawable/dot_red" />
+            android:background="@drawable/dot_red"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/kineticHint"
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
+            android:fontFamily="@font/plus_jakarta_medium"
             android:maxLines="1"
             android:text="@string/nt_kinetic_hint_gravity"
-            android:textSize="9.5sp" />
+            android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/kineticModePill"

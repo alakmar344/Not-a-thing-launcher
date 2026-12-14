@@ -685,18 +685,20 @@ class EssentialSpaceOverlay(
 
         val weather = WeatherRepository.cached(NothingPrefs.get(launcher))
         view.findViewById<TextView>(R.id.essentialWeatherPill).text =
-            if (weather != null) "· ${weather.temperature}\u00B0 ${weather.city}" else ""
+            if (weather != null) "  ${weather.temperature}\u00B0 ${weather.city}" else ""
 
         val alarm = (launcher.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
         val alarmStr = alarm?.let {
             val pattern = if (DateFormat.is24HourFormat(launcher)) "EEE HH:mm" else "EEE h:mm a"
-            "Next alarm ${DateFormat.format(pattern, it.triggerTime)}"
+            "Alarm ${DateFormat.format(pattern, it.triggerTime)}"
         }
         val event = HardwareControlRepository.queryNextCalendarEvent(launcher)
         val eventStr = event?.let { "${it.timeLabel} · ${it.title}" }
-        val sub = listOfNotNull(eventStr, alarmStr).joinToString("   •   ")
-            .ifEmpty { launcher.getString(R.string.essential_briefing_empty) }
-        view.findViewById<TextView>(R.id.essentialBriefingSub).text = sub
+        val sub = listOfNotNull(eventStr, alarmStr).joinToString("   ·   ")
+        view.findViewById<TextView>(R.id.essentialBriefingSub).apply {
+            text = sub
+            isVisible = sub.isNotBlank()
+        }
     }
 
     private fun bindHardwarePills() {
@@ -827,7 +829,7 @@ class EssentialSpaceOverlay(
         if (latest != null) {
             val playing = VoiceMemoRepository.activePlayingPath == latest.file.absolutePath
             playBtn.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
-            memoLabel.text = "VOICE MEMO · ${latest.label}"
+            memoLabel.text = latest.label
         }
     }
 
@@ -894,7 +896,7 @@ class EssentialSpaceOverlay(
         view.findViewById<TextView?>(R.id.spaceHabitTitle)?.text =
             prefs.habitTitle.trim().lowercase(Locale.getDefault())
                 .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-        view.findViewById<TextView?>(R.id.spaceHabitStreak)?.text = "${streak}D"
+        view.findViewById<TextView?>(R.id.spaceHabitStreak)?.text = "${streak}d"
         view.findViewById<TextView?>(R.id.spaceHabitToggle)?.apply {
             setText(if (doneToday) R.string.habit_done else R.string.habit_log)
             setBackgroundResource(if (doneToday) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
