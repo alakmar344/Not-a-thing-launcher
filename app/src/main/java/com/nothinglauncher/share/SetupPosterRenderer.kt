@@ -70,23 +70,39 @@ object SetupPosterRenderer {
             androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta)
         }.getOrNull() ?: Typeface.DEFAULT
 
-        // 2. Top museum eyebrow header + Pip emblem
+        // 2. Top museum eyebrow header + redesigned Pip emblem
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
         if (payload.showMascot) {
-            val badgeRect = RectF(74f, 74f, 112f, 112f)
-            val badgeBody = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cardBg }
+            val earPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFB0BCC5.toInt() }
+            canvas.drawRoundRect(RectF(70f, 87f, 77f, 98f), 3f, 3f, earPaint)
+            canvas.drawRoundRect(RectF(109f, 87f, 116f, 98f), 3f, 3f, earPaint)
+            val stalkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF9AA8B3.toInt()
+                strokeWidth = 2.5f
+                strokeCap = Paint.Cap.ROUND
+            }
+            canvas.drawLine(93f, 75f, 93f, 67f, stalkPaint)
+            canvas.drawCircle(93f, 65f, 4.5f, dotPaint)
+
+            val badgeRect = RectF(74f, 75f, 112f, 111f)
+            val badgeBody = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF4C6373.toInt() }
             val badgeRim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = 2f
-                color = cardRim
+                strokeWidth = 1.8f
+                color = 0x99B9CEDB.toInt()
             }
-            val badgeRadius = if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) 19f else 13f
+            val badgeRadius = if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) 18f else 13f
             canvas.drawRoundRect(badgeRect, badgeRadius, badgeRadius, badgeBody)
             canvas.drawRoundRect(badgeRect, badgeRadius, badgeRadius, badgeRim)
-            val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textPrimary }
-            canvas.drawCircle(88f, 92f, 2.7f, eyePaint)
-            canvas.drawCircle(98f, 92f, 2.7f, eyePaint)
-            canvas.drawCircle(107f, 79f, 4.2f, dotPaint)
+
+            val visorRect = RectF(79f, 80f, 107f, 105f)
+            val visorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF12161E.toInt() }
+            val visorRadius = if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) 12.5f else 9f
+            canvas.drawRoundRect(visorRect, visorRadius, visorRadius, visorPaint)
+
+            val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF6F4EC.toInt() }
+            canvas.drawCircle(88f, 92f, 2.6f, eyePaint)
+            canvas.drawCircle(98f, 92f, 2.6f, eyePaint)
         } else {
             canvas.drawCircle(92f, 92f, 11f, dotPaint)
         }

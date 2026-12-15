@@ -30,6 +30,8 @@ import com.nothinglauncher.LauncherEntryActivity
 import com.nothinglauncher.MascotView
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipCompanionSheet
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SecondsTickerView
 import com.nothinglauncher.SettingsUi
@@ -94,6 +96,22 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
 
         buildUnifiedSettings()
+        binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { m ->
+            PipInteractions.register(m, PipInteractions.Scope.SETTINGS)
+            m.onMascotTap = { PipCompanionSheet.show(this) }
+            m.onMascotLongPress = { PipCompanionSheet.show(this) }
+        }
+        binding.settingsScroll.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+            val dy = scrollY - oldScrollY
+            if (dy != 0) {
+                PipInteractions.notifyScroll(
+                    PipInteractions.Scope.SETTINGS,
+                    dx = 0f,
+                    dy = dy.toFloat(),
+                    fast = kotlin.math.abs(dy) > 90
+                )
+            }
+        }
         syncHeaderMascot()
         statusRefreshers += { syncHeaderMascot() }
         if (savedInstanceState == null && VisualTier.effects(this).entranceMotion &&
@@ -530,6 +548,9 @@ class NothingSettingsActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams((30 * d).toInt(), (30 * d).toInt()).apply {
                 marginEnd = (10 * d).toInt()
             }
+            PipInteractions.register(this, PipInteractions.Scope.SETTINGS)
+            onMascotTap = { PipCompanionSheet.show(this@NothingSettingsActivity) }
+            onMascotLongPress = { PipCompanionSheet.show(this@NothingSettingsActivity) }
         }
         val headerTitle = TextView(this).apply {
             setText(R.string.nt_desk_title)

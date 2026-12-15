@@ -100,6 +100,7 @@ object FocusTimerRepository {
 
         val duration = p.timerDurationMs
         val rem: Long
+        var justCompleted = false
         synchronized(sessionLock) {
             rem = if (p.timerRunning) {
                 (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
@@ -112,7 +113,11 @@ object FocusTimerRepository {
                 val sessionMins = (duration / 60_000L).toInt().coerceAtLeast(1)
                 recordCompletedSession(p, sessionMins, nowMs)
                 stopAutoSoundIfOwned()
+                justCompleted = true
             }
+        }
+        if (justCompleted) {
+            PipInteractions.notifyCelebrate()
         }
         val totalSec = ((rem + 999L) / 1000L).toInt()
         val mins = totalSec / 60

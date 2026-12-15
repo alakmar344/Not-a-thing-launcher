@@ -51,6 +51,8 @@ import com.nothinglauncher.MediaDotsView
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.NotificationDigestRepository
+import com.nothinglauncher.PipCompanionSheet
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
@@ -135,6 +137,7 @@ class EssentialSpaceOverlay(
         settleAnimator?.cancel()
         setOverlayHardwareLayer(false)
         launcher.workspace?.setLauncherOverlay(null)
+        rootView?.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { PipInteractions.unregister(it) }
         rootView?.let { v -> (v.parent as? ViewGroup)?.removeView(v) }
         rootView = null
         lastDigestSig = null
@@ -378,6 +381,23 @@ class EssentialSpaceOverlay(
         wrapper.visibility = View.GONE
         applyInsetRect = setupInsets(wrapper)
         setupButtons(wrapper)
+        wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
+            PipInteractions.register(mascot, PipInteractions.Scope.SPACE)
+            mascot.onMascotTap = { PipCompanionSheet.show(launcher) }
+            mascot.onMascotLongPress = { PipCompanionSheet.show(launcher) }
+        }
+        wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)
+            ?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                val dy = scrollY - oldScrollY
+                if (dy != 0) {
+                    PipInteractions.notifyScroll(
+                        PipInteractions.Scope.SPACE,
+                        dx = 0f,
+                        dy = dy.toFloat(),
+                        fast = abs(dy) > 90
+                    )
+                }
+            }
         com.nothinglauncher.BigScreenUi.applyMaxWidth(wrapper.findViewById(R.id.essentialColumn), 980)
         val hostLp: ViewGroup.LayoutParams = if (host is InsettableFrameLayout) {
             InsettableFrameLayout.LayoutParams(
@@ -441,23 +461,27 @@ class EssentialSpaceOverlay(
         torch.setOnClickListener {
             Tactile.confirm(it)
             HardwareControlRepository.toggleTorch(launcher)
+            if (HardwareControlRepository.torchOn) PipInteractions.notifyBeaconFlare() else PipInteractions.notifyNod()
             bindHardwarePills()
         }
         focus.setOnClickListener {
             Tactile.confirm(it)
             prefs.focusMode = !prefs.focusMode
             onFocusModeToggled()
+            PipInteractions.notifyNod()
             bindAll()
         }
         caffeine.setOnClickListener {
             Tactile.confirm(it)
             prefs.caffeineEnabled = !prefs.caffeineEnabled
             applyCaffeineFlag()
+            PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
             bindHardwarePills()
         }
         sound.setOnClickListener {
             Tactile.confirm(it)
             HardwareControlRepository.cycleRingerOrOpenSettings(launcher)
+            PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
             bindHardwarePills()
         }
 
@@ -479,10 +503,12 @@ class EssentialSpaceOverlay(
             Tactile.confirm(it)
             if (VoiceMemoRepository.isRecording) {
                 VoiceMemoRepository.stopRecording()
+                PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
             } else if (!VoiceMemoRepository.hasRecordPermission(launcher)) {
                 onRequestRecordPermission()
             } else {
                 VoiceMemoRepository.startRecording(launcher)
+                PipInteractions.notifyBeaconFlare(PipInteractions.Scope.SPACE)
             }
             bindMemoRow()
         }
@@ -531,7 +557,8 @@ class EssentialSpaceOverlay(
         // Optional Big-Screen Bento Cards (Habit Matrix Check-in + Media Deck)
         val habitAction = View.OnClickListener {
             Tactile.confirm(it)
-            HabitMatrixWidget.toggleToday(prefs)
+            val added = HabitMatrixWidget.toggleToday(prefs)
+            if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
             bindHabit()
         }
         view.findViewById<View?>(R.id.spaceHabitToggle)?.apply {
@@ -597,6 +624,11 @@ class EssentialSpaceOverlay(
         }
         view.alpha = 1f
         view.translationX = if (isRtl) w * (1f - clamped) else -w * (1f - clamped)
+        if (clamped < 0.98f) {
+            PipInteractions.notifyGaze(PipInteractions.Scope.SPACE, -(1f - clamped) * 0.85f, 0f)
+        } else if (!wasOpen || clamped >= 0.99f) {
+            PipInteractions.notifyGaze(PipInteractions.Scope.SPACE, 0f, 0f)
+        }
         if (!wasOpen && clamped > 0f) {
             registerListeners()
         }
@@ -797,6 +829,8 @@ class EssentialSpaceOverlay(
                 setOnClickListener {
                     Tactile.tick(it)
                     prefs.essentialNote = toggleChecklistLine(prefs.essentialNote, lineIdx)
+                    if (!checked) PipInteractions.notifyCelebrate(PipInteractions.Scope.SPACE)
+                    else PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
                     bindNote()
                 }
             }

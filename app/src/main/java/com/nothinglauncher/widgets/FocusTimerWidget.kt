@@ -12,6 +12,7 @@ import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotRingGaugeView
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 
@@ -132,6 +133,7 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
         ring.setOnClickListener {
             Tactile.confirm(it)
             FocusTimerRepository.toggleStartPause(ctx)
+            PipInteractions.notifyNod()
             bind()
             updateTicker()
         }

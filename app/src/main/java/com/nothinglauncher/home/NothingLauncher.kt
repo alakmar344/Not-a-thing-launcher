@@ -50,6 +50,7 @@ import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingLockAccessibilityService
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
@@ -95,6 +96,7 @@ class NothingLauncher : Launcher() {
     private var folderOpenFromHotseat = false
     private var lastWorkspaceBlurPx = -1f
     private var lastHotseatBlurPx = -1f
+    private var lastWorkspaceScrollX = 0
     private var overlayBlurAnimator: ValueAnimator? = null
     private var customizeBlurAnimator: ValueAnimator? = null
     private var isResumedState = false
@@ -173,6 +175,7 @@ class NothingLauncher : Launcher() {
                 applyBackdrop()
                 applyCaffeineFlag()
                 refreshHiddenApps()
+                PipInteractions.notifyNod()
             }
         ).also { essentialOverlay = it }
     }
@@ -422,6 +425,11 @@ class NothingLauncher : Launcher() {
     /** Frame-exact finger tracking from Launcher3's AllAppsTransitionController (60/120Hz). */
     override fun onAllAppsTransition(progress: Float) {
         drawerProgress = progress.coerceIn(0f, 1f)
+        if (drawerProgress in 0.03f..0.92f) {
+            PipInteractions.notifyGaze(PipInteractions.Scope.HOME, 0f, -drawerProgress)
+        } else if (drawerProgress <= 0.01f) {
+            PipInteractions.notifyGaze(PipInteractions.Scope.HOME, 0f, 0f)
+        }
         updateBackdropParallax(workspace?.scrollX ?: 0)
         updateOpticalDepth()
     }
@@ -559,6 +567,16 @@ class NothingLauncher : Launcher() {
         }
         workspace?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
             updateBackdropParallax(scrollX)
+            val dx = scrollX - lastWorkspaceScrollX
+            lastWorkspaceScrollX = scrollX
+            if (dx != 0) {
+                PipInteractions.notifyScroll(
+                    PipInteractions.Scope.HOME,
+                    dx = dx.toFloat(),
+                    dy = 0f,
+                    fast = abs(dx) > 70
+                )
+            }
             val ws = workspace ?: return@setOnScrollChangeListener
             HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
             ws.removeCallbacks(settlePageVisibility)
@@ -770,6 +788,7 @@ class NothingLauncher : Launcher() {
             if (comp != null && comp.packageName != packageName) {
                 prefs.recordAppLaunch(comp.flattenToString())
                 refreshDrawerHeader()
+                PipInteractions.notifyWink()
             }
         }
         return list
@@ -830,6 +849,10 @@ class NothingLauncher : Launcher() {
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                     if (isHomeReady() && isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())) {
                         dotGrid?.triggerRipple(e.rawX, e.rawY)
+                        val w = (dragLayer?.width ?: resources.displayMetrics.widthPixels).coerceAtLeast(1).toFloat()
+                        val normX = ((e.rawX / w) - 0.5f) * 2f
+                        PipInteractions.notifyGaze(PipInteractions.Scope.HOME, normX, 0f)
+                        PipInteractions.notifyNod(PipInteractions.Scope.HOME)
                     }
                     return false
                 }

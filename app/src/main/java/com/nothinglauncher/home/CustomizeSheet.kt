@@ -18,6 +18,8 @@ import com.nothinglauncher.Intents
 import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipCompanionSheet
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
 import com.nothinglauncher.SetupBackupManager
@@ -46,10 +48,11 @@ object CustomizeSheet {
         currentDialog = null
     }
 
-    private fun track(dialog: Dialog, launcher: Launcher? = null) {
+    private fun track(dialog: Dialog, launcher: Launcher? = null, onDismiss: (() -> Unit)? = null) {
         currentDialog = dialog
         (launcher as? NothingLauncher)?.setCustomizeSheetOpen(true)
         dialog.setOnDismissListener {
+            onDismiss?.invoke()
             (launcher as? NothingLauncher)?.setCustomizeSheetOpen(false)
             if (currentDialog === dialog) currentDialog = null
         }
@@ -58,7 +61,7 @@ object CustomizeSheet {
     fun show(launcher: Launcher) {
         val b = SheetCustomizeBinding.inflate(LayoutInflater.from(launcher))
         val dialog = Sheets.create(launcher, b.root)
-        track(dialog, launcher)
+        track(dialog, launcher) { PipInteractions.unregister(b.customizeMascot) }
         val prefs = NothingPrefs.get(launcher)
 
         fun tile(t: ItemSheetTileBinding, icon: Int, label: Int, action: () -> Unit) {
@@ -238,6 +241,15 @@ object CustomizeSheet {
             showWidgetSurfacesSheet(launcher) { AccentTheme.notifyThemeChanged() }
         }
         syncStudioChips()
+        PipInteractions.register(b.customizeMascot, PipInteractions.Scope.SHEET)
+        b.customizeMascot.onMascotTap = {
+            dialog.dismiss()
+            PipCompanionSheet.show(launcher)
+        }
+        b.customizeMascot.onMascotLongPress = {
+            dialog.dismiss()
+            PipCompanionSheet.show(launcher)
+        }
 
         AccentTheme.populateSwatchStrip(
             launcher,
@@ -250,7 +262,7 @@ object CustomizeSheet {
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()
             applyThemeCardAppearance()
             syncStudioChips()
-            b.customizeMascot.reactTap()
+            b.customizeMascot.reactBeaconFlare()
         }
 
         Sheets.showSafely(launcher, dialog)

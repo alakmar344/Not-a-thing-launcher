@@ -11,6 +11,7 @@ import android.widget.TextView
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.HardwareControlRepository
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 
@@ -83,16 +84,19 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
         torchBtn.setOnClickListener {
             Tactile.confirm(it)
             HardwareControlRepository.toggleTorch(ctx)
+            if (HardwareControlRepository.torchOn) PipInteractions.notifyBeaconFlare() else PipInteractions.notifyNod()
             bind()
         }
         focusBtn.setOnClickListener {
             Tactile.confirm(it)
             prefs.focusMode = !prefs.focusMode
+            PipInteractions.notifyNod()
             bind()
         }
         caffeineBtn.setOnClickListener {
             Tactile.confirm(it)
             prefs.caffeineEnabled = !prefs.caffeineEnabled
+            PipInteractions.notifyNod()
             bind()
         }
         soundBtn.setOnClickListener {

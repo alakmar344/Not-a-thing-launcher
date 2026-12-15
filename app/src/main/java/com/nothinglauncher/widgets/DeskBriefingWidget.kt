@@ -14,6 +14,7 @@ import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.HardwareControlRepository
 import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.WeatherRepository
@@ -113,6 +114,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
         }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
+                mascot?.let { PipInteractions.register(it, PipInteractions.Scope.WIDGET) }
                 WeatherRepository.addListener(prefs, weatherListener)
                 FocusTimerRepository.addListener(timerListener)
                 prefs.addListener(prefListener)
@@ -120,6 +122,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                mascot?.let { PipInteractions.unregister(it) }
                 WeatherRepository.removeListener(weatherListener)
                 FocusTimerRepository.removeListener(timerListener)
                 prefs.removeListener(prefListener)

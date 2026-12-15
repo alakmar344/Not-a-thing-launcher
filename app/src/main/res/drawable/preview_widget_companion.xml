@@ -5,12 +5,18 @@
     android:viewportWidth="240"
     android:viewportHeight="120">
     <path android:fillColor="#16171D" android:pathData="M24,4 H216 A20,20 0 0,1 236,24 V96 A20,20 0 0,1 216,116 H24 A20,20 0 0,1 4,96 V24 A20,20 0 0,1 24,4 Z" />
-    <!-- Pip miniature silhouette on left -->
-    <path android:fillColor="#C9524D" android:pathData="M56,28 a3.5,3.5 0 1,0 0.01,0 Z" />
-    <path android:fillColor="#2A2C37" android:pathData="M56,38 C73,38 80,43 80,58 C80,73 73,78 56,78 C39,78 32,73 32,58 C32,43 39,38 56,38 Z" />
-    <path android:fillColor="#E4E3DE" android:pathData="M48,54 a2.6,3.4 0 1,0 0.01,0 Z M64,54 a2.6,3.4 0 1,0 0.01,0 Z" />
-    <!-- Status lines on right -->
-    <path android:fillColor="#E4E3DE" android:pathData="M98,42 H152 A4,4 0 0,1 156,46 A4,4 0 0,1 152,50 H98 A4,4 0 0,1 94,46 A4,4 0 0,1 98,42 Z" />
-    <path android:fillColor="#888992" android:pathData="M98,60 H198 A3,3 0 0,1 201,63 A3,3 0 0,1 198,66 H98 A3,3 0 0,1 95,63 A3,3 0 0,1 98,60 Z" />
-    <path android:fillColor="#2D2F3A" android:pathData="M104,78 H152 A10,10 0 0,1 162,88 A10,10 0 0,1 152,98 H104 A10,10 0 0,1 94,88 A10,10 0 0,1 104,78 Z" />
+    <!-- Redesigned Pip miniature silhouette on left -->
+    <path android:fillColor="#B2BEC7" android:pathData="M28,53 H33 V64 H28 A2.5,2.5 0 0,1 25.5,61.5 V55.5 A2.5,2.5 0 0,1 28,53 Z M79,53 H84 A2.5,2.5 0 0,1 86.5,55.5 V61.5 A2.5,2.5 0 0,1 84,64 H79 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#9AA8B3" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M56,39 V29" />
+    <path android:fillColor="#3CC9524D" android:pathData="M56,21.5 a6.5,6.5 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#C9524D" android:pathData="M56,24 a4,4 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#4E6676" android:strokeColor="#8CA4B5" android:strokeWidth="1.2" android:pathData="M56,38 C73,38 80,43 80,58 C80,73 73,78 56,78 C39,78 32,73 32,58 C32,43 39,38 56,38 Z" />
+    <path android:fillColor="#12161E" android:pathData="M56,42.5 C68.5,42.5 73.8,46 73.8,56.5 C73.8,67 68.5,70.5 56,70.5 C43.5,70.5 38.2,67 38.2,56.5 C38.2,46 43.5,42.5 56,42.5 Z" />
+    <path android:fillColor="#F6F4EC" android:pathData="M48.5,52 a2.7,3.8 0 1,0 0.01,0 Z M63.5,52 a2.7,3.8 0 1,0 0.01,0 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#F6F4EC" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M52.5,63 Q56,66 59.5,63" />
+    <!-- Status & quick action pills on right -->
+    <path android:fillColor="#E4E3DE" android:pathData="M100,40 H148 A4,4 0 0,1 152,44 A4,4 0 0,1 148,48 H100 A4,4 0 0,1 96,44 A4,4 0 0,1 100,40 Z" />
+    <path android:fillColor="#888992" android:pathData="M100,58 H198 A3,3 0 0,1 201,61 A3,3 0 0,1 198,64 H100 A3,3 0 0,1 97,61 A3,3 0 0,1 100,58 Z" />
+    <path android:fillColor="#2D2F3A" android:pathData="M106,76 H152 A10,10 0 0,1 162,86 A10,10 0 0,1 152,96 H106 A10,10 0 0,1 96,86 A10,10 0 0,1 106,76 Z" />
+    <path android:fillColor="#4E6676" android:pathData="M178,76 H214 A10,10 0 0,1 224,86 A10,10 0 0,1 214,96 H178 A10,10 0 0,1 168,86 A10,10 0 0,1 178,76 Z" />
 </vector>
