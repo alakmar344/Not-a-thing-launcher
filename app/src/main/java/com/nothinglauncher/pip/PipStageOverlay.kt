@@ -614,6 +614,7 @@ class PipStageOverlay @JvmOverloads constructor(
             val mascotH = v.height.coerceAtLeast(1).toFloat()
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
                     mascot.wakeFromDoze()
                     snapAnimX?.cancel()
                     snapAnimY?.cancel()
@@ -693,6 +694,7 @@ class PipStageOverlay @JvmOverloads constructor(
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
                     mascot.removeCallbacks(holdRunnable)
                     mascot.isPressed = false
                     mascot.liftFactor = 0f
