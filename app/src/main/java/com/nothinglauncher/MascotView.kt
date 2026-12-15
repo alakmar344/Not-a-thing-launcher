@@ -151,7 +151,15 @@ class MascotView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
-                if (!value) cozyDoze = false
+                if (!value) {
+                    cozyDoze = false
+                    idleGlanceX = 0f
+                    idleGlanceY = 0f
+                    earWiggleTimer = 0f
+                    blinking = false
+                    blinkFactor = 0f
+                    blinkProgress = 0f
+                }
                 updateAnimationLoop()
                 invalidate()
             }
@@ -260,7 +268,7 @@ class MascotView @JvmOverloads constructor(
     }
     private val visorRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = 0x26FFFFFF
+        color = 0x3AFFFFFF
     }
     private val visorGlarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x10FFFFFF }
     private val speakerDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF212E38.toInt() }
@@ -487,7 +495,7 @@ class MascotView @JvmOverloads constructor(
             val continuous = needsContinuousLoop()
             if (continuous || reactionActive || beaconFlare > 0f || cozyDoze || liftFactor > 0.02f) {
                 animPhase = (animPhase + dt * 2.6f) % (Math.PI.toFloat() * 200f)
-                spawnAmbientLoopParticles(em, dt)
+                if (ambientIdleEnabled) spawnAmbientLoopParticles(em, dt)
             }
 
             invalidate()
@@ -1251,6 +1259,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     private fun needsContinuousLoop(): Boolean {
+        if (!ambientIdleEnabled) return false
         val em = resolveEffectiveMood()
         return em == Mood.FOCUS || em == Mood.JAMMING || em == Mood.CHARGING ||
             em == Mood.SLEEPY || em == Mood.THINKING || em == Mood.DIZZY ||
@@ -1259,7 +1268,7 @@ class MascotView @JvmOverloads constructor(
 
     private fun scheduleNextBlink() {
         removeCallbacks(blinkTriggerRunnable)
-        if (!running) return
+        if (!running || !ambientIdleEnabled) return
         val em = resolveEffectiveMood()
         if (em == Mood.CALM || em == Mood.CURIOUS || em == Mood.HAPPY || em == Mood.GUARDIAN || em == Mood.STARTLED) {
             postDelayed(blinkTriggerRunnable, 4200L)
@@ -1406,9 +1415,9 @@ class MascotView @JvmOverloads constructor(
         )
 
         val rimColors = if (isDark) {
-            intArrayOf(0xAAFFFFFF.toInt(), 0x26FFFFFF, 0x32070B10)
+            intArrayOf(0xD8FFFFFF.toInt(), 0x52FFFFFF, 0x3C070B10)
         } else {
-            intArrayOf(0xCCFFFFFF.toInt(), 0x34FFFFFF, 0x44101820)
+            intArrayOf(0xE0FFFFFF.toInt(), 0x48FFFFFF, 0x58101820)
         }
         rimPaint.shader = LinearGradient(
             -bodyW * 0.35f, -halfH, bodyW * 0.35f, halfH,
@@ -1465,10 +1474,10 @@ class MascotView @JvmOverloads constructor(
         val isDark = resolveDarkSurface()
         val em = resolveEffectiveMood()
         val cx = paddingLeft + availW * 0.5f
-        val cy = paddingTop + availH * 0.5f
+        val cy = paddingTop + availH * 0.525f
 
-        val bodyW = size * (if (circleShape) 0.61f else 0.67f)
-        val bodyH = size * (if (circleShape) 0.61f else 0.57f)
+        val bodyW = size * (if (circleShape) 0.63f else 0.69f)
+        val bodyH = size * (if (circleShape) 0.63f else 0.59f)
         ensurePaths(bodyW, bodyH)
         ensureShaders(bodyW, bodyH, isDark)
 
@@ -1621,20 +1630,20 @@ class MascotView @JvmOverloads constructor(
         val beaconX = antennaSway
         val beaconY = -stalkLen
         val beaconPulse = when (em) {
-            Mood.FOCUS -> 0.45f + 0.55f * sin(animPhase * 0.7f)
-            Mood.CHARGING -> 0.45f + 0.55f * sin(animPhase * 2.1f)
-            Mood.JAMMING -> 0.4f + 0.6f * sin(animPhase * 3.1f)
-            Mood.LOVE, Mood.PROUD, Mood.SMART -> 0.75f + 0.25f * sin(animPhase * 2.0f)
-            Mood.HAPPY -> 0.75f
-            else -> 0.25f
+            Mood.FOCUS -> 0.48f + 0.52f * sin(animPhase * 0.7f)
+            Mood.CHARGING -> 0.48f + 0.52f * sin(animPhase * 2.1f)
+            Mood.JAMMING -> 0.45f + 0.55f * sin(animPhase * 3.1f)
+            Mood.LOVE, Mood.PROUD, Mood.SMART -> 0.78f + 0.22f * sin(animPhase * 2.0f)
+            Mood.HAPPY -> 0.78f
+            else -> 0.42f
         }
         val effectiveFlare = maxOf(beaconPulse, beaconFlare)
 
-        antennaStemPaint.strokeWidth = (size * 0.030f).coerceIn(1.1f * density, 2.3f * density)
+        antennaStemPaint.strokeWidth = (size * 0.032f).coerceIn(1.2f * density, 2.5f * density)
         canvas.drawLine(0f, 0f, beaconX, beaconY, antennaStemPaint)
 
         // Glowing LED Beacon Orb + Radial Halo + Specular Dot
-        val beaconR = (size * 0.056f).coerceAtLeast(1.8f * density)
+        val beaconR = (size * 0.062f).coerceAtLeast(2.0f * density)
         val haloR = beaconR * (1.85f + 0.55f * effectiveFlare)
         if (em != Mood.SLEEPY) {
             ensureHaloShader(haloR)
@@ -2032,9 +2041,9 @@ class MascotView @JvmOverloads constructor(
 
     @androidx.annotation.VisibleForTesting
     internal fun chassisColorsForTone(isDark: Boolean): IntArray = if (isDark) {
-        intArrayOf(0xFF6B8495.toInt(), 0xFF4C6373.toInt(), 0xFF334553.toInt())
+        intArrayOf(0xFF9AB4C6.toInt(), 0xFF6F8B9E.toInt(), 0xFF4A6273.toInt())
     } else {
-        intArrayOf(0xFF627B8B.toInt(), 0xFF455C6C.toInt(), 0xFF2F414E.toInt())
+        intArrayOf(0xFF688396.toInt(), 0xFF4A6476.toInt(), 0xFF2F4554.toInt())
     }
 
     private companion object {

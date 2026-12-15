@@ -6,6 +6,12 @@ dates.
 
 ## [Unreleased]
 
+### Fixed
+- **Pip Home Dragging, Visibility & Preference Persistence ([`PipStageOverlay`](app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt), [`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt), [`NothingPrefs`](app/src/main/java/com/nothinglauncher/NothingPrefs.kt)):**
+  - Guarded Launcher3's `DragLayer` touch controllers (`HomeGestureController` and swipe controllers) against touches originating on `PipStageOverlay`, added `requestDisallowInterceptTouchEvent(true)`, tightened drag start slop, eliminated false-positive rub-to-pet interception at drag start, and narrowed the dock magnetic snap zone so Pip reliably drags onto custom Home perches and edge peeks.
+  - Scaled `pipStageMascot` to `68dp` sitting crisply atop the Dock horizon (`defaultDockTop - pipH - 2dp`) and increased Mineral Steel-Teal chassis (`#9AB4C6`–`#4A6273`), bezel rim, visor edge, and antenna beacon contrast so Pip stands out clearly across Dark and Light surfaces.
+  - Switched `NothingPrefs.put()` to synchronous `commit()`, added `minimumVisibleChange` & detach snap fixes to `NothingSwitch` / `SegmentedCapsuleView`, synced Pip controls & stage state across `onResume`, gated periodic blinks/ambient loops on `pipAmbientEnabled`, dismissed active whispers when `pipWhispersEnabled` is turned off, and honored `showMascot` in `CompanionWidget`.
+
 ## [23.5] — Pip Alive: Home Stage, Contextual Whispers & Articulated Physics
 
 ### Added

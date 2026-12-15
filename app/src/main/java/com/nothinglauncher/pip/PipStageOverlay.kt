@@ -52,7 +52,7 @@ import kotlin.math.sign
  * In-world floating & dock-perched Home stage for Pip, mounted directly inside Launcher3's
  * [com.android.launcher3.dragndrop.DragLayer] without altering upstream AOSP sources.
  *
- * - Renders hero-scale (54dp) [MascotView] with grounded shadow directly on top of the Hotseat rim
+ * - Renders hero-scale (68dp) [MascotView] with grounded shadow directly on top of the Hotseat rim
  *   (or tucked playfully along left/right screen edges), never stealing touches outside Pip/Whisper.
  * - Supports tap-to-play, double-tap LOVE, rub-to-pet, antenna-poke, drag-and-snap magnetic perches,
  *   drag-item & Danger-Bar awareness, folder/popup peeks, and zero-idle telemetry whispers.
@@ -71,10 +71,11 @@ class PipStageOverlay @JvmOverloads constructor(
     private val prefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(context) }
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-    private val dragStartSlop = maxOf(touchSlop * 1.4f, 14f * density)
+    private val dragStartSlop = maxOf(touchSlop * 0.75f, 6f * density)
 
     private val safeInsets = Rect()
     private val dockBounds = Rect()
+    private val hitRect = Rect()
     private val tmpLoc = IntArray(2)
     private val selfLoc = IntArray(2)
 
@@ -320,12 +321,44 @@ class PipStageOverlay @JvmOverloads constructor(
             syncTelemetryAttachment()
             return
         }
+        if (!prefs.pipWhispersEnabled || prefs.focusMode) {
+            hideWhisper()
+        }
         mascot.syncFromPrefs(context)
         mascot.ambientIdleEnabled = prefs.pipAmbientEnabled
         refreshAppearance()
         syncContextMood()
         if (reposition) reposition(animate = false)
         syncTelemetryAttachment()
+    }
+
+    /** True when raw screen coordinates fall on interactive Pip UI (mascot or visible whisper bubble). */
+    fun isTouchTargetHit(rawX: Float, rawY: Float): Boolean {
+        if (!isShown || alpha <= 0.05f || !::mascot.isInitialized) return false
+        val rx = rawX.toInt()
+        val ry = rawY.toInt()
+        if (mascot.isShown) {
+            mascot.getLocationOnScreen(tmpLoc)
+            val pad = (6f * density).toInt()
+            hitRect.set(
+                tmpLoc[0] - pad,
+                tmpLoc[1] - pad,
+                tmpLoc[0] + mascot.width + pad,
+                tmpLoc[1] + mascot.height + pad
+            )
+            if (hitRect.contains(rx, ry)) return true
+        }
+        if (::whisperCard.isInitialized && whisperCard.isVisible) {
+            whisperCard.getLocationOnScreen(tmpLoc)
+            hitRect.set(
+                tmpLoc[0],
+                tmpLoc[1],
+                tmpLoc[0] + whisperCard.width,
+                tmpLoc[1] + whisperCard.height
+            )
+            if (hitRect.contains(rx, ry)) return true
+        }
+        return false
     }
 
     private fun refreshAppearance() {
@@ -614,6 +647,7 @@ class PipStageOverlay @JvmOverloads constructor(
             val mascotH = v.height.coerceAtLeast(1).toFloat()
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
                     mascot.wakeFromDoze()
                     snapAnimX?.cancel()
                     snapAnimY?.cancel()
@@ -650,23 +684,32 @@ class PipStageOverlay @JvmOverloads constructor(
                     prevRawX = ev.rawX
                     prevRawY = ev.rawY
 
-                    if (abs(stepDx) > 2f * density) {
+                    if (abs(stepDx) > 2.5f * density) {
                         val s = sign(stepDx).toInt()
                         if (lastDirX != 0 && s != lastDirX) reversals++
                         lastDirX = s
                     }
 
                     val dist = hypot(totalDx, totalDy)
+                    if (dist > touchSlop * 0.65f) {
+                        mascot.removeCallbacks(holdRunnable)
+                    }
                     if (!draggingStage && !petTriggered && !longPressFired) {
-                        if (reversals >= 1 && petTravel > 24f * density && dist < 44f * density && mascot.edgePeekSide == 0) {
+                        val horizontalRub = reversals >= 2 &&
+                            petTravel > 34f * density &&
+                            dist < 34f * density &&
+                            abs(totalDx) >= abs(totalDy) &&
+                            mascot.edgePeekSide == 0
+                        if (horizontalRub) {
                             petTriggered = true
                             mascot.removeCallbacks(holdRunnable)
                             mascot.reactPet()
-                            showWhisper(context.getString(R.string.nt_pip_whisper_pet), durationMs = 2000L)
+                            showWhisper(context.getString(R.string.nt_pip_whisper_pet), durationMs = 2000L, forceInteractive = true)
                             return@setOnTouchListener true
                         }
                         if (dist > dragStartSlop) {
                             draggingStage = true
+                            v.parent?.requestDisallowInterceptTouchEvent(true)
                             mascot.removeCallbacks(holdRunnable)
                             hideWhisper()
                             mascot.liftFactor = 1f
@@ -677,6 +720,7 @@ class PipStageOverlay @JvmOverloads constructor(
                     }
 
                     if (draggingStage) {
+                        v.parent?.requestDisallowInterceptTouchEvent(true)
                         val minX = safeInsets.left - mascotW * 0.35f
                         val maxX = width - safeInsets.right - mascotW * 0.65f
                         val minY = safeInsets.top + 8f * density
@@ -693,6 +737,7 @@ class PipStageOverlay @JvmOverloads constructor(
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
                     mascot.removeCallbacks(holdRunnable)
                     mascot.isPressed = false
                     mascot.liftFactor = 0f
@@ -720,7 +765,7 @@ class PipStageOverlay @JvmOverloads constructor(
                             } else if (now - lastTapUpMs <= 320L) {
                                 lastTapUpMs = 0L
                                 mascot.reactDoubleTap()
-                                showWhisper(context.getString(R.string.nt_pip_whisper_love), durationMs = 2000L)
+                                showWhisper(context.getString(R.string.nt_pip_whisper_love), durationMs = 2000L, forceInteractive = true)
                             } else {
                                 lastTapUpMs = now
                                 if (downOnAntenna) {
@@ -743,16 +788,16 @@ class PipStageOverlay @JvmOverloads constructor(
     private fun finishDragAndSnap(vx: Float, vy: Float) {
         val w = width.coerceAtLeast(1).toFloat()
         val h = height.coerceAtLeast(1).toFloat()
-        val pipW = mascot.width.coerceAtLeast((54f * density).toInt()).toFloat()
-        val pipH = mascot.height.coerceAtLeast((54f * density).toInt()).toFloat()
+        val pipW = mascot.width.coerceAtLeast((68f * density).toInt()).toFloat()
+        val pipH = mascot.height.coerceAtLeast((68f * density).toInt()).toFloat()
         val dock = resolveDockBounds()
 
         val predCenterX = mascot.translationX + pipW * 0.5f + vx * 0.08f
         val predBottom = mascot.translationY + pipH + vy * 0.08f
 
         val fastFling = hypot(vx, vy) > 1550f * density
-        val leftThreshold = safeInsets.left + 28f * density
-        val rightThreshold = w - safeInsets.right - 28f * density
+        val leftThreshold = safeInsets.left + 16f * density
+        val rightThreshold = w - safeInsets.right - 16f * density
 
         when {
             predCenterX < leftThreshold -> {
@@ -763,7 +808,9 @@ class PipStageOverlay @JvmOverloads constructor(
                 prefs.pipAnchor = NothingPrefs.PipAnchor.EDGE_PEEK_RIGHT
                 prefs.pipAnchorY01 = (mascot.translationY / h).coerceIn(0.14f, 0.78f)
             }
-            !dock.isEmpty && abs(predBottom - dock.top) <= 58f * density -> {
+            !dock.isEmpty &&
+                mascot.translationY + pipH >= dock.top - 34f * density &&
+                abs(predBottom - dock.top) <= 34f * density -> {
                 val third = (dock.width().coerceAtLeast(1)) / 3f
                 prefs.pipAnchor = when {
                     predCenterX < dock.left + third -> NothingPrefs.PipAnchor.DOCK_LEFT
@@ -773,7 +820,7 @@ class PipStageOverlay @JvmOverloads constructor(
             }
             else -> {
                 val usableW = (w - safeInsets.left - safeInsets.right - 16f * density - pipW).coerceAtLeast(1f)
-                val maxTopY = ((if (dock.isEmpty) h - safeInsets.bottom - 120f * density else dock.top.toFloat()) - pipH)
+                val maxTopY = ((if (dock.isEmpty) h - safeInsets.bottom - 142f * density else dock.top.toFloat()) - pipH)
                 val minTopY = safeInsets.top + 16f * density
                 val usableH = (maxTopY - minTopY).coerceAtLeast(1f)
                 prefs.pipAnchor = NothingPrefs.PipAnchor.CUSTOM
@@ -824,10 +871,10 @@ class PipStageOverlay @JvmOverloads constructor(
         if (!::mascot.isInitialized || width <= 0 || height <= 0) return
         val w = width.toFloat()
         val h = height.toFloat()
-        val pipW = mascot.measuredWidth.takeIf { it > 0 }?.toFloat() ?: (54f * density)
-        val pipH = mascot.measuredHeight.takeIf { it > 0 }?.toFloat() ?: (54f * density)
+        val pipW = mascot.measuredWidth.takeIf { it > 0 }?.toFloat() ?: (68f * density)
+        val pipH = mascot.measuredHeight.takeIf { it > 0 }?.toFloat() ?: (68f * density)
         val dock = resolveDockBounds()
-        val defaultDockTop = if (!dock.isEmpty) dock.top.toFloat() else (h - safeInsets.bottom - 134f * density)
+        val defaultDockTop = if (!dock.isEmpty) dock.top.toFloat() else (h - safeInsets.bottom - 142f * density)
         val dockLeft = if (!dock.isEmpty) dock.left.toFloat() else (safeInsets.left + 16f * density)
         val dockRight = if (!dock.isEmpty) dock.right.toFloat() else (w - safeInsets.right - 16f * density)
 
@@ -839,25 +886,25 @@ class PipStageOverlay @JvmOverloads constructor(
 
         when (anchor) {
             NothingPrefs.PipAnchor.DOCK_RIGHT -> {
-                tx = dockRight - pipW - 6f * density
-                ty = defaultDockTop - pipH + 8f * density
+                tx = dockRight - pipW - 8f * density
+                ty = defaultDockTop - pipH - 2f * density
             }
             NothingPrefs.PipAnchor.DOCK_CENTER -> {
                 tx = (dockLeft + dockRight) * 0.5f - pipW * 0.5f
-                ty = defaultDockTop - pipH + 8f * density
+                ty = defaultDockTop - pipH - 2f * density
             }
             NothingPrefs.PipAnchor.DOCK_LEFT -> {
-                tx = dockLeft + 6f * density
-                ty = defaultDockTop - pipH + 8f * density
+                tx = dockLeft + 8f * density
+                ty = defaultDockTop - pipH - 2f * density
             }
             NothingPrefs.PipAnchor.EDGE_PEEK_LEFT -> {
-                tx = safeInsets.left - pipW * 0.24f
+                tx = safeInsets.left - pipW * 0.16f
                 ty = (h * prefs.pipAnchorY01).coerceIn(safeInsets.top + 48f * density, (defaultDockTop - pipH).coerceAtLeast(safeInsets.top + 48f * density))
                 peekSide = -1
                 peekAmount = 0.86f
             }
             NothingPrefs.PipAnchor.EDGE_PEEK_RIGHT -> {
-                tx = w - safeInsets.right - pipW * 0.76f
+                tx = w - safeInsets.right - pipW * 0.84f
                 ty = (h * prefs.pipAnchorY01).coerceIn(safeInsets.top + 48f * density, (defaultDockTop - pipH).coerceAtLeast(safeInsets.top + 48f * density))
                 peekSide = 1
                 peekAmount = 0.86f

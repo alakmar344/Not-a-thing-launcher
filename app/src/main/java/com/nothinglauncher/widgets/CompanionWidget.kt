@@ -122,12 +122,19 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             moodPill.setTextColor(sc.textSecondary)
             actionPill?.setTextColor(AccentTheme.accentColor(ctx))
 
-            mascot.syncFromPrefs(ctx)
-            mascot.applySurfaceColors(sc)
-            val (resolvedMood, status) = resolveMoodAndStatus()
-            mascot.mood = resolvedMood
-            statusTv.text = status
-            moodPill.text = PipCompanionSheet.moodLabel(resolvedMood)
+            mascot.visibility = if (prefs.showMascot) View.VISIBLE else View.GONE
+            if (prefs.showMascot) {
+                mascot.syncFromPrefs(ctx)
+                mascot.applySurfaceColors(sc)
+                val (resolvedMood, status) = resolveMoodAndStatus()
+                mascot.mood = resolvedMood
+                statusTv.text = status
+                moodPill.text = PipCompanionSheet.moodLabel(resolvedMood)
+            } else {
+                val (resolvedMood, status) = resolveMoodAndStatus()
+                statusTv.text = status
+                moodPill.text = PipCompanionSheet.moodLabel(resolvedMood)
+            }
 
             val (qa, qaLabel) = resolveQuickAction()
             activeQuickAction = qa

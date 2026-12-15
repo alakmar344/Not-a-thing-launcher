@@ -111,6 +111,7 @@ object SettingsUi {
         }
         private val pillRect = RectF()
         private var thumbPos = 0f
+        private var selectedIdx = 0
         private var springAnim: androidx.dynamicanimation.animation.SpringAnimation? = null
 
         private object ThumbPosProp : androidx.dynamicanimation.animation.FloatPropertyCompat<SegmentedCapsuleView>("thumbPos") {
@@ -128,13 +129,15 @@ object SettingsUi {
         }
 
         fun setSelectedIndex(idx: Int, animate: Boolean) {
-            val target = idx.coerceIn(0, (count - 1).coerceAtLeast(0)).toFloat()
+            selectedIdx = idx.coerceIn(0, (count - 1).coerceAtLeast(0))
+            val target = selectedIdx.toFloat()
             if (animate && isAttachedToWindow && android.os.Looper.myLooper() != null &&
                 com.nothinglauncher.perf.VisualTier.motionAllowed(context)
             ) {
                 val anim = springAnim ?: androidx.dynamicanimation.animation.SpringAnimation(
                     this, ThumbPosProp, target
                 ).apply {
+                    minimumVisibleChange = 0.01f
                     spring = androidx.dynamicanimation.animation.SpringForce(target).apply {
                         stiffness = 460f
                         dampingRatio = 0.82f
@@ -164,6 +167,7 @@ object SettingsUi {
         override fun onDetachedFromWindow() {
             springAnim?.cancel()
             springAnim = null
+            thumbPos = selectedIdx.toFloat()
             super.onDetachedFromWindow()
         }
     }
@@ -212,6 +216,10 @@ object SettingsUi {
         }
         container.addView(labelRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         paint(initialSel, animateThumb = false)
+        val syncFn: (Int) -> Unit = { idx ->
+            paint(idx.coerceIn(0, (options.size - 1).coerceAtLeast(0)), animateThumb = false)
+        }
+        b.rowBelow.tag = syncFn
         b.rowBelow.addView(container, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return b
     }

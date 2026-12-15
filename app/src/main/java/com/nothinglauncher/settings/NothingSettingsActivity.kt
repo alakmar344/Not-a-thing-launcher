@@ -352,7 +352,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 prefs.tactileSound
             ) { prefs.tactileSound = it }
 
-            SettingsUi.switchRow(
+            val showMascotSw = SettingsUi.switchRow(
                 card, getString(R.string.nt_setting_show_mascot),
                 getString(R.string.nt_setting_show_mascot_sub),
                 prefs.showMascot
@@ -369,7 +369,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 NothingPrefs.PipPresenceMode.PILL,
                 NothingPrefs.PipPresenceMode.WIDGET_ONLY
             )
-            SettingsUi.choiceRow(
+            val presenceRow = SettingsUi.choiceRow(
                 card, getString(R.string.nt_setting_pip_presence), null,
                 listOf(
                     getString(R.string.nt_pip_presence_stage),
@@ -379,23 +379,34 @@ class NothingSettingsActivity : AppCompatActivity() {
                 presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
             ) { prefs.pipPresenceMode = presenceModes[it] }
 
-            SettingsUi.switchRow(
+            val whispersSw = SettingsUi.switchRow(
                 card, getString(R.string.nt_setting_pip_whispers),
                 getString(R.string.nt_setting_pip_whispers_sub),
                 prefs.pipWhispersEnabled
             ) { prefs.pipWhispersEnabled = it }
 
-            SettingsUi.switchRow(
+            val ambientSw = SettingsUi.switchRow(
                 card, getString(R.string.nt_setting_pip_ambient),
                 getString(R.string.nt_setting_pip_ambient_sub),
                 prefs.pipAmbientEnabled
             ) { prefs.pipAmbientEnabled = it }
 
-            SettingsUi.switchRow(
+            val chirpsSw = SettingsUi.switchRow(
                 card, getString(R.string.nt_setting_pip_chirps),
                 getString(R.string.nt_setting_pip_chirps_sub),
                 prefs.pipSoundChirps
             ) { prefs.pipSoundChirps = it }
+
+            statusRefreshers += {
+                showMascotSw.setChecked(prefs.showMascot, animate = false, notify = false)
+                @Suppress("UNCHECKED_CAST")
+                (presenceRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(
+                    presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
+                )
+                whispersSw.setChecked(prefs.pipWhispersEnabled, animate = false, notify = false)
+                ambientSw.setChecked(prefs.pipAmbientEnabled, animate = false, notify = false)
+                chirpsSw.setChecked(prefs.pipSoundChirps, animate = false, notify = false)
+            }
 
             SettingsUi.actionRow(
                 card, getString(R.string.nt_setting_pip_reset),
