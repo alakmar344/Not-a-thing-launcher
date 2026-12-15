@@ -18,9 +18,11 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.util.ComponentKey
 import com.nothinglauncher.BigScreenUi
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import java.util.EnumMap
 import java.util.Locale
 import java.util.function.Predicate
+import kotlin.math.abs
 
 /**
  * Custom [LauncherAllAppsContainerView] wired via `res/layout/all_apps.xml` overlay:
@@ -61,6 +63,34 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var observedWorkAdapter: AllAppsGridAdapter<Launcher>? = null
     private var applyingCategories = false
     private var dotWaveIndex: DotWaveIndexView? = null
+    private val hookedRvs = java.util.Collections.newSetFromMap(java.util.WeakHashMap<RecyclerView, Boolean>())
+    private val pipScrollListener = object : RecyclerView.OnScrollListener() {
+        private var wasDragging = false
+
+        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+            if (newState == RecyclerView.SCROLL_STATE_DRAGGING || newState == RecyclerView.SCROLL_STATE_SETTLING) {
+                wasDragging = true
+            } else if (newState == RecyclerView.SCROLL_STATE_IDLE && wasDragging) {
+                wasDragging = false
+                if (!recyclerView.canScrollVertically(-1) || !recyclerView.canScrollVertically(1)) {
+                    PipInteractions.notifyNod(PipInteractions.Scope.DRAWER)
+                } else {
+                    PipInteractions.notifyGaze(PipInteractions.Scope.DRAWER, 0f, 0f)
+                }
+            }
+        }
+
+        override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+            if (dy != 0) {
+                PipInteractions.notifyScroll(
+                    PipInteractions.Scope.DRAWER,
+                    dx = 0f,
+                    dy = dy.toFloat(),
+                    fast = abs(dy) > 95
+                )
+            }
+        }
+    }
 
     private val categorySyncObserver = object : RecyclerView.AdapterDataObserver() {
         val schedule = Runnable {
@@ -271,6 +301,9 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             rv ?: return
             rv.setHasFixedSize(true)
             if (highTier) rv.setItemViewCacheSize(16)
+            if (hookedRvs.add(rv)) {
+                rv.addOnScrollListener(pipScrollListener)
+            }
         }
         tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view))
         tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view_work))
@@ -416,6 +449,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         if (!collapsedBuckets.add(key)) {
             collapsedBuckets.remove(key)
         }
+        PipInteractions.notifyNod(PipInteractions.Scope.DRAWER)
         if (prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
             refreshDrawerLayoutMode()
         }

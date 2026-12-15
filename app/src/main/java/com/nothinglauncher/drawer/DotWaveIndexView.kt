@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import kotlin.math.abs
@@ -64,6 +65,8 @@ class DotWaveIndexView @JvmOverloads constructor(
                 touching = true
                 touchY = event.y
                 parent?.requestDisallowInterceptTouchEvent(true)
+                val normY = (((event.y - paddingTop) / h) - 0.5f) * 2f
+                PipInteractions.notifyScrub(PipInteractions.Scope.DRAWER, 0.85f, normY)
                 val idx = indexForY(event.y, paddingTop.toFloat(), h, LETTERS.size)
                 activeIndex = idx
                 if (idx != lastEmittedIndex) {
@@ -79,6 +82,7 @@ class DotWaveIndexView @JvmOverloads constructor(
                 touchY = -1f
                 lastEmittedIndex = -1
                 parent?.requestDisallowInterceptTouchEvent(false)
+                PipInteractions.notifyGaze(PipInteractions.Scope.DRAWER, 0f, 0f)
                 invalidate()
                 return true
             }

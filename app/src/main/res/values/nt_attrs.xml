@@ -29,6 +29,12 @@
             <enum name="jamming" value="5" />
             <enum name="charging" value="6" />
             <enum name="guardian" value="7" />
+            <enum name="smart" value="8" />
+            <enum name="thinking" value="9" />
+            <enum name="proud" value="10" />
+            <enum name="love" value="11" />
+            <enum name="dizzy" value="12" />
+            <enum name="startled" value="13" />
         </attr>
         <attr name="mascotInteractive" format="boolean" />
         <attr name="mascotStatic" format="boolean" />

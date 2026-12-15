@@ -201,6 +201,11 @@ class DeskHudActivity : AppCompatActivity() {
             syncDeskMascot()
         }
 
+        findViewById<MascotView?>(R.id.deskMascot)?.let { mascot ->
+            PipInteractions.register(mascot, PipInteractions.Scope.DESK)
+            mascot.onMascotTap = { PipCompanionSheet.show(this) }
+            mascot.onMascotLongPress = { PipCompanionSheet.show(this) }
+        }
         wireControls()
         applyDeskMode(Mode.fromPref(prefs.deskMode))
         bindAll()
@@ -334,6 +339,8 @@ class DeskHudActivity : AppCompatActivity() {
             setOnClickListener {
                 Tactile.confirm(it)
                 HardwareControlRepository.toggleTorch(this@DeskHudActivity)
+                if (HardwareControlRepository.torchOn) PipInteractions.notifyBeaconFlare(PipInteractions.Scope.DESK)
+                else PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindToggles()
             }
         }
@@ -343,6 +350,7 @@ class DeskHudActivity : AppCompatActivity() {
                 Tactile.confirm(it)
                 prefs.focusMode = !prefs.focusMode
                 deskRoot.background = DotGridDrawable.forTier(this@DeskHudActivity)
+                PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindAll()
             }
         }
@@ -351,6 +359,7 @@ class DeskHudActivity : AppCompatActivity() {
             setOnClickListener {
                 Tactile.confirm(it)
                 HardwareControlRepository.cycleRingerOrOpenSettings(this@DeskHudActivity)
+                PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindToggles()
             }
         }
@@ -358,7 +367,8 @@ class DeskHudActivity : AppCompatActivity() {
             Tactile.press(this)
             setOnClickListener {
                 Tactile.confirm(it)
-                HabitMatrixWidget.toggleToday(prefs)
+                val added = HabitMatrixWidget.toggleToday(prefs)
+                if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindToggles()
             }
         }

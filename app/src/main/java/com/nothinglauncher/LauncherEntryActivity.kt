@@ -99,6 +99,24 @@ class LauncherEntryActivity : AppCompatActivity() {
             }
         }
 
+        findViewById<MascotView?>(R.id.entryMascot)?.let { m ->
+            PipInteractions.register(m, PipInteractions.Scope.ENTRY)
+            m.onMascotTap = { PipCompanionSheet.show(this) }
+            m.onMascotLongPress = { PipCompanionSheet.show(this) }
+        }
+        findViewById<android.widget.ScrollView?>(R.id.entryScroll)
+            ?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                val dy = scrollY - oldScrollY
+                if (dy != 0) {
+                    PipInteractions.notifyScroll(
+                        PipInteractions.Scope.ENTRY,
+                        dx = 0f,
+                        dy = dy.toFloat(),
+                        fast = kotlin.math.abs(dy) > 90
+                    )
+                }
+            }
+
         buildPresets()
         bindAccentStrip()
         refreshStatus()
@@ -149,6 +167,7 @@ class LauncherEntryActivity : AppCompatActivity() {
             buildPresets()
             refreshStatus()
             refreshMiniPreview()
+            findViewById<MascotView?>(R.id.entryMascot)?.reactBeaconFlare()
         }
     }
 
@@ -368,7 +387,7 @@ class LauncherEntryActivity : AppCompatActivity() {
                     bindAccentStrip()
                     refreshStatus()
                     refreshMiniPreview()
-                    findViewById<MascotView?>(R.id.entryMascot)?.reactTap()
+                    findViewById<MascotView?>(R.id.entryMascot)?.reactCelebrate()
                 }
             }
         }

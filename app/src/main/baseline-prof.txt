@@ -43,8 +43,10 @@ Lcom/nothinglauncher/DotBarView;
 HSPLcom/nothinglauncher/DotBarView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/MascotView;
 HSPLcom/nothinglauncher/MascotView;->onDraw(Landroid/graphics/Canvas;)V
-HSPLcom/nothinglauncher/MascotView;->ensureBodyPath(FF)V
+HSPLcom/nothinglauncher/MascotView;->ensurePaths(FF)V
 HSPLcom/nothinglauncher/MascotView;->syncFromPrefs(Landroid/content/Context;)V
+Lcom/nothinglauncher/PipInteractions;
+Lcom/nothinglauncher/PipCompanionSheet;
 Lcom/nothinglauncher/widgets/HabitPegboardView;
 HSPLcom/nothinglauncher/widgets/HabitPegboardView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/NothingSwitch;

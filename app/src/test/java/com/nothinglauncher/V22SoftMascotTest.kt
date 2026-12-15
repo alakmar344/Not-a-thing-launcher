@@ -9,21 +9,26 @@ import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
+import android.os.Looper
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.nothinglauncher.drawer.DrawerHeader
 import com.nothinglauncher.drawer.HiddenVaultSheet
 import com.nothinglauncher.home.HotseatSearchPill
 import com.nothinglauncher.perf.VisualTier
+import com.nothinglauncher.search.CommandEngine
 import com.nothinglauncher.settings.NothingSettingsActivity
 import com.nothinglauncher.share.SetupCodec
 import com.nothinglauncher.share.SetupPosterRenderer
 import com.nothinglauncher.widgets.CompanionWidget
 import com.nothinglauncher.widgets.DeskBriefingWidget
+import com.nothinglauncher.widgets.HabitMatrixWidget
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +40,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import kotlin.math.pow
@@ -54,6 +60,7 @@ class V22SoftMascotTest {
         prefs.showMascot = true
         prefs.focusMode = false
         prefs.hiddenPackages = emptySet()
+        prefs.habitDates = emptySet()
         prefs.accentPalette = AccentTheme.Palette.RED
         prefs.iconStyle = NothingPrefs.IconStyle.MONO
         prefs.iconShape = NothingPrefs.IconShape.SQUIRCLE
@@ -64,9 +71,12 @@ class V22SoftMascotTest {
     fun tearDown() {
         FocusTimerRepository.reset(context)
         VisualTier.setForTests(null)
+        prefs.visualQuality = NothingPrefs.VisualQuality.AUTO
+        VisualTier.invalidate()
         prefs.showMascot = true
         prefs.focusMode = false
         prefs.hiddenPackages = emptySet()
+        prefs.habitDates = emptySet()
     }
 
     @Test
@@ -153,12 +163,122 @@ class V22SoftMascotTest {
                     bmp.eraseColor(Color.TRANSPARENT)
                     mascot.draw(canvas)
                 }
+                for (r in MascotView.Reaction.entries) {
+                    mascot.triggerReaction(r)
+                    bmp.eraseColor(Color.TRANSPARENT)
+                    mascot.draw(canvas)
+                }
             }
         }
+        // Verify Pip's Mineral Steel-Teal shell contrasts distinctly against both dark #14151B and light #F3F1EC surfaces
+        for (dark in listOf(true, false)) {
+            val midColor = mascot.chassisColorsForTone(dark)[1]
+            assertTrue("Pip chassis must have cool steel-teal tint (blue > red)", Color.blue(midColor) > Color.red(midColor))
+            assertTrue("Pip chassis must stand out from near-black card", Color.luminance(midColor) > 0.08f)
+            assertTrue("Pip chassis must stand out from warm cream card", Color.luminance(midColor) < 0.45f)
+        }
+
         prefs.iconShape = NothingPrefs.IconShape.CIRCLE
         mascot.syncFromPrefs(themed)
         assertTrue("Circle pref should set circleShape=true", mascot.circleShape)
         mascot.reactTap()
+    }
+
+    @Test
+    fun mascotTouchScrollSearchAndPetMicroInteractionsTriggerExpectedReactions() {
+        VisualTier.setForTests(null)
+        prefs.visualQuality = NothingPrefs.VisualQuality.FULL
+        VisualTier.invalidate()
+        val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
+        val mascot = MascotView(themed).apply {
+            layout(0, 0, 128, 128)
+        }
+        val recorded = mutableListOf<MascotView.Reaction>()
+        mascot.onMascotReaction = { recorded += it }
+
+        mascot.reactScroll(dx = 16f, dy = 0f, fast = false)
+        assertEquals(MascotView.Reaction.SCROLL_CURIOUS, recorded.last())
+        assertTrue(mascot.lookX > 0f)
+
+        mascot.reactScroll(dx = 0f, dy = 120f, fast = true)
+        assertEquals(MascotView.Reaction.STARTLED, recorded.last())
+
+        mascot.reactScrub(0.85f, -0.4f)
+        assertEquals(MascotView.Reaction.SMART_AHA, recorded.last())
+        assertEquals(0.85f, mascot.lookX, 0.01f)
+
+        mascot.reactSearch(queryLen = 4, hasSmartMatch = false, emptyResults = false)
+        assertEquals(MascotView.Reaction.SEARCH_THINK, recorded.last())
+
+        mascot.reactSearch(queryLen = 6, hasSmartMatch = true, emptyResults = false)
+        assertEquals(MascotView.Reaction.SMART_AHA, recorded.last())
+
+        mascot.reactSearch(queryLen = 6, hasSmartMatch = false, emptyResults = true)
+        assertEquals(MascotView.Reaction.SCROLL_CURIOUS, recorded.last())
+
+        // Simulate back-and-forth petting gesture across Pip
+        val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 20f, 64f, 0)
+        mascot.onTouchEvent(down)
+        down.recycle()
+        for (step in 1..4) {
+            val x = if (step % 2 == 1) 108f else 20f
+            val move = MotionEvent.obtain(0L, step * 120L + 300L, MotionEvent.ACTION_MOVE, x, 64f, 0)
+            mascot.onTouchEvent(move)
+            move.recycle()
+        }
+        val up = MotionEvent.obtain(0L, 900L, MotionEvent.ACTION_UP, 64f, 64f, 0)
+        mascot.onTouchEvent(up)
+        up.recycle()
+        assertTrue("Rubbing Pip must trigger PET_BLISS", recorded.contains(MascotView.Reaction.PET_BLISS))
+
+        // Simulate fast horizontal fling -> FLING_DIZZY
+        val fDown = MotionEvent.obtain(1000L, 1000L, MotionEvent.ACTION_DOWN, 16f, 64f, 0)
+        mascot.onTouchEvent(fDown)
+        fDown.recycle()
+        val fMove = MotionEvent.obtain(1000L, 1050L, MotionEvent.ACTION_MOVE, 118f, 64f, 0)
+        mascot.onTouchEvent(fMove)
+        fMove.recycle()
+        val fUp = MotionEvent.obtain(1000L, 1060L, MotionEvent.ACTION_UP, 118f, 64f, 0)
+        mascot.onTouchEvent(fUp)
+        fUp.recycle()
+        assertTrue("Fast fling across Pip must trigger FLING_DIZZY", recorded.contains(MascotView.Reaction.FLING_DIZZY))
+    }
+
+    @Test
+    fun pipCompanionSheetAndCommandEngineExposeInteractiveControls() {
+        val pipCmd = CommandEngine.evaluate(context, "pip").firstOrNull { it.badge == "PIP" }
+        assertNotNull("CommandEngine should surface PIP companion command", pipCmd)
+
+        val settingsActivity = Robolectric.buildActivity(NothingSettingsActivity::class.java).setup().get()
+        PipCompanionSheet.show(settingsActivity)
+        val dialog = ShadowDialog.getLatestDialog()
+        assertNotNull("PipCompanionSheet dialog should open", dialog)
+        dialog!!.findViewById<View>(R.id.pipActionHabit).performClick()
+        assertTrue("Tapping Habit action inside Pip sheet should log today's habit", HabitMatrixWidget.isDoneToday(prefs))
+        dialog.findViewById<View>(R.id.pipActionFocusMode).performClick()
+        assertTrue("Tapping Quiet Focus inside Pip sheet should enable focusMode", prefs.focusMode)
+        dialog.dismiss()
+        PipCompanionSheet.dismissActive()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun pipInteractionsRoutesEventsOnlyToAttachedShownMascots() {
+        val settingsActivity = Robolectric.buildActivity(NothingSettingsActivity::class.java).setup().get()
+        val shown = settingsActivity.findViewById<MascotView>(R.id.settingsMascot)
+        val hidden = MascotView(settingsActivity).apply {
+            visibility = View.GONE
+        }
+        var shownCount = 0
+        var hiddenCount = 0
+        shown.onMascotReaction = { shownCount++ }
+        hidden.onMascotReaction = { hiddenCount++ }
+
+        PipInteractions.register(hidden, PipInteractions.Scope.SETTINGS)
+        PipInteractions.notifyCelebrate(PipInteractions.Scope.SETTINGS)
+        assertTrue("Attached visible mascot should receive reaction", shownCount >= 1)
+        assertEquals("Detached/hidden mascot must not receive reactions", 0, hiddenCount)
+        PipInteractions.unregister(hidden)
     }
 
     @Test
@@ -208,6 +328,12 @@ class V22SoftMascotTest {
         val initialMood = mascot.mood
         moodPill.performClick()
         assertNotEquals("Mood pill tap should cycle Pip mood", initialMood, mascot.mood)
+
+        val actionPill = root.findViewById<TextView>(R.id.companionActionPill)
+        assertNotNull(actionPill)
+        assertTrue(actionPill.text.isNotBlank())
+        actionPill.performClick()
+        assertTrue("Companion widget action pill should log today's habit when unlogged", HabitMatrixWidget.isDoneToday(prefs))
 
         FocusTimerRepository.setPresetMinutes(themed, 25)
         FocusTimerRepository.toggleStartPause(themed)

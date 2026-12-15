@@ -16,6 +16,7 @@ import androidx.core.view.isVisible
 import com.nothinglauncher.Intents
 import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
 import com.nothinglauncher.Sheets
@@ -94,6 +95,17 @@ object HiddenVaultSheet {
         val empty = root.findViewById<View>(R.id.vaultEmpty)
         val count = root.findViewById<TextView>(R.id.vaultCount)
         val mascot = root.findViewById<MascotView?>(R.id.vaultMascot)
+        mascot?.let { m ->
+            PipInteractions.register(m, PipInteractions.Scope.VAULT)
+            m.onMascotTap = { m.reactBeaconFlare() }
+        }
+        (scroll as? androidx.core.widget.NestedScrollView)?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+            val dy = scrollY - oldScrollY
+            if (dy != 0) PipInteractions.notifyScroll(PipInteractions.Scope.VAULT, 0f, dy.toFloat())
+        }
+        dialog.setOnDismissListener {
+            mascot?.let { PipInteractions.unregister(it) }
+        }
         val d = context.resources.displayMetrics.density
 
         fun populate() {
@@ -164,6 +176,7 @@ object HiddenVaultSheet {
                         Tactile.confirm(it)
                         prefs.hiddenPackages = prefs.hiddenPackages - pkg
                         onHiddenChanged()
+                        mascot?.reactNod()
                         populate()
                     }
                 }

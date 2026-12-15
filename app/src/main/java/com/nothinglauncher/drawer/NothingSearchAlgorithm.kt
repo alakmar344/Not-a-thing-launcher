@@ -11,6 +11,7 @@ import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.search.SearchAlgorithm
 import com.android.launcher3.search.SearchCallback
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.search.CommandEngine
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -104,8 +105,12 @@ class NothingSearchAlgorithm(
                     }
                 }
 
+                val hasSmartMatch = commands.any {
+                    it.kind == CommandEngine.Kind.ANSWER || it.kind == CommandEngine.Kind.ACTION
+                }
                 mainHandler.post {
                     if (gen == searchSeq.get()) {
+                        PipInteractions.notifySearch(trimmed.length, hasSmartMatch, results.isEmpty())
                         callback.onSearchResult(query, results)
                     }
                 }

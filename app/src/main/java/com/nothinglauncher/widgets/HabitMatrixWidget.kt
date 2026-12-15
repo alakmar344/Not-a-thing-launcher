@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
@@ -87,6 +88,7 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             Tactile.confirm(it)
             val added = toggleToday(prefs)
             bind()
+            if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
             if (added && android.animation.ValueAnimator.areAnimatorsEnabled()) {
                 grid.animate().cancel()
                 grid.scaleX = 0.96f

@@ -7,32 +7,90 @@
     <!-- Subtle ambient dot ring -->
     <path
         android:fillColor="#18FFFFFF"
-        android:pathData="M54,24 a1.2,1.2 0 1,0 0.01,0 Z M34,32 a1.2,1.2 0 1,0 0.01,0 Z M74,32 a1.2,1.2 0 1,0 0.01,0 Z M26,54 a1.2,1.2 0 1,0 0.01,0 Z M82,54 a1.2,1.2 0 1,0 0.01,0 Z M34,76 a1.2,1.2 0 1,0 0.01,0 Z M74,76 a1.2,1.2 0 1,0 0.01,0 Z M54,84 a1.2,1.2 0 1,0 0.01,0 Z" />
-    <!-- Overhead coral-crimson accent beacon halo + core -->
+        android:pathData="M54,22 a1.1,1.1 0 1,0 0.01,0 Z M33,31 a1.1,1.1 0 1,0 0.01,0 Z M75,31 a1.1,1.1 0 1,0 0.01,0 Z M25,54 a1.1,1.1 0 1,0 0.01,0 Z M83,54 a1.1,1.1 0 1,0 0.01,0 Z M33,77 a1.1,1.1 0 1,0 0.01,0 Z M75,77 a1.1,1.1 0 1,0 0.01,0 Z M54,86 a1.1,1.1 0 1,0 0.01,0 Z" />
+
+    <!-- Brushed titanium ear-nubs -->
     <path
-        android:fillColor="#38C9524D"
-        android:pathData="M54,30.2 a5.4,5.4 0 1,0 0.01,0 Z" />
+        android:fillColor="#FF8997A2"
+        android:pathData="M31.5,51.5 H35.5 V62.5 H31.5 A2.5,2.5 0 0,1 29,60 V54 A2.5,2.5 0 0,1 31.5,51.5 Z" />
     <path
-        android:fillColor="#FFC9524D"
-        android:pathData="M54,32.4 a3.2,3.2 0 1,0 0.01,0 Z" />
-    <!-- Pip pebble-squircle body -->
+        android:fillColor="#FFC7D1D8"
+        android:pathData="M30.5,52 H34 V61.5 H30.5 A2,2 0 0,1 28.5,59.5 V54 A2,2 0 0,1 30.5,52 Z" />
     <path
-        android:fillColor="#FF272934"
-        android:strokeColor="#28FFFFFF"
-        android:strokeWidth="0.9"
-        android:pathData="M54,42.5 C68.5,42.5 74.5,47 74.5,58.5 C74.5,70 68.5,74.5 54,74.5 C39.5,74.5 33.5,70 33.5,58.5 C33.5,47 39.5,42.5 54,42.5 Z" />
-    <!-- Left & right calm capsule eyes -->
+        android:fillColor="#FF8997A2"
+        android:pathData="M72.5,51.5 H76.5 A2.5,2.5 0 0,1 79,54 V60 A2.5,2.5 0 0,1 76.5,62.5 H72.5 Z" />
     <path
-        android:fillColor="#FFE8E7E1"
-        android:pathData="M45.8,52.8 A2.3,2.3 0 0,1 48.1,55.1 L48.1,58.3 A2.3,2.3 0 0,1 45.8,60.6 A2.3,2.3 0 0,1 43.5,58.3 L43.5,55.1 A2.3,2.3 0 0,1 45.8,52.8 Z" />
+        android:fillColor="#FFC7D1D8"
+        android:pathData="M74,52 H77.5 A2,2 0 0,1 79.5,54 V59.5 A2,2 0 0,1 77.5,61.5 H74 Z" />
+
+    <!-- Connected antenna collar, stem & glowing coral LED beacon -->
     <path
-        android:fillColor="#FFE8E7E1"
-        android:pathData="M62.2,52.8 A2.3,2.3 0 0,1 64.5,55.1 L64.5,58.3 A2.3,2.3 0 0,1 62.2,60.6 A2.3,2.3 0 0,1 59.9,58.3 L59.9,55.1 A2.3,2.3 0 0,1 62.2,52.8 Z" />
-    <!-- Gentle calm smile -->
+        android:fillColor="#FF8C9AA5"
+        android:pathData="M50,39.5 H58 A1.5,1.5 0 0,1 59.5,41 V43 H48.5 V41 A1.5,1.5 0 0,1 50,39.5 Z" />
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#B8E8E7E1"
-        android:strokeWidth="1.6"
+        android:strokeColor="#FFA5B3BD"
+        android:strokeWidth="1.9"
         android:strokeLineCap="round"
-        android:pathData="M50.5,63.2 Q54,66.0 57.5,63.2" />
+        android:pathData="M54,40 V32.2" />
+    <path
+        android:fillColor="#3CC9524D"
+        android:pathData="M54,26.3 a5.8,5.8 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#FFC9524D"
+        android:pathData="M54,28.8 a3.3,3.3 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#D4FFFFFF"
+        android:pathData="M52.9,30.2 a0.95,0.95 0 1,0 0.01,0 Z" />
+
+    <!-- Pip Mineral Steel-Teal squircle chassis -->
+    <path
+        android:fillColor="#FF4C6373"
+        android:strokeColor="#99B9CEDB"
+        android:strokeWidth="1.1"
+        android:pathData="M54,42 C68.5,42 75,46.6 75,58.5 C75,70.4 68.5,75 54,75 C39.5,75 33,70.4 33,58.5 C33,46.6 39.5,42 54,42 Z" />
+    <!-- Top satin catchlight -->
+    <path
+        android:fillColor="#22FFFFFF"
+        android:pathData="M54,42.8 C66.8,42.8 72.5,46.3 73.2,54.5 C64,51.2 44,51.2 34.8,54.5 C35.5,46.3 41.2,42.8 54,42.8 Z" />
+
+    <!-- Recessed Dark Obsidian OLED Visor -->
+    <path
+        android:fillColor="#FF12161E"
+        android:strokeColor="#28FFFFFF"
+        android:strokeWidth="0.7"
+        android:pathData="M54,45.8 C64.8,45.8 69.2,48.8 69.2,57.2 C69.2,65.6 64.8,68.6 54,68.6 C43.2,68.6 38.8,65.6 38.8,57.2 C38.8,48.8 43.2,45.8 54,45.8 Z" />
+    <!-- Subtle diagonal visor glass glare -->
+    <path
+        android:fillColor="#0EFFFFFF"
+        android:pathData="M52,46.2 C62.5,46.2 68.5,48.8 68.8,56.5 L68.8,59.5 Z" />
+
+    <!-- Rosy blush cheeks -->
+    <path
+        android:fillColor="#48C9524D"
+        android:pathData="M43.2,60.3 a2.3,1.4 0 1,0 0.01,0 Z M64.8,60.3 a2.3,1.4 0 1,0 0.01,0 Z" />
+
+    <!-- Luminous Warm-Ivory capsule eyes + catchlight sparkles -->
+    <path
+        android:fillColor="#FFF6F4EC"
+        android:pathData="M46.6,52.2 A2.4,2.4 0 0,1 49,54.6 L49,58 A2.4,2.4 0 0,1 46.6,60.4 A2.4,2.4 0 0,1 44.2,58 L44.2,54.6 A2.4,2.4 0 0,1 46.6,52.2 Z" />
+    <path
+        android:fillColor="#FFF6F4EC"
+        android:pathData="M61.4,52.2 A2.4,2.4 0 0,1 63.8,54.6 L63.8,58 A2.4,2.4 0 0,1 61.4,60.4 A2.4,2.4 0 0,1 59,58 L59,54.6 A2.4,2.4 0 0,1 61.4,52.2 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47.3,53.6 a0.85,0.85 0 1,0 0.01,0 Z M62.1,53.6 a0.85,0.85 0 1,0 0.01,0 Z" />
+
+    <!-- Gentle warm smile -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF6F4EC"
+        android:strokeWidth="1.65"
+        android:strokeLineCap="round"
+        android:pathData="M50.6,62.3 Q54,65.2 57.4,62.3" />
+
+    <!-- Chin micro-speaker grille dots -->
+    <path
+        android:fillColor="#FF212E38"
+        android:pathData="M50.5,71 a0.65,0.65 0 1,0 0.01,0 Z M52.8,71 a0.65,0.65 0 1,0 0.01,0 Z M55.2,71 a0.65,0.65 0 1,0 0.01,0 Z M57.5,71 a0.65,0.65 0 1,0 0.01,0 Z M51.6,72.5 a0.65,0.65 0 1,0 0.01,0 Z M54,72.5 a0.65,0.65 0 1,0 0.01,0 Z M56.4,72.5 a0.65,0.65 0 1,0 0.01,0 Z" />
 </vector>

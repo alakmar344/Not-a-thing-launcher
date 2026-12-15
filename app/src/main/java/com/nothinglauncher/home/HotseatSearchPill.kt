@@ -9,12 +9,18 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.BigScreenUi
+import com.nothinglauncher.FocusSoundEngine
+import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipCompanionSheet
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.drawer.HiddenVaultSheet
+import com.nothinglauncher.widgets.HabitMatrixWidget
+import java.util.Calendar
 
 /**
  * The v10/v13 "Search apps & web" pill under the dock, in the slot Launcher3 reserves for a hotseat
@@ -31,6 +37,8 @@ class HotseatSearchPill @JvmOverloads constructor(
 
     private var glassBg: LiquidGlassDrawable? = null
     private var lastGlassNight: Boolean? = null
+    private val timerListener: () -> Unit = { if (isAttachedToWindow) refreshAccent() }
+    private val soundListener: (FocusSoundEngine.Profile) -> Unit = { if (isAttachedToWindow) refreshAccent() }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -49,6 +57,10 @@ class HotseatSearchPill @JvmOverloads constructor(
             }
             true
         }
+        findViewById<MascotView?>(R.id.pillMascot)?.apply {
+            onMascotTap = { PipCompanionSheet.show(context) }
+            onMascotLongPress = { PipCompanionSheet.show(context) }
+        }
         findViewById<View>(R.id.pillApps).setOnClickListener { openDrawer(search = false) }
         refreshVisibility()
         refreshAccent()
@@ -56,8 +68,20 @@ class HotseatSearchPill @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        findViewById<MascotView?>(R.id.pillMascot)?.let {
+            PipInteractions.register(it, PipInteractions.Scope.HOME)
+        }
+        FocusTimerRepository.addListener(timerListener)
+        FocusSoundEngine.addListener(soundListener)
         refreshVisibility()
         refreshAccent()
+    }
+
+    override fun onDetachedFromWindow() {
+        findViewById<MascotView?>(R.id.pillMascot)?.let { PipInteractions.unregister(it) }
+        FocusTimerRepository.removeListener(timerListener)
+        FocusSoundEngine.removeListener(soundListener)
+        super.onDetachedFromWindow()
     }
 
     override fun setVisibility(visibility: Int) {
@@ -94,7 +118,16 @@ class HotseatSearchPill @JvmOverloads constructor(
             mascot.isVisible = showMascot
             if (showMascot) {
                 mascot.syncFromPrefs(context)
-                mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.CURIOUS
+                val timerRunning = FocusTimerRepository.snapshot(context).running
+                val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                val isLate = prefs.nightDimDots && (hour >= 22 || hour < 6)
+                mascot.mood = when {
+                    prefs.focusMode || timerRunning -> MascotView.Mood.FOCUS
+                    FocusSoundEngine.isPlaying() -> MascotView.Mood.JAMMING
+                    isLate -> MascotView.Mood.SLEEPY
+                    HabitMatrixWidget.isDoneToday(prefs) -> MascotView.Mood.HAPPY
+                    else -> MascotView.Mood.CALM
+                }
             }
         }
     }

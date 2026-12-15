@@ -6,6 +6,14 @@ dates.
 
 ## [Unreleased]
 
+## [23] — Pip Redesign, Micro-Interactions & Companion Hub
+
+### Added
+- **Pip Companion Redesign, 30+ Micro-Interactions & Interactive Hub ([`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt), [`PipCompanionSheet`](app/src/main/java/com/nothinglauncher/PipCompanionSheet.kt), [`PipInteractions`](app/src/main/java/com/nothinglauncher/PipInteractions.kt)):**
+  - Redesigned Pip using Nano Banana ([`pip_concept_sheet.jpg`](docs/assets/pip_concept_sheet.jpg)) as a cute-and-smart pocket hardware companion with a distinct Mineral Steel-Teal chassis (`#6B8495`–`#334553`), brushed titanium side ear-nubs, connected precision antenna LED beacon, recessed Obsidian OLED visor, micro-speaker chin grille, and luminous warm-ivory sparkle eyes — contrasting cleanly against both Obsidian and Alabaster cards without drifting from the launcher's hardware aesthetic. Updated `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `preview_widget_companion.xml`, and `SetupPosterRenderer` to match.
+  - Added 6 new expressions (`SMART`, `THINKING`, `PROUD`, `LOVE`, `DIZZY`, `STARTLED` — 14 total moods), 12 transient micro-interactions, touch squish & finger/hover gaze tracking, rub-to-pet bliss, fast-fling dizzy spin, multi-tap combos, and launcher-wide reactive hooks (workspace/drawer/space/settings/hub/vault scrolling, A–Z `DotWaveIndexView` scrubbing, search typing & smart `CommandEngine` matches, app launch winks, checklist/habit/timer celebrations, and torch beacon flares).
+  - Improved Pip usability across the app: tapping Pip across surfaces (or running `pip` in Command Search) opens [`PipCompanionSheet`](app/src/main/java/com/nothinglauncher/PipCompanionSheet.kt) with 1-tap Focus Timer, Quiet Focus, Soundscape, Habit Check-in, Quick Note, Desk HUD, Vault, expression previews, and prefilled Command Search tips; [`CompanionWidget`](app/src/main/java/com/nothinglauncher/widgets/CompanionWidget.kt) adds a live contextual 1-tap quick-action pill (`companionActionPill`) and live interaction whispers.
+
 ## [22] — Softened Materiality & Pip Companion
 
 ### Added

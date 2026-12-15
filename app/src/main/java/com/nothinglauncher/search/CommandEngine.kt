@@ -20,6 +20,8 @@ import com.nothinglauncher.HardwareControlRepository
 import com.nothinglauncher.Intents
 import com.nothinglauncher.LauncherEntryActivity
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipCompanionSheet
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SetupBackupManager
 import com.nothinglauncher.settings.NothingSettingsActivity
@@ -233,11 +235,19 @@ object CommandEngine {
                 "Reset Focus Timer",
                 "Resets countdown/stopwatch"
             ) { FocusTimerRepository.reset(it) }
+            low == "pip" || low == "mascot" || low == "companion" || low == "ask pip" -> CommandResult(
+                Kind.ACTION, "PIP",
+                "Open Pip Companion",
+                PipCompanionSheet.resolveSmartWhisper(context)
+            ) { ctx -> PipCompanionSheet.show(ctx) }
             low == "torch" || low == "flashlight" || low == "flash" -> CommandResult(
                 Kind.ACTION, "CMD",
                 if (HardwareControlRepository.torchOn) "Turn Flashlight Off" else "Turn Flashlight On",
                 "Hardware torch toggle"
-            ) { HardwareControlRepository.toggleTorch(it) }
+            ) {
+                HardwareControlRepository.toggleTorch(it)
+                if (HardwareControlRepository.torchOn) PipInteractions.notifyBeaconFlare() else PipInteractions.notifyNod()
+            }
             low == "focus" || low == "focus mode" -> CommandResult(
                 Kind.ACTION, "CMD",
                 if (NothingPrefs.get(context).focusMode) "Exit Focus Mode" else "Enter Focus Mode",
@@ -245,6 +255,7 @@ object CommandEngine {
             ) {
                 val p = NothingPrefs.get(it)
                 p.focusMode = !p.focusMode
+                PipInteractions.notifyNod()
                 Toast.makeText(
                     it,
                     if (p.focusMode) "Focus Mode active" else "Focus Mode off",
@@ -312,6 +323,7 @@ object CommandEngine {
                     "Current streak: ${HabitMatrixWidget.computeStreak(p.habitDates)} days"
                 ) { ctx ->
                     val added = HabitMatrixWidget.toggleToday(NothingPrefs.get(ctx))
+                    if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
                     Toast.makeText(ctx, if (added) "Habit logged" else "Habit unmarked", Toast.LENGTH_SHORT).show()
                 }
             }

@@ -18,10 +18,14 @@ import androidx.core.view.isVisible
 import com.android.launcher3.Insettable
 import com.android.launcher3.Launcher
 import com.android.launcher3.allapps.AllAppsStore
+import com.nothinglauncher.FocusSoundEngine
+import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.IconFactory
 import com.nothinglauncher.Intents
 import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.PipCompanionSheet
+import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.icons.IconPackManager
@@ -51,6 +55,10 @@ class DrawerHeader @JvmOverloads constructor(
 
     override fun onFinishInflate() {
         super.onFinishInflate()
+        findViewById<MascotView?>(R.id.drawerMascot)?.apply {
+            onMascotTap = { PipCompanionSheet.show(context) }
+            onMascotLongPress = { PipCompanionSheet.show(context) }
+        }
         findViewById<View>(R.id.drawerSettings).setOnClickListener {
             Tactile.tick(it)
             Intents.start(context, Intent(context, NothingSettingsActivity::class.java), it)
@@ -93,6 +101,9 @@ class DrawerHeader @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        findViewById<MascotView?>(R.id.drawerMascot)?.let {
+            PipInteractions.register(it, PipInteractions.Scope.DRAWER)
+        }
         store = try {
             Launcher.getLauncher(context).appsView.appsStore.also { it.addUpdateListener(listener) }
         } catch (_: RuntimeException) {
@@ -116,12 +127,18 @@ class DrawerHeader @JvmOverloads constructor(
             mascot.isVisible = show
             if (show) {
                 mascot.syncFromPrefs(context)
-                mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.CURIOUS
+                val timerRunning = FocusTimerRepository.snapshot(context).running
+                mascot.mood = when {
+                    prefs.focusMode || timerRunning -> MascotView.Mood.FOCUS
+                    FocusSoundEngine.isPlaying() -> MascotView.Mood.JAMMING
+                    else -> MascotView.Mood.CURIOUS
+                }
             }
         }
     }
 
     override fun onDetachedFromWindow() {
+        findViewById<MascotView?>(R.id.drawerMascot)?.let { PipInteractions.unregister(it) }
         store?.removeUpdateListener(listener)
         store = null
         NothingPrefs.get(context).removeListener(prefListener)
