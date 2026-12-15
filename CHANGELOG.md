@@ -6,6 +6,9 @@ dates.
 
 ## [Unreleased]
 
+### Fixed
+- **Pip drag-to-reposition could silently drop mid-gesture ([`PipStageOverlay`](app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt)):** the mascot's touch listener never called `requestDisallowInterceptTouchEvent`, so Launcher3's `BaseDragLayer` could re-poll and hand `ACTION_MOVE` to one of its own `TouchController`s (e.g. the all-apps swipe or an overview/quickstep gesture) partway through a drag, cutting it off with an `ACTION_CANCEL` before the drag-start slop was reached. Pip now claims the gesture on `ACTION_DOWN` and releases it on `ACTION_UP`/`ACTION_CANCEL`, matching the pattern already used by `BentoStackWidget`, `DotWaveIndexView`, and `KineticMatrixView`.
+
 ## [23.5] — Pip Alive: Home Stage, Contextual Whispers & Articulated Physics
 
 ### Added
