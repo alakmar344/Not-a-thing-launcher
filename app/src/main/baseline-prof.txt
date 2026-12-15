@@ -47,6 +47,9 @@ HSPLcom/nothinglauncher/MascotView;->ensurePaths(FF)V
 HSPLcom/nothinglauncher/MascotView;->syncFromPrefs(Landroid/content/Context;)V
 Lcom/nothinglauncher/PipInteractions;
 Lcom/nothinglauncher/PipCompanionSheet;
+Lcom/nothinglauncher/pip/PipStageOverlay;
+HSPLcom/nothinglauncher/pip/PipStageOverlay;->reposition(Z)V
+Lcom/nothinglauncher/PipChirpEngine;
 Lcom/nothinglauncher/widgets/HabitPegboardView;
 HSPLcom/nothinglauncher/widgets/HabitPegboardView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/NothingSwitch;

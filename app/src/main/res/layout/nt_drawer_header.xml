@@ -3,6 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical"
     android:paddingStart="20dp"
     android:paddingTop="12dp"
@@ -12,14 +14,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="44dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <com.nothinglauncher.MascotView
             android:id="@+id/drawerMascot"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="6dp"
             app:mascotInteractive="true"
             app:mascotMood="curious" />
 
@@ -34,16 +38,35 @@
 
         <TextView
             android:id="@+id/drawerCount"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="6dp"
-            android:layout_weight="1"
             android:ellipsize="end"
             android:fontFamily="@font/plus_jakarta"
             android:maxLines="1"
             android:textColor="@color/text_tertiary"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/drawerScrubBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="22dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_pill_outline"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:gravity="center"
+            android:minWidth="24dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:textSize="11.5sp"
+            android:visibility="gone" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <TextView
             android:id="@+id/drawerModeChip"

@@ -207,7 +207,7 @@ object CustomizeSheet {
                 NothingIconLogic.applyShape(launcher, shape)
                 syncStudioChips()
                 b.customizeMascot.lookX = if (shape == NothingPrefs.IconShape.CIRCLE) 0.5f else -0.5f
-                b.customizeMascot.reactTap()
+                b.customizeMascot.reactFlip()
             }
         }
         wireShapeChip(b.chipShapeSquircle, NothingPrefs.IconShape.SQUIRCLE)
@@ -262,7 +262,7 @@ object CustomizeSheet {
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()
             applyThemeCardAppearance()
             syncStudioChips()
-            b.customizeMascot.reactBeaconFlare()
+            b.customizeMascot.reactCelebrate()
         }
 
         Sheets.showSafely(launcher, dialog)

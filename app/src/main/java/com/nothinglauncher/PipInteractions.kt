@@ -91,4 +91,24 @@ object PipInteractions {
     fun notifyTapHappy(scope: Scope? = null) {
         dispatch(scope) { it.reactTap() }
     }
+
+    fun notifyLookAtScreen(scope: Scope?, rawX: Float, rawY: Float, tiltToward: Boolean = false) {
+        dispatch(scope) { it.lookAtScreenPoint(rawX, rawY, tiltToward) }
+    }
+
+    fun notifyWindMomentum(scope: Scope?, dxVelocityNorm: Float, dyVelocityNorm: Float = 0f) {
+        dispatch(scope) { it.applyWindMomentum(dxVelocityNorm, dyVelocityNorm) }
+    }
+
+    fun notifyDance(scope: Scope? = null) {
+        dispatch(scope) { it.reactDance() }
+    }
+
+    fun notifyFlip(scope: Scope? = null) {
+        dispatch(scope) { it.reactFlip() }
+    }
+
+    fun notifyAntennaPoke(scope: Scope? = null) {
+        dispatch(scope) { it.reactAntennaPoke() }
+    }
 }

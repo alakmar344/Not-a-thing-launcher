@@ -156,6 +156,44 @@ class NothingPrefs private constructor(context: Context) {
         get() = getBool(K_SHOW_MASCOT, true)
         set(value) = putBool(K_SHOW_MASCOT, value)
 
+    var pipPresenceMode: PipPresenceMode
+        get() = PipPresenceMode.entries.getOrElse(getInt(K_PIP_PRESENCE, PipPresenceMode.STAGE.ordinal)) {
+            PipPresenceMode.STAGE
+        }
+        set(value) = putInt(K_PIP_PRESENCE, value.ordinal)
+
+    var pipWhispersEnabled: Boolean
+        get() = getBool(K_PIP_WHISPERS, true)
+        set(value) = putBool(K_PIP_WHISPERS, value)
+
+    var pipAmbientEnabled: Boolean
+        get() = getBool(K_PIP_AMBIENT, true)
+        set(value) = putBool(K_PIP_AMBIENT, value)
+
+    var pipSoundChirps: Boolean
+        get() = getBool(K_PIP_CHIRPS, false)
+        set(value) = putBool(K_PIP_CHIRPS, value)
+
+    var pipAnchor: PipAnchor
+        get() = PipAnchor.entries.getOrElse(getInt(K_PIP_ANCHOR, PipAnchor.DOCK_RIGHT.ordinal)) {
+            PipAnchor.DOCK_RIGHT
+        }
+        set(value) = putInt(K_PIP_ANCHOR, value.ordinal)
+
+    var pipAnchorX01: Float
+        get() = (getInt(K_PIP_ANCHOR_X, 860).coerceIn(40, 960)) / 1000f
+        set(value) = putInt(K_PIP_ANCHOR_X, (value.coerceIn(0.04f, 0.96f) * 1000f).toInt())
+
+    var pipAnchorY01: Float
+        get() = (getInt(K_PIP_ANCHOR_Y, 800).coerceIn(80, 900)) / 1000f
+        set(value) = putInt(K_PIP_ANCHOR_Y, (value.coerceIn(0.08f, 0.90f) * 1000f).toInt())
+
+    fun resetPipPerch() {
+        pipAnchor = PipAnchor.DOCK_RIGHT
+        pipAnchorX01 = 0.86f
+        pipAnchorY01 = 0.80f
+    }
+
     var drawerLayoutMode: DrawerLayoutMode
         get() = DrawerLayoutMode.entries.getOrElse(getInt(K_DRAWER_MODE, 0)) { DrawerLayoutMode.GRID }
         set(value) = putInt(K_DRAWER_MODE, value.ordinal)
@@ -519,6 +557,11 @@ class NothingPrefs private constructor(context: Context) {
         put("hideHomeLabels", hideHomeLabels)
         put("showSearchPill", showSearchPill)
         put("showMascot", showMascot)
+        put("pipPresenceMode", pipPresenceMode.name)
+        put("pipWhispersEnabled", pipWhispersEnabled)
+        put("pipAmbientEnabled", pipAmbientEnabled)
+        put("pipSoundChirps", pipSoundChirps)
+        put("pipAnchor", pipAnchor.name)
         put("drawerLayoutMode", drawerLayoutMode.name)
         put("showDrawerRecents", showDrawerRecents)
         put("tactileSound", tactileSound)
@@ -625,6 +668,15 @@ class NothingPrefs private constructor(context: Context) {
             if (o.has("hideHomeLabels")) hideHomeLabels = o.optBoolean("hideHomeLabels", hideHomeLabels)
             if (o.has("showSearchPill")) showSearchPill = o.optBoolean("showSearchPill", showSearchPill)
             if (o.has("showMascot")) showMascot = o.optBoolean("showMascot", showMascot)
+            o.optString("pipPresenceMode").takeIf { it.isNotEmpty() }?.let { n ->
+                PipPresenceMode.entries.firstOrNull { it.name == n }?.let { pipPresenceMode = it }
+            }
+            if (o.has("pipWhispersEnabled")) pipWhispersEnabled = o.optBoolean("pipWhispersEnabled", pipWhispersEnabled)
+            if (o.has("pipAmbientEnabled")) pipAmbientEnabled = o.optBoolean("pipAmbientEnabled", pipAmbientEnabled)
+            if (o.has("pipSoundChirps")) pipSoundChirps = o.optBoolean("pipSoundChirps", pipSoundChirps)
+            o.optString("pipAnchor").takeIf { it.isNotEmpty() }?.let { n ->
+                PipAnchor.entries.firstOrNull { it.name == n }?.let { pipAnchor = it }
+            }
             o.optString("drawerLayoutMode").takeIf { it.isNotEmpty() }?.let { n ->
                 DrawerLayoutMode.entries.firstOrNull { it.name == n }?.let { drawerLayoutMode = it }
             }
@@ -787,6 +839,10 @@ class NothingPrefs private constructor(context: Context) {
 
     enum class DrawerLayoutMode { GRID, LIST, CATEGORIES }
 
+    enum class PipPresenceMode { STAGE, PILL, WIDGET_ONLY }
+
+    enum class PipAnchor { DOCK_RIGHT, DOCK_CENTER, DOCK_LEFT, EDGE_PEEK_LEFT, EDGE_PEEK_RIGHT, CUSTOM }
+
     enum class GestureAction { NONE, NOTIFICATIONS, SEARCH, ESSENTIAL_SPACE, DESK_HUD, LOCK_SCREEN, CUSTOMIZE, VAULT }
 
     companion object {
@@ -813,6 +869,13 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_HIDE_HOME_LABELS = "v13_hide_home_labels"
         internal const val K_SHOW_SEARCH_PILL = "v13_show_search_pill"
         internal const val K_SHOW_MASCOT = "v22_show_mascot"
+        internal const val K_PIP_PRESENCE = "v23_5_pip_presence"
+        internal const val K_PIP_WHISPERS = "v23_5_pip_whispers"
+        internal const val K_PIP_AMBIENT = "v23_5_pip_ambient"
+        internal const val K_PIP_CHIRPS = "v23_5_pip_chirps"
+        internal const val K_PIP_ANCHOR = "v23_5_pip_anchor"
+        internal const val K_PIP_ANCHOR_X = "v23_5_pip_anchor_x"
+        internal const val K_PIP_ANCHOR_Y = "v23_5_pip_anchor_y"
         internal const val K_DRAWER_MODE = "v13_drawer_mode"
         internal const val K_DRAWER_RECENTS = "v13_drawer_recents"
         private const val K_TACTILE_SOUND = "v13_tactile_sound"

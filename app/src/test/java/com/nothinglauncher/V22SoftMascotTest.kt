@@ -58,6 +58,11 @@ class V22SoftMascotTest {
         prefs = NothingPrefs.get(context)
         prefs.clearAllWidgetSurfaces()
         prefs.showMascot = true
+        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.STAGE
+        prefs.pipWhispersEnabled = true
+        prefs.pipAmbientEnabled = true
+        prefs.pipSoundChirps = false
+        prefs.resetPipPerch()
         prefs.focusMode = false
         prefs.hiddenPackages = emptySet()
         prefs.habitDates = emptySet()
@@ -74,6 +79,11 @@ class V22SoftMascotTest {
         prefs.visualQuality = NothingPrefs.VisualQuality.AUTO
         VisualTier.invalidate()
         prefs.showMascot = true
+        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.STAGE
+        prefs.pipWhispersEnabled = true
+        prefs.pipAmbientEnabled = true
+        prefs.pipSoundChirps = false
+        prefs.resetPipPerch()
         prefs.focusMode = false
         prefs.hiddenPackages = emptySet()
         prefs.habitDates = emptySet()
@@ -348,16 +358,23 @@ class V22SoftMascotTest {
     fun embeddedMascotsRespectShowMascotPreferenceAndVaultState() {
         val nightCtx = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
 
-        // HotseatSearchPill swaps search icon for Pip when enabled, and restores search icon when disabled
+        // HotseatSearchPill keeps search lens in STAGE hero mode (to avoid duplicate bottom Pip),
+        // swaps search icon for Pip in PILL mode, and restores search icon when disabled.
         prefs.showMascot = true
-        val pillShown = LayoutInflater.from(nightCtx).inflate(R.layout.search_container_hotseat, null) as HotseatSearchPill
-        assertEquals(View.VISIBLE, pillShown.findViewById<View>(R.id.pillMascot).visibility)
-        assertEquals(View.GONE, pillShown.findViewById<View>(R.id.pillSearchIcon).visibility)
+        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.STAGE
+        val pillStage = LayoutInflater.from(nightCtx).inflate(R.layout.search_container_hotseat, null) as HotseatSearchPill
+        assertEquals(View.GONE, pillStage.findViewById<View>(R.id.pillMascot).visibility)
+        assertEquals(View.VISIBLE, pillStage.findViewById<View>(R.id.pillSearchIcon).visibility)
+
+        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.PILL
+        pillStage.refreshAccent()
+        assertEquals(View.VISIBLE, pillStage.findViewById<View>(R.id.pillMascot).visibility)
+        assertEquals(View.GONE, pillStage.findViewById<View>(R.id.pillSearchIcon).visibility)
 
         prefs.showMascot = false
-        pillShown.refreshAccent()
-        assertEquals(View.GONE, pillShown.findViewById<View>(R.id.pillMascot).visibility)
-        assertEquals(View.VISIBLE, pillShown.findViewById<View>(R.id.pillSearchIcon).visibility)
+        pillStage.refreshAccent()
+        assertEquals(View.GONE, pillStage.findViewById<View>(R.id.pillMascot).visibility)
+        assertEquals(View.VISIBLE, pillStage.findViewById<View>(R.id.pillSearchIcon).visibility)
 
         // DrawerHeader gates drawerMascot on showMascot
         val header = LayoutInflater.from(nightCtx).inflate(R.layout.nt_drawer_header, null) as DrawerHeader

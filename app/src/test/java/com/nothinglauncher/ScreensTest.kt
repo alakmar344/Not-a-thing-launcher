@@ -131,18 +131,37 @@ abstract class ScreensTest(private val night: Boolean) {
         column.addView(row(apps.take(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(28) })
         column.addView(row(apps.drop(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         column.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val dock = row(apps.takeLast(4), style, labels = false).apply {
+            background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(26).toFloat())
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+        }
         column.addView(
-            row(apps.takeLast(4), style, labels = false).apply {
-                background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(26).toFloat())
-                setPadding(dp(8), dp(10), dp(8), dp(10))
-            },
+            dock,
             LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
         column.addView(
             LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, column, false),
             LinearLayout.LayoutParams(MATCH, dp(52)).apply { topMargin = dp(12) }
         )
-        return backdrop(column)
+        val stageContainer = backdrop(column) as FrameLayout
+        val pipStage = (LayoutInflater.from(ctx).inflate(R.layout.pip_stage_overlay, stageContainer, false)
+            as com.nothinglauncher.pip.PipStageOverlay).apply {
+            setDockBoundsProviderForTests {
+                if (dock.width > 0 && dock.height > 0) {
+                    val locC = IntArray(2)
+                    val locD = IntArray(2)
+                    stageContainer.getLocationInWindow(locC)
+                    dock.getLocationInWindow(locD)
+                    val l = locD[0] - locC[0]
+                    val t = locD[1] - locC[1]
+                    android.graphics.Rect(l, t, l + dock.width, t + dock.height)
+                } else null
+            }
+            mascotViewForTests().staticPreview = true
+            mascotViewForTests().groundedShadow = true
+        }
+        stageContainer.addView(pipStage, FrameLayout.LayoutParams(MATCH, MATCH))
+        return stageContainer
     }
 
     @Test
@@ -184,6 +203,7 @@ abstract class ScreensTest(private val night: Boolean) {
         }
         val header = LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, column, false)
         header.findViewById<TextView>(R.id.drawerCount).text = "26"
+        (header as? com.nothinglauncher.drawer.DrawerHeader)?.showScrubLetter("M")
         header.findViewById<View>(R.id.drawerModeChip).background = LiquidGlassDrawable.forPill(ctx, radiusPx = 16f * density)
         header.findViewById<View>(R.id.drawerVault).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)
         header.findViewById<View>(R.id.drawerSettings).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)

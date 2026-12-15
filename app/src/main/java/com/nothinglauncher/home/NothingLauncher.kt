@@ -61,6 +61,7 @@ import com.nothinglauncher.drawer.NothingAllAppsContainerView
 import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.perf.HomeSurfaceVisibility
 import com.nothinglauncher.perf.VisualTier
+import com.nothinglauncher.pip.PipStageOverlay
 import com.nothinglauncher.space.EssentialSpaceOverlay
 import com.nothinglauncher.widgets.BatteryCalendarWidget
 import com.nothinglauncher.widgets.ClockWidget
@@ -104,9 +105,13 @@ class NothingLauncher : Launcher() {
     private var dockGlassBg: InsetDrawable? = null
     private val settlePageVisibility = Runnable {
         HomeSurfaceVisibility.setActivePage(window?.decorView, workspace?.currentPage ?: -1)
+        pipStage?.onWorkspacePageSettled()
     }
     private var cachedDrawerHeaderRef: java.lang.ref.WeakReference<DrawerHeader>? = null
     private var cachedSearchPillRef: java.lang.ref.WeakReference<HotseatSearchPill>? = null
+    private var pipStage: PipStageOverlay? = null
+    private var activeDragObj: com.android.launcher3.DropTarget.DragObject? = null
+    private val dragScreenLoc = IntArray(2)
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
@@ -122,14 +127,24 @@ class NothingLauncher : Launcher() {
                 (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
             }
             NothingPrefs.K_RECENT_APPS, NothingPrefs.K_DRAWER_RECENTS -> refreshDrawerHeader()
-            NothingPrefs.K_SHOW_MASCOT -> {
+            NothingPrefs.K_SHOW_MASCOT,
+            NothingPrefs.K_PIP_PRESENCE,
+            NothingPrefs.K_PIP_WHISPERS,
+            NothingPrefs.K_PIP_AMBIENT -> {
                 refreshDrawerHeader()
                 refreshSearchPillVisibility()
+                pipStage?.refreshFromPrefs(reposition = true)
                 com.nothinglauncher.AccentTheme.notifyThemeChanged()
+            }
+            NothingPrefs.K_PIP_ANCHOR,
+            NothingPrefs.K_PIP_ANCHOR_X,
+            NothingPrefs.K_PIP_ANCHOR_Y -> {
+                pipStage?.reposition(animate = true)
             }
             NothingPrefs.K_ICON_SHAPE -> {
                 refreshDrawerHeader()
                 refreshSearchPillVisibility()
+                pipStage?.refreshFromPrefs(reposition = false)
             }
             NothingPrefs.K_DRAWER_MODE -> {
                 appliedDrawerMode = prefs.drawerLayoutMode
@@ -224,6 +239,7 @@ class NothingLauncher : Launcher() {
         applyBackdrop()
         applyCaffeineFlag()
         wireWorkspaceInteractions()
+        mountPipStageOverlay()
         HomeSurfaceVisibility.registerHost(window.decorView, workspace)
         prefs.addListener(prefListener)
         // Icons are rendered for light or dark mode; re-render them after a switch.
@@ -243,6 +259,7 @@ class NothingLauncher : Launcher() {
         HomeSurfaceVisibility.registerHost(window.decorView, workspace)
         HomeSurfaceVisibility.setStarted(window.decorView, true)
         HomeSurfaceVisibility.setActivePage(window.decorView, workspace?.currentPage ?: -1)
+        pipStage?.setHostStarted(true)
         MediaSessionRepository.resume(this)
     }
 
@@ -289,6 +306,9 @@ class NothingLauncher : Launcher() {
         if (pausedAt == 0L || now - pausedAt >= POWER_ON_AFTER_MS) {
             if (VisualTier.motionAllowed(this)) workspace?.post { DotMatrixClockView.playPowerOn() }
         }
+        if (pausedAt > 0L) {
+            pipStage?.onHomeReturnGreeting(now - pausedAt)
+        }
     }
 
     override fun onRequestPermissionsResult(
@@ -323,6 +343,7 @@ class NothingLauncher : Launcher() {
 
     override fun onStop() {
         HomeSurfaceVisibility.setStarted(window.decorView, false)
+        pipStage?.setHostStarted(false)
         MediaSessionRepository.pause()
         super.onStop()
     }
@@ -531,7 +552,30 @@ class NothingLauncher : Launcher() {
                 )
             }
         }
+        pipStage?.setOpticalDepth(drawerProgress, spaceProgress, customizeProgress, folderProgress)
     }
+
+    private fun mountPipStageOverlay() {
+        val dl = dragLayer ?: return
+        if (pipStage != null && pipStage?.parent === dl) return
+        val stage = layoutInflater.inflate(R.layout.pip_stage_overlay, dl, false) as? PipStageOverlay ?: return
+        val scrimView = dl.findViewById<View?>(com.android.launcher3.R.id.scrim_view)
+        val insertIdx = if (scrimView != null) dl.indexOfChild(scrimView).coerceAtLeast(0) else dl.childCount
+        dl.addView(
+            stage,
+            insertIdx,
+            com.android.launcher3.views.BaseDragLayer.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                ignoreInsets = true
+            }
+        )
+        pipStage = stage
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun pipStageForTests(): PipStageOverlay? = pipStage
 
     private fun applyCaffeineFlag() {
         if (prefs.caffeineEnabled) {
@@ -567,9 +611,14 @@ class NothingLauncher : Launcher() {
         }
         workspace?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
             updateBackdropParallax(scrollX)
+            val ws = workspace ?: return@setOnScrollChangeListener
             val dx = scrollX - lastWorkspaceScrollX
             lastWorkspaceScrollX = scrollX
             if (dx != 0) {
+                val pages = (ws.childCount - 1).coerceAtLeast(1)
+                val maxScroll = ws.width * pages
+                val atEdge = scrollX <= 0 || scrollX >= maxScroll
+                pipStage?.onWorkspaceScroll(dx.toFloat(), atEdge)
                 PipInteractions.notifyScroll(
                     PipInteractions.Scope.HOME,
                     dx = dx.toFloat(),
@@ -577,7 +626,6 @@ class NothingLauncher : Launcher() {
                     fast = abs(dx) > 70
                 )
             }
-            val ws = workspace ?: return@setOnScrollChangeListener
             HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
             ws.removeCallbacks(settlePageVisibility)
             ws.postDelayed(settlePageVisibility, 140L)
@@ -591,12 +639,28 @@ class NothingLauncher : Launcher() {
                         child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 30f * d)
                         val fromDock = child.info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
                         animateFolderBlur(true, fromHotseat = fromDock)
+                        child.post {
+                            child.getLocationOnScreen(dragScreenLoc)
+                            pipStage?.onFolderOverlayChanged(
+                                open = true,
+                                targetX = dragScreenLoc[0] + child.width * 0.5f,
+                                targetY = dragScreenLoc[1] + child.height * 0.5f
+                            )
+                        }
                     }
                     is com.android.launcher3.popup.PopupContainerWithArrow<*> -> {
                         val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
                         val d = resources.displayMetrics.density
                         child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 24f * d)
                         animateFolderBlur(true, fromHotseat = false)
+                        child.post {
+                            child.getLocationOnScreen(dragScreenLoc)
+                            pipStage?.onFolderOverlayChanged(
+                                open = true,
+                                targetX = dragScreenLoc[0] + child.width * 0.5f,
+                                targetY = dragScreenLoc[1] + child.height * 0.5f
+                            )
+                        }
                     }
                 }
             }
@@ -610,7 +674,10 @@ class NothingLauncher : Launcher() {
                         c is com.android.launcher3.folder.Folder ||
                             c is com.android.launcher3.popup.PopupContainerWithArrow<*>
                     }
-                    if (!stillOpen) animateFolderBlur(false, fromHotseat = false)
+                    if (!stillOpen) {
+                        animateFolderBlur(false, fromHotseat = false)
+                        pipStage?.onFolderOverlayChanged(open = false, targetX = 0f, targetY = 0f)
+                    }
                 }
             }
         })
@@ -766,7 +833,38 @@ class NothingLauncher : Launcher() {
                     options
                 ) as? com.android.launcher3.dragndrop.DragView<com.android.launcher3.Launcher>
             }
+
+            override fun handleMoveEvent(x: Int, y: Int) {
+                super.handleMoveEvent(x, y)
+                val dl = dragLayer ?: return
+                dl.getLocationOnScreen(dragScreenLoc)
+                val dropBar = dl.findViewById<View?>(com.android.launcher3.R.id.drop_target_bar)
+                val overDanger = dropBar != null &&
+                    dropBar.isShown &&
+                    x in dropBar.left..dropBar.right &&
+                    y in dropBar.top..dropBar.bottom
+                pipStage?.onDragMove(
+                    rawX = dragScreenLoc[0] + x.toFloat(),
+                    rawY = dragScreenLoc[1] + y.toFloat(),
+                    overDangerBar = overDanger
+                )
+            }
         }
+        mDragController.addDragListener(object : com.android.launcher3.dragndrop.DragController.DragListener {
+            override fun onDragStart(
+                dragObject: com.android.launcher3.DropTarget.DragObject,
+                options: com.android.launcher3.dragndrop.DragOptions
+            ) {
+                activeDragObj = dragObject
+                pipStage?.onDragSessionStart()
+            }
+
+            override fun onDragEnd() {
+                val dropped = activeDragObj?.let { !it.cancelled } == true
+                activeDragObj = null
+                pipStage?.onDragSessionEnd(dropped)
+            }
+        })
     }
 
     override fun getSupportedShortcuts(): Stream<SystemShortcut.Factory<*>> {
@@ -788,6 +886,13 @@ class NothingLauncher : Launcher() {
             if (comp != null && comp.packageName != packageName) {
                 prefs.recordAppLaunch(comp.flattenToString())
                 refreshDrawerHeader()
+                if (v != null && v.isAttachedToWindow) {
+                    v.getLocationOnScreen(dragScreenLoc)
+                    pipStage?.onAppLaunching(
+                        dragScreenLoc[0] + v.width * 0.5f,
+                        dragScreenLoc[1] + v.height * 0.5f
+                    )
+                }
                 PipInteractions.notifyWink()
             }
         }
@@ -849,9 +954,8 @@ class NothingLauncher : Launcher() {
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                     if (isHomeReady() && isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())) {
                         dotGrid?.triggerRipple(e.rawX, e.rawY)
-                        val w = (dragLayer?.width ?: resources.displayMetrics.widthPixels).coerceAtLeast(1).toFloat()
-                        val normX = ((e.rawX / w) - 0.5f) * 2f
-                        PipInteractions.notifyGaze(PipInteractions.Scope.HOME, normX, 0f)
+                        pipStage?.onEmptyCanvasTap(e.rawX, e.rawY)
+                        PipInteractions.notifyLookAtScreen(PipInteractions.Scope.HOME, e.rawX, e.rawY, true)
                         PipInteractions.notifyNod(PipInteractions.Scope.HOME)
                     }
                     return false
