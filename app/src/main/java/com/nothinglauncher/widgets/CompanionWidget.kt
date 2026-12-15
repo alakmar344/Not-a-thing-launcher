@@ -107,7 +107,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             val habitDone = HabitMatrixWidget.isDoneToday(prefs)
             return when {
                 timer.running -> QuickAction.TOGGLE_TIMER to "Pause"
-                !habitDone -> QuickAction.LOG_HABIT to ctx.getString(R.string.habit_log)
+                !habitDone -> QuickAction.LOG_HABIT to ctx.getString(R.string.nt_companion_action_log)
                 FocusSoundEngine.isPlaying() ->
                     QuickAction.CYCLE_SOUND to ctx.getString(FocusSoundEngine.current.labelRes)
                 else -> QuickAction.TOGGLE_TIMER to "${timer.durationMinutes.coerceAtLeast(5)}m"

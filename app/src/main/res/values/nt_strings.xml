@@ -475,6 +475,7 @@
     <string name="nt_pip_action_focus_start">25m Focus</string>
     <string name="nt_pip_action_focus_pause">Pause %1$s</string>
     <string name="nt_pip_action_habit_log">Log Habit</string>
+    <string name="nt_companion_action_log">Log</string>
     <string name="nt_pip_action_habit_done">%1$dd Done</string>
     <string name="nt_pip_action_sound">Sound: %1$s</string>
     <string name="nt_pip_action_note">Quick Note</string>
