@@ -55,12 +55,12 @@
 
     <com.nothinglauncher.MascotView
         android:id="@+id/pipStageMascot"
-        android:layout_width="54dp"
-        android:layout_height="54dp"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
         android:layout_gravity="top|start"
         android:contentDescription="@string/element_companion"
-        android:elevation="4dp"
-        android:padding="3dp"
+        android:elevation="6dp"
+        android:padding="2dp"
         app:mascotInteractive="true"
         app:mascotMood="calm" />
 

@@ -287,6 +287,7 @@ class NothingLauncher : Launcher() {
         applyCaffeineFlag()
         refreshSearchPillVisibility()
         applyHomeLabelsVisibility()
+        pipStage?.refreshFromPrefs(reposition = false)
         if (appliedDrawerMode != null && appliedDrawerMode != prefs.drawerLayoutMode) {
             (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
         }
@@ -784,13 +785,55 @@ class NothingLauncher : Launcher() {
 
     override fun createTouchControllers(): Array<TouchController> {
         val base = super.createTouchControllers()
-        if (base.isEmpty()) return arrayOf(HomeGestureController())
-        return Array(base.size + 1) { i ->
+        val guardedBase = base.map { PipGuardedTouchController(it) }
+        if (guardedBase.isEmpty()) return arrayOf(HomeGestureController())
+        return Array(guardedBase.size + 1) { i ->
             when {
-                i == 0 -> base[0]
+                i == 0 -> guardedBase[0]
                 i == 1 -> HomeGestureController()
-                else -> base[i - 1]
+                else -> guardedBase[i - 1]
             }
+        }
+    }
+
+    private fun isPointOverPipStage(ev: MotionEvent): Boolean =
+        isInState(LauncherState.NORMAL) &&
+            AbstractFloatingView.getTopOpenView(this) == null &&
+            essentialOverlay?.isShown != true &&
+            !dragController.isDragging &&
+            pipStage?.isTouchTargetHit(ev.rawX, ev.rawY) == true
+
+    private inner class PipGuardedTouchController(
+        private val delegate: TouchController
+    ) : TouchController {
+        private var ignoringForPip = false
+
+        override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
+            val action = ev.actionMasked
+            if (action == MotionEvent.ACTION_DOWN) {
+                ignoringForPip = isPointOverPipStage(ev)
+            }
+            if (ignoringForPip) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    ignoringForPip = false
+                }
+                return false
+            }
+            val handled = delegate.onControllerInterceptTouchEvent(ev)
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                ignoringForPip = false
+            }
+            return handled
+        }
+
+        override fun onControllerTouchEvent(ev: MotionEvent): Boolean {
+            if (ignoringForPip) {
+                if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                    ignoringForPip = false
+                }
+                return false
+            }
+            return delegate.onControllerTouchEvent(ev)
         }
     }
 
@@ -946,6 +989,7 @@ class NothingLauncher : Launcher() {
         private var downX = 0f
         private var downY = 0f
         private var intercepted = false
+        private var ignoringPip = false
         private var activeAction: NothingPrefs.GestureAction? = null
 
         private val gestureDetector = GestureDetector(
@@ -997,7 +1041,20 @@ class NothingLauncher : Launcher() {
         override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
             if (!isHomeReady()) {
                 intercepted = false
+                ignoringPip = false
                 activeAction = null
+                return false
+            }
+            val action = ev.actionMasked
+            if (action == MotionEvent.ACTION_DOWN) {
+                ignoringPip = isPointOverPipStage(ev)
+            }
+            if (ignoringPip) {
+                intercepted = false
+                activeAction = null
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    ignoringPip = false
+                }
                 return false
             }
             if (gestureDetector.onTouchEvent(ev)) {
@@ -1006,7 +1063,7 @@ class NothingLauncher : Launcher() {
                 return true
             }
             scaleDetector.onTouchEvent(ev)
-            when (ev.actionMasked) {
+            when (action) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = ev.rawX
                     downY = ev.rawY
@@ -1068,6 +1125,7 @@ class NothingLauncher : Launcher() {
                 !dragController.isDragging
 
         private fun isEmptyWorkspacePoint(rawX: Int, rawY: Int): Boolean {
+            if (pipStage?.isTouchTargetHit(rawX.toFloat(), rawY.toFloat()) == true) return false
             val hs = hotseat
             if (hs != null && hitContains(hs, rawX, rawY)) return false
             val ws = workspace ?: return false

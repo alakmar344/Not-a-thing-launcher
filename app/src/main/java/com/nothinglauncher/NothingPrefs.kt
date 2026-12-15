@@ -13,8 +13,10 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class NothingPrefs private constructor(context: Context) {
 
+    private val boundContext: Context = context.applicationContext ?: context
+
     private val sp: SharedPreferences? = try {
-        (context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        boundContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     } catch (_: Exception) {
         null
     }
@@ -23,13 +25,16 @@ class NothingPrefs private constructor(context: Context) {
      * In-memory cache + Robolectric/layoutlib fallback. Uses [NULL] sentinel because
      * ConcurrentHashMap rejects null values.
      */
+    private val hasRealSp: Boolean get() = sp != null
+
     private val memFallback = ConcurrentHashMap<String, Any>()
 
     private fun put(key: String, value: Any?, write: SharedPreferences.Editor.() -> Unit) {
         memFallback[key] = value ?: NULL
         sp?.edit()?.apply {
             write()
-            apply()
+            // Flush synchronously so settings/perch edits persist immediately across process restarts.
+            commit()
         }
     }
 
@@ -930,10 +935,25 @@ class NothingPrefs private constructor(context: Context) {
 
         @Volatile private var instance: NothingPrefs? = null
 
-        fun get(context: Context): NothingPrefs =
-            instance ?: synchronized(this) {
-                instance ?: NothingPrefs(context).also { instance = it }
+        fun get(context: Context): NothingPrefs {
+            val targetCtx = context.applicationContext ?: context
+            val current = instance
+            if (current != null && current.hasRealSp && current.boundContext === targetCtx) return current
+            return synchronized(this) {
+                val again = instance
+                if (again != null && again.hasRealSp && again.boundContext === targetCtx) {
+                    again
+                } else {
+                    val created = NothingPrefs(targetCtx)
+                    if (created.hasRealSp || again == null || again.boundContext !== targetCtx) {
+                        instance = created
+                        created
+                    } else {
+                        again
+                    }
+                }
             }
+        }
 
         private fun parseStringSet(raw: String): Set<String> = parseStringList(raw).toSet()
 

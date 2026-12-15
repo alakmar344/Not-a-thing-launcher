@@ -75,6 +75,7 @@ class NothingSwitch @JvmOverloads constructor(
         val target = if (checked) 1f else 0f
         if (animate && isAttachedToWindow && Looper.myLooper() != null && VisualTier.motionAllowed(context)) {
             val anim = springAnim ?: SpringAnimation(this, ProgressProperty, target).also {
+                it.minimumVisibleChange = 0.01f
                 it.spring = SpringForce(target).apply {
                     stiffness = 480f
                     dampingRatio = 0.78f
