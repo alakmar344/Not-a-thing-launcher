@@ -6,6 +6,23 @@ dates.
 
 ## [Unreleased]
 
+## [23.5] — Pip Alive: Home Stage, Contextual Whispers & Articulated Physics
+
+### Added
+- **In-World Home Stage & Edge Peek ([`PipStageOverlay`](app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt), [`pip_stage_overlay.xml`](app/src/main/res/layout/pip_stage_overlay.xml)):**
+  - Mounted a dedicated, touch-pass-through floating & dock-perched stage directly inside Launcher3's `DragLayer` (above workspace/hotseat and strictly below drawer, overview, scrim, and folders), elevating Pip on Home from a clipped `28dp` search bar icon to a hero `54dp` Mineral Steel-Teal figure with a dynamic grounded contact shadow.
+  - Added grab-and-carry drag physics with velocity projection & magnetic snapping across Dock anchors (`DOCK_LEFT`, `DOCK_CENTER`, `DOCK_RIGHT`), custom workspace perches, and left/right screen-edge bezel peeks (`EDGE_PEEK_LEFT` / `EDGE_PEEK_RIGHT`, tap to pop back out).
+  - Added a transient frosted Liquid Glass **Whisper Bubble** (`pipWhisperCard`) with inline 1-tap actions (`Log`, `Pause`, `Hub`) so casual single-taps play in place first, double-taps burst `LOVE` hearts, forehead strokes purr, antenna pokes ping hardware/inbox state, and long-press opens [`PipCompanionSheet`](app/src/main/java/com/nothinglauncher/PipCompanionSheet.kt).
+- **Articulated Physics Rig, Zero-Alloc Particles & Optional Chirps ([`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt), [`PipChirpEngine`](app/src/main/java/com/nothinglauncher/PipChirpEngine.kt)):**
+  - Added secondary spring-damped antenna whip physics, independent left/right ear-nub mood perks & idle wiggles, volume-preserving squash-and-stretch hops, retractable carry feet when lifted, an 8-slot zero-allocation primitive particle pool (hearts, musical notes, sparks, confetti, sleep dots, `?`, antenna sonar pings), screen-space gaze tracking (`lookAtScreenPoint()`), autonomous `HomeSurfaceVisibility`-gated idle glances/stretches/cozy doze, and playful `reactFlip()` / `reactDance()` / `reactAntennaPoke()` tricks.
+  - Added opt-in (`pipSoundChirps`, disabled by default) HAL-safe hardware piezo chirps in [`PipChirpEngine`](app/src/main/java/com/nothinglauncher/PipChirpEngine.kt) respecting Quiet Focus Mode, silent ringer, and active media playback.
+- **Natural Launcher Environment & Drawer Integrations ([`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt), [`NothingAllAppsContainerView`](app/src/main/java/com/nothinglauncher/drawer/NothingAllAppsContainerView.kt), [`CommandEngine`](app/src/main/java/com/nothinglauncher/search/CommandEngine.kt), [`NothingSettingsActivity`](app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt)):**
+  - Wired drag-and-drop tracking via `LauncherDragController.handleMoveEvent` & `DragListener` (follows dragged icons live, trembles near `drop_target_bar`, celebrates neat drops), return-home greetings after >=90 s away, empty-canvas ripple chasing, workspace swipe momentum & page snap settling, Folder/popup peeks, app launch salutes, live charger/battery/media/notification/Focus/habit whispers, unclipped `34dp` Drawer header with live A–Z `drawerScrubBadge`, Customize Studio live shape-flip & swatch celebrations, and `pip dance` / `pip flip` / `pip ping` / `pip reset` Command Search actions.
+  - Added **Companion (Pip)** controls in Settings (**Home presence** `STAGE` / `PILL` / `WIDGET_ONLY`, **In-world whispers**, **Ambient idle life**, **Hardware chirps**, and **Reset Pip perch** with JSON backup round-trip) alongside [`V23_5PipAliveTest`](app/src/test/java/com/nothinglauncher/V23_5PipAliveTest.kt).
+
+### Changed
+- When **Home presence** is set to `STAGE` (default), [`HotseatSearchPill`](app/src/main/java/com/nothinglauncher/home/HotseatSearchPill.kt) restores its clean search lens (`ic_search`) to avoid duplicate bottom Pip clutter while retaining `pillMascot` in `PILL` mode.
+
 ## [23] — Pip Redesign, Micro-Interactions & Companion Hub
 
 ### Added

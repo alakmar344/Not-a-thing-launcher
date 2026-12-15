@@ -235,6 +235,29 @@ object CommandEngine {
                 "Reset Focus Timer",
                 "Resets countdown/stopwatch"
             ) { FocusTimerRepository.reset(it) }
+            low == "pip dance" || low == "pip vibe" -> CommandResult(
+                Kind.ACTION, "PIP",
+                "Make Pip Dance",
+                "Musical antenna jam & hops"
+            ) { PipInteractions.notifyDance() }
+            low == "pip flip" || low == "pip spin" -> CommandResult(
+                Kind.ACTION, "PIP",
+                "Make Pip Do a Flip",
+                "360° spring aerial"
+            ) { PipInteractions.notifyFlip() }
+            low == "pip ping" || low == "pip beacon" -> CommandResult(
+                Kind.ACTION, "PIP",
+                "Ping Pip Beacon",
+                "Radar pulse & telemetry check"
+            ) { PipInteractions.notifyAntennaPoke() }
+            low == "pip reset" -> CommandResult(
+                Kind.ACTION, "PIP",
+                "Reset Pip to Dock",
+                "Returns Pip cleanly to the Dock horizon"
+            ) { ctx ->
+                NothingPrefs.get(ctx).resetPipPerch()
+                PipInteractions.notifyTapHappy()
+            }
             low == "pip" || low == "mascot" || low == "companion" || low == "ask pip" -> CommandResult(
                 Kind.ACTION, "PIP",
                 "Open Pip Companion",

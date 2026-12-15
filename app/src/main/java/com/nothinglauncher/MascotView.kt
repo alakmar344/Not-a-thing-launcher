@@ -76,6 +76,14 @@ class MascotView @JvmOverloads constructor(
         NOD
     }
 
+    enum class IdleBeat {
+        GLANCE,
+        EAR_WIGGLE,
+        STRETCH,
+        RADAR_PING,
+        COZY_DOZE
+    }
+
     enum class SurfaceTone {
         AUTO,
         DARK,
@@ -139,6 +147,67 @@ class MascotView @JvmOverloads constructor(
             }
         }
 
+    var ambientIdleEnabled: Boolean = true
+        set(value) {
+            if (field != value) {
+                field = value
+                if (!value) cozyDoze = false
+                updateAnimationLoop()
+                invalidate()
+            }
+        }
+
+    var groundedShadow: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                invalidate()
+            }
+        }
+
+    /** Normalized carry/drag elevation (`0..1`), reveals tiny playful feet & shrinks dock shadow. */
+    var liftFactor: Float = 0f
+        set(value) {
+            val v = value.coerceIn(0f, 1f)
+            if (field != v) {
+                field = v
+                if (v > 0.05f) wakeFromDoze()
+                updateAnimationLoop()
+                invalidate()
+            }
+        }
+
+    /** Continuous horizontal velocity tilt (`-16..16` deg), smoothly damped in the animation loop. */
+    var windLeanDeg: Float = 0f
+        set(value) {
+            val v = value.coerceIn(-18f, 18f)
+            if (field != v) {
+                antennaLagVel += (field - v) * 4.5f
+                field = v
+                updateAnimationLoop()
+                invalidate()
+            }
+        }
+
+    /** Screen/folder edge-peek posture: `-1` = left bezel, `+1` = right bezel, `0` = normal stage. */
+    var edgePeekSide: Int = 0
+        set(value) {
+            val v = value.coerceIn(-1, 1)
+            if (field != v) {
+                field = v
+                invalidate()
+            }
+        }
+
+    var edgePeekAmount: Float = 0f
+        set(value) {
+            val v = value.coerceIn(0f, 1f)
+            if (field != v) {
+                field = v
+                invalidate()
+            }
+        }
+
     /** Normalized gaze offset (-1..1). */
     var lookX: Float = 0f
         set(value) {
@@ -160,7 +229,9 @@ class MascotView @JvmOverloads constructor(
     var onMascotTap: (() -> Unit)? = null
     var onMascotDoubleTap: (() -> Unit)? = null
     var onMascotLongPress: (() -> Unit)? = null
+    var onAntennaTap: (() -> Unit)? = null
     var onMascotReaction: ((Reaction) -> Unit)? = null
+    var onIdleBeat: ((IdleBeat) -> Unit)? = null
 
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -221,6 +292,11 @@ class MascotView @JvmOverloads constructor(
         strokeJoin = Paint.Join.ROUND
     }
     private val detailAccentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF06080D.toInt() }
+    private val particlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
 
     // Pre-allocated Paths & RectFs
     private val bodyPath = Path()
@@ -231,9 +307,24 @@ class MascotView @JvmOverloads constructor(
     private val eyePathR = Path()
     private val glyphPath = Path()
     private val sparklePath = Path()
+    private val particlePath = Path()
     private val bodyBounds = RectF()
     private val eyeRect = RectF()
     private val earRect = RectF()
+    private val shadowRect = RectF()
+    private val tmpScreenLoc = IntArray(2)
+
+    // Pre-allocated Particle Pool (zero allocations in onDraw)
+    private val pActive = BooleanArray(MAX_PARTICLES)
+    private val pKind = IntArray(MAX_PARTICLES)
+    private val pX = FloatArray(MAX_PARTICLES)
+    private val pY = FloatArray(MAX_PARTICLES)
+    private val pVx = FloatArray(MAX_PARTICLES)
+    private val pVy = FloatArray(MAX_PARTICLES)
+    private val pAge = FloatArray(MAX_PARTICLES)
+    private val pMaxAge = FloatArray(MAX_PARTICLES)
+    private val pColor = IntArray(MAX_PARTICLES)
+    private var ambientParticleTimer = 0f
 
     private var lastBodyW = -1f
     private var lastBodyH = -1f
@@ -250,10 +341,19 @@ class MascotView @JvmOverloads constructor(
     private var animPhase = 0f
     private var bounceOffset = 0f
     private var wobbleDeg = 0f
+    private var spinDeg = 0f
     private var touchSquish = 0f
+    private var antennaLagDeg = 0f
+    private var antennaLagVel = 0f
+    private var lastTotalTiltDeg = 0f
+    private var earWiggleL = 0f
+    private var earWiggleR = 0f
+    private var earWiggleTimer = 0f
     private var idleGlanceX = 0f
     private var idleGlanceY = 0f
     private var idleTickCount = 0
+    private var lastInteractionMs = SystemClock.uptimeMillis()
+    private var cozyDoze = false
 
     private var activeReaction: Reaction? = null
     private var reactionStartMs = 0L
@@ -263,6 +363,7 @@ class MascotView @JvmOverloads constructor(
 
     private var springAnim: SpringAnimation? = null
     private var wobbleSpring: SpringAnimation? = null
+    private var flipSpring: SpringAnimation? = null
     private var running = false
     private var blinking = false
     private var blinkProgress = 0f
@@ -274,6 +375,7 @@ class MascotView @JvmOverloads constructor(
     private var lastMoveX = 0f
     private var lastMoveY = 0f
     private var downTimeMs = 0L
+    private var downOnAntenna = false
     private var movedPastSlop = false
     private var petTravelPx = 0f
     private var petTriggered = false
@@ -281,6 +383,14 @@ class MascotView @JvmOverloads constructor(
     private var longPressHandled = false
     private var tapComboCount = 0
     private var lastTapMs = 0L
+
+    private object SpinProp : FloatPropertyCompat<MascotView>("mascotSpin") {
+        override fun getValue(v: MascotView): Float = v.spinDeg
+        override fun setValue(v: MascotView, value: Float) {
+            v.spinDeg = value
+            v.invalidate()
+        }
+    }
 
     private val visibilityListener = { updateAnimationLoop() }
 
@@ -333,9 +443,38 @@ class MascotView @JvmOverloads constructor(
             }
 
             if (beaconFlare > 0f) {
-                beaconFlare = (beaconFlare - dt * 1.4f).coerceAtLeast(0f)
+                beaconFlare = (beaconFlare - dt * 1.35f).coerceAtLeast(0f)
             }
 
+            if (abs(windLeanDeg) > 0.08f) {
+                windLeanDeg *= (1f - (dt * 7.5f).coerceAtMost(0.85f))
+                if (abs(windLeanDeg) <= 0.08f) windLeanDeg = 0f
+            } else {
+                windLeanDeg = 0f
+            }
+
+            if (earWiggleTimer > 0f) {
+                earWiggleTimer = (earWiggleTimer - dt).coerceAtLeast(0f)
+                val wave = sin((0.65f - earWiggleTimer) * 26f)
+                earWiggleL = wave * 0.85f
+                earWiggleR = -wave * 0.85f
+                if (earWiggleTimer == 0f) {
+                    earWiggleL = 0f
+                    earWiggleR = 0f
+                }
+            }
+
+            // Secondary antenna whip spring ODE
+            if (abs(antennaLagDeg) > 0.05f || abs(antennaLagVel) > 0.05f) {
+                val accel = -145f * antennaLagDeg - 13.5f * antennaLagVel
+                antennaLagVel += accel * dt
+                antennaLagDeg = (antennaLagDeg + antennaLagVel * dt).coerceIn(-34f, 34f)
+            } else {
+                antennaLagDeg = 0f
+                antennaLagVel = 0f
+            }
+
+            val hasLiveParticles = updateParticles(dt)
             val reactionActive = activeReaction != null && (now - reactionStartMs < reactionDurationMs)
             if (activeReaction != null && !reactionActive) {
                 activeReaction = null
@@ -344,14 +483,20 @@ class MascotView @JvmOverloads constructor(
                 idleGlanceY = 0f
             }
 
+            val em = resolveEffectiveMood()
             val continuous = needsContinuousLoop()
-            if (continuous || reactionActive || beaconFlare > 0f) {
+            if (continuous || reactionActive || beaconFlare > 0f || cozyDoze || liftFactor > 0.02f) {
                 animPhase = (animPhase + dt * 2.6f) % (Math.PI.toFloat() * 200f)
+                spawnAmbientLoopParticles(em, dt)
             }
 
             invalidate()
-            if (blinking || continuous || reactionActive || beaconFlare > 0f) {
-                postDelayed(this, 36L)
+            val keepLoop = blinking || continuous || reactionActive || beaconFlare > 0f ||
+                hasLiveParticles || earWiggleTimer > 0f || liftFactor > 0.02f ||
+                abs(windLeanDeg) > 0.1f || abs(antennaLagDeg) > 0.1f || abs(antennaLagVel) > 0.2f ||
+                cozyDoze
+            if (keepLoop) {
+                postDelayed(this, 32L)
             } else {
                 scheduleNextBlink()
             }
@@ -364,11 +509,46 @@ class MascotView @JvmOverloads constructor(
         blinkProgress = 0f
         idleTickCount++
         doubleBlinkPending = (idleTickCount % 4 == 0)
-        // Subtle autonomous curiosity glance on idle cycles
-        when (idleTickCount % 5) {
-            1 -> { idleGlanceX = 0.28f; idleGlanceY = -0.08f }
-            2 -> { idleGlanceX = -0.24f; idleGlanceY = 0.05f }
-            else -> { idleGlanceX = 0f; idleGlanceY = 0f }
+
+        if (ambientIdleEnabled && activeReaction == null && liftFactor < 0.05f) {
+            val idleMs = SystemClock.uptimeMillis() - lastInteractionMs
+            if (idleMs > 22_000L && mood == Mood.CALM && !cozyDoze) {
+                cozyDoze = true
+                onIdleBeat?.invoke(IdleBeat.COZY_DOZE)
+            } else if (!cozyDoze) {
+                when (idleTickCount % 6) {
+                    1 -> {
+                        idleGlanceX = 0.05f
+                        idleGlanceY = -0.62f
+                        onIdleBeat?.invoke(IdleBeat.GLANCE)
+                    }
+                    2 -> {
+                        idleGlanceX = -0.42f
+                        idleGlanceY = 0.08f
+                        earWiggleTimer = 0.55f
+                        onIdleBeat?.invoke(IdleBeat.EAR_WIGGLE)
+                    }
+                    3 -> {
+                        idleGlanceX = 0.44f
+                        idleGlanceY = 0.06f
+                        beaconFlare = 0.65f
+                        spawnParticle(PK_PING, 0f, -0.58f, 0f, 0f, 0.7f, accentColor)
+                        onIdleBeat?.invoke(IdleBeat.RADAR_PING)
+                    }
+                    4 -> {
+                        idleGlanceX = 0f
+                        idleGlanceY = 0f
+                        if (idleMs > 9_000L) {
+                            playBounce(startVal = 0.36f, startVel = -1.2f, wobbleTarget = 2.5f)
+                            onIdleBeat?.invoke(IdleBeat.STRETCH)
+                        }
+                    }
+                    else -> {
+                        idleGlanceX = 0f
+                        idleGlanceY = 0f
+                    }
+                }
+            }
         }
         lastFrameMs = SystemClock.uptimeMillis()
         removeCallbacks(frameRunnable)
@@ -428,11 +608,13 @@ class MascotView @JvmOverloads constructor(
         val h = height.coerceAtLeast(1).toFloat()
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                wakeFromDoze()
                 downX = event.x
                 downY = event.y
                 lastMoveX = event.x
                 lastMoveY = event.y
                 downTimeMs = event.eventTime
+                downOnAntenna = width >= (40f * density) && event.y < h * 0.28f
                 movedPastSlop = false
                 petTravelPx = 0f
                 petTriggered = false
@@ -440,6 +622,9 @@ class MascotView @JvmOverloads constructor(
                 longPressHandled = false
                 isPressed = true
                 touchSquish = 1f
+                if (downOnAntenna) {
+                    antennaLagVel += if (event.x < w * 0.5f) -26f else 26f
+                }
                 lookX = ((event.x / w) - 0.5f) * 2f
                 lookY = ((event.y / h) - 0.5f) * 2f
                 removeCallbacks(longPressRunnable)
@@ -486,15 +671,25 @@ class MascotView @JvmOverloads constructor(
                 lookY = 0f
                 val inside = event.x in 0f..w && event.y in 0f..h
                 if (!longPressHandled && !petTriggered && !flingTriggered && !movedPastSlop && inside) {
-                    performClick()
+                    if (downOnAntenna && onAntennaTap != null) {
+                        reactAntennaPoke()
+                        onAntennaTap?.invoke()
+                    } else if (downOnAntenna && event.y < h * 0.28f && tapComboCount == 0) {
+                        reactAntennaPoke()
+                        onMascotTap?.invoke()
+                    } else {
+                        performClick()
+                    }
                 } else {
                     invalidate()
                 }
+                downOnAntenna = false
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPressRunnable)
                 isPressed = false
+                downOnAntenna = false
                 touchSquish = 0f
                 lookX = 0f
                 lookY = 0f
@@ -532,14 +727,77 @@ class MascotView @JvmOverloads constructor(
         val prefs = NothingPrefs.get(context)
         accentColor = AccentTheme.accentColor(context)
         circleShape = prefs.iconShape == NothingPrefs.IconShape.CIRCLE
+        ambientIdleEnabled = prefs.pipAmbientEnabled
+    }
+
+    fun wakeFromDoze() {
+        lastInteractionMs = SystemClock.uptimeMillis()
+        if (cozyDoze) {
+            cozyDoze = false
+            invalidate()
+        }
+    }
+
+    /** Aims Pip's eyes and subtle head-lean directly at a raw screen coordinate. */
+    fun lookAtScreenPoint(rawX: Float, rawY: Float, tiltToward: Boolean = false) {
+        wakeFromDoze()
+        getLocationOnScreen(tmpScreenLoc)
+        val cx = tmpScreenLoc[0] + width * 0.5f
+        val cy = tmpScreenLoc[1] + height * 0.5f
+        val refDist = 210f * density
+        val nx = ((rawX - cx) / refDist).coerceIn(-1f, 1f)
+        val ny = ((rawY - cy) / refDist).coerceIn(-1f, 1f)
+        lookX = nx
+        lookY = ny
+        if (tiltToward) {
+            windLeanDeg = (nx * 7.5f).coerceIn(-10f, 10f)
+        }
+    }
+
+    /** Continuously leans chassis + whips antenna during workspace swipes or drawer flings. */
+    fun applyWindMomentum(dxVelocityNorm: Float, dyVelocityNorm: Float = 0f) {
+        wakeFromDoze()
+        if (staticPreview || !VisualTier.motionAllowed(context)) return
+        val lean = (dxVelocityNorm * 11f).coerceIn(-14f, 14f)
+        windLeanDeg = lean
+        if (abs(dxVelocityNorm) > 0.05f || abs(dyVelocityNorm) > 0.05f) {
+            lookX = dxVelocityNorm.coerceIn(-0.95f, 0.95f)
+            lookY = (dyVelocityNorm * 0.5f).coerceIn(-0.6f, 0.6f)
+        }
     }
 
     fun triggerReaction(reaction: Reaction, durationMs: Long = defaultDurationFor(reaction)) {
+        wakeFromDoze()
         activeReaction = reaction
         reactionStartMs = SystemClock.uptimeMillis()
         reactionDurationMs = durationMs
-        if (reaction == Reaction.FLASH_BEACON || reaction == Reaction.SMART_AHA || reaction == Reaction.CELEBRATE) {
-            beaconFlare = 1f
+        when (reaction) {
+            Reaction.FLASH_BEACON -> {
+                beaconFlare = 1f
+                spawnParticle(PK_PING, 0f, -0.58f, 0f, 0f, 0.72f, accentColor)
+            }
+            Reaction.SMART_AHA -> {
+                beaconFlare = 1f
+                spawnParticle(PK_SPARK, 0.34f, -0.46f, 0.08f, -0.45f, 0.85f, accentColor)
+            }
+            Reaction.CELEBRATE -> {
+                beaconFlare = 1f
+                spawnBurstParticles()
+            }
+            Reaction.DOUBLE_TAP_LOVE, Reaction.PET_BLISS -> {
+                spawnParticle(PK_HEART, -0.22f, -0.44f, -0.10f, -0.55f, 0.95f, accentColor)
+                spawnParticle(PK_HEART, 0.24f, -0.40f, 0.12f, -0.62f, 1.05f, accentColor)
+            }
+            Reaction.STARTLED -> {
+                antennaLagVel += 38f
+                spawnParticle(PK_QUERY, 0.36f, -0.52f, 0.05f, -0.30f, 0.65f, 0xFFF6F4EC.toInt())
+            }
+            Reaction.FLING_DIZZY -> {
+                antennaLagVel -= 48f
+                spawnParticle(PK_SPARK, -0.34f, -0.42f, -0.18f, -0.35f, 0.85f, accentColor)
+                spawnParticle(PK_SPARK, 0.34f, -0.36f, 0.18f, -0.30f, 0.85f, 0xFFF6F4EC.toInt())
+            }
+            else -> Unit
         }
         onMascotReaction?.invoke(reaction)
         if (!staticPreview && VisualTier.motionAllowed(context) && isAttachedToWindow) {
@@ -567,14 +825,20 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactTap() {
-        if (interactive) Tactile.tick(this)
+        if (interactive) {
+            Tactile.tick(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.HAPPY)
+        }
         triggerReaction(Reaction.TAP_HAPPY)
         playBounce(startVal = 1f, startVel = -3.6f, wobbleTarget = 4.5f)
         triggerBlink()
     }
 
     fun reactDoubleTap() {
-        if (interactive) Tactile.confirm(this)
+        if (interactive) {
+            Tactile.confirm(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.LOVE)
+        }
         triggerReaction(Reaction.DOUBLE_TAP_LOVE)
         playBounce(startVal = 1.25f, startVel = -4.2f, wobbleTarget = -5f)
     }
@@ -586,16 +850,64 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactPet() {
-        if (interactive) Tactile.tick(this)
+        if (interactive) {
+            Tactile.tick(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.LOVE)
+        }
         triggerReaction(Reaction.PET_BLISS)
         playBounce(startVal = 0.55f, startVel = -1.6f, wobbleTarget = 3.5f)
     }
 
+    fun reactAntennaPoke() {
+        if (interactive) {
+            Tactile.confirm(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.PING)
+        }
+        antennaLagVel += 64f
+        triggerReaction(Reaction.FLASH_BEACON)
+        playBounce(startVal = 0.68f, startVel = -2.4f, wobbleTarget = -3.5f)
+    }
+
+    fun reactFlip() {
+        if (interactive) {
+            Tactile.confirm(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
+        }
+        triggerReaction(Reaction.CELEBRATE, 1400L)
+        if (!staticPreview && VisualTier.motionAllowed(context) && isAttachedToWindow) {
+            val anim = flipSpring ?: SpringAnimation(this, SpinProp, 0f).apply {
+                spring = SpringForce(0f).apply {
+                    stiffness = 220f
+                    dampingRatio = 0.52f
+                }
+                flipSpring = this
+            }
+            anim.setStartValue(-360f)
+            anim.animateToFinalPosition(0f)
+            playBounce(startVal = 1.15f, startVel = -4.2f, wobbleTarget = 0f)
+        } else {
+            invalidate()
+        }
+    }
+
+    fun reactDance() {
+        if (interactive) {
+            Tactile.confirm(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
+        }
+        spawnParticle(PK_NOTE, -0.28f, -0.45f, -0.12f, -0.52f, 1.05f, accentColor)
+        spawnParticle(PK_NOTE, 0.30f, -0.42f, 0.14f, -0.58f, 1.05f, 0xFFF6F4EC.toInt())
+        triggerReaction(Reaction.CELEBRATE, 1800L)
+        playBounce(startVal = 1.25f, startVel = -4.5f, wobbleTarget = 7f)
+    }
+
     fun reactScroll(dx: Float, dy: Float, fast: Boolean = false) {
+        wakeFromDoze()
         if (staticPreview || !VisualTier.motionAllowed(context)) return
         if (abs(dx) > 0.01f) {
             lookX = (dx / 32f).coerceIn(-0.9f, 0.9f)
             scrollCuriousTilt = (dx / 24f).coerceIn(-1f, 1f) * 6f
+            windLeanDeg = (dx / 18f).coerceIn(-11f, 11f)
         }
         if (abs(dy) > 0.01f) {
             lookY = (dy / 32f).coerceIn(-0.9f, 0.9f)
@@ -647,7 +959,10 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactCelebrate() {
-        if (interactive) Tactile.confirm(this)
+        if (interactive) {
+            Tactile.confirm(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
+        }
         triggerReaction(Reaction.CELEBRATE)
         playBounce(startVal = 1.3f, startVel = -4.5f, wobbleTarget = -6f)
     }
@@ -663,18 +978,25 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactBeaconFlare() {
+        if (interactive) PipChirpEngine.play(context, PipChirpEngine.Chirp.PING)
         triggerReaction(Reaction.FLASH_BEACON)
         playBounce(startVal = 0.45f, startVel = -1.8f, wobbleTarget = 0f)
     }
 
     fun reactDizzy(impulseDeg: Float = 16f) {
-        if (interactive) Tactile.tick(this)
+        if (interactive) {
+            Tactile.tick(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.DIZZY)
+        }
         triggerReaction(Reaction.FLING_DIZZY)
         playBounce(startVal = 0.85f, startVel = -3.0f, wobbleTarget = impulseDeg)
     }
 
     fun reactStartled() {
-        if (interactive) Tactile.tick(this)
+        if (interactive) {
+            Tactile.tick(this)
+            PipChirpEngine.play(context, PipChirpEngine.Chirp.STARTLED)
+        }
         triggerReaction(Reaction.STARTLED)
         playBounce(startVal = 1.15f, startVel = -4.2f, wobbleTarget = -7f)
     }
@@ -744,7 +1066,188 @@ class MascotView @JvmOverloads constructor(
                 }
             }
         }
-        return mood
+        return if (cozyDoze && mood == Mood.CALM) Mood.SLEEPY else mood
+    }
+
+    private fun spawnParticle(
+        kind: Int,
+        nx: Float,
+        ny: Float,
+        vx: Float,
+        vy: Float,
+        maxAgeSec: Float,
+        color: Int
+    ) {
+        if (staticPreview && kind == PK_PING) return
+        var slot = -1
+        var oldestAge = -1f
+        var oldestIdx = 0
+        for (i in 0 until MAX_PARTICLES) {
+            if (!pActive[i]) {
+                slot = i
+                break
+            }
+            val ratio = pAge[i] / pMaxAge[i].coerceAtLeast(0.1f)
+            if (ratio > oldestAge) {
+                oldestAge = ratio
+                oldestIdx = i
+            }
+        }
+        val idx = if (slot >= 0) slot else oldestIdx
+        pActive[idx] = true
+        pKind[idx] = kind
+        pX[idx] = nx
+        pY[idx] = ny
+        pVx[idx] = vx
+        pVy[idx] = vy
+        pAge[idx] = 0f
+        pMaxAge[idx] = maxAgeSec
+        pColor[idx] = color
+    }
+
+    private fun spawnBurstParticles() {
+        val c1 = accentColor
+        val c2 = 0xFFF6F4EC.toInt()
+        spawnParticle(PK_SPARK, -0.32f, -0.36f, -0.26f, -0.62f, 0.90f, c1)
+        spawnParticle(PK_SPARK, 0.34f, -0.36f, 0.28f, -0.60f, 0.90f, c2)
+        spawnParticle(PK_CONFETTI, -0.16f, -0.50f, -0.14f, -0.78f, 0.95f, c2)
+        spawnParticle(PK_CONFETTI, 0.18f, -0.50f, 0.16f, -0.76f, 0.95f, c1)
+        spawnParticle(PK_PING, 0f, -0.58f, 0f, 0f, 0.72f, c1)
+    }
+
+    private fun spawnAmbientLoopParticles(em: Mood, dt: Float) {
+        if (staticPreview || !ambientIdleEnabled || VisualTier.current(context) == VisualTier.Tier.LITE) return
+        ambientParticleTimer += dt
+        val interval = when (em) {
+            Mood.JAMMING -> 0.85f
+            Mood.CHARGING -> 1.15f
+            Mood.SLEEPY -> 1.95f
+            Mood.LOVE -> 0.95f
+            else -> return
+        }
+        if (ambientParticleTimer >= interval) {
+            ambientParticleTimer = 0f
+            when (em) {
+                Mood.JAMMING -> {
+                    val side = if ((idleTickCount and 1) == 0) 0.34f else -0.34f
+                    spawnParticle(PK_NOTE, side, -0.38f, side * 0.22f, -0.45f, 1.05f, accentColor)
+                    idleTickCount++
+                }
+                Mood.CHARGING -> {
+                    val side = if ((idleTickCount and 1) == 0) 0.28f else -0.28f
+                    spawnParticle(PK_SPARK, side, -0.32f, 0f, -0.52f, 0.85f, 0xFFECFBF2.toInt())
+                    idleTickCount++
+                }
+                Mood.SLEEPY -> {
+                    spawnParticle(PK_SLEEP_DOT, 0.26f, -0.36f, 0.08f, -0.32f, 1.25f, 0xFFB8C0CC.toInt())
+                }
+                Mood.LOVE -> {
+                    val side = if ((idleTickCount and 1) == 0) -0.25f else 0.25f
+                    spawnParticle(PK_HEART, side, -0.40f, side * 0.15f, -0.48f, 0.95f, accentColor)
+                    idleTickCount++
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    private fun updateParticles(dt: Float): Boolean {
+        var any = false
+        for (i in 0 until MAX_PARTICLES) {
+            if (!pActive[i]) continue
+            pAge[i] += dt
+            if (pAge[i] >= pMaxAge[i]) {
+                pActive[i] = false
+                continue
+            }
+            pX[i] += pVx[i] * dt
+            pY[i] += pVy[i] * dt
+            any = true
+        }
+        return any
+    }
+
+    private fun drawParticles(canvas: Canvas, cx: Float, cy: Float, size: Float) {
+        val unit = size.coerceAtLeast(16f)
+        for (i in 0 until MAX_PARTICLES) {
+            if (!pActive[i]) continue
+            val t = (pAge[i] / pMaxAge[i].coerceAtLeast(0.1f)).coerceIn(0f, 1f)
+            val alpha = ((1f - t) * (if (t < 0.15f) t / 0.15f else 1f) * 235f).toInt().coerceIn(0, 255)
+            val px = cx + pX[i] * unit
+            val py = cy + pY[i] * unit
+            particlePaint.color = pColor[i]
+            particlePaint.alpha = alpha
+            when (pKind[i]) {
+                PK_PING -> {
+                    particlePaint.style = Paint.Style.STROKE
+                    particlePaint.strokeWidth = (1.6f * density) * (1f - t * 0.55f)
+                    val r = unit * (0.06f + 0.24f * t)
+                    canvas.drawCircle(px, py, r, particlePaint)
+                }
+                PK_HEART -> {
+                    particlePaint.style = Paint.Style.FILL
+                    val hr = unit * (0.045f + 0.015f * (1f - t))
+                    particlePath.reset()
+                    particlePath.moveTo(px, py + hr * 0.9f)
+                    particlePath.cubicTo(px - hr * 1.8f, py - hr * 0.3f, px - hr * 0.9f, py - hr * 1.4f, px, py - hr * 0.4f)
+                    particlePath.cubicTo(px + hr * 0.9f, py - hr * 1.4f, px + hr * 1.8f, py - hr * 0.3f, px, py + hr * 0.9f)
+                    particlePath.close()
+                    canvas.drawPath(particlePath, particlePaint)
+                }
+                PK_NOTE -> {
+                    particlePaint.style = Paint.Style.FILL
+                    val nr = unit * 0.036f
+                    canvas.drawCircle(px - nr * 0.5f, py + nr * 0.8f, nr, particlePaint)
+                    particlePaint.style = Paint.Style.STROKE
+                    particlePaint.strokeWidth = (1.4f * density).coerceAtLeast(1f)
+                    canvas.drawLine(px + nr * 0.4f, py + nr * 0.7f, px + nr * 0.4f, py - nr * 1.9f, particlePaint)
+                    canvas.drawLine(px + nr * 0.4f, py - nr * 1.9f, px + nr * 1.9f, py - nr * 1.3f, particlePaint)
+                }
+                PK_SLEEP_DOT -> {
+                    particlePaint.style = Paint.Style.FILL
+                    canvas.drawCircle(px, py, unit * (0.024f + 0.016f * t), particlePaint)
+                }
+                PK_QUERY -> {
+                    particlePaint.style = Paint.Style.FILL
+                    val r = unit * 0.025f
+                    canvas.drawRoundRect(
+                        px - r * 0.55f, py - r * 2.4f,
+                        px + r * 0.55f, py - r * 0.3f,
+                        r * 0.5f, r * 0.5f, particlePaint
+                    )
+                    canvas.drawCircle(px, py + r * 0.55f, r * 0.55f, particlePaint)
+                }
+                PK_CONFETTI -> {
+                    particlePaint.style = Paint.Style.FILL
+                    val r = unit * 0.028f
+                    canvas.drawCircle(px, py, r, particlePaint)
+                }
+                else -> {
+                    particlePaint.style = Paint.Style.FILL
+                    particlePath.reset()
+                    addFourPointSparkle(particlePath, px, py, unit * (0.048f * (1f - t * 0.35f)))
+                    canvas.drawPath(particlePath, particlePaint)
+                }
+            }
+        }
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun activeParticleCount(): Int {
+        var count = 0
+        for (active in pActive) if (active) count++
+        return count
+    }
+
+    @androidx.annotation.VisibleForTesting
+    internal fun isDozing(): Boolean = cozyDoze
+
+    @androidx.annotation.VisibleForTesting
+    internal fun forceIdleTickForTests() {
+        lastInteractionMs -= 25_000L
+        cozyDoze = mood == Mood.CALM && ambientIdleEnabled
+        idleTickCount++
+        invalidate()
     }
 
     private fun needsContinuousLoop(): Boolean {
@@ -801,16 +1304,27 @@ class MascotView @JvmOverloads constructor(
         running = false
         blinking = false
         doubleBlinkPending = false
+        cozyDoze = false
         removeCallbacks(frameRunnable)
         removeCallbacks(blinkTriggerRunnable)
         springAnim?.cancel()
         springAnim = null
         wobbleSpring?.cancel()
         wobbleSpring = null
+        flipSpring?.cancel()
+        flipSpring = null
         bounceOffset = 0f
         wobbleDeg = 0f
+        spinDeg = 0f
+        windLeanDeg = 0f
+        antennaLagDeg = 0f
+        antennaLagVel = 0f
+        earWiggleL = 0f
+        earWiggleR = 0f
+        earWiggleTimer = 0f
         touchSquish = 0f
         activeReaction = null
+        pActive.fill(false)
         super.onDetachedFromWindow()
     }
 
@@ -961,26 +1475,43 @@ class MascotView @JvmOverloads constructor(
         val effLookX = (lookX + idleGlanceX).coerceIn(-1f, 1f)
         val effLookY = (lookY + idleGlanceY).coerceIn(-1f, 1f)
 
-        // Motion offsets
+        // Motion & grounded elevation offsets
+        val liftDp = liftFactor * size * 0.075f
         val bobY = when (em) {
             Mood.JAMMING -> -abs(sin(animPhase * 1.6f)) * size * 0.048f
             Mood.FOCUS -> sin(animPhase * 0.55f) * size * 0.018f
             Mood.LOVE, Mood.PROUD -> -abs(sin(animPhase * 1.4f)) * size * 0.028f - abs(bounceOffset) * size * 0.06f
             Mood.HAPPY -> -abs(bounceOffset) * size * 0.068f
             Mood.STARTLED -> -abs(bounceOffset) * size * 0.08f
+            Mood.SLEEPY -> sin(animPhase * 0.45f) * size * 0.012f
             else -> -abs(bounceOffset) * size * 0.052f
-        }
-        val tiltDeg = wobbleDeg + when (em) {
+        } - liftDp
+        val idleTilt = when (em) {
             Mood.JAMMING -> sin(animPhase * 1.6f) * 5.2f
             Mood.CURIOUS -> (if (abs(scrollCuriousTilt) > 0.1f) scrollCuriousTilt else -5.5f) + effLookX * 3.5f
             Mood.THINKING -> 3.2f + sin(animPhase * 0.8f) * 1.2f
             Mood.DIZZY -> sin(animPhase * 3.5f) * 7.5f
             Mood.PROUD -> -3.5f + bounceOffset * 2.5f
+            Mood.SLEEPY -> 2.8f + sin(animPhase * 0.45f) * 1.6f
             else -> bounceOffset * 3.2f
         }
-        val squishScaleX = 1f + touchSquish * 0.075f + bounceOffset * 0.06f
-        val squishScaleY = 1f - touchSquish * 0.085f - bounceOffset * 0.075f
+        val dragDangle = if (liftFactor > 0.04f) sin(animPhase * 3.2f) * 5.5f * liftFactor else 0f
+        val peekTilt = edgePeekSide * -22f * edgePeekAmount
+        val tiltDeg = wobbleDeg + windLeanDeg + idleTilt + dragDangle + peekTilt + spinDeg
+        if (running && abs(tiltDeg - lastTotalTiltDeg) > 0.25f) {
+            antennaLagVel += (lastTotalTiltDeg - tiltDeg) * 1.8f
+        }
+        lastTotalTiltDeg = tiltDeg
 
+        // Volume-preserving squash & stretch
+        val jumpStretch = (abs(bounceOffset) * 0.055f + liftFactor * 0.03f).coerceAtMost(0.08f)
+        val squishScaleX = (1f + touchSquish * 0.075f - jumpStretch * 0.7f + bounceOffset.coerceAtMost(0f) * -0.05f)
+            .coerceIn(0.86f, 1.15f)
+        val squishScaleY = (1f - touchSquish * 0.085f + jumpStretch + bounceOffset.coerceAtMost(0f) * 0.06f)
+            .coerceIn(0.86f, 1.15f)
+
+        val peekShiftX = edgePeekSide * size * 0.26f * edgePeekAmount
+        val bodyCenterX = cx + peekShiftX
         val bodyCenterY = cy + size * 0.085f + bobY
         val visorCY = -bodyH * 0.045f
 
@@ -999,12 +1530,47 @@ class MascotView @JvmOverloads constructor(
         detailAccentPaint.color = accentColor
         detailAccentPaint.style = Paint.Style.FILL
 
+        // 0. Grounded contact shadow (only on Home Stage or floating perches)
+        if (groundedShadow && edgePeekAmount < 0.45f) {
+            val elevNorm = (abs(bobY) / (size * 0.14f)).coerceIn(0f, 1f)
+            val shW = bodyW * (0.44f - 0.14f * elevNorm)
+            val shH = bodyH * (0.105f - 0.035f * elevNorm)
+            val shY = cy + size * 0.085f + bodyH * 0.54f
+            shadowPaint.alpha = ((if (isDark) 82 else 46) * (1f - 0.62f * elevNorm) * (1f - edgePeekAmount * 2f))
+                .toInt().coerceIn(0, 255)
+            shadowRect.set(cx - shW, shY - shH, cx + shW, shY + shH)
+            canvas.drawOval(shadowRect, shadowPaint)
+        }
+
         val save = canvas.save()
-        canvas.translate(cx, bodyCenterY)
+        canvas.translate(bodyCenterX, bodyCenterY)
         if (tiltDeg != 0f) canvas.rotate(tiltDeg)
         if (squishScaleX != 1f || squishScaleY != 1f) canvas.scale(squishScaleX, squishScaleY)
 
-        // 1. Brushed Titanium Ear-Nubs (subtle 3D shift with horizontal gaze)
+        // Tiny retractable feet shown ONLY while picked up or mid-air jumping
+        if (liftFactor > 0.06f || abs(bounceOffset) > 0.45f) {
+            val footVis = maxOf(liftFactor, ((abs(bounceOffset) - 0.45f) / 0.65f).coerceIn(0f, 1f))
+            val footW = bodyW * 0.14f
+            val footH = bodyH * 0.11f * footVis
+            val footY = bodyH * 0.47f
+            val kickL = sin(animPhase * 4.5f) * footH * 0.45f * liftFactor
+            val kickR = -kickL
+            earCollarPaint.alpha = (230 * footVis).toInt().coerceIn(0, 255)
+            earRect.set(-bodyW * 0.25f - footW * 0.5f, footY + kickL, -bodyW * 0.25f + footW * 0.5f, footY + footH + kickL)
+            canvas.drawRoundRect(earRect, footW * 0.45f, footW * 0.45f, earCollarPaint)
+            earRect.set(bodyW * 0.25f - footW * 0.5f, footY + kickR, bodyW * 0.25f + footW * 0.5f, footY + footH + kickR)
+            canvas.drawRoundRect(earRect, footW * 0.45f, footW * 0.45f, earCollarPaint)
+            earCollarPaint.alpha = 255
+        }
+
+        // 1. Brushed Titanium Ear-Nubs (perks up/down per mood + 3D parallax + idle wiggle)
+        val earMoodLift = when (em) {
+            Mood.STARTLED, Mood.CURIOUS, Mood.SMART -> -bodyH * 0.055f
+            Mood.HAPPY, Mood.PROUD, Mood.LOVE -> -bodyH * 0.032f
+            Mood.SLEEPY, Mood.DIZZY -> bodyH * 0.045f
+            Mood.JAMMING -> sin(animPhase * 3.2f) * bodyH * 0.038f
+            else -> 0f
+        }
         val earShiftX = -effLookX * bodyW * 0.025f
         val earH = bodyH * 0.34f
         val earHalfH = earH * 0.5f
@@ -1016,22 +1582,24 @@ class MascotView @JvmOverloads constructor(
         earRimPaint.strokeWidth = rimW
 
         // Left ear-nub
+        val liftLY = earMoodLift - earWiggleL * bodyH * 0.05f
         val leftOuter = -bodyW * 0.5f - earProtrude + earShiftX
-        earRect.set(leftOuter + earProtrude * 0.32f, earTop - 0.5f * density, -bodyW * 0.44f + earShiftX, earBot + 0.5f * density)
+        earRect.set(leftOuter + earProtrude * 0.32f, earTop + liftLY - 0.5f * density, -bodyW * 0.44f + earShiftX, earBot + liftLY + 0.5f * density)
         canvas.drawRoundRect(earRect, earR, earR, earCollarPaint)
-        earRect.set(leftOuter, earTop, -bodyW * 0.47f + earShiftX, earBot)
+        earRect.set(leftOuter, earTop + liftLY, -bodyW * 0.47f + earShiftX, earBot + liftLY)
         canvas.drawRoundRect(earRect, earR, earR, earCapPaint)
         canvas.drawRoundRect(earRect, earR, earR, earRimPaint)
 
         // Right ear-nub
+        val liftRY = (if (em == Mood.JAMMING) -earMoodLift else earMoodLift) - earWiggleR * bodyH * 0.05f
         val rightOuter = bodyW * 0.5f + earProtrude + earShiftX
-        earRect.set(bodyW * 0.44f + earShiftX, earTop - 0.5f * density, rightOuter - earProtrude * 0.32f, earBot + 0.5f * density)
+        earRect.set(bodyW * 0.44f + earShiftX, earTop + liftRY - 0.5f * density, rightOuter - earProtrude * 0.32f, earBot + liftRY + 0.5f * density)
         canvas.drawRoundRect(earRect, earR, earR, earCollarPaint)
-        earRect.set(bodyW * 0.47f + earShiftX, earTop, rightOuter, earBot)
+        earRect.set(bodyW * 0.47f + earShiftX, earTop + liftRY, rightOuter, earBot + liftRY)
         canvas.drawRoundRect(earRect, earR, earR, earCapPaint)
         canvas.drawRoundRect(earRect, earR, earR, earRimPaint)
 
-        // 2. Connected Precision Antenna + Glowing Accent LED Beacon
+        // 2. Connected Precision Antenna + Secondary Spring Whip + Glowing Accent LED Beacon
         val antennaSway = when (em) {
             Mood.JAMMING -> sin(animPhase * 2.8f) * bodyW * 0.055f
             Mood.DIZZY -> sin(animPhase * 4.0f) * bodyW * 0.08f
@@ -1040,8 +1608,18 @@ class MascotView @JvmOverloads constructor(
         }
         val collarY = -bodyH * 0.49f
         val stalkLen = size * 0.145f + (if (em == Mood.STARTLED) size * 0.025f else 0f)
+        val collarW = bodyW * 0.115f
+        val collarH = size * 0.036f
+        earRect.set(-collarW, collarY - collarH, collarW, collarY + collarH * 0.4f)
+        canvas.drawRoundRect(earRect, collarH, collarH, earCollarPaint)
+        earRect.set(-collarW * 0.76f, collarY - collarH * 1.1f, collarW * 0.76f, collarY + collarH * 0.1f)
+        canvas.drawRoundRect(earRect, collarH, collarH, antennaBasePaint)
+
+        val antSave = canvas.save()
+        canvas.translate(0f, collarY - collarH * 0.55f)
+        if (abs(antennaLagDeg) > 0.05f) canvas.rotate(antennaLagDeg)
         val beaconX = antennaSway
-        val beaconY = collarY - stalkLen
+        val beaconY = -stalkLen
         val beaconPulse = when (em) {
             Mood.FOCUS -> 0.45f + 0.55f * sin(animPhase * 0.7f)
             Mood.CHARGING -> 0.45f + 0.55f * sin(animPhase * 2.1f)
@@ -1052,15 +1630,8 @@ class MascotView @JvmOverloads constructor(
         }
         val effectiveFlare = maxOf(beaconPulse, beaconFlare)
 
-        // Antenna collar & stem
-        val collarW = bodyW * 0.115f
-        val collarH = size * 0.036f
-        earRect.set(-collarW, collarY - collarH, collarW, collarY + collarH * 0.4f)
-        canvas.drawRoundRect(earRect, collarH, collarH, earCollarPaint)
-        earRect.set(-collarW * 0.76f, collarY - collarH * 1.1f, collarW * 0.76f, collarY + collarH * 0.1f)
-        canvas.drawRoundRect(earRect, collarH, collarH, antennaBasePaint)
         antennaStemPaint.strokeWidth = (size * 0.030f).coerceIn(1.1f * density, 2.3f * density)
-        canvas.drawLine(0f, collarY - collarH * 0.6f, beaconX, beaconY, antennaStemPaint)
+        canvas.drawLine(0f, 0f, beaconX, beaconY, antennaStemPaint)
 
         // Glowing LED Beacon Orb + Radial Halo + Specular Dot
         val beaconR = (size * 0.056f).coerceAtLeast(1.8f * density)
@@ -1079,6 +1650,7 @@ class MascotView @JvmOverloads constructor(
             beaconSpecPaint.alpha = 210
             canvas.drawCircle(beaconX - beaconR * 0.30f, beaconY - beaconR * 0.30f, beaconR * 0.28f, beaconSpecPaint)
         }
+        canvas.restoreToCount(antSave)
 
         // 3. Outer Mineral Steel-Teal Chassis + Top Catchlight Sheen + Crisp Rim
         canvas.drawPath(bodyPath, bodyPaint)
@@ -1455,6 +2027,7 @@ class MascotView @JvmOverloads constructor(
 
         canvas.restoreToCount(visorClip)
         canvas.restoreToCount(save)
+        drawParticles(canvas, bodyCenterX, bodyCenterY, size)
     }
 
     @androidx.annotation.VisibleForTesting
@@ -1466,5 +2039,13 @@ class MascotView @JvmOverloads constructor(
 
     private companion object {
         const val BODY_STEPS = 56
+        const val MAX_PARTICLES = 8
+        const val PK_NOTE = 0
+        const val PK_HEART = 1
+        const val PK_SPARK = 2
+        const val PK_SLEEP_DOT = 3
+        const val PK_PING = 4
+        const val PK_CONFETTI = 5
+        const val PK_QUERY = 6
     }
 }

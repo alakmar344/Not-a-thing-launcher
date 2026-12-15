@@ -116,6 +116,7 @@ object PipCompanionSheet {
         currentDialog = dialog
 
         val mascot = root.findViewById<MascotView>(R.id.pipSheetMascot)
+        mascot.groundedShadow = true
         val moodBadge = root.findViewById<TextView>(R.id.pipSheetMoodBadge)
         val whisperTv = root.findViewById<TextView>(R.id.pipSheetWhisper)
         val timerBtn = root.findViewById<TextView>(R.id.pipActionTimer)
@@ -339,7 +340,7 @@ object PipCompanionSheet {
         syncMoodPills()
 
         // Build Command Search Tips strip
-        val tips = listOf("=18% of 240", "25c to f", "timer 15m", "dice", "uuid")
+        val tips = listOf("pip dance", "pip flip", "=18% of 240", "25c to f", "timer 15m", "dice", "uuid")
         tips.forEachIndexed { idx, cmd ->
             val chip = TextView(activity).apply {
                 text = cmd

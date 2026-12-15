@@ -493,4 +493,41 @@
     <string name="nt_pip_whisper_smart">Try math, units, or timers in Search</string>
     <string name="nt_pip_whisper_focus_ready">Ready for a 25-minute focus sprint</string>
     <string name="nt_pip_whisper_habit_nudge">Today’s %1$s check-in is waiting</string>
+
+    <!-- v23.5 Pip Alive Stage & Environmental Whispers -->
+    <string name="nt_section_pip">Companion (Pip)</string>
+    <string name="nt_setting_pip_presence">Home presence</string>
+    <string name="nt_pip_presence_stage">Floating stage</string>
+    <string name="nt_pip_presence_pill">Minimal pill</string>
+    <string name="nt_pip_presence_widget">Widget only</string>
+    <string name="nt_setting_pip_whispers">In-world whispers</string>
+    <string name="nt_setting_pip_whispers_sub">Show brief Glass speech pills on Home (muted in Focus Mode)</string>
+    <string name="nt_setting_pip_ambient">Ambient idle life</string>
+    <string name="nt_setting_pip_ambient_sub">Glances, ear wiggles, stretches &amp; cozy doze on idle Home</string>
+    <string name="nt_setting_pip_chirps">Hardware chirps</string>
+    <string name="nt_setting_pip_chirps_sub">Optional subtle pocket piezo tones on interactions</string>
+    <string name="nt_setting_pip_reset">Reset Pip perch</string>
+    <string name="nt_setting_pip_reset_sub">Return Pip cleanly onto the dock horizon</string>
+    <string name="nt_pip_reset_done">Pip hopped back onto the dock</string>
+
+    <string name="nt_pip_hub_action">Hub</string>
+    <string name="nt_pip_greet_morning">Morning! Ready?</string>
+    <string name="nt_pip_greet_afternoon">Afternoon check-in</string>
+    <string name="nt_pip_greet_evening">Evening wind-down</string>
+    <string name="nt_pip_greet_night">Up late tonight</string>
+    <string name="nt_pip_whisper_charging">Plugged in · %1$d%%</string>
+    <string name="nt_pip_whisper_charged">100%% charged!</string>
+    <string name="nt_pip_whisper_low_battery">Low power · %1$d%%</string>
+    <string name="nt_pip_whisper_media">♪ %1$s</string>
+    <string name="nt_pip_whisper_notif">New priority ping</string>
+    <string name="nt_pip_whisper_notif_multi">%1$d new alerts</string>
+    <string name="nt_pip_whisper_drag_danger">Whoa — careful!</string>
+    <string name="nt_pip_whisper_drag_self">Hey, watch my ears!</string>
+    <string name="nt_pip_whisper_drag_drop">Looking neat</string>
+    <string name="nt_pip_whisper_folder">Ooh, inside?</string>
+    <string name="nt_pip_whisper_peek_back">Back on deck!</string>
+    <string name="nt_pip_whisper_focus_done">Focus complete!</string>
+    <string name="nt_pip_whisper_streak">Streak: %1$dd</string>
+    <string name="nt_pip_whisper_doze">Snoozing…</string>
+    <string name="nt_pip_whisper_customize">Ooh, sharp look!</string>
 </resources>

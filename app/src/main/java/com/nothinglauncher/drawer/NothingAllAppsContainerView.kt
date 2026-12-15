@@ -82,6 +82,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
 
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
             if (dy != 0) {
+                PipInteractions.notifyWindMomentum(
+                    PipInteractions.Scope.DRAWER,
+                    dxVelocityNorm = 0f,
+                    dyVelocityNorm = (dy / 45f).coerceIn(-1f, 1f)
+                )
                 PipInteractions.notifyScroll(
                     PipInteractions.Scope.DRAWER,
                     dx = 0f,
@@ -251,6 +256,13 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val wave = DotWaveIndexView(context).apply {
             layoutParams = lp
             onLetterSelected = { letter -> scrollToLetter(letter) }
+            onScrubStateChanged = { letter ->
+                val headerContainer = findViewById<android.view.ViewGroup?>(com.nothinglauncher.R.id.all_apps_header)
+                val header = (headerContainer as? DrawerHeader)
+                    ?: headerContainer?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { g.getChildAt(it) as? DrawerHeader } }
+                    ?: (0 until childCount).firstNotNullOfOrNull { getChildAt(it) as? DrawerHeader }
+                header?.showScrubLetter(letter)
+            }
         }
         addView(wave)
         dotWaveIndex = wave

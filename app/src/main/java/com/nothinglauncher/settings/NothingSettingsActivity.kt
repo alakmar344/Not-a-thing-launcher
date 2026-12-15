@@ -364,6 +364,48 @@ class NothingSettingsActivity : AppCompatActivity() {
                 }
             }
 
+            val presenceModes = listOf(
+                NothingPrefs.PipPresenceMode.STAGE,
+                NothingPrefs.PipPresenceMode.PILL,
+                NothingPrefs.PipPresenceMode.WIDGET_ONLY
+            )
+            SettingsUi.choiceRow(
+                card, getString(R.string.nt_setting_pip_presence), null,
+                listOf(
+                    getString(R.string.nt_pip_presence_stage),
+                    getString(R.string.nt_pip_presence_pill),
+                    getString(R.string.nt_pip_presence_widget)
+                ),
+                presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
+            ) { prefs.pipPresenceMode = presenceModes[it] }
+
+            SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_pip_whispers),
+                getString(R.string.nt_setting_pip_whispers_sub),
+                prefs.pipWhispersEnabled
+            ) { prefs.pipWhispersEnabled = it }
+
+            SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_pip_ambient),
+                getString(R.string.nt_setting_pip_ambient_sub),
+                prefs.pipAmbientEnabled
+            ) { prefs.pipAmbientEnabled = it }
+
+            SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_pip_chirps),
+                getString(R.string.nt_setting_pip_chirps_sub),
+                prefs.pipSoundChirps
+            ) { prefs.pipSoundChirps = it }
+
+            SettingsUi.actionRow(
+                card, getString(R.string.nt_setting_pip_reset),
+                getString(R.string.nt_setting_pip_reset_sub)
+            ) {
+                prefs.resetPipPerch()
+                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.reactTap()
+                android.widget.Toast.makeText(this, R.string.nt_pip_reset_done, android.widget.Toast.LENGTH_SHORT).show()
+            }
+
             SettingsUi.actionRow(card, getString(R.string.nt_choose_wallpaper), null, trailingIcon = R.drawable.ic_wallpaper) {
                 Intents.openWallpaperPicker(this)
             }

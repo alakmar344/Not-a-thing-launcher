@@ -18,6 +18,7 @@ import androidx.core.view.isVisible
 import com.android.launcher3.Insettable
 import com.android.launcher3.Launcher
 import com.android.launcher3.allapps.AllAppsStore
+import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.IconFactory
@@ -118,6 +119,17 @@ class DrawerHeader @JvmOverloads constructor(
         bindModeChip()
         bindMascot()
         bindRecents()
+    }
+
+    fun showScrubLetter(letter: String?) {
+        val badge = findViewById<TextView?>(R.id.drawerScrubBadge) ?: return
+        if (letter.isNullOrBlank()) {
+            badge.isVisible = false
+        } else {
+            badge.text = letter
+            badge.setTextColor(AccentTheme.accentColor(context))
+            badge.isVisible = true
+        }
     }
 
     private fun bindMascot() {

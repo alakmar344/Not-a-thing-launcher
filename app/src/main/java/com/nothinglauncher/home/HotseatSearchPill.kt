@@ -112,11 +112,11 @@ class HotseatSearchPill @JvmOverloads constructor(
         }
         findViewById<View?>(R.id.pillAccentDot)?.let { AccentTheme.tintDot(it, context) }
         val prefs = NothingPrefs.get(context)
-        val showMascot = prefs.showMascot
-        findViewById<View?>(R.id.pillSearchIcon)?.isVisible = !showMascot
+        val showPillMascot = prefs.showMascot && prefs.pipPresenceMode == NothingPrefs.PipPresenceMode.PILL
+        findViewById<View?>(R.id.pillSearchIcon)?.isVisible = !showPillMascot
         findViewById<MascotView?>(R.id.pillMascot)?.let { mascot ->
-            mascot.isVisible = showMascot
-            if (showMascot) {
+            mascot.isVisible = showPillMascot
+            if (showPillMascot) {
                 mascot.syncFromPrefs(context)
                 val timerRunning = FocusTimerRepository.snapshot(context).running
                 val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)

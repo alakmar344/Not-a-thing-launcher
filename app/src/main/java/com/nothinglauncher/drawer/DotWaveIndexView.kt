@@ -32,6 +32,7 @@ class DotWaveIndexView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     var onLetterSelected: ((String) -> Unit)? = null
+    var onScrubStateChanged: ((String?) -> Unit)? = null
 
     private var activeIndex: Int = -1
     private var touching: Boolean = false
@@ -73,6 +74,9 @@ class DotWaveIndexView @JvmOverloads constructor(
                     lastEmittedIndex = idx
                     Tactile.tick(this)
                     onLetterSelected?.invoke(LETTERS[idx])
+                    onScrubStateChanged?.invoke(LETTERS[idx])
+                } else {
+                    onScrubStateChanged?.invoke(LETTERS[idx])
                 }
                 invalidate()
                 return true
@@ -82,6 +86,7 @@ class DotWaveIndexView @JvmOverloads constructor(
                 touchY = -1f
                 lastEmittedIndex = -1
                 parent?.requestDisallowInterceptTouchEvent(false)
+                onScrubStateChanged?.invoke(null)
                 PipInteractions.notifyGaze(PipInteractions.Scope.DRAWER, 0f, 0f)
                 invalidate()
                 return true

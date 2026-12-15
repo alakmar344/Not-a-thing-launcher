@@ -99,11 +99,32 @@ class BigScreenScreensTest {
         stage.addView(rowBottom, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
 
         stage.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val pill = LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, stage, false)
         stage.addView(
-            LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, stage, false),
+            pill,
             LinearLayout.LayoutParams(dp(540), dp(54)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL }
         )
-        paparazzi.snapshot(stage)
+        val root = FrameLayout(ctx).apply {
+            addView(stage, FrameLayout.LayoutParams(MATCH, MATCH))
+        }
+        val pipStage = (LayoutInflater.from(ctx).inflate(R.layout.pip_stage_overlay, root, false)
+            as com.nothinglauncher.pip.PipStageOverlay).apply {
+            setDockBoundsProviderForTests {
+                if (pill.width > 0 && pill.height > 0) {
+                    val locR = IntArray(2)
+                    val locP = IntArray(2)
+                    root.getLocationInWindow(locR)
+                    pill.getLocationInWindow(locP)
+                    val l = locP[0] - locR[0]
+                    val t = locP[1] - locR[1]
+                    android.graphics.Rect(l, t, l + pill.width, t + pill.height)
+                } else null
+            }
+            mascotViewForTests().staticPreview = true
+            mascotViewForTests().groundedShadow = true
+        }
+        root.addView(pipStage, FrameLayout.LayoutParams(MATCH, MATCH))
+        paparazzi.snapshot(root)
     }
 
     @Test
