@@ -38,6 +38,7 @@ import com.android.systemui.plugins.shared.LauncherOverlayManager
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayCallbacks
 import com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayTouchProxy
 import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.DayRolloverWatcher
 import com.nothinglauncher.DotBarView
 import com.nothinglauncher.DotGridDrawable
 import com.nothinglauncher.DotMatrixView
@@ -381,6 +382,9 @@ class EssentialSpaceOverlay(
         wrapper.visibility = View.GONE
         applyInsetRect = setupInsets(wrapper)
         setupButtons(wrapper)
+        DayRolloverWatcher.attach(wrapper) {
+            if (progress > 0f) bindAll()
+        }
         wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
             PipInteractions.register(mascot, PipInteractions.Scope.SPACE)
             mascot.onMascotTap = { PipCompanionSheet.show(launcher) }
@@ -565,7 +569,19 @@ class EssentialSpaceOverlay(
             Tactile.press(this)
             setOnClickListener(habitAction)
         }
-        view.findViewById<View?>(R.id.spaceHabitGrid)?.setOnClickListener(habitAction)
+        view.findViewById<HabitPegboardView?>(R.id.spaceHabitGrid)?.apply {
+            setOnClickListener(habitAction)
+            onDateCellSelected = { dateKey ->
+                Tactile.confirm(this)
+                val added = HabitMatrixWidget.toggleDate(prefs, dateKey)
+                if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
+                bindHabit()
+            }
+        }
+        view.findViewById<View?>(R.id.spaceHabitStreak)?.setOnClickListener {
+            Tactile.tick(it)
+            HabitMatrixWidget.showHistorySheet(launcher) { bindHabit() }
+        }
         view.findViewById<View?>(R.id.spaceHabitTitle)?.setOnClickListener {
             Tactile.tick(it)
             Sheets.showTextInput(
@@ -962,7 +978,7 @@ class EssentialSpaceOverlay(
                 launcher.getColor(if (doneToday) R.color.pill_active_text else R.color.text_primary)
             )
         }
-        grid.completedDates = dates
+        grid.refreshForCurrentDay(dates)
     }
 
     private fun bindMedia(state: MediaSessionRepository.State) {
@@ -1193,29 +1209,11 @@ class EssentialSpaceOverlay(
 
     companion object {
         @androidx.annotation.VisibleForTesting
-        fun parseChecklistLine(line: String): Pair<Boolean, String>? {
-            val trimmed = line.trimStart()
-            return when {
-                trimmed.startsWith("[x] ", ignoreCase = true) -> true to trimmed.drop(4).trim()
-                trimmed.startsWith("[ ] ") -> false to trimmed.drop(4).trim()
-                trimmed.startsWith("- [x] ", ignoreCase = true) -> true to trimmed.drop(6).trim()
-                trimmed.startsWith("- [ ] ") -> false to trimmed.drop(6).trim()
-                trimmed.startsWith("- ") -> false to trimmed.drop(2).trim()
-                trimmed.startsWith("* ") -> false to trimmed.drop(2).trim()
-                else -> null
-            }
-        }
+        fun parseChecklistLine(line: String): Pair<Boolean, String>? =
+            com.nothinglauncher.EssentialChecklist.parseLine(line)
 
         @androidx.annotation.VisibleForTesting
-        fun toggleChecklistLine(raw: String, lineIndex: Int): String {
-            val lines = raw.lines().toMutableList()
-            if (lineIndex !in lines.indices) return raw
-            val current = lines[lineIndex]
-            val parsed = parseChecklistLine(current) ?: return raw
-            val indent = current.takeWhile { it == ' ' || it == '\t' }
-            val nextPrefix = if (parsed.first) "[ ] " else "[x] "
-            lines[lineIndex] = indent + nextPrefix + parsed.second
-            return lines.joinToString("\n")
-        }
+        fun toggleChecklistLine(raw: String, lineIndex: Int): String =
+            com.nothinglauncher.EssentialChecklist.toggleLine(raw, lineIndex)
     }
 }

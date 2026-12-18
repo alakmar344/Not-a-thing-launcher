@@ -337,17 +337,21 @@ object CommandEngine {
                 NothingPrefs.get(ctx).deskMode = 3
                 DeskHudActivity.launch(ctx)
             }
-            low == "habit" || low == "log habit" || low == "check in" -> {
+            low == "habit" || low == "habits" || low == "log" || low == "log habit" || low == "check in" || low == "streak" -> {
                 val p = NothingPrefs.get(context)
                 val done = HabitMatrixWidget.isDoneToday(p)
                 CommandResult(
                     Kind.ACTION, "HABIT",
-                    if (done) "Unmark Today's Habit (${p.habitTitle})" else "Complete Habit: ${p.habitTitle}",
-                    "Current streak: ${HabitMatrixWidget.computeStreak(p.habitDates)} days"
+                    if (done) "Open Habit Log (${HabitMatrixWidget.computeStreak(p.habitDates)}d)" else "Log Habit: ${p.habitTitle}",
+                    "Current streak: ${HabitMatrixWidget.computeStreak(p.habitDates)} days · Best ${p.habitBestStreak}d"
                 ) { ctx ->
-                    val added = HabitMatrixWidget.toggleToday(NothingPrefs.get(ctx))
-                    if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
-                    Toast.makeText(ctx, if (added) "Habit logged" else "Habit unmarked", Toast.LENGTH_SHORT).show()
+                    if (!HabitMatrixWidget.isDoneToday(NothingPrefs.get(ctx))) {
+                        HabitMatrixWidget.toggleToday(NothingPrefs.get(ctx))
+                        PipInteractions.notifyCelebrate()
+                        Toast.makeText(ctx, "Habit logged", Toast.LENGTH_SHORT).show()
+                    } else {
+                        HabitMatrixWidget.showHistorySheet(ctx)
+                    }
                 }
             }
             low == "clear note" || low == "wipe note" -> CommandResult(
