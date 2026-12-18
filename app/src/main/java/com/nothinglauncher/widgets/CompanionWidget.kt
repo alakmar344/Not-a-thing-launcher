@@ -12,6 +12,8 @@ import android.view.View
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.DayRolloverWatcher
+import com.nothinglauncher.EssentialChecklist
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.MascotView
@@ -26,21 +28,25 @@ import com.nothinglauncher.perf.HomeSurfaceVisibility
 import java.util.Calendar
 
 /**
- * 16th custom widget: "Pip Companion" — live mood, smart micro-interaction & 1-tap quick action companion
- * reacting softly to Focus Timer, battery charging, media playback, soundscapes, habits, weather, and night hours.
+ * 16th home element (v22+): Pocket Companion ("Pip") interactive bento widget.
+ *
+ * Displays custom companion name, real-time mood & helpful status (next Today task, habit streak,
+ * active timer, now playing media, battery), quick one-tap primary action, and opens the full
+ * Pip Companion Hub or multi-day Habit History sheet.
  */
 class CompanionWidget(context: Context) : NothingWidget(context) {
     override val labelRes = R.string.element_companion
     override val descriptionRes = R.string.element_companion_sub
     override val previewRes = R.drawable.preview_widget_companion
     override val spanX = 4
-    override val spanY = 2
+    override val spanY = 1
     override val minSpanX = 2
     override val minSpanY = 1
 
     private enum class QuickAction {
         TOGGLE_TIMER,
         LOG_HABIT,
+        COMPLETE_TASK,
         CYCLE_SOUND
     }
 
@@ -59,6 +65,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
         var batteryLevel = -1
         var batteryCharging = false
         var activeQuickAction = QuickAction.TOGGLE_TIMER
+        var pendingTaskEntry: EssentialChecklist.Entry? = null
 
         fun readBatteryFromIntent(intent: Intent?) {
             if (intent == null) return
@@ -75,7 +82,10 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             val soundPlaying = FocusSoundEngine.isPlaying()
             val weather = WeatherRepository.cached(prefs)
             val habitDone = HabitMatrixWidget.isDoneToday(prefs)
+            val habitTitle = HabitMatrixWidget.formattedHabitTitle(prefs)
             val streak = HabitMatrixWidget.computeStreak(prefs.habitDates)
+            val nextTask = EssentialChecklist.nextPending(prefs.essentialNote)
+            pendingTaskEntry = nextTask
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             val isLate = prefs.nightDimDots && (hour >= 22 || hour < 7)
 
@@ -83,6 +93,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                 timer.running || prefs.focusMode -> MascotView.Mood.FOCUS
                 batteryCharging -> MascotView.Mood.CHARGING
                 (media.hasSession && media.isPlaying) || soundPlaying -> MascotView.Mood.JAMMING
+                nextTask != null && hour in 7..21 -> MascotView.Mood.HELPING
                 isLate -> MascotView.Mood.SLEEPY
                 habitDone -> MascotView.Mood.HAPPY
                 else -> MascotView.Mood.CALM
@@ -94,7 +105,14 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                 batteryCharging && batteryLevel >= 0 -> ctx.getString(R.string.nt_companion_charging, batteryLevel)
                 media.hasSession && media.isPlaying && media.title.isNotBlank() ->
                     ctx.getString(R.string.nt_companion_jamming, media.title)
-                habitDone && streak > 0 -> ctx.getString(R.string.nt_companion_habit_done, streak)
+                !habitDone && streak > 0 ->
+                    "$habitTitle · ${streak}d streak ready"
+                nextTask != null ->
+                    "Next: ${nextTask.text}"
+                !habitDone ->
+                    "Ready to log $habitTitle today"
+                habitDone && streak > 0 ->
+                    "$habitTitle · ${streak}d streak ✓"
                 weather != null -> ctx.getString(R.string.nt_companion_weather, weather.temperature, weather.condition)
                 isLate -> ctx.getString(R.string.nt_companion_sleepy)
                 else -> ctx.getString(R.string.nt_companion_calm)
@@ -105,9 +123,11 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
         fun resolveQuickAction(): Pair<QuickAction, String> {
             val timer = FocusTimerRepository.snapshot(ctx)
             val habitDone = HabitMatrixWidget.isDoneToday(prefs)
+            val nextTask = pendingTaskEntry
             return when {
                 timer.running -> QuickAction.TOGGLE_TIMER to "Pause"
                 !habitDone -> QuickAction.LOG_HABIT to ctx.getString(R.string.nt_companion_action_log)
+                nextTask != null -> QuickAction.COMPLETE_TASK to "✓ Task"
                 FocusSoundEngine.isPlaying() ->
                     QuickAction.CYCLE_SOUND to ctx.getString(FocusSoundEngine.current.labelRes)
                 else -> QuickAction.TOGGLE_TIMER to "${timer.durationMinutes.coerceAtLeast(5)}m"
@@ -117,24 +137,21 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "companion", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "companion", defaultLight = false)
+            titleTv.text = prefs.pipName
             titleTv.setTextColor(sc.textPrimary)
             statusTv.setTextColor(sc.textSecondary)
             moodPill.setTextColor(sc.textSecondary)
             actionPill?.setTextColor(AccentTheme.accentColor(ctx))
 
             mascot.visibility = if (prefs.showMascot) View.VISIBLE else View.GONE
+            val (resolvedMood, status) = resolveMoodAndStatus()
             if (prefs.showMascot) {
                 mascot.syncFromPrefs(ctx)
                 mascot.applySurfaceColors(sc)
-                val (resolvedMood, status) = resolveMoodAndStatus()
                 mascot.mood = resolvedMood
-                statusTv.text = status
-                moodPill.text = PipCompanionSheet.moodLabel(resolvedMood)
-            } else {
-                val (resolvedMood, status) = resolveMoodAndStatus()
-                statusTv.text = status
-                moodPill.text = PipCompanionSheet.moodLabel(resolvedMood)
             }
+            statusTv.text = status
+            moodPill.text = PipCompanionSheet.moodLabel(resolvedMood)
 
             val (qa, qaLabel) = resolveQuickAction()
             activeQuickAction = qa
@@ -212,10 +229,13 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                 }
             }
         })
+        DayRolloverWatcher.attach(root) { bind() }
 
         val cycleMoods = listOf(
             MascotView.Mood.CALM,
             MascotView.Mood.HAPPY,
+            MascotView.Mood.HELPING,
+            MascotView.Mood.EXCITED,
             MascotView.Mood.CURIOUS,
             MascotView.Mood.SMART,
             MascotView.Mood.FOCUS,
@@ -282,6 +302,14 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                         mascot.reactNod()
                     }
                 }
+                QuickAction.COMPLETE_TASK -> {
+                    val entry = pendingTaskEntry
+                    if (entry != null) {
+                        prefs.essentialNote = EssentialChecklist.toggleLine(prefs.essentialNote, entry.lineIndex)
+                        mascot.reactCelebrate()
+                        PipInteractions.notifyCelebrate()
+                    }
+                }
                 QuickAction.CYCLE_SOUND -> {
                     val next = FocusSoundEngine.cycle()
                     if (next != FocusSoundEngine.Profile.OFF) prefs.soundscapePreset = next.ordinal
@@ -289,6 +317,11 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                 }
             }
             bind()
+        }
+        actionPill?.setOnLongClickListener {
+            Tactile.tick(it)
+            HabitMatrixWidget.showHistorySheet(ctx) { bind() }
+            true
         }
         root.setOnClickListener {
             Tactile.tick(it)

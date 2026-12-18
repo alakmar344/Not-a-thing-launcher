@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Resources of the Not a Thing elements (ported from the v10 launcher). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="dot_off">#1F2128</color>
-    <color name="dot_on">#E3E2DD</color>
-    <color name="hairline">#24262E</color>
-    <color name="hairline_strong">#343743</color>
+    <color name="dot_off">#343846</color>
+    <color name="dot_on">#F1F0EC</color>
+    <color name="hairline">#2C303D</color>
+    <color name="hairline_strong">#444A5C</color>
     <color name="ink">#191A21</color>
     <color name="ink_secondary">#787880</color>
     <color name="nothing_bg">#0F1014</color>
@@ -14,20 +14,20 @@
     <color name="paper">#F5F3EE</color>
     <color name="paper_dot_off">#DDDAD2</color>
     <color name="tile_light_stroke">#E2DFD7</color>
-    <color name="pill_active_bg">#323541</color>
-    <color name="pill_active_text">#ECEBE6</color>
+    <color name="pill_active_bg">#3C4152</color>
+    <color name="pill_active_text">#F3F2EE</color>
     <color name="ripple_dark">#10000000</color>
-    <color name="ripple_light">#14FFFFFF</color>
-    <color name="surface">#14151B</color>
-    <color name="surface_frosted">#BD1C1E25</color>
-    <color name="hairline_glass">#14FFFFFF</color>
-    <color name="surface_dark">#121318</color>
-    <color name="surface_raised">#20222A</color>
-    <color name="surface_sheet">#F417181E</color>
+    <color name="ripple_light">#1BFFFFFF</color>
+    <color name="surface">#171921</color>
+    <color name="surface_frosted">#D6222632</color>
+    <color name="hairline_glass">#28FFFFFF</color>
+    <color name="surface_dark">#14161D</color>
+    <color name="surface_raised">#252936</color>
+    <color name="surface_sheet">#F7181B24</color>
     <color name="text_highlight">#38C9524D</color>
-    <color name="text_primary">#E4E3DE</color>
-    <color name="text_secondary">#9A9BA3</color>
-    <color name="text_tertiary">#696B75</color>
+    <color name="text_primary">#F0EFEB</color>
+    <color name="text_secondary">#A6AAB7</color>
+    <color name="text_tertiary">#747886</color>
     <style name="Theme.NothingLauncher" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/pill_active_bg</item>
         <item name="colorPrimaryVariant">@color/text_secondary</item>

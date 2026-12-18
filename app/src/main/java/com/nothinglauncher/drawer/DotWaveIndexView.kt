@@ -147,13 +147,13 @@ class DotWaveIndexView @JvmOverloads constructor(
                 canvas.drawText(LETTERS[i], cx, cy + textBaselineOffset, labelPaint)
             } else {
                 dotPaint.color = dimColor
-                dotPaint.alpha = if (i % 3 == 0) 150 else 85
-                canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.6f * density else 1.15f * density, dotPaint)
+                dotPaint.alpha = if (i % 3 == 0) 185 else 110
+                canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.75f * density else 1.25f * density, dotPaint)
             }
         }
 
         if (touching && activeIndex in LETTERS.indices) {
-            val bubbleSize = 46f * density
+            val bubbleSize = 48f * density
             val bx = (width - paddingRight - 72f * density).coerceAtLeast(2f * density)
             val by = (touchY - bubbleSize * 0.5f).coerceIn(
                 paddingTop.toFloat(),
@@ -161,11 +161,11 @@ class DotWaveIndexView @JvmOverloads constructor(
             )
             bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
             buildSquircleBubblePath(bubbleRect)
-            bubbleBgPaint.color = if (isNight) 0xEB1E2027.toInt() else 0xF5FAF9F6.toInt()
-            bubbleRimPaint.color = if (isNight) 0x1EFFFFFF else 0x1E000000
+            bubbleBgPaint.color = if (isNight) 0xF0222633.toInt() else 0xF8FAF9F6.toInt()
+            bubbleRimPaint.color = if (isNight) 0x3CFFFFFF else 0x2A000000
             canvas.drawPath(bubblePath, bubbleBgPaint)
             canvas.drawPath(bubblePath, bubbleRimPaint)
-            bubbleTextPaint.color = primaryColor
+            bubbleTextPaint.color = accent
             val tOff = -(bubbleTextPaint.ascent() + bubbleTextPaint.descent()) * 0.5f
             canvas.drawText(LETTERS[activeIndex], bubbleRect.centerX(), bubbleRect.centerY() + tOff, bubbleTextPaint)
         }

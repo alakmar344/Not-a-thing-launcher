@@ -44,13 +44,15 @@ import kotlin.math.sqrt
  */
 object IconFactory {
 
-    private const val DISC_COLOR_DARK = 0xFF1E2027.toInt()
-    private const val GLYPH_COLOR_DARK = 0xFFE2E1DC.toInt()
-    private const val RIM_COLOR_DARK = 0xFF2B2D36.toInt()
+    private const val DISC_COLOR_DARK = 0xFF252834.toInt()
+    private const val DISC_COLOR_DARK_BOT = 0xFF191B23.toInt()
+    private const val GLYPH_COLOR_DARK = 0xFFEAE9E4.toInt()
+    private const val RIM_COLOR_DARK = 0xFF3E4354.toInt()
 
-    private const val DISC_COLOR_LIGHT = 0xFFEAE7DF.toInt()
-    private const val GLYPH_COLOR_LIGHT = 0xFF2B2C32.toInt()
-    private const val RIM_COLOR_LIGHT = 0xFFDAD7CE.toInt()
+    private const val DISC_COLOR_LIGHT = 0xFFFAF9F5.toInt()
+    private const val DISC_COLOR_LIGHT_BOT = 0xFFEBE8DE.toInt()
+    private const val GLYPH_COLOR_LIGHT = 0xFF27282E.toInt()
+    private const val RIM_COLOR_LIGHT = 0xFFDCD9CE.toInt()
 
     private const val DOT_GRID = 13
     private const val DOT_SUB = 3
@@ -303,27 +305,28 @@ object IconFactory {
     }
 
     private fun drawHousing(canvas: Canvas, size: Int, shape: NothingPrefs.IconShape, isLight: Boolean, s: ThreadScratch) {
-        val discColor = if (isLight) DISC_COLOR_LIGHT else DISC_COLOR_DARK
+        val topCol = if (isLight) DISC_COLOR_LIGHT else DISC_COLOR_DARK
+        val botCol = if (isLight) DISC_COLOR_LIGHT_BOT else DISC_COLOR_DARK_BOT
         val rimColor = if (isLight) RIM_COLOR_LIGHT else RIM_COLOR_DARK
-        val fill = s.paintFill
-        fill.color = discColor
-        canvas.drawPath(s.shapePath(size, shape), fill)
-        val strokeW = (size / 68f).coerceAtLeast(1f)
+        s.paintGlassBody.shader = LinearGradient(0f, 0f, 0f, size.toFloat(), topCol, botCol, Shader.TileMode.CLAMP)
+        canvas.drawPath(s.shapePath(size, shape), s.paintGlassBody)
+        val strokeW = (size / 56f).coerceAtLeast(1f)
         val rim = s.paintStroke
         rim.color = rimColor
-        rim.alpha = 150
+        rim.alpha = if (isLight) 190 else 185
         rim.strokeWidth = strokeW
         canvas.drawPath(s.rimPath(size, strokeW * 0.5f, shape), rim)
         rim.alpha = 255
+        drawOpticalRim(canvas, size, shape, isLight, s)
     }
 
     private fun drawOpticalRim(canvas: Canvas, size: Int, shape: NothingPrefs.IconShape, isLight: Boolean, s: ThreadScratch) {
         val sizeF = size.toFloat()
         val strokeW = (size / 56f).coerceAtLeast(1f)
         val colors = if (isLight) {
-            intArrayOf(0x68FFFFFF, 0x2294928B, 0x10111114)
+            intArrayOf(0x96FFFFFF.toInt(), 0x2E94928B, 0x14111114)
         } else {
-            intArrayOf(0x24FFFFFF, 0x0CFFFFFF, 0x04FFFFFF)
+            intArrayOf(0x3AFFFFFF, 0x14FFFFFF, 0x06FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(
@@ -400,8 +403,8 @@ object IconFactory {
         val sizeF = size.toFloat()
 
         // Smoked translucent Crystal Glass lens body
-        val topCol = if (isLight) 0xEBFFFFFF.toInt() else 0xC622222A.toInt()
-        val botCol = if (isLight) 0xCDEAE7DF.toInt() else 0xA8101015.toInt()
+        val topCol = if (isLight) 0xF4FFFFFF.toInt() else 0xDA272B38.toInt()
+        val botCol = if (isLight) 0xD6E9E6DC.toInt() else 0xBC13151C.toInt()
         s.paintGlassBody.shader = LinearGradient(0f, 0f, 0f, sizeF, topCol, botCol, Shader.TileMode.CLAMP)
         canvas.drawPath(s.shapePath(size, shape), s.paintGlassBody)
 
@@ -434,19 +437,19 @@ object IconFactory {
 
         // Upper catchlight strictly inside clipped shapePath
         s.paintGlassSheen.shader = LinearGradient(
-            0f, 0f, 0f, sizeF * 0.45f,
-            if (isLight) 0x26FFFFFF else 0x0EFFFFFF,
+            0f, 0f, sizeF * 0.14f, sizeF * 0.45f,
+            if (isLight) 0x42FFFFFF else 0x22FFFFFF,
             0x00FFFFFF,
             Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, sizeF, sizeF * 0.45f, s.paintGlassSheen)
         canvas.restoreToCount(save)
 
-        val strokeW = (size / 52f).coerceAtLeast(1f)
+        val strokeW = (size / 50f).coerceAtLeast(1f)
         val rimColors = if (isLight) {
-            intArrayOf(0x88FFFFFF.toInt(), 0x3AD4D2CC, 0x1CC0BEB8)
+            intArrayOf(0xB4FFFFFF.toInt(), 0x46D4D2CC, 0x20C0BEB8)
         } else {
-            intArrayOf(0x2EFFFFFF, 0x12FFFFFF, 0x06FFFFFF)
+            intArrayOf(0x46FFFFFF, 0x1AFFFFFF, 0x08FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(

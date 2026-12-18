@@ -88,7 +88,7 @@
     <string name="element_note">Notes</string>
     <string name="element_note_sub">Quick notes and checklists.</string>
     <string name="element_habit">Habit Grid</string>
-    <string name="element_habit_sub">7×7 streak grid with check-in.</string>
+    <string name="element_habit_sub">28-day interactive streak grid with tap-to-log &amp; backfill.</string>
     <string name="element_vitals">Device Vitals</string>
     <string name="element_vitals_sub">Storage, memory, and screen time.</string>
     <string name="element_compass">Compass &amp; Steps</string>
@@ -530,4 +530,44 @@
     <string name="nt_pip_whisper_streak">Streak: %1$dd</string>
     <string name="nt_pip_whisper_doze">Snoozing…</string>
     <string name="nt_pip_whisper_customize">Ooh, sharp look!</string>
+
+    <!-- v24 Multi-day Habit Log Sheet & Cute/Useful Pip -->
+    <string name="nt_habit_sheet_sub">Tap any day dot to log or backfill your streak</string>
+    <string name="nt_habit_rename_btn">Rename</string>
+    <string name="nt_habit_stat_streak">Streak</string>
+    <string name="nt_habit_stat_best">Best</string>
+    <string name="nt_habit_stat_month">28d log</string>
+    <string name="nt_habit_today_mark">Mark today done</string>
+    <string name="nt_habit_today_unmark">Done today · tap to undo</string>
+    <string name="nt_habit_backfilled">Logged %1$s</string>
+    <string name="nt_habit_removed">Unmarked %1$s</string>
+    <string name="nt_pip_tap_hub">Open Pip Hub</string>
+    <string name="nt_pip_tap_checklist">Today checklist</string>
+    <string name="nt_pip_tap_habit">Log habit</string>
+    <string name="nt_pip_checklist_title">Today’s tasks</string>
+    <string name="nt_pip_checklist_empty">Nothing queued — add a small step for today</string>
+    <string name="nt_pip_checklist_add">+ Add task</string>
+    <string name="nt_pip_checklist_hint">What needs to get done today?</string>
+    <string name="nt_pip_style_label">Look &amp; behavior</string>
+    <string name="nt_pip_finish_steel">Sky Plush</string>
+    <string name="nt_pip_finish_obsidian">Midnight</string>
+    <string name="nt_pip_finish_ceramic">Cloud Milk</string>
+    <string name="nt_pip_finish_copper">Warm Peach</string>
+    <string name="nt_pip_finish_sage">Matcha Mint</string>
+    <string name="nt_pip_flair_beacon">Dewdrop</string>
+    <string name="nt_pip_flair_sprout">Sprout</string>
+    <string name="nt_pip_flair_star">Star</string>
+    <string name="nt_pip_flair_halo">Halo</string>
+    <string name="nt_pip_rename_title">Name your companion</string>
+    <string name="nt_pip_rename_hint">Pip</string>
+    <string name="nt_pip_sound_cycle">Ringer: %1$s</string>
+    <string name="nt_pip_sound_on">On</string>
+    <string name="nt_pip_sound_vibrate">Vibrate</string>
+    <string name="nt_pip_sound_off">Off</string>
+    <string name="nt_pip_open_habit_log">History</string>
+    <string name="nt_pip_preset_standard">Cozy</string>
+    <string name="nt_pip_preset_compact">Mini</string>
+    <string name="nt_pip_preset_hero">Plush</string>
+    <string name="nt_companion_tasks_left">%1$d left · %2$s</string>
+    <string name="nt_companion_all_done">All caught up · %1$dd</string>
 </resources>

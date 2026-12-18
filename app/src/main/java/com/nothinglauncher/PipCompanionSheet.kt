@@ -7,6 +7,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.graphics.Paint
+import android.text.TextUtils
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
@@ -19,13 +22,16 @@ import com.nothinglauncher.home.NothingLauncher
 import com.nothinglauncher.settings.NothingSettingsActivity
 import com.nothinglauncher.widgets.HabitMatrixWidget
 import java.util.Calendar
+import java.util.Locale
 
 /**
  * Interactive Pocket Companion Hub for Pip.
  *
- * Gives Pip direct utility across the launcher: tap/pet/fling Pip, preview expressions,
- * trigger 1-tap Focus Timer, Quiet Focus, Soundscapes, Habit check-ins, Quick Notes,
- * Desk HUD, Vault, and launch prefilled Command Search shortcuts.
+ * Gives Pip warm personality and real daily utility:
+ * - Pettable Pip with customizable name, finish, flair, size, and Home tap action
+ * - Live Today's Tasks checklist synced bidirectionally with Essential Space
+ * - Contextual primary smart action (complete next task, log habit, pause/start focus)
+ * - Direct habit check-in + 28-day Habit History sheet + Focus presets + Sound + Desk HUD
  */
 object PipCompanionSheet {
 
@@ -59,19 +65,24 @@ object PipCompanionSheet {
         MascotView.Mood.LOVE -> "Loved"
         MascotView.Mood.DIZZY -> "Dizzy"
         MascotView.Mood.STARTLED -> "Startled"
+        MascotView.Mood.HELPING -> "Helpful"
+        MascotView.Mood.EXCITED -> "Excited"
     }
 
     fun resolveContextMood(context: Context): MascotView.Mood {
         val prefs = NothingPrefs.get(context)
+        prefs.resolvePinnedMood()?.let { return it }
         val timer = FocusTimerRepository.snapshot(context)
         val media = MediaSessionRepository.state
         val habitDone = HabitMatrixWidget.isDoneToday(prefs)
+        val pendingTask = EssentialChecklist.nextPending(prefs.essentialNote) != null
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val isLate = prefs.nightDimDots && (hour >= 22 || hour < 6)
         return when {
             timer.running || prefs.focusMode -> MascotView.Mood.FOCUS
             (media.permissionGranted && media.hasSession && media.isPlaying) || FocusSoundEngine.isPlaying() ->
                 MascotView.Mood.JAMMING
+            pendingTask && hour in 7..21 -> MascotView.Mood.HELPING
             isLate -> MascotView.Mood.SLEEPY
             habitDone -> MascotView.Mood.HAPPY
             else -> MascotView.Mood.CALM
@@ -85,29 +96,32 @@ object PipCompanionSheet {
         val weather = WeatherRepository.cached(prefs)
         val habitDone = HabitMatrixWidget.isDoneToday(prefs)
         val streak = HabitMatrixWidget.computeStreak(prefs.habitDates)
+        val nextTask = EssentialChecklist.nextPending(prefs.essentialNote)
+        val habitLabel = HabitMatrixWidget.formattedHabitTitle(prefs)
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         return when {
             timer.running -> context.getString(R.string.nt_companion_focus, timer.display)
+            nextTask != null -> "Next task: ${nextTask.text}"
+            !habitDone && streak > 0 ->
+                "Keep your ${streak}d $habitLabel streak going!"
+            !habitDone ->
+                context.getString(R.string.nt_pip_whisper_habit_nudge, habitLabel.lowercase(Locale.getDefault()))
             media.hasSession && media.isPlaying && media.title.isNotBlank() ->
                 context.getString(R.string.nt_companion_jamming, media.title)
-            !habitDone && streak > 0 ->
-                context.getString(R.string.nt_pip_whisper_habit_nudge, prefs.habitTitle.lowercase())
             habitDone && streak > 0 ->
-                context.getString(R.string.nt_companion_habit_done, streak)
+                "$habitLabel · ${streak}d streak done today"
             weather != null ->
                 context.getString(R.string.nt_companion_weather, weather.temperature, weather.condition)
             hour >= 22 || hour < 6 ->
                 context.getString(R.string.nt_companion_sleepy)
-            else -> context.getString(R.string.nt_pip_whisper_smart)
+            else ->
+                context.getString(R.string.nt_companion_calm)
         }
     }
 
     fun show(context: Context) {
-        val activity = findActivity(context)
-        if (activity == null || activity.isFinishing || activity.isDestroyed) {
-            DeskHudActivity.launch(context)
-            return
-        }
+        val activity = findActivity(context) ?: return
+        if (activity.isFinishing || activity.isDestroyed) return
         dismissActive()
 
         val prefs = NothingPrefs.get(activity)
@@ -116,33 +130,251 @@ object PipCompanionSheet {
         currentDialog = dialog
 
         val mascot = root.findViewById<MascotView>(R.id.pipSheetMascot)
-        mascot.groundedShadow = true
+        val nameTv = root.findViewById<TextView>(R.id.pipSheetName)
         val moodBadge = root.findViewById<TextView>(R.id.pipSheetMoodBadge)
         val whisperTv = root.findViewById<TextView>(R.id.pipSheetWhisper)
+        val primaryBtn = root.findViewById<TextView>(R.id.pipPrimaryAction)
+        val checklistAddBtn = root.findViewById<TextView>(R.id.pipChecklistAddBtn)
+        val checklistContainer = root.findViewById<LinearLayout>(R.id.pipChecklistContainer)
         val timerBtn = root.findViewById<TextView>(R.id.pipActionTimer)
         val focusModeBtn = root.findViewById<TextView>(R.id.pipActionFocusMode)
         val soundBtn = root.findViewById<TextView>(R.id.pipActionSound)
         val habitBtn = root.findViewById<TextView>(R.id.pipActionHabit)
+        val habitHistoryBtn = root.findViewById<TextView>(R.id.pipActionHabitHistory)
         val noteBtn = root.findViewById<TextView>(R.id.pipActionNote)
         val deskBtn = root.findViewById<TextView>(R.id.pipActionDesk)
         val vaultBtn = root.findViewById<TextView>(R.id.pipActionVault)
         val settingsBtn = root.findViewById<TextView>(R.id.pipActionSettings)
+        val finishRow = root.findViewById<LinearLayout>(R.id.pipFinishRow)
+        val flairRow = root.findViewById<LinearLayout>(R.id.pipFlairRow)
+        val tapRow = root.findViewById<LinearLayout>(R.id.pipTapRow)
         val moodRow = root.findViewById<LinearLayout>(R.id.pipMoodRow)
         val tipsRow = root.findViewById<LinearLayout>(R.id.pipTipsRow)
 
-        var selectedMoodOverride: MascotView.Mood? = null
+        PipInteractions.register(mascot, PipInteractions.Scope.SHEET)
+
+        val d = activity.resources.displayMetrics.density
+        fun dpPx(v: Int): Int = (v * d + 0.5f).toInt()
+
+        var selectedMoodOverride: MascotView.Mood? = prefs.resolvePinnedMood()
         var transientWhisper: String? = null
 
         fun styleActionPill(tv: TextView, active: Boolean) {
             tv.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
-            tv.setTextColor(activity.getColor(if (active) R.color.pill_active_text else R.color.text_primary))
+            tv.setTextColor(
+                activity.getColor(if (active) R.color.pill_active_text else R.color.text_primary)
+            )
         }
 
-        fun bind() {
-            val activeMood = selectedMoodOverride ?: resolveContextMood(activity)
+        lateinit var bind: () -> Unit
+
+        fun renderChecklist() {
+            checklistContainer.removeAllViews()
+            val entries = EssentialChecklist.entries(prefs.essentialNote)
+            if (entries.isEmpty()) {
+                val emptyTv = TextView(activity).apply {
+                    text = activity.getString(R.string.nt_pip_checklist_empty)
+                    textSize = 12f
+                    setTextColor(activity.getColor(R.color.text_tertiary))
+                    setPadding(dpPx(2), dpPx(4), dpPx(2), dpPx(4))
+                }
+                checklistContainer.addView(emptyTv)
+                return
+            }
+
+            entries.take(5).forEachIndexed { idx, entry ->
+                val row = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    isClickable = true
+                    isFocusable = true
+                    setBackgroundResource(if (entry.checked) R.drawable.bg_pill_outline else R.drawable.bg_pill_outline)
+                    setPadding(dpPx(10), dpPx(7), dpPx(10), dpPx(7))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        if (idx > 0) topMargin = dpPx(6)
+                    }
+                    Tactile.press(this, 0.98f)
+                    setOnClickListener {
+                        Tactile.confirm(it)
+                        val updated = EssentialChecklist.toggleLine(prefs.essentialNote, entry.lineIndex)
+                        prefs.essentialNote = updated
+                        val nowDone = !entry.checked
+                        if (nowDone) {
+                            mascot.reactCelebrate()
+                            PipInteractions.notifyCelebrate()
+                            transientWhisper = "Checked off “${entry.text}”!"
+                        } else {
+                            mascot.reactNod()
+                            transientWhisper = null
+                        }
+                        prefs.recordPipInteraction()
+                        bind()
+                    }
+                }
+                val box = TextView(activity).apply {
+                    text = if (entry.checked) "✓" else "○"
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    setTextColor(
+                        if (entry.checked) AccentTheme.accentColor(activity)
+                        else activity.getColor(R.color.text_secondary)
+                    )
+                    layoutParams = LinearLayout.LayoutParams(dpPx(22), dpPx(22)).apply {
+                        marginEnd = dpPx(8)
+                    }
+                }
+                val label = TextView(activity).apply {
+                    text = entry.text
+                    textSize = 12.5f
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                    setTextColor(
+                        activity.getColor(if (entry.checked) R.color.text_tertiary else R.color.text_primary)
+                    )
+                    paintFlags = if (entry.checked) {
+                        paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                    } else {
+                        paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+                    }
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                row.addView(box)
+                row.addView(label)
+                checklistContainer.addView(row)
+            }
+        }
+
+        fun renderStyleChips() {
+            // Finishes
+            finishRow.removeAllViews()
+            val finishes = listOf(
+                NothingPrefs.PipFinish.STEEL to R.string.nt_pip_finish_steel,
+                NothingPrefs.PipFinish.CERAMIC to R.string.nt_pip_finish_ceramic,
+                NothingPrefs.PipFinish.SAGE to R.string.nt_pip_finish_sage,
+                NothingPrefs.PipFinish.COPPER to R.string.nt_pip_finish_copper,
+                NothingPrefs.PipFinish.OBSIDIAN to R.string.nt_pip_finish_obsidian
+            )
+            finishes.forEachIndexed { idx, (fin, labelRes) ->
+                val active = prefs.pipFinish == fin
+                val chip = TextView(activity).apply {
+                    setText(labelRes)
+                    textSize = 11f
+                    setPadding(dpPx(10), dpPx(5), dpPx(10), dpPx(5))
+                    setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+                    setTextColor(activity.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { if (idx > 0) marginStart = dpPx(6) }
+                    setOnClickListener {
+                        Tactile.tick(it)
+                        prefs.pipFinish = fin
+                        mascot.syncFromPrefs(activity)
+                        mascot.reactTap()
+                        bind()
+                    }
+                }
+                finishRow.addView(chip)
+            }
+
+            // Flairs + Sizes combined cleanly on flairRow
+            flairRow.removeAllViews()
+            val flairs = listOf(
+                NothingPrefs.PipFlair.SPROUT to R.string.nt_pip_flair_sprout,
+                NothingPrefs.PipFlair.STAR to R.string.nt_pip_flair_star,
+                NothingPrefs.PipFlair.HALO to R.string.nt_pip_flair_halo,
+                NothingPrefs.PipFlair.BEACON to R.string.nt_pip_flair_beacon
+            )
+            flairs.forEachIndexed { idx, (flair, labelRes) ->
+                val active = prefs.pipFlair == flair
+                val chip = TextView(activity).apply {
+                    setText(labelRes)
+                    textSize = 11f
+                    setPadding(dpPx(10), dpPx(5), dpPx(10), dpPx(5))
+                    setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+                    setTextColor(activity.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { if (idx > 0) marginStart = dpPx(6) }
+                    setOnClickListener {
+                        Tactile.tick(it)
+                        prefs.pipFlair = flair
+                        mascot.syncFromPrefs(activity)
+                        mascot.reactBeaconFlare()
+                        bind()
+                    }
+                }
+                flairRow.addView(chip)
+            }
+
+            // Tap behavior + stage size chips
+            tapRow.removeAllViews()
+            val tapModes = listOf(
+                NothingPrefs.PipTapAction.WHISPER to R.string.nt_setting_pip_whispers,
+                NothingPrefs.PipTapAction.HUB to R.string.nt_pip_tap_hub,
+                NothingPrefs.PipTapAction.CHECKLIST to R.string.nt_pip_tap_checklist,
+                NothingPrefs.PipTapAction.HABIT to R.string.nt_pip_tap_habit
+            )
+            tapModes.forEachIndexed { idx, (action, labelRes) ->
+                val active = prefs.pipTapAction == action
+                val chip = TextView(activity).apply {
+                    setText(labelRes)
+                    textSize = 11f
+                    setPadding(dpPx(10), dpPx(5), dpPx(10), dpPx(5))
+                    setBackgroundResource(if (active) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
+                    setTextColor(activity.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { if (idx > 0) marginStart = dpPx(6) }
+                    setOnClickListener {
+                        Tactile.tick(it)
+                        prefs.pipTapAction = action
+                        mascot.reactNod()
+                        bind()
+                    }
+                }
+                tapRow.addView(chip)
+            }
+            val sizes = listOf(
+                NothingPrefs.PipStageSize.COMPACT to R.string.nt_pip_preset_compact,
+                NothingPrefs.PipStageSize.STANDARD to R.string.nt_pip_preset_standard,
+                NothingPrefs.PipStageSize.HERO to R.string.nt_pip_preset_hero
+            )
+            sizes.forEach { (sz, labelRes) ->
+                val active = prefs.pipStageSize == sz
+                val chip = TextView(activity).apply {
+                    setText(labelRes)
+                    textSize = 11f
+                    setPadding(dpPx(10), dpPx(5), dpPx(10), dpPx(5))
+                    setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+                    setTextColor(activity.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = dpPx(6) }
+                    setOnClickListener {
+                        Tactile.tick(it)
+                        prefs.pipStageSize = sz
+                        mascot.reactTap()
+                        bind()
+                    }
+                }
+                tapRow.addView(chip)
+            }
+        }
+
+        bind = {
             mascot.syncFromPrefs(activity)
-            mascot.mood = activeMood
-            moodBadge.text = moodLabel(activeMood)
+            nameTv.text = prefs.pipName
+            val effMood = selectedMoodOverride ?: resolveContextMood(activity)
+            mascot.mood = effMood
+            moodBadge.text = moodLabel(effMood)
+            moodBadge.setTextColor(AccentTheme.accentColor(activity))
             whisperTv.text = transientWhisper ?: resolveSmartWhisper(activity)
 
             val timer = FocusTimerRepository.snapshot(activity)
@@ -158,15 +390,20 @@ object PipCompanionSheet {
             styleActionPill(focusModeBtn, focusOn)
 
             val soundProfile = FocusSoundEngine.current
-            soundBtn.text = activity.getString(R.string.nt_pip_action_sound, activity.getString(soundProfile.labelRes))
+            soundBtn.text = if (soundProfile == FocusSoundEngine.Profile.OFF) {
+                activity.getString(R.string.nt_sound_off)
+            } else {
+                activity.getString(R.string.nt_pip_action_sound, activity.getString(soundProfile.labelRes))
+            }
             styleActionPill(soundBtn, soundProfile != FocusSoundEngine.Profile.OFF)
 
             val habitDone = HabitMatrixWidget.isDoneToday(prefs)
             val streak = HabitMatrixWidget.computeStreak(prefs.habitDates)
+            val habitTitle = HabitMatrixWidget.formattedHabitTitle(prefs)
             habitBtn.text = if (habitDone) {
-                activity.getString(R.string.nt_pip_action_habit_done, streak.coerceAtLeast(1))
+                "✓ $habitTitle · ${streak.coerceAtLeast(1)}d"
             } else {
-                activity.getString(R.string.nt_pip_action_habit_log)
+                "+ Log $habitTitle"
             }
             styleActionPill(habitBtn, habitDone)
 
@@ -178,6 +415,90 @@ object PipCompanionSheet {
                 activity.getString(R.string.nt_pip_action_note)
             }
             styleActionPill(noteBtn, hasNote)
+
+            // Contextual primary smart CTA button right in hero card
+            val nextTask = EssentialChecklist.nextPending(prefs.essentialNote)
+            when {
+                timer.running -> {
+                    primaryBtn.text = activity.getString(R.string.nt_pip_action_focus_pause, timer.display)
+                    primaryBtn.setOnClickListener {
+                        Tactile.confirm(it)
+                        FocusTimerRepository.toggleStartPause(activity)
+                        mascot.reactWink()
+                        bind()
+                    }
+                }
+                nextTask != null -> {
+                    primaryBtn.text = "✓ Done: ${nextTask.text.take(18)}"
+                    primaryBtn.setOnClickListener {
+                        Tactile.confirm(it)
+                        prefs.essentialNote = EssentialChecklist.toggleLine(prefs.essentialNote, nextTask.lineIndex)
+                        mascot.reactCelebrate()
+                        PipInteractions.notifyCelebrate()
+                        transientWhisper = "Nice! Finished “${nextTask.text}”"
+                        bind()
+                    }
+                }
+                !habitDone -> {
+                    primaryBtn.text = "+ Log $habitTitle"
+                    primaryBtn.setOnClickListener {
+                        Tactile.confirm(it)
+                        HabitMatrixWidget.toggleToday(prefs)
+                        mascot.reactCelebrate()
+                        PipInteractions.notifyCelebrate()
+                        transientWhisper = null
+                        bind()
+                    }
+                }
+                else -> {
+                    primaryBtn.text = activity.getString(R.string.nt_pip_action_focus_start)
+                    primaryBtn.setOnClickListener {
+                        Tactile.confirm(it)
+                        if (FocusTimerRepository.snapshot(activity).finished) {
+                            FocusTimerRepository.setPresetMinutes(activity, 25)
+                        }
+                        FocusTimerRepository.toggleStartPause(activity)
+                        mascot.reactNod()
+                        bind()
+                    }
+                }
+            }
+
+            renderChecklist()
+            renderStyleChips()
+        }
+
+        nameTv.setOnClickListener {
+            Tactile.tick(it)
+            Sheets.showTextInput(
+                activity,
+                activity.getString(R.string.nt_pip_rename_title),
+                activity.getString(R.string.nt_pip_rename_hint),
+                prefs.pipName,
+                maxLength = 16
+            ) { updated ->
+                prefs.pipName = updated
+                mascot.reactGreetWave()
+                bind()
+            }
+        }
+
+        checklistAddBtn.setOnClickListener {
+            Tactile.tick(it)
+            Sheets.showTextInput(
+                activity,
+                activity.getString(R.string.nt_pip_checklist_title),
+                activity.getString(R.string.nt_pip_checklist_hint),
+                "",
+                maxLength = 60
+            ) { item ->
+                if (item.isNotBlank()) {
+                    prefs.essentialNote = EssentialChecklist.appendTask(prefs.essentialNote, item)
+                    mascot.reactHelping()
+                    transientWhisper = "Added “${item.trim()}” to Today"
+                    bind()
+                }
+            }
         }
 
         mascot.onMascotReaction = { reaction ->
@@ -192,6 +513,7 @@ object PipCompanionSheet {
         }
         mascot.onMascotTap = {
             transientWhisper = null
+            prefs.recordPipInteraction()
             bind()
         }
 
@@ -251,6 +573,12 @@ object PipCompanionSheet {
             bind()
         }
 
+        Tactile.press(habitHistoryBtn, 0.96f)
+        habitHistoryBtn.setOnClickListener {
+            Tactile.tick(it)
+            HabitMatrixWidget.showHistorySheet(activity) { bind() }
+        }
+
         Tactile.press(noteBtn, 0.96f)
         noteBtn.setOnClickListener {
             Tactile.tick(it)
@@ -259,7 +587,7 @@ object PipCompanionSheet {
                 activity.getString(R.string.essential_note_title),
                 activity.getString(R.string.quick_note_hint),
                 prefs.essentialNote,
-                maxLength = 180
+                maxLength = 320
             ) { updated ->
                 prefs.essentialNote = updated
                 mascot.reactNod()
@@ -290,16 +618,18 @@ object PipCompanionSheet {
             Intents.start(activity, Intent(activity, NothingSettingsActivity::class.java))
         }
 
-        // Build expressions preview strip
-        val d = activity.resources.displayMetrics.density
+        // Expressions preview strip (includes Helpful & Excited!)
         val moodChoices: List<Pair<MascotView.Mood?, String>> = listOf(
             null to "Auto",
             MascotView.Mood.HAPPY to "Happy",
+            MascotView.Mood.HELPING to "Helpful",
+            MascotView.Mood.EXCITED to "Excited",
             MascotView.Mood.CURIOUS to "Curious",
             MascotView.Mood.SMART to "Smart",
             MascotView.Mood.FOCUS to "Focus",
             MascotView.Mood.JAMMING to "Vibing",
             MascotView.Mood.PROUD to "Proud",
+            MascotView.Mood.LOVE to "Loved",
             MascotView.Mood.SLEEPY to "Sleepy"
         )
         val moodButtons = ArrayList<TextView>(moodChoices.size)
@@ -315,13 +645,14 @@ object PipCompanionSheet {
             val pill = TextView(activity).apply {
                 text = label
                 textSize = 11.5f
-                setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                setPadding(dpPx(12), dpPx(6), dpPx(12), dpPx(6))
                 isClickable = true
                 isFocusable = true
                 Tactile.press(this, 0.95f)
                 setOnClickListener {
                     Tactile.tick(it)
                     selectedMoodOverride = choiceMood
+                    prefs.pipPinnedMood = choiceMood?.name ?: ""
                     transientWhisper = null
                     mascot.reactNod()
                     syncMoodPills()
@@ -332,22 +663,22 @@ object PipCompanionSheet {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                if (idx > 0) marginStart = (6 * d).toInt()
+                if (idx > 0) marginStart = dpPx(6)
             }
             moodButtons += pill
             moodRow.addView(pill, lp)
         }
         syncMoodPills()
 
-        // Build Command Search Tips strip
-        val tips = listOf("pip dance", "pip flip", "=18% of 240", "25c to f", "timer 15m", "dice", "uuid")
+        // Command Search Tips strip
+        val tips = listOf("log", "pip dance", "pip flip", "=18% of 240", "25c to f", "timer 15m", "dice")
         tips.forEachIndexed { idx, cmd ->
             val chip = TextView(activity).apply {
                 text = cmd
                 textSize = 11.5f
                 setTextColor(activity.getColor(R.color.text_primary))
                 setBackgroundResource(R.drawable.bg_pill_outline)
-                setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                setPadding(dpPx(12), dpPx(6), dpPx(12), dpPx(6))
                 isClickable = true
                 isFocusable = true
                 Tactile.press(this, 0.95f)
@@ -378,7 +709,7 @@ object PipCompanionSheet {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                if (idx > 0) marginStart = (6 * d).toInt()
+                if (idx > 0) marginStart = dpPx(6)
             }
             tipsRow.addView(chip, lp)
         }
@@ -386,14 +717,21 @@ object PipCompanionSheet {
         val timerListener: () -> Unit = { if (dialog.isShowing) root.post { bind() } }
         val soundListener: (FocusSoundEngine.Profile) -> Unit = { if (dialog.isShowing) root.post { bind() } }
         val themeListener: () -> Unit = { if (dialog.isShowing) root.post { bind() } }
+        val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            if (dialog.isShowing) root.post { bind() }
+        }
 
         FocusTimerRepository.addListener(timerListener)
         FocusSoundEngine.addListener(soundListener)
         AccentTheme.addThemeListener(themeListener)
+        prefs.addListener(prefListener)
+        DayRolloverWatcher.attach(root) { if (dialog.isShowing) bind() }
         dialog.setOnDismissListener {
+            PipInteractions.unregister(mascot)
             FocusTimerRepository.removeListener(timerListener)
             FocusSoundEngine.removeListener(soundListener)
             AccentTheme.removeThemeListener(themeListener)
+            prefs.removeListener(prefListener)
             if (currentDialog === dialog) currentDialog = null
         }
 

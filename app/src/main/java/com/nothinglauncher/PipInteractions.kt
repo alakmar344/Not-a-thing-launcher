@@ -111,4 +111,12 @@ object PipInteractions {
     fun notifyAntennaPoke(scope: Scope? = null) {
         dispatch(scope) { it.reactAntennaPoke() }
     }
+
+    fun notifyWave(scope: Scope? = null) {
+        dispatch(scope) { it.reactGreetWave() }
+    }
+
+    fun notifyHelping(scope: Scope? = null) {
+        dispatch(scope) { it.reactHelping() }
+    }
 }

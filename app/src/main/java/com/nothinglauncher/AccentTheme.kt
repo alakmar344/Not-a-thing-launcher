@@ -162,10 +162,10 @@ object AccentTheme {
                 textSecondary = ContextCompat.getColor(context, R.color.ink_secondary)
             )
             useDark -> SurfaceColors(
-                onDot = 0xFFE3E2DD.toInt(),
-                offDot = 0xFF1F2128.toInt(),
-                textPrimary = 0xFFE4E3DE.toInt(),
-                textSecondary = 0xFF9A9BA3.toInt()
+                onDot = 0xFFEFEEEA.toInt(),
+                offDot = 0xFF353947.toInt(),
+                textPrimary = 0xFFEFEEEA.toInt(),
+                textSecondary = 0xFFA6AAB7.toInt()
             )
             else -> SurfaceColors(
                 onDot = ContextCompat.getColor(context, R.color.dot_on),
@@ -339,10 +339,10 @@ object AccentTheme {
             }
             WidgetSurface.DARK -> view.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF1A1B22.toInt(), 0xFF121318.toInt())
+                intArrayOf(0xFF212531.toInt(), 0xFF151720.toInt())
             ).apply {
                 cornerRadius = radius
-                setStroke((0.55f * density).toInt().coerceAtLeast(1), 0x12FFFFFF.toInt())
+                setStroke((0.80f * density).toInt().coerceAtLeast(1), 0x24FFFFFF.toInt())
             }
             WidgetSurface.PAPER -> view.background = GradientDrawable().apply {
                 cornerRadius = radius

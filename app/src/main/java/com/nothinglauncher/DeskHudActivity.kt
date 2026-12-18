@@ -52,6 +52,7 @@ class DeskHudActivity : AppCompatActivity() {
     private var shiftStep = 0
     private var lastShiftMinute = -1
     private var lastMetaMinute = -1
+    private var lastMetaDayKey: String = ""
     private var lastTimerSig: String? = null
     private var cachedEventStr: String? = null
     private var cachedAlarmStr: String? = null
@@ -370,6 +371,11 @@ class DeskHudActivity : AppCompatActivity() {
                 val added = HabitMatrixWidget.toggleToday(prefs)
                 if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindToggles()
+            }
+            setOnLongClickListener {
+                Tactile.tick(it)
+                HabitMatrixWidget.showHistorySheet(this@DeskHudActivity) { bindToggles() }
+                true
             }
         }
 
@@ -746,6 +752,16 @@ class DeskHudActivity : AppCompatActivity() {
             glyphHintView?.setText(glyphCanvas.currentBreathePromptRes(cal.timeInMillis))
         }
 
+        val dayKey = DayRolloverWatcher.currentDayKey(cal.timeInMillis)
+        if (dayKey != lastMetaDayKey && lastMetaDayKey.isNotEmpty()) {
+            lastMetaDayKey = dayKey
+            lastMetaMinute = -1
+            lastTimerSig = null
+            bindToggles()
+            bindTimer()
+        } else {
+            lastMetaDayKey = dayKey
+        }
         val minuteKey = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE) + mode * 1440
         if (minuteKey != lastMetaMinute) {
             lastMetaMinute = minuteKey

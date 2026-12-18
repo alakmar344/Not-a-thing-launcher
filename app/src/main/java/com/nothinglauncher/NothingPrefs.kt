@@ -186,12 +186,63 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putInt(K_PIP_ANCHOR, value.ordinal)
 
     var pipAnchorX01: Float
-        get() = (getInt(K_PIP_ANCHOR_X, 860).coerceIn(40, 960)) / 1000f
-        set(value) = putInt(K_PIP_ANCHOR_X, (value.coerceIn(0.04f, 0.96f) * 1000f).toInt())
+        get() = (getInt(K_PIP_ANCHOR_X, 860).coerceIn(0, 1000)) / 1000f
+        set(value) = putInt(K_PIP_ANCHOR_X, (value.coerceIn(0f, 1f) * 1000f).toInt())
 
     var pipAnchorY01: Float
-        get() = (getInt(K_PIP_ANCHOR_Y, 800).coerceIn(80, 900)) / 1000f
-        set(value) = putInt(K_PIP_ANCHOR_Y, (value.coerceIn(0.08f, 0.90f) * 1000f).toInt())
+        get() = (getInt(K_PIP_ANCHOR_Y, 800).coerceIn(0, 1000)) / 1000f
+        set(value) = putInt(K_PIP_ANCHOR_Y, (value.coerceIn(0f, 1f) * 1000f).toInt())
+
+    var pipFinish: PipFinish
+        get() = PipFinish.entries.getOrElse(getInt(K_PIP_FINISH, PipFinish.STEEL.ordinal)) {
+            PipFinish.STEEL
+        }
+        set(value) = putInt(K_PIP_FINISH, value.ordinal)
+
+    var pipFlair: PipFlair
+        get() = PipFlair.entries.getOrElse(getInt(K_PIP_FLAIR, PipFlair.BEACON.ordinal)) {
+            PipFlair.BEACON
+        }
+        set(value) = putInt(K_PIP_FLAIR, value.ordinal)
+
+    var pipStageSize: PipStageSize
+        get() = PipStageSize.entries.getOrElse(getInt(K_PIP_SIZE, PipStageSize.STANDARD.ordinal)) {
+            PipStageSize.STANDARD
+        }
+        set(value) = putInt(K_PIP_SIZE, value.ordinal)
+
+    var pipTapAction: PipTapAction
+        get() = PipTapAction.entries.getOrElse(getInt(K_PIP_TAP_ACTION, PipTapAction.WHISPER.ordinal)) {
+            PipTapAction.WHISPER
+        }
+        set(value) = putInt(K_PIP_TAP_ACTION, value.ordinal)
+
+    var pipPinnedMood: String
+        get() = getStr(K_PIP_PINNED_MOOD)
+        set(value) = putStr(K_PIP_PINNED_MOOD, value.trim())
+
+    var pipName: String
+        get() = getStr(K_PIP_NAME, "Pip").ifBlank { "Pip" }
+        set(value) = putStr(K_PIP_NAME, value.trim().take(16).ifBlank { "Pip" })
+
+    var pipInteractionCount: Int
+        get() = getInt(K_PIP_INTERACTIONS, 0).coerceIn(0, 999_999)
+        set(value) = putInt(K_PIP_INTERACTIONS, value.coerceIn(0, 999_999))
+
+    var pipLastGreetDate: String
+        get() = getStr(K_PIP_LAST_GREET_DATE)
+        set(value) = putStr(K_PIP_LAST_GREET_DATE, value.trim())
+
+    fun recordPipInteraction(weight: Int = 1) {
+        if (weight <= 0) return
+        pipInteractionCount = (pipInteractionCount + weight).coerceAtMost(999_999)
+    }
+
+    fun resolvePinnedMood(): MascotView.Mood? {
+        val raw = pipPinnedMood
+        if (raw.isBlank()) return null
+        return MascotView.Mood.entries.firstOrNull { it.name == raw }
+    }
 
     fun resetPipPerch() {
         pipAnchor = PipAnchor.DOCK_RIGHT
@@ -567,6 +618,15 @@ class NothingPrefs private constructor(context: Context) {
         put("pipAmbientEnabled", pipAmbientEnabled)
         put("pipSoundChirps", pipSoundChirps)
         put("pipAnchor", pipAnchor.name)
+        put("pipAnchorX01", (pipAnchorX01 * 1000f).toInt())
+        put("pipAnchorY01", (pipAnchorY01 * 1000f).toInt())
+        put("pipFinish", pipFinish.name)
+        put("pipFlair", pipFlair.name)
+        put("pipStageSize", pipStageSize.name)
+        put("pipTapAction", pipTapAction.name)
+        put("pipPinnedMood", pipPinnedMood)
+        put("pipName", pipName)
+        put("pipInteractionCount", pipInteractionCount)
         put("drawerLayoutMode", drawerLayoutMode.name)
         put("showDrawerRecents", showDrawerRecents)
         put("tactileSound", tactileSound)
@@ -681,6 +741,38 @@ class NothingPrefs private constructor(context: Context) {
             if (o.has("pipSoundChirps")) pipSoundChirps = o.optBoolean("pipSoundChirps", pipSoundChirps)
             o.optString("pipAnchor").takeIf { it.isNotEmpty() }?.let { n ->
                 PipAnchor.entries.firstOrNull { it.name == n }?.let { pipAnchor = it }
+            }
+            if (o.has("pipAnchorX01")) {
+                pipAnchorX01 = o.optInt("pipAnchorX01", 860).coerceIn(0, 1000) / 1000f
+            }
+            if (o.has("pipAnchorY01")) {
+                pipAnchorY01 = o.optInt("pipAnchorY01", 800).coerceIn(0, 1000) / 1000f
+            }
+            o.optString("pipFinish").takeIf { it.isNotEmpty() }?.let { n ->
+                PipFinish.entries.firstOrNull { it.name == n }?.let { pipFinish = it }
+            }
+            o.optString("pipFlair").takeIf { it.isNotEmpty() }?.let { n ->
+                PipFlair.entries.firstOrNull { it.name == n }?.let { pipFlair = it }
+            }
+            o.optString("pipStageSize").takeIf { it.isNotEmpty() }?.let { n ->
+                PipStageSize.entries.firstOrNull { it.name == n }?.let { pipStageSize = it }
+            }
+            o.optString("pipTapAction").takeIf { it.isNotEmpty() }?.let { n ->
+                PipTapAction.entries.firstOrNull { it.name == n }?.let { pipTapAction = it }
+            }
+            if (o.has("pipPinnedMood")) {
+                val rawMood = o.optString("pipPinnedMood", "").trim()
+                pipPinnedMood = if (rawMood.isEmpty() || MascotView.Mood.entries.any { it.name == rawMood }) {
+                    rawMood
+                } else {
+                    ""
+                }
+            }
+            if (o.has("pipName")) {
+                pipName = o.optString("pipName", "Pip").trim().take(16).ifBlank { "Pip" }
+            }
+            if (o.has("pipInteractionCount")) {
+                pipInteractionCount = o.optInt("pipInteractionCount", pipInteractionCount).coerceIn(0, 999_999)
             }
             o.optString("drawerLayoutMode").takeIf { it.isNotEmpty() }?.let { n ->
                 DrawerLayoutMode.entries.firstOrNull { it.name == n }?.let { drawerLayoutMode = it }
@@ -848,6 +940,14 @@ class NothingPrefs private constructor(context: Context) {
 
     enum class PipAnchor { DOCK_RIGHT, DOCK_CENTER, DOCK_LEFT, EDGE_PEEK_LEFT, EDGE_PEEK_RIGHT, CUSTOM }
 
+    enum class PipFinish { STEEL, OBSIDIAN, CERAMIC, COPPER, SAGE }
+
+    enum class PipFlair { BEACON, SPROUT, STAR, HALO }
+
+    enum class PipStageSize(val dp: Int) { COMPACT(56), STANDARD(68), HERO(80) }
+
+    enum class PipTapAction { WHISPER, HUB, FOCUS, CHECKLIST, HABIT }
+
     enum class GestureAction { NONE, NOTIFICATIONS, SEARCH, ESSENTIAL_SPACE, DESK_HUD, LOCK_SCREEN, CUSTOMIZE, VAULT }
 
     companion object {
@@ -881,6 +981,14 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_PIP_ANCHOR = "v23_5_pip_anchor"
         internal const val K_PIP_ANCHOR_X = "v23_5_pip_anchor_x"
         internal const val K_PIP_ANCHOR_Y = "v23_5_pip_anchor_y"
+        internal const val K_PIP_FINISH = "v23_7_pip_finish"
+        internal const val K_PIP_FLAIR = "v23_7_pip_flair"
+        internal const val K_PIP_SIZE = "v23_7_pip_size"
+        internal const val K_PIP_TAP_ACTION = "v23_7_pip_tap_action"
+        internal const val K_PIP_PINNED_MOOD = "v23_7_pip_pinned_mood"
+        internal const val K_PIP_NAME = "v23_7_pip_name"
+        internal const val K_PIP_INTERACTIONS = "v23_7_pip_interactions"
+        internal const val K_PIP_LAST_GREET_DATE = "v23_7_pip_last_greet_date"
         internal const val K_DRAWER_MODE = "v13_drawer_mode"
         internal const val K_DRAWER_RECENTS = "v13_drawer_recents"
         private const val K_TACTILE_SOUND = "v13_tactile_sound"
@@ -934,6 +1042,9 @@ class NothingPrefs private constructor(context: Context) {
         fun isValidZoneId(id: String): Boolean = id.isNotBlank() && id in VALID_ZONE_IDS
 
         @Volatile private var instance: NothingPrefs? = null
+        // Keeps one stable NothingPrefs per Application context so background threads holding an old
+        // Robolectric Application cannot evict the active context's in-memory cache.
+        private val perContextCache = java.util.WeakHashMap<Context, NothingPrefs>()
 
         fun get(context: Context): NothingPrefs {
             val targetCtx = context.applicationContext ?: context
@@ -941,15 +1052,27 @@ class NothingPrefs private constructor(context: Context) {
             if (current != null && current.hasRealSp && current.boundContext === targetCtx) return current
             return synchronized(this) {
                 val again = instance
+                if (again == null) {
+                    // Explicit singleton reset (e.g. cold-start tests): drop cached instances too.
+                    perContextCache.clear()
+                }
                 if (again != null && again.hasRealSp && again.boundContext === targetCtx) {
                     again
                 } else {
-                    val created = NothingPrefs(targetCtx)
-                    if (created.hasRealSp || again == null || again.boundContext !== targetCtx) {
-                        instance = created
-                        created
+                    val cached = perContextCache[targetCtx]
+                    if (cached != null && cached.hasRealSp) {
+                        instance = cached
+                        cached
                     } else {
-                        again
+                        val created = NothingPrefs(targetCtx)
+                        if (created.hasRealSp || cached == null) {
+                            perContextCache[targetCtx] = created
+                            instance = created
+                            created
+                        } else {
+                            instance = cached
+                            cached
+                        }
                     }
                 }
             }

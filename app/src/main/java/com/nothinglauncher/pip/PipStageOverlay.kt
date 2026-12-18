@@ -27,6 +27,8 @@ import androidx.dynamicanimation.animation.SpringForce
 import com.android.launcher3.Insettable
 import com.android.launcher3.Launcher
 import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.DayRolloverWatcher
+import com.nothinglauncher.EssentialChecklist
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.LiquidGlassDrawable
@@ -122,7 +124,12 @@ class PipStageOverlay @JvmOverloads constructor(
             NothingPrefs.K_ICON_SHAPE,
             NothingPrefs.K_ACCENT_PALETTE,
             NothingPrefs.K_FOCUS_MODE,
-            NothingPrefs.K_NIGHT_DIM -> {
+            NothingPrefs.K_NIGHT_DIM,
+            NothingPrefs.K_PIP_FINISH,
+            NothingPrefs.K_PIP_FLAIR,
+            NothingPrefs.K_PIP_SIZE,
+            NothingPrefs.K_PIP_PINNED_MOOD,
+            NothingPrefs.K_PIP_NAME -> {
                 if (isAttachedToWindow) refreshFromPrefs(reposition = true)
             }
             NothingPrefs.K_PIP_ANCHOR,
@@ -210,6 +217,9 @@ class PipStageOverlay @JvmOverloads constructor(
         }
 
         installStageTouchController()
+        DayRolloverWatcher.attach(this) {
+            if (isAttachedToWindow) refreshFromPrefs(reposition = false)
+        }
         refreshFromPrefs(reposition = false)
     }
 
@@ -326,6 +336,13 @@ class PipStageOverlay @JvmOverloads constructor(
         }
         mascot.syncFromPrefs(context)
         mascot.ambientIdleEnabled = prefs.pipAmbientEnabled
+        val targetSizePx = (prefs.pipStageSize.dp * density + 0.5f).toInt()
+        val lp = mascot.layoutParams
+        if (lp != null && (lp.width != targetSizePx || lp.height != targetSizePx)) {
+            lp.width = targetSizePx
+            lp.height = targetSizePx
+            mascot.layoutParams = lp
+        }
         refreshAppearance()
         syncContextMood()
         if (reposition) reposition(animate = false)
@@ -768,13 +785,7 @@ class PipStageOverlay @JvmOverloads constructor(
                                 showWhisper(context.getString(R.string.nt_pip_whisper_love), durationMs = 2000L, forceInteractive = true)
                             } else {
                                 lastTapUpMs = now
-                                if (downOnAntenna) {
-                                    mascot.reactAntennaPoke()
-                                    showSmartContextWhisper(fromAntenna = true)
-                                } else {
-                                    mascot.reactTap()
-                                    showSmartContextWhisper(fromAntenna = false)
-                                }
+                                handlePrimaryTap(fromAntenna = downOnAntenna)
                             }
                         }
                     }
@@ -971,9 +982,79 @@ class PipStageOverlay @JvmOverloads constructor(
         whisperCard.translationY = by.coerceIn(safeInsets.top + 8f * density, (h - safeInsets.bottom - bh - 8f * density).coerceAtLeast(0f))
     }
 
+    private fun handlePrimaryTap(fromAntenna: Boolean) {
+        if (fromAntenna) {
+            mascot.reactAntennaPoke()
+            showSmartContextWhisper(fromAntenna = true)
+            return
+        }
+        when (prefs.pipTapAction) {
+            NothingPrefs.PipTapAction.HUB -> {
+                mascot.reactGreetWave()
+                hideWhisper()
+                PipCompanionSheet.show(context)
+            }
+            NothingPrefs.PipTapAction.FOCUS -> {
+                val st = FocusTimerRepository.snapshot(context)
+                if (!st.running && st.finished) FocusTimerRepository.setPresetMinutes(context, 25)
+                FocusTimerRepository.toggleStartPause(context)
+                mascot.reactNod()
+                val nextSt = FocusTimerRepository.snapshot(context)
+                showWhisper(
+                    text = if (nextSt.running) {
+                        context.getString(R.string.nt_companion_focus, nextSt.display)
+                    } else {
+                        "Timer paused"
+                    },
+                    actionLabel = context.getString(R.string.nt_pip_hub_action),
+                    forceInteractive = true
+                ) { PipCompanionSheet.show(context) }
+            }
+            NothingPrefs.PipTapAction.CHECKLIST -> {
+                val pending = EssentialChecklist.nextPending(prefs.essentialNote)
+                if (pending != null) {
+                    mascot.reactHelping()
+                    showWhisper(
+                        text = "Next: ${pending.text.take(26)}",
+                        actionLabel = "Done ✓",
+                        forceInteractive = true
+                    ) {
+                        prefs.essentialNote = EssentialChecklist.toggleLine(prefs.essentialNote, pending.lineIndex)
+                        mascot.reactCelebrate()
+                        showWhisper("Checked off “${pending.text.take(22)}”!", durationMs = 2000L, forceInteractive = true)
+                    }
+                } else {
+                    mascot.reactGreetWave()
+                    PipCompanionSheet.show(context)
+                }
+            }
+            NothingPrefs.PipTapAction.HABIT -> {
+                if (!HabitMatrixWidget.isDoneToday(prefs)) {
+                    HabitMatrixWidget.toggleToday(prefs)
+                    mascot.reactCelebrate()
+                    val streak = HabitMatrixWidget.computeStreak(prefs.habitDates).coerceAtLeast(1)
+                    showWhisper(
+                        text = "${HabitMatrixWidget.formattedHabitTitle(prefs)} · ${streak}d!",
+                        actionLabel = context.getString(R.string.nt_pip_open_habit_log),
+                        forceInteractive = true
+                    ) { HabitMatrixWidget.showHistorySheet(context) }
+                } else {
+                    mascot.reactCelebrate()
+                    HabitMatrixWidget.showHistorySheet(context)
+                }
+            }
+            NothingPrefs.PipTapAction.WHISPER -> {
+                mascot.reactTap()
+                showSmartContextWhisper(fromAntenna = false)
+            }
+        }
+    }
+
     private fun showSmartContextWhisper(fromAntenna: Boolean) {
         val timer = FocusTimerRepository.snapshot(context)
         val habitDone = HabitMatrixWidget.isDoneToday(prefs)
+        val habitLabel = HabitMatrixWidget.formattedHabitTitle(prefs)
+        val pendingTask = EssentialChecklist.nextPending(prefs.essentialNote)
         val media = MediaSessionRepository.state
         val weather = WeatherRepository.cached(prefs)
 
@@ -985,13 +1066,23 @@ class PipStageOverlay @JvmOverloads constructor(
                     actionLabel = context.getString(R.string.nt_pip_hub_action),
                     forceInteractive = true
                 ) { PipCompanionSheet.show(context) }
-                lastBatteryLevel >= 0 -> showWhisper(
-                    "${lastBatteryLevel}% · ${if (lastBatteryCharging == true) "Charging" else "Nominal"}",
+                lastBatteryLevel in 0..20 && lastBatteryCharging != true -> showWhisper(
+                    context.getString(R.string.nt_pip_whisper_low_battery, lastBatteryLevel),
+                    actionLabel = context.getString(R.string.nt_pip_hub_action),
+                    forceInteractive = true
+                ) { PipCompanionSheet.show(context) }
+                lastBatteryCharging == true && lastBatteryLevel >= 0 -> showWhisper(
+                    context.getString(R.string.nt_pip_whisper_charging, lastBatteryLevel),
+                    actionLabel = context.getString(R.string.nt_pip_hub_action),
+                    forceInteractive = true
+                ) { PipCompanionSheet.show(context) }
+                weather != null -> showWhisper(
+                    context.getString(R.string.nt_companion_weather, weather.temperature, weather.condition),
                     actionLabel = context.getString(R.string.nt_pip_hub_action),
                     forceInteractive = true
                 ) { PipCompanionSheet.show(context) }
                 else -> showWhisper(
-                    PipCompanionSheet.resolveSmartWhisper(context),
+                    "${prefs.pipName}: ${PipCompanionSheet.resolveSmartWhisper(context)}",
                     actionLabel = context.getString(R.string.nt_pip_hub_action),
                     forceInteractive = true
                 ) { PipCompanionSheet.show(context) }
@@ -1006,8 +1097,16 @@ class PipStageOverlay @JvmOverloads constructor(
                 actionLabel = "Pause",
                 forceInteractive = true
             ) { FocusTimerRepository.toggleStartPause(context) }
+            pendingTask != null && slot != 1 -> showWhisper(
+                "Next: ${pendingTask.text.take(26)}",
+                actionLabel = "Done ✓",
+                forceInteractive = true
+            ) {
+                prefs.essentialNote = EssentialChecklist.toggleLine(prefs.essentialNote, pendingTask.lineIndex)
+                mascot.reactCelebrate()
+            }
             !habitDone && slot == 0 -> showWhisper(
-                context.getString(R.string.nt_pip_whisper_habit_nudge, prefs.habitTitle.lowercase()),
+                "Ready to log $habitLabel?",
                 actionLabel = context.getString(R.string.nt_companion_action_log),
                 forceInteractive = true
             ) { HabitMatrixWidget.toggleToday(prefs) }

@@ -7,7 +7,7 @@ An independent, minimalist Android home screen built for phones first and adapti
 
 Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
 
-**Version 20** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 24** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
@@ -16,11 +16,11 @@ Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the No
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
 </p>
 
-## What's new in v20 (Signature Editorial & Precision Line)
+## What's new in v24 (Elevated Craft, Cute & Useful Pip, and Multi-Day Habit Log)
 
-- **Plus Jakarta Sans Typography & Hairline Craft ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`NothingFolderIcon`](app/src/main/java/com/nothinglauncher/home/NothingFolderIcon.kt)):** Bundled `Plus Jakarta Sans` Light–Bold weights with tabular numerals across every surface, crisp `0.75–0.85dp` hairline strokes, frosted Squircle/Circle Home folders via `folder_icon.xml`, and `0.94x` edit-mode workspace depth in [`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt).
-- **Surgical Dot-Matrix Inside Widgets Only ([`BatteryDotsView`](app/src/main/java/com/nothinglauncher/BatteryDotsView.kt), [`WeatherDotsView`](app/src/main/java/com/nothinglauncher/WeatherDotsView.kt), [`MediaWidget`](app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt)):** Preserved high-precision dot dials and numerals inside suited widgets (36-dot battery dial around crisp `%`, Calendar dot-matrix day numeral + weekday pill, micro-dot weather art + Light temperature + shaded Bezier forecast curve, sculpted idle vinyl cover art + fluid waveform pills) while stripping Nothing-era copycat headers, red-dot section prefixes, and filler copy.
-- **Decluttered Preferences & Calm Today Space ([`NothingSettingsActivity`](app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt), [`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt), [`bg_tile_light.xml`](app/src/main/res/drawable/bg_tile_light.xml)):** Concise single-line Settings cards without hardware diagnostics or verbose subtitles, Today view without `-1` RAM/Storage bars, opaque-ivory Alabaster card fix, and `40dp` blurred frosted sheets ([`Sheets`](app/src/main/java/com/nothinglauncher/Sheets.kt)).
+- **Multi-Day Interactive Habit Matrix & Midnight Rollover ([`HabitMatrixWidget`](app/src/main/java/com/nothinglauncher/widgets/HabitMatrixWidget.kt), [`DayRolloverWatcher`](app/src/main/java/com/nothinglauncher/DayRolloverWatcher.kt), [`CommandEngine`](app/src/main/java/com/nothinglauncher/search/CommandEngine.kt)):** Direct per-dot tapping across the 28-day (`7×4`) matrix, an interactive **Habit Log** sheet (`sheet_habit_log.xml`) with streak/best/28-day stats & habit presets, automatic calendar rollover via `DayRolloverWatcher` across widgets, `-1` Space, Desk HUD & Pip stage, and drawer `"log"` / `"habits"` / `"streak"` search commands.
+- **Plush, Useful Pip Companion ([`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt), [`PipCompanionSheet`](app/src/main/java/com/nothinglauncher/PipCompanionSheet.kt), [`PipStageOverlay`](app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt), [`CompanionWidget`](app/src/main/java/com/nothinglauncher/widgets/CompanionWidget.kt)):** Refined Pip with curved feeler antenna, plush rounded ear pods, rose-peach blush cheeks, brighter Sky Steel palette, custom name tap-to-rename, inline checklist tasks & quick task composer, customizable primary tap action (`Whisper`, `Hub`, `Focus`, `Tasks`, `Habit`), look/flair/stage-size controls, and context-aware whispers without robotic telemetry jargon.
+- **Tactile Materiality & Optical Depth ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`IconFactory`](app/src/main/java/com/nothinglauncher/IconFactory.kt), [`DotGridDrawable`](app/src/main/java/com/nothinglauncher/DotGridDrawable.kt)):** Upgraded 3-stop sculpted frosted glass with optical edge bevels, higher-contrast dark slate studio tokens (`nt_ported.xml`, `nt_v12.xml`), satin multi-stop Mono/Glass icon housings, sculpted Media vinyl artwork, Hotseat accent dot & Search lens balance, and `CustomizeSheet` refinement.
 
 Full guide: [`docs/FEATURES.md`](docs/FEATURES.md).
 
@@ -48,18 +48,18 @@ On Windows use `gradlew.bat`. Paparazzi screenshots run on JVM layoutlib without
 (note: Windows Application Control environments that block `libicuuc_stubdata.dll` can still
 run non-Paparazzi unit/Robolectric tests such as `VisualTierTest`, `LauncherRuntimeTest`,
 `V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`,
-`V15_5OptimizationTest`, `V15_6SecurityAndBundleTest`, `V16UpscaleTest`, `V16DeepStudioTest`, `V17PolishAndShareTest`, `V18AtelierAndIconsTest`, and
-`V19IosPolishTest`).
+`V17PolishAndShareTest`, `V18AtelierAndIconsTest`, `V19IosPolishTest`, `V20SignatureEditorialTest`,
+`V22SoftMascotTest`, `V23_5PipAliveTest`, and `V24AestheticPipAndLogTest`).
 
 ## Docs
 
 | | |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, AOSP extension points, v16 subsystems, baseline profile, and R8 reflection contract |
-| [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to Liquid Glass polish, Setup Sharing, StandBy Screensaver, Desk HUD, 15 widgets & Settings |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, AOSP extension points, v24 subsystems, baseline profile, and R8 reflection contract |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to Liquid Glass craft, Pip Companion, 28-day Habits, Setup Sharing, StandBy, Desk HUD & 16 widgets |
 | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Visual golden tests (phone & tablet) and host notes |
 | [`docs/RELEASING.md`](docs/RELEASING.md) | How builds are published and installed as updates; GitHub secret signing |
-| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v16 |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v24 |
 | [`NOTICE`](NOTICE) | Third-party copyrights, AOSP Apache 2.0 & font attributions, and trademark disclaimer |
 | [`AGENTS.md`](AGENTS.md) | Rules for AI coding agents working in this repo |
 | [`docs/archive/`](docs/archive/) | Archived documentation for v15.6, v15, v13, v12, and pre-v11.0 releases |
