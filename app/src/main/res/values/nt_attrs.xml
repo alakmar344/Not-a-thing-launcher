@@ -35,6 +35,8 @@
             <enum name="love" value="11" />
             <enum name="dizzy" value="12" />
             <enum name="startled" value="13" />
+            <enum name="helping" value="14" />
+            <enum name="excited" value="15" />
         </attr>
         <attr name="mascotInteractive" format="boolean" />
         <attr name="mascotStatic" format="boolean" />

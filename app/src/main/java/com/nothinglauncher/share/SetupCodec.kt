@@ -43,7 +43,10 @@ object SetupCodec {
         val iconPackPackage: String,
         val explicitSurfaces: Map<String, AccentTheme.WidgetSurface>,
         val iconShape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE,
-        val showMascot: Boolean = true
+        val showMascot: Boolean = true,
+        val pipFinish: NothingPrefs.PipFinish = NothingPrefs.PipFinish.STEEL,
+        val pipFlair: NothingPrefs.PipFlair = NothingPrefs.PipFlair.BEACON,
+        val pipStageSize: NothingPrefs.PipStageSize = NothingPrefs.PipStageSize.STANDARD
     ) {
         fun recipeSummary(context: Context): String {
             val lookName = when (surfacePresetName) {
@@ -90,7 +93,10 @@ object SetupCodec {
             iconPackPackage = prefs.iconPackPackage.take(120),
             explicitSurfaces = explicit,
             iconShape = prefs.iconShape,
-            showMascot = prefs.showMascot
+            showMascot = prefs.showMascot,
+            pipFinish = prefs.pipFinish,
+            pipFlair = prefs.pipFlair,
+            pipStageSize = prefs.pipStageSize
         )
     }
 
@@ -138,6 +144,10 @@ object SetupCodec {
                     out.writeByte(0)
                 }
             }
+            val pipLookByte = (p.pipFinish.ordinal and 0x07) or
+                ((p.pipFlair.ordinal and 0x03) shl 3) or
+                ((p.pipStageSize.ordinal and 0x03) shl 5)
+            out.writeByte(pipLookByte)
         }
 
         val input = raw.toByteArray()
@@ -236,6 +246,16 @@ object SetupCodec {
                     val surf = AccentTheme.WidgetSurface.entries.getOrNull(sIdx)
                     if (key != null && surf != null) surfaces[key] = surf
                 }
+                val pipLookByte = if (inp.available() > 0) inp.readUnsignedByte() else 0
+                val pipFinish = NothingPrefs.PipFinish.entries.getOrElse(pipLookByte and 0x07) {
+                    NothingPrefs.PipFinish.STEEL
+                }
+                val pipFlair = NothingPrefs.PipFlair.entries.getOrElse((pipLookByte ushr 3) and 0x03) {
+                    NothingPrefs.PipFlair.BEACON
+                }
+                val pipStageSize = NothingPrefs.PipStageSize.entries.getOrElse((pipLookByte ushr 5) and 0x03) {
+                    NothingPrefs.PipStageSize.STANDARD
+                }
                 SetupPayload(
                     background = bg,
                     accentPalette = pal,
@@ -255,7 +275,10 @@ object SetupCodec {
                     iconPackPackage = packPkg,
                     explicitSurfaces = surfaces,
                     iconShape = if ((flags and 128) != 0) NothingPrefs.IconShape.CIRCLE else NothingPrefs.IconShape.SQUIRCLE,
-                    showMascot = showMascot
+                    showMascot = showMascot,
+                    pipFinish = pipFinish,
+                    pipFlair = pipFlair,
+                    pipStageSize = pipStageSize
                 )
             }
         } catch (_: Throwable) {
@@ -286,6 +309,9 @@ object SetupCodec {
         prefs.iconPackPackage = payload.iconPackPackage
         prefs.iconShape = payload.iconShape
         prefs.showMascot = payload.showMascot
+        prefs.pipFinish = payload.pipFinish
+        prefs.pipFlair = payload.pipFlair
+        prefs.pipStageSize = payload.pipStageSize
         prefs.clearAllWidgetSurfaces()
         AccentTheme.SurfacePreset.entries.firstOrNull { it.name == payload.surfacePresetName }?.let {
             AccentTheme.applySurfacePreset(context, it)
