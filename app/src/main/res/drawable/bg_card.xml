@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/surface_frosted" />
-    <stroke android:width="0.55dp" android:color="@color/hairline_glass" />
+    <gradient
+        android:angle="270"
+        android:endColor="@color/tile_sheen_bottom"
+        android:startColor="@color/tile_sheen_top"
+        android:type="linear" />
+    <stroke android:width="0.85dp" android:color="@color/hairline_glass" />
     <corners android:radius="@dimen/card_radius" />
 </shape>

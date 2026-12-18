@@ -85,7 +85,7 @@ class NothingFolderIcon @JvmOverloads constructor(
                 } else {
                     boxSize * 0.28f
                 }
-                glass = LiquidGlassDrawable.forCard(ctx, darkMode = night, radiusPx = radius)
+                glass = LiquidGlassDrawable.forIconDisc(ctx, darkMode = night, radiusPx = radius)
             }
             val scale = currentScale()
             val scaledSize = if (scale == 1f) boxSize else (boxSize * scale).roundToInt()

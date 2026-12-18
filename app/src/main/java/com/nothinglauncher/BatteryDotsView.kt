@@ -181,15 +181,19 @@ class BatteryDotsView @JvmOverloads constructor(
             val dx = cx + ringR * COS_36[i]
             val dy = cy + ringR * SIN_36[i]
             val isLit = i < litCount
-            val isTip = charging && litCount > 0 && i == litCount - 1
-            if (isTip) {
-                haloPaint.alpha = (40 + 75 * pulse).toInt().coerceIn(0, 255)
-                canvas.drawCircle(dx, dy, dotR * (1.55f + 0.35f * pulse), haloPaint)
-                canvas.drawCircle(dx, dy, dotR * 1.2f, accentPaint)
+            val isTip = litCount > 0 && i == litCount - 1
+            if (isTip && charging) {
+                haloPaint.alpha = (55 + 85 * pulse).toInt().coerceIn(0, 255)
+                canvas.drawCircle(dx, dy, dotR * (1.75f + 0.35f * pulse), haloPaint)
+                canvas.drawCircle(dx, dy, dotR * 1.24f, accentPaint)
+            } else if (isTip) {
+                haloPaint.alpha = 46
+                canvas.drawCircle(dx, dy, dotR * 1.6f, haloPaint)
+                canvas.drawCircle(dx, dy, dotR * 1.15f, accentPaint)
             } else {
                 canvas.drawCircle(
                     dx, dy,
-                    if (isLit) dotR else dotR * 0.72f,
+                    if (isLit) dotR * 1.04f else dotR * 0.78f,
                     if (isLit) sweepArcPaint else trackArcPaint
                 )
             }

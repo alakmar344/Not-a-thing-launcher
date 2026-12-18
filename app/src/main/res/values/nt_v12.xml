@@ -2,7 +2,7 @@
 <!-- v12 additions to the Not a Thing palette (light). Night values in values-night/nt_v12.xml. -->
 <resources>
     <!-- Brighter backdrop dots inside the "light pool" (rich visual tier). -->
-    <color name="dot_lit_ambient">#C7C4BC</color>
-    <color name="tile_sheen_top">#FAF9F5</color>
-    <color name="tile_sheen_bottom">#F3F1EB</color>
+    <color name="dot_lit_ambient">#BEB9AE</color>
+    <color name="tile_sheen_top">#FFFFFF</color>
+    <color name="tile_sheen_bottom">#F2F0E8</color>
 </resources>

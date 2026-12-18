@@ -178,25 +178,31 @@ class MediaWidget(context: Context) : NothingWidget(context) {
         val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val isDark = Color.luminance(ink) > 0.45f
-        val darkTone = if (isDark) 0xFF1A1A20.toInt() else 0xFFE9E7DF.toInt()
-        c.drawColor(darkTone)
+        val darkTone = if (isDark) 0xFF212430.toInt() else 0xFFEBE8DE.toInt()
+        val botTone = if (isDark) 0xFF14161E.toInt() else 0xFFDCD8CC.toInt()
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(
+            0f, 0f, s.toFloat(), s.toFloat(),
+            darkTone, botTone, android.graphics.Shader.TileMode.CLAMP
+        )
+        c.drawRect(0f, 0f, s.toFloat(), s.toFloat(), p)
+        p.shader = null
         val cx = s * 0.5f
         val cy = s * 0.5f
-        p.color = Color.argb(0x1E, Color.red(accent), Color.green(accent), Color.blue(accent))
-        c.drawRect(0f, 0f, s.toFloat(), cy, p)
-        p.color = if (isDark) 0xFF0E0E12.toInt() else 0xFF1E1E24.toInt()
-        c.drawCircle(cx, cy, s * 0.36f, p)
+        p.color = Color.argb(0x2A, Color.red(accent), Color.green(accent), Color.blue(accent))
+        c.drawCircle(cx, cy, s * 0.42f, p)
+        p.color = if (isDark) 0xFF0E1016.toInt() else 0xFF20222A.toInt()
+        c.drawCircle(cx, cy, s * 0.35f, p)
         p.style = Paint.Style.STROKE
         p.strokeWidth = 1.6f
-        p.color = Color.argb(0x28, Color.red(ink), Color.green(ink), Color.blue(ink))
+        p.color = Color.argb(0x38, Color.red(ink), Color.green(ink), Color.blue(ink))
         c.drawCircle(cx, cy, s * 0.28f, p)
         c.drawCircle(cx, cy, s * 0.21f, p)
         p.style = Paint.Style.FILL
         p.color = accent
-        c.drawCircle(cx, cy, s * 0.12f, p)
+        c.drawCircle(cx, cy, s * 0.13f, p)
         p.color = darkTone
-        c.drawCircle(cx, cy, s * 0.036f, p)
+        c.drawCircle(cx, cy, s * 0.042f, p)
         return bmp
     }
 }

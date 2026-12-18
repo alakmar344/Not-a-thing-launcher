@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Resources of the Not a Thing elements (ported from the v10 launcher). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="dot_off">#E4E2DC</color>
+    <color name="dot_off">#DDDAD0</color>
     <color name="dot_on">#2C2D33</color>
     <color name="hairline">#E6E4DD</color>
     <color name="hairline_strong">#D4D2CA</color>
@@ -18,12 +18,12 @@
     <color name="pill_active_text">#26272C</color>
     <color name="ripple_dark">#10000000</color>
     <color name="ripple_light">#12000000</color>
-    <color name="surface">#F7F6F1</color>
-    <color name="surface_frosted">#DCFFFFFF</color>
-    <color name="hairline_glass">#10111114</color>
+    <color name="surface">#FAF9F5</color>
+    <color name="surface_frosted">#EBFFFFFF</color>
+    <color name="hairline_glass">#1B111116</color>
     <color name="surface_dark">#15161C</color>
-    <color name="surface_raised">#ECEAE3</color>
-    <color name="surface_sheet">#F6F6F4EF</color>
+    <color name="surface_raised">#EEECE4</color>
+    <color name="surface_sheet">#F8FAF9F6</color>
     <color name="text_highlight">#2CC9524D</color>
     <color name="text_primary">#26272C</color>
     <color name="text_secondary">#6B6A66</color>

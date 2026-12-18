@@ -66,11 +66,11 @@ class KineticMatrixView @JvmOverloads constructor(
     }
     private val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.dot_on)
-        alpha = 115
+        alpha = 148
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.nothing_red)
-        alpha = 36
+        alpha = 68
     }
     private val dotGlowEnabled = com.nothinglauncher.perf.VisualTier.effects(context).dotGlow
 
@@ -79,14 +79,14 @@ class KineticMatrixView @JvmOverloads constructor(
         set(value) {
             accentPaint.color = value
             glowPaint.color = value
-            glowPaint.alpha = 36
+            glowPaint.alpha = 68
             invalidate()
         }
 
     fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
         onPaint.color = sc.onDot
         dimPaint.color = sc.onDot
-        dimPaint.alpha = 115
+        dimPaint.alpha = 148
         offPaint.color = sc.offDot
         invalidate()
     }
@@ -748,12 +748,12 @@ class KineticMatrixView @JvmOverloads constructor(
             for (c in 0 until COLS) cellCx[c] = (c + 0.5f) * cellW
             for (r in 0 until ROWS) cellCy[r] = (r + 0.5f) * cellH
         }
-        val baseR = min(cellW, cellH) * 0.21f
-        val dimR = baseR * 0.72f
-        val lifeAliveR = baseR * 1.42f
-        val foodR = baseR * 1.45f
-        val headR = baseR * 1.50f
-        val bodyR = baseR * 1.28f
+        val baseR = min(cellW, cellH) * 0.235f
+        val dimR = baseR * 0.78f
+        val lifeAliveR = baseR * 1.44f
+        val foodR = baseR * 1.50f
+        val headR = baseR * 1.52f
+        val bodyR = baseR * 1.32f
 
         if (mode == Mode.SNAKE) {
             java.util.Arrays.fill(snakeDrawFlags, 0.toByte())

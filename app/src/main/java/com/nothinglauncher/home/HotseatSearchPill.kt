@@ -110,15 +110,18 @@ class HotseatSearchPill @JvmOverloads constructor(
             lastGlassNight = isNight
             background = drawable
         }
-        findViewById<View?>(R.id.pillAccentDot)?.let { AccentTheme.tintDot(it, context) }
         val prefs = NothingPrefs.get(context)
+        val timerRunning = FocusTimerRepository.snapshot(context).running
+        findViewById<View?>(R.id.pillAccentDot)?.let { dot ->
+            AccentTheme.tintDot(dot, context)
+            dot.isVisible = timerRunning || FocusSoundEngine.isPlaying()
+        }
         val showPillMascot = prefs.showMascot && prefs.pipPresenceMode == NothingPrefs.PipPresenceMode.PILL
         findViewById<View?>(R.id.pillSearchIcon)?.isVisible = !showPillMascot
         findViewById<MascotView?>(R.id.pillMascot)?.let { mascot ->
             mascot.isVisible = showPillMascot
             if (showPillMascot) {
                 mascot.syncFromPrefs(context)
-                val timerRunning = FocusTimerRepository.snapshot(context).running
                 val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                 val isLate = prefs.nightDimDots && (hour >= 22 || hour < 6)
                 mascot.mood = when {

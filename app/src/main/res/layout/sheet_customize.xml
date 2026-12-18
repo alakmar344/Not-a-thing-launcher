@@ -80,7 +80,7 @@
         <LinearLayout
             android:id="@+id/themeCardObsidian"
             android:layout_width="0dp"
-            android:layout_height="84dp"
+            android:layout_height="88dp"
             android:layout_weight="1"
             android:background="@drawable/bg_card_obsidian_fixed"
             android:clickable="true"
@@ -93,26 +93,40 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta"
+                android:fontFamily="@font/plus_jakarta_semibold"
                 android:text="10:09"
-                android:textColor="#E4E3DE"
-                android:textSize="14sp" />
+                android:textColor="#F0EFEB"
+                android:textSize="15sp" />
 
-            <View
-                android:layout_width="22dp"
-                android:layout_height="3dp"
+            <LinearLayout
+                android:layout_width="36dp"
+                android:layout_height="10dp"
                 android:layout_marginTop="6dp"
-                android:layout_marginBottom="10dp"
-                android:background="#363844" />
+                android:layout_marginBottom="9dp"
+                android:background="@drawable/bg_pill_outline"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="4dp"
+                    android:layout_height="4dp"
+                    android:background="@drawable/dot_red" />
+
+                <View
+                    android:layout_width="14dp"
+                    android:layout_height="2dp"
+                    android:layout_marginStart="4dp"
+                    android:background="#62687C" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/themeLabelObsidian"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:maxLines="1"
                 android:text="@string/nt_theme_obsidian"
-                android:textColor="#E4E3DE"
+                android:textColor="#F0EFEB"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -124,7 +138,7 @@
         <LinearLayout
             android:id="@+id/themeCardPaper"
             android:layout_width="0dp"
-            android:layout_height="84dp"
+            android:layout_height="88dp"
             android:layout_weight="1"
             android:background="@drawable/bg_tile_light"
             android:clickable="true"
@@ -137,26 +151,40 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta"
+                android:fontFamily="@font/plus_jakarta_semibold"
                 android:text="10:09"
-                android:textColor="#26272C"
-                android:textSize="14sp" />
+                android:textColor="#23252C"
+                android:textSize="15sp" />
 
-            <View
-                android:layout_width="22dp"
-                android:layout_height="3dp"
+            <LinearLayout
+                android:layout_width="36dp"
+                android:layout_height="10dp"
                 android:layout_marginTop="6dp"
-                android:layout_marginBottom="10dp"
-                android:background="#DDDAD2" />
+                android:layout_marginBottom="9dp"
+                android:background="#E6E2D8"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="4dp"
+                    android:layout_height="4dp"
+                    android:background="@drawable/dot_red" />
+
+                <View
+                    android:layout_width="14dp"
+                    android:layout_height="2dp"
+                    android:layout_marginStart="4dp"
+                    android:background="#9A978F" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/themeLabelPaper"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:maxLines="1"
                 android:text="@string/nt_theme_alabaster"
-                android:textColor="#26272C"
+                android:textColor="#23252C"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -168,7 +196,7 @@
         <LinearLayout
             android:id="@+id/themeCardMonolith"
             android:layout_width="0dp"
-            android:layout_height="84dp"
+            android:layout_height="88dp"
             android:layout_weight="1"
             android:background="@drawable/bg_card_monolith_fixed"
             android:clickable="true"
@@ -179,19 +207,20 @@
             android:padding="10dp">
 
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
+                android:layout_width="40dp"
+                android:layout_height="16dp"
+                android:background="#15171F"
+                android:gravity="center"
                 android:orientation="horizontal">
 
                 <View
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:background="@drawable/bg_pill_white" />
+                    android:layout_width="16dp"
+                    android:layout_height="10dp"
+                    android:background="#F5F3EE" />
 
                 <View
                     android:layout_width="10dp"
-                    android:layout_height="14dp"
+                    android:layout_height="10dp"
                     android:layout_marginStart="4dp"
                     android:background="@drawable/dot_red" />
             </LinearLayout>
@@ -204,10 +233,10 @@
                 android:id="@+id/themeLabelMonolith"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:maxLines="1"
                 android:text="@string/nt_theme_monolith"
-                android:textColor="#E4E3DE"
+                android:textColor="#F0EFEB"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -219,7 +248,7 @@
         <LinearLayout
             android:id="@+id/themeCardLiquid"
             android:layout_width="0dp"
-            android:layout_height="84dp"
+            android:layout_height="88dp"
             android:layout_weight="1"
             android:background="@drawable/bg_tile_dark"
             android:clickable="true"
@@ -231,33 +260,33 @@
 
             <LinearLayout
                 android:id="@+id/themePreviewGlassChip"
-                android:layout_width="34dp"
-                android:layout_height="18dp"
+                android:layout_width="40dp"
+                android:layout_height="20dp"
                 android:background="@drawable/bg_pill_outline"
                 android:gravity="center"
                 android:orientation="horizontal">
 
                 <View
-                    android:layout_width="5dp"
-                    android:layout_height="5dp"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
                     android:background="@drawable/dot_red" />
 
                 <View
-                    android:layout_width="12dp"
-                    android:layout_height="2dp"
+                    android:layout_width="16dp"
+                    android:layout_height="2.5dp"
                     android:layout_marginStart="4dp"
-                    android:background="@color/text_secondary" />
+                    android:background="@color/text_primary" />
             </LinearLayout>
 
             <Space
                 android:layout_width="1dp"
-                android:layout_height="10dp" />
+                android:layout_height="9dp" />
 
             <TextView
                 android:id="@+id/themeLabelLiquid"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta"
+                android:fontFamily="@font/plus_jakarta_medium"
                 android:maxLines="1"
                 android:text="@string/nt_theme_crystal"
                 android:textColor="@color/text_primary"

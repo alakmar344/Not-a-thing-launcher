@@ -154,13 +154,13 @@ class EditorialClockView @JvmOverloads constructor(
         val h = (height - paddingTop - paddingRight).toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val textSize = min(h * 0.84f, w * 0.30f).coerceAtLeast(28f * density)
+        val textSize = min(h * 0.88f, w * 0.32f).coerceAtLeast(30f * density)
         digitPaint.textSize = textSize
 
         val hw = digitPaint.measureText(hourStr)
         val mw = digitPaint.measureText(minStr)
-        val dotR = (textSize * 0.048f).coerceIn(2.0f * density, 3.8f * density)
-        val colonGap = textSize * 0.24f
+        val dotR = (textSize * 0.052f).coerceIn(2.1f * density, 4.0f * density)
+        val colonGap = textSize * 0.25f
         val totalW = hw + colonGap + mw
 
         val startX = paddingLeft + ((w - totalW) * 0.5f).coerceAtLeast(0f)
@@ -172,8 +172,9 @@ class EditorialClockView @JvmOverloads constructor(
         val visualCenterY = baselineY + (digitPaint.ascent() + digitPaint.descent()) * 0.5f
         val sepY = textSize * 0.145f
         if (colonVisible) {
-            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 1.9f, glowPaint)
-            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 1.9f, glowPaint)
+            glowPaint.alpha = 72
+            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 2.25f, glowPaint)
+            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 2.25f, glowPaint)
             dotPaint.alpha = 255
         } else {
             dotPaint.alpha = 0x58

@@ -76,7 +76,7 @@ class DotGridDrawable(
         val tilePaint = Paint(Paint.ANTI_ALIAS_FLAG)
         if (!silkGradient) {
             gridPaint.shader = tileShader(pitch, dotRadiusDp * density, dotColor, tilePaint)
-            gridPaint.alpha = if (dimDots) 65 else 110
+            gridPaint.alpha = if (dimDots) 76 else 132
         }
         lightTile = if (!silkGradient && lightDotColor != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             tileShader(pitch, dotRadiusDp * density * 1.25f, lightDotColor, tilePaint)
@@ -189,9 +189,9 @@ class DotGridDrawable(
         if (vignette) {
             vignettePaint.shader = RadialGradient(
                 bounds.exactCenterX(), bounds.top + bounds.height() * 0.38f,
-                max(bounds.width(), bounds.height()) * 0.78f,
-                intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, (backgroundColor and 0x00FFFFFF) or 0xCC000000.toInt()),
-                floatArrayOf(0f, 0.45f, 1f),
+                max(bounds.width(), bounds.height()) * 0.80f,
+                intArrayOf(Color.TRANSPARENT, Color.TRANSPARENT, (backgroundColor and 0x00FFFFFF) or 0x7A000000),
+                floatArrayOf(0f, 0.50f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
@@ -263,19 +263,25 @@ class DotGridDrawable(
             val tier = VisualTier.current(context)
             val night = LiquidGlassDrawable.isNight(context)
             val isSilk = prefs.background == NothingPrefs.Background.SILK
+            val accent = AccentTheme.accentColor(context)
             val baseBg = context.getColor(R.color.nothing_bg)
-            val silkBot = if (night) 0xFF121319.toInt() else 0xFFEDEAE2.toInt()
-            val warmGlow = if (!fx.vignette) 0 else if (night) 0x161E202B else 0x34FFFFFF
+            val silkBot = if (night) 0xFF171A24.toInt() else 0xFFE6E2D7.toInt()
+            val warmGlow = when {
+                !fx.vignette -> 0
+                isSilk && night -> Color.argb(0x2E, Color.red(accent), Color.green(accent), Color.blue(accent))
+                night -> 0x26262B3A
+                else -> 0x52FFFFFF
+            }
             return DotGridDrawable(
                 density = context.resources.displayMetrics.density,
                 backgroundColor = baseBg,
                 dotColor = context.getColor(R.color.dot_off),
                 pitchDp = 19f,
-                dotRadiusDp = 0.62f,
+                dotRadiusDp = 0.68f,
                 vignette = fx.vignette,
                 lightDotColor = if (fx.backdropLight && !isSilk) context.getColor(R.color.dot_lit_ambient) else 0,
                 rippleEnabled = !isSilk && tier != VisualTier.Tier.LITE && VisualTier.motionAllowed(context),
-                rippleColor = AccentTheme.accentColor(context),
+                rippleColor = accent,
                 dimDots = isNightDimActive(context),
                 silkGradient = isSilk,
                 silkBottomColor = silkBot,

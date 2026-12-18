@@ -123,13 +123,13 @@ object CustomizeSheet {
                 card.scaleY = if (selected) 1.015f else 1f
             }
 
-            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF181920.toInt())
-            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF5F3EE.toInt())
-            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF21232B.toInt())
+            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF1F232F.toInt())
+            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF7F5F0.toInt())
+            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF111319.toInt())
             styleCard(
                 b.themeCardLiquid,
                 AccentTheme.SurfacePreset.LIQUID,
-                0xBD1D1F26.toInt(),
+                0xDA242937.toInt(),
                 useGlass = true
             )
             b.themePreviewGlassChip.background = LiquidGlassDrawable.forPill(launcher, radiusPx = 9f * d)
