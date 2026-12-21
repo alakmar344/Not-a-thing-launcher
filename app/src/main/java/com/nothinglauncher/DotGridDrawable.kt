@@ -250,7 +250,7 @@ class DotGridDrawable(
     companion object {
         private fun isNightDimActive(context: Context): Boolean {
             val prefs = NothingPrefs.get(context)
-            if (prefs.focusMode) return true
+            if (prefs.focusMode || com.nothinglauncher.mindful.FocusModes.shouldDimDots(prefs)) return true
             if (!prefs.nightDimDots) return false
             val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             return hour >= 22 || hour < 7

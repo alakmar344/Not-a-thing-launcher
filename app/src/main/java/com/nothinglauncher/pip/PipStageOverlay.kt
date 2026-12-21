@@ -94,6 +94,7 @@ class PipStageOverlay @JvmOverloads constructor(
 
     private var hostStarted = false
     private var observersActive = false
+    private var whisperObserversActive = false
     private var batteryRegistered = false
 
     // Telemetry state diffing
@@ -129,7 +130,10 @@ class PipStageOverlay @JvmOverloads constructor(
             NothingPrefs.K_PIP_FLAIR,
             NothingPrefs.K_PIP_SIZE,
             NothingPrefs.K_PIP_PINNED_MOOD,
-            NothingPrefs.K_PIP_NAME -> {
+            NothingPrefs.K_PIP_NAME,
+            NothingPrefs.K_HOME_MODE,
+            NothingPrefs.K_AUTO_SCHEDULE_MODES,
+            NothingPrefs.K_ULTRA_ECO -> {
                 if (isAttachedToWindow) refreshFromPrefs(reposition = true)
             }
             NothingPrefs.K_PIP_ANCHOR,
@@ -275,19 +279,36 @@ class PipStageOverlay @JvmOverloads constructor(
             hostStarted &&
             isStageEnabled() &&
             HomeSurfaceVisibility.isHostVisible(this)
+        val wantWhispers = want &&
+            prefs.pipWhispersEnabled &&
+            !prefs.focusMode &&
+            !com.nothinglauncher.mindful.FocusModes.shouldMuteWhispers(prefs)
         if (want && !observersActive) {
-            attachTelemetryObservers()
+            attachTelemetryObservers(wantWhispers)
         } else if (!want && observersActive) {
             detachTelemetryObservers()
+        } else if (want && wantWhispers != whisperObserversActive) {
+            syncWhisperObservers(wantWhispers)
         }
     }
 
-    private fun attachTelemetryObservers() {
+    private fun syncWhisperObservers(wantWhispers: Boolean) {
+        if (wantWhispers && !whisperObserversActive) {
+            whisperObserversActive = true
+            MediaSessionRepository.addListener(mediaListener)
+            val initialNotifs = NotificationDigestRepository.addListener(context, notifListener)
+            lastNotifCount = initialNotifs.totalCount
+            lastNotifPriority = initialNotifs.priorityCount
+        } else if (!wantWhispers && whisperObserversActive) {
+            whisperObserversActive = false
+            MediaSessionRepository.removeListener(mediaListener)
+            NotificationDigestRepository.removeListener(notifListener)
+        }
+    }
+
+    private fun attachTelemetryObservers(wantWhispers: Boolean) {
         observersActive = true
-        MediaSessionRepository.addListener(mediaListener)
-        val initialNotifs = NotificationDigestRepository.addListener(context, notifListener)
-        lastNotifCount = initialNotifs.totalCount
-        lastNotifPriority = initialNotifs.priorityCount
+        syncWhisperObservers(wantWhispers)
         FocusTimerRepository.addListener(timerListener)
         FocusSoundEngine.addListener(soundListener)
         if (!batteryRegistered) {
@@ -310,8 +331,7 @@ class PipStageOverlay @JvmOverloads constructor(
 
     private fun detachTelemetryObservers() {
         observersActive = false
-        MediaSessionRepository.removeListener(mediaListener)
-        NotificationDigestRepository.removeListener(notifListener)
+        syncWhisperObservers(false)
         FocusTimerRepository.removeListener(timerListener)
         FocusSoundEngine.removeListener(soundListener)
         if (batteryRegistered) {
@@ -331,11 +351,11 @@ class PipStageOverlay @JvmOverloads constructor(
             syncTelemetryAttachment()
             return
         }
-        if (!prefs.pipWhispersEnabled || prefs.focusMode) {
+        if (!prefs.pipWhispersEnabled || prefs.focusMode || com.nothinglauncher.mindful.FocusModes.shouldMuteWhispers(prefs)) {
             hideWhisper()
         }
         mascot.syncFromPrefs(context)
-        mascot.ambientIdleEnabled = prefs.pipAmbientEnabled
+        mascot.ambientIdleEnabled = prefs.pipAmbientEnabled && !prefs.ultraEcoMode
         val targetSizePx = (prefs.pipStageSize.dp * density + 0.5f).toInt()
         val lp = mascot.layoutParams
         if (lp != null && (lp.width != targetSizePx || lp.height != targetSizePx)) {
@@ -1135,7 +1155,7 @@ class PipStageOverlay @JvmOverloads constructor(
         forceInteractive: Boolean = false,
         onAction: (() -> Unit)? = null
     ) {
-        if (!prefs.pipWhispersEnabled || prefs.focusMode) return
+        if (!prefs.pipWhispersEnabled || prefs.focusMode || com.nothinglauncher.mindful.FocusModes.shouldMuteWhispers(prefs)) return
         val now = SystemClock.uptimeMillis()
         if (!forceInteractive && lastWhisperMs > 0L && now - lastWhisperMs < 950L) return
         lastWhisperMs = now

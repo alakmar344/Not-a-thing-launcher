@@ -235,7 +235,17 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
         dotsRail.setOnClickListener { stepPage(1) }
 
         val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (root.isAttachedToWindow && key != NothingPrefs.K_BENTO_PAGE) bind()
+            when (key) {
+                NothingPrefs.K_ACCENT_PALETTE,
+                NothingPrefs.K_FOCUS_MODE,
+                NothingPrefs.K_WIDGET_SURFACES,
+                NothingPrefs.K_HOME_MODE,
+                NothingPrefs.K_AUTO_SCHEDULE_MODES,
+                NothingPrefs.K_ULTRA_ECO,
+                "show_seconds",
+                "v13_clock_face",
+                "v17_bento_pages" -> if (root.isAttachedToWindow) bind()
+            }
         }
         val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
         val weatherListener: (WeatherRepository.Weather?) -> Unit = { if (root.isAttachedToWindow) bind() }

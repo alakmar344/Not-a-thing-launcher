@@ -37,7 +37,8 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
         var azimuth = 0f
         var stepsSinceBoot = -1
         var stepBaseline = -1
-        var registered = false
+        var registeredSensorType = -1
+        var lastVisible = false
 
         lateinit var cardRoot: View
         lateinit var dot: View
@@ -107,25 +108,33 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
         }
 
         fun updateSensorRegistration(visible: Boolean) {
+            lastVisible = visible
             if (sm == null) return
-            if (visible && !registered) {
-                sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)?.let {
-                    sm.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_UI)
-                }
-                sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)?.let {
-                    sm.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_UI)
-                }
-                registered = true
-            } else if (!visible && registered) {
+            val desiredType = if (!visible) -1 else if (stepMode) Sensor.TYPE_STEP_COUNTER else Sensor.TYPE_ROTATION_VECTOR
+            if (desiredType == registeredSensorType) return
+            if (registeredSensorType != -1) {
                 sm.unregisterListener(sensorListener)
-                registered = false
+                registeredSensorType = -1
+            }
+            if (desiredType != -1) {
+                val sensor = sm.getDefaultSensor(desiredType)
+                if (sensor != null) {
+                    val latencyUs = if (desiredType == Sensor.TYPE_STEP_COUNTER) 500_000 else 100_000
+                    sm.registerListener(sensorListener, sensor, SensorManager.SENSOR_DELAY_NORMAL, latencyUs)
+                    registeredSensorType = desiredType
+                }
             }
         }
 
         val prefs = com.nothinglauncher.NothingPrefs.get(ctx)
         lateinit var wrapper: LifecycleFrameLayout
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (wrapper.isAttachedToWindow) bind()
+        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            when (key) {
+                com.nothinglauncher.NothingPrefs.K_ACCENT_PALETTE,
+                com.nothinglauncher.NothingPrefs.K_FOCUS_MODE,
+                com.nothinglauncher.NothingPrefs.K_WIDGET_SURFACES,
+                com.nothinglauncher.NothingPrefs.K_HOME_MODE -> if (wrapper.isAttachedToWindow) bind()
+            }
         }
         wrapper = LifecycleFrameLayout(ctx) { visible ->
             updateSensorRegistration(visible)
@@ -152,6 +161,7 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
         cardRoot.setOnClickListener {
             Tactile.tick(it)
             stepMode = !stepMode
+            updateSensorRegistration(lastVisible)
             bind()
         }
         bind()

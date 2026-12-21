@@ -120,7 +120,13 @@ class DeskHudActivity : AppCompatActivity() {
                 deskCanvas.translationX = 0f
                 deskCanvas.translationY = 0f
             }
-            val delayMs = if (FocusTimerRepository.snapshot(this@DeskHudActivity).running) 500L else 1000L
+            val nowMs = System.currentTimeMillis()
+            val delayMs = when {
+                FocusTimerRepository.snapshot(this@DeskHudActivity).running ->
+                    FocusTimerRepository.nextTickDelayMs(this@DeskHudActivity, nowMs)
+                prefs.showSeconds -> (1000L - nowMs % 1000L).coerceAtLeast(250L)
+                else -> (60_000L - nowMs % 60_000L).coerceAtLeast(1000L)
+            }
             handler.postDelayed(this, delayMs)
         }
     }

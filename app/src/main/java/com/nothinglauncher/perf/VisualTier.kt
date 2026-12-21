@@ -98,6 +98,7 @@ object VisualTier {
     fun motionAllowed(context: Context): Boolean {
         if (testOverride != null) return false
         if (!ValueAnimator.areAnimatorsEnabled()) return false
+        if (NothingPrefs.get(context).ultraEcoMode) return false
         val pm = context.getSystemService(PowerManager::class.java)
         return pm?.isPowerSaveMode != true
     }
@@ -178,15 +179,15 @@ data class Effects(
     companion object {
         private val LITE = Effects(
             dotGlow = false, vignette = false, backdropLight = false, clockPowerOn = false,
-            sheetBlur = false, entranceMotion = false, visualizerFrameMs = 320L, pulseSteps = 6
+            sheetBlur = false, entranceMotion = false, visualizerFrameMs = 400L, pulseSteps = 4
         )
         private val BALANCED = Effects(
             dotGlow = true, vignette = true, backdropLight = false, clockPowerOn = true,
-            sheetBlur = false, entranceMotion = true, visualizerFrameMs = 140L, pulseSteps = 24
+            sheetBlur = false, entranceMotion = true, visualizerFrameMs = 220L, pulseSteps = 8
         )
         private val RICH = Effects(
             dotGlow = true, vignette = true, backdropLight = true, clockPowerOn = true,
-            sheetBlur = true, entranceMotion = true, visualizerFrameMs = 90L, pulseSteps = 0
+            sheetBlur = true, entranceMotion = true, visualizerFrameMs = 150L, pulseSteps = 10
         )
 
         /** pulseSteps = 0 means "every frame". */

@@ -99,9 +99,13 @@ object PipCompanionSheet {
         val nextTask = EssentialChecklist.nextPending(prefs.essentialNote)
         val habitLabel = HabitMatrixWidget.formattedHabitTitle(prefs)
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val savedToday = com.nothinglauncher.mindful.MindfulPauseManager.impulsesSavedToday(prefs)
+        val intention = com.nothinglauncher.mindful.MindfulPauseManager.activeIntention(prefs)
         return when {
             timer.running -> context.getString(R.string.nt_companion_focus, timer.display)
             nextTask != null -> "Next task: ${nextTask.text}"
+            savedToday > 0 -> "Saved $savedToday distracting tap${if (savedToday == 1) "" else "s"} today!"
+            intention.isNotBlank() -> "Focus: $intention"
             !habitDone && streak > 0 ->
                 "Keep your ${streak}d $habitLabel streak going!"
             !habitDone ->
@@ -373,8 +377,12 @@ object PipCompanionSheet {
             nameTv.text = prefs.pipName
             val effMood = selectedMoodOverride ?: resolveContextMood(activity)
             mascot.mood = effMood
-            moodBadge.text = moodLabel(effMood)
+            moodBadge.text = "${moodLabel(effMood)} · ${com.nothinglauncher.mindful.FocusModes.effectiveLabel(activity, prefs)}"
             moodBadge.setTextColor(AccentTheme.accentColor(activity))
+            moodBadge.setOnClickListener {
+                Tactile.tick(it)
+                com.nothinglauncher.mindful.MindfulPauseManager.showModeSheet(activity) { bind() }
+            }
             whisperTv.text = transientWhisper ?: resolveSmartWhisper(activity)
 
             val timer = FocusTimerRepository.snapshot(activity)
@@ -671,7 +679,7 @@ object PipCompanionSheet {
         syncMoodPills()
 
         // Command Search Tips strip
-        val tips = listOf("log", "pip dance", "pip flip", "=18% of 240", "25c to f", "timer 15m", "dice")
+        val tips = listOf("mode work", "pause", "eco", "log", "pip dance", "=18% of 240", "timer 15m")
         tips.forEachIndexed { idx, cmd ->
             val chip = TextView(activity).apply {
                 text = cmd

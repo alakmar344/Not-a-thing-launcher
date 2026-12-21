@@ -187,7 +187,8 @@ object NotificationDigestRepository {
 
     private fun scheduleRefresh() {
         mainHandler.removeCallbacks(resyncRunnable)
-        mainHandler.postDelayed(resyncRunnable, 200L)
+        // Coalesce bursty notification updates (downloads, chat storms) to slash IPC & wakeups.
+        mainHandler.postDelayed(resyncRunnable, 900L)
     }
 
     private fun notifyListeners() {

@@ -22,6 +22,7 @@
         <item>com.nothinglauncher.widgets.BentoStackWidget</item>
         <item>com.nothinglauncher.widgets.YearDotsWidget</item>
         <item>com.nothinglauncher.widgets.CompanionWidget</item>
+        <item>com.nothinglauncher.widgets.IntentionWidget</item>
     </string-array>
 
     <!-- Every app icon and label is rendered by the Not a Thing icon factory. -->

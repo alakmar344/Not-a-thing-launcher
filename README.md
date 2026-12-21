@@ -7,7 +7,7 @@ An independent, minimalist Android home screen built for phones first and adapti
 
 Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
 
-**Version 24** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 25** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
@@ -16,11 +16,11 @@ Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the No
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
 </p>
 
-## What's new in v24 (Elevated Craft, Cute & Useful Pip, and Multi-Day Habit Log)
+## What's new in v25 (Mindful Flow, Living Modes & True Zero-Idle Battery Engine)
 
-- **Multi-Day Interactive Habit Matrix & Midnight Rollover ([`HabitMatrixWidget`](app/src/main/java/com/nothinglauncher/widgets/HabitMatrixWidget.kt), [`DayRolloverWatcher`](app/src/main/java/com/nothinglauncher/DayRolloverWatcher.kt), [`CommandEngine`](app/src/main/java/com/nothinglauncher/search/CommandEngine.kt)):** Direct per-dot tapping across the 28-day (`7×4`) matrix, an interactive **Habit Log** sheet (`sheet_habit_log.xml`) with streak/best/28-day stats & habit presets, automatic calendar rollover via `DayRolloverWatcher` across widgets, `-1` Space, Desk HUD & Pip stage, and drawer `"log"` / `"habits"` / `"streak"` search commands.
-- **Plush, Useful Pip Companion ([`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt), [`PipCompanionSheet`](app/src/main/java/com/nothinglauncher/PipCompanionSheet.kt), [`PipStageOverlay`](app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt), [`CompanionWidget`](app/src/main/java/com/nothinglauncher/widgets/CompanionWidget.kt)):** Refined Pip with curved feeler antenna, plush rounded ear pods, rose-peach blush cheeks, brighter Sky Steel palette, custom name tap-to-rename, inline checklist tasks & quick task composer, customizable primary tap action (`Whisper`, `Hub`, `Focus`, `Tasks`, `Habit`), look/flair/stage-size controls, and context-aware whispers without robotic telemetry jargon.
-- **Tactile Materiality & Optical Depth ([`LiquidGlassDrawable`](app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt), [`IconFactory`](app/src/main/java/com/nothinglauncher/IconFactory.kt), [`DotGridDrawable`](app/src/main/java/com/nothinglauncher/DotGridDrawable.kt)):** Upgraded 3-stop sculpted frosted glass with optical edge bevels, higher-contrast dark slate studio tokens (`nt_ported.xml`, `nt_v12.xml`), satin multi-stop Mono/Glass icon housings, sculpted Media vinyl artwork, Hotseat accent dot & Search lens balance, and `CustomizeSheet` refinement.
+- **Zero-Battery Mindful App-Launch Pause ([`MindfulPauseManager`](app/src/main/java/com/nothinglauncher/mindful/MindfulPauseManager.kt), [`BreathRingView`](app/src/main/java/com/nothinglauncher/mindful/BreathRingView.kt), `sheet_mindful_pause.xml`):** Intercepts distracting apps directly inside `NothingLauncher.startActivitySafely()` (no `AccessibilityService`, no `UsageStats` polling, 0% background battery) with a frosted 24-dot breathing gate, daily open counter, Daily Intention reminder, **`Stay focused`** impulse-saved counter, and one-shot delayed launch bypass. Add any app in 1 tap from its long-press menu (`Mindful pause`) or the async picker in Settings.
+- **Context-Adaptive Living Modes & Daily Intention Widget ([`FocusModes`](app/src/main/java/com/nothinglauncher/mindful/FocusModes.kt), [`IntentionWidget`](app/src/main/java/com/nothinglauncher/widgets/IntentionWidget.kt)):** Switch between **Auto**, **Standard**, **Deep Work**, **Zen**, and **Night** (manual or opt-in zero-alarm time schedule) to adapt dot dimming, labels, whispers, accent warmth, and extra pause seconds. Adds the 17th home widget (**Daily Intention**) plus `mode`, `intent`, `pause`, and `eco` Command Search actions.
+- **True Zero-Idle Battery Overhaul ([`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt), [`HomeSurfaceVisibility`](app/src/main/java/com/nothinglauncher/perf/HomeSurfaceVisibility.kt), [`VisualTier`](app/src/main/java/com/nothinglauncher/perf/VisualTier.kt), [`NothingPrefs`](app/src/main/java/com/nothinglauncher/NothingPrefs.kt)):** Eliminated perpetual 22–31 fps Pip breathing & doze loops (resting Pip is now **0 fps**), defaulted clocks to minute-aligned wakeups (**60× fewer wakeups/hour**), added process-wide `ACTION_SCREEN_OFF` shutdown, gated `MediaDotsView` on occlusion/page visibility, switched `NothingPrefs` writes to non-blocking `apply()`, cached `MediaWidget` vinyl cover art & fixed nested `LayerDrawable` overdraw, split `CompassStepWidget` sensors with FIFO batching, throttled charging pulses, coalesced notification bursts (`900 ms`), lengthened weather retry backoff (`5 min`), filtered widget pref listeners, and added **Ultra Zero-Idle** mode.
 
 Full guide: [`docs/FEATURES.md`](docs/FEATURES.md).
 
@@ -55,11 +55,11 @@ run non-Paparazzi unit/Robolectric tests such as `VisualTierTest`, `LauncherRunt
 
 | | |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, AOSP extension points, v24 subsystems, baseline profile, and R8 reflection contract |
-| [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to Liquid Glass craft, Pip Companion, 28-day Habits, Setup Sharing, StandBy, Desk HUD & 16 widgets |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, AOSP extension points, v25 Mindful Flow & Zero-Idle subsystems, baseline profile, and R8 reflection contract |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to Mindful Pause, Living Modes, Ultra Zero-Idle, Liquid Glass, Pip Companion, 28-day Habits, Setup Sharing, StandBy, Desk HUD & 17 widgets |
 | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Visual golden tests (phone & tablet) and host notes |
 | [`docs/RELEASING.md`](docs/RELEASING.md) | How builds are published and installed as updates; GitHub secret signing |
-| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v24 |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v25 |
 | [`NOTICE`](NOTICE) | Third-party copyrights, AOSP Apache 2.0 & font attributions, and trademark disclaimer |
 | [`AGENTS.md`](AGENTS.md) | Rules for AI coding agents working in this repo |
 | [`docs/archive/`](docs/archive/) | Archived documentation for v15.6, v15, v13, v12, and pre-v11.0 releases |

@@ -285,6 +285,73 @@ object CommandEngine {
                     Toast.LENGTH_SHORT
                 ).show()
             }
+            low == "mode" || low == "modes" -> CommandResult(
+                Kind.ACTION, "MODE",
+                "Living Mode: ${com.nothinglauncher.mindful.FocusModes.effectiveLabel(context)}",
+                "Tap to switch Auto / Work / Zen / Night"
+            ) { ctx -> com.nothinglauncher.mindful.MindfulPauseManager.showModeSheet(ctx) }
+            low.startsWith("mode ") -> {
+                val target = low.removePrefix("mode ").trim()
+                val resolved = when {
+                    target.startsWith("aut") -> com.nothinglauncher.mindful.FocusModes.HomeMode.AUTO
+                    target.startsWith("std") || target.startsWith("sta") || target.startsWith("day") ->
+                        com.nothinglauncher.mindful.FocusModes.HomeMode.STANDARD
+                    target.startsWith("wor") || target.startsWith("deep") ->
+                        com.nothinglauncher.mindful.FocusModes.HomeMode.DEEP_WORK
+                    target.startsWith("zen") || target.startsWith("min") ->
+                        com.nothinglauncher.mindful.FocusModes.HomeMode.ZEN
+                    target.startsWith("nig") || target.startsWith("sle") ->
+                        com.nothinglauncher.mindful.FocusModes.HomeMode.NIGHT
+                    else -> null
+                }
+                resolved?.let { m ->
+                    CommandResult(
+                        Kind.ACTION, "MODE",
+                        "Switch to ${context.getString(m.labelRes)}",
+                        "Adapts dimming, labels, whispers & mindful pause"
+                    ) { ctx ->
+                        com.nothinglauncher.mindful.FocusModes.applyMode(ctx, m)
+                        Toast.makeText(ctx, ctx.getString(m.labelRes), Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            low.startsWith("intent ") && q.length > 7 -> {
+                val body = q.substring(7).trim()
+                CommandResult(
+                    Kind.ACTION, "INTENT",
+                    "Set today’s intention",
+                    body
+                ) { ctx ->
+                    com.nothinglauncher.mindful.MindfulPauseManager.setDailyIntention(NothingPrefs.get(ctx), body)
+                    AccentTheme.notifyThemeChanged()
+                    Toast.makeText(ctx, "Intention set", Toast.LENGTH_SHORT).show()
+                }
+            }
+            low == "pause" || low == "mindful" || low == "detox" -> {
+                val p = NothingPrefs.get(context)
+                val saved = com.nothinglauncher.mindful.MindfulPauseManager.impulsesSavedToday(p)
+                CommandResult(
+                    Kind.ACTION, "PAUSE",
+                    "Mindful Pause (${p.mindfulPackages.size} apps)",
+                    "$saved impulses saved today · tap to configure"
+                ) { ctx -> com.nothinglauncher.mindful.MindfulPauseManager.showAppsPickerSheet(ctx) }
+            }
+            low == "eco" || low == "ultra eco" || low == "zero idle" -> {
+                val p = NothingPrefs.get(context)
+                CommandResult(
+                    Kind.ACTION, "ECO",
+                    if (p.ultraEcoMode) "Disable Ultra Zero-Idle" else "Enable Ultra Zero-Idle",
+                    "0 fps static rest · no blinks, ripples, or blur"
+                ) { ctx ->
+                    val prefs = NothingPrefs.get(ctx)
+                    prefs.ultraEcoMode = !prefs.ultraEcoMode
+                    Toast.makeText(
+                        ctx,
+                        if (prefs.ultraEcoMode) "Ultra Zero-Idle on" else "Balanced Zero-Idle on",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
             low == "caffeine" || low == "awake" -> CommandResult(
                 Kind.ACTION, "CMD",
                 if (NothingPrefs.get(context).caffeineEnabled) "Disable Caffeine (Screen Awake)" else "Enable Caffeine (Keep Screen On)",

@@ -105,8 +105,20 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
                 updateTicker()
             }
         }
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (wrapper.isAttachedToWindow) bind()
+        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            when (key) {
+                NothingPrefs.K_ACCENT_PALETTE,
+                NothingPrefs.K_FOCUS_MODE,
+                NothingPrefs.K_WIDGET_SURFACES,
+                NothingPrefs.K_HOME_MODE,
+                "v13_timer_duration",
+                "v13_timer_remaining",
+                "v13_timer_end_at",
+                "v13_timer_running",
+                "v13_timer_stopwatch",
+                "v13_sw_accum",
+                "v13_sw_start" -> if (wrapper.isAttachedToWindow) bind()
+            }
         }
 
         wrapper = LifecycleFrameLayout(ctx) { visible ->

@@ -460,7 +460,119 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // 4. ESSENTIAL SPACE, DESK HUD & PRIVACY
+        // 4. LIVING MODES & MINDFUL FLOW (v25)
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_mindful), accent())
+        SettingsUi.card(secondaryCol).also { card ->
+            val modeEntries = com.nothinglauncher.mindful.FocusModes.HomeMode.entries
+            val modeRow = SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_home_mode),
+                null,
+                modeEntries.map { getString(it.shortLabelRes) },
+                modeEntries.indexOf(prefs.homeMode).coerceAtLeast(0)
+            ) { idx ->
+                com.nothinglauncher.mindful.FocusModes.applyMode(this, modeEntries[idx])
+                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                refreshAll()
+            }
+            val autoSchedSw = SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_auto_schedule),
+                getString(R.string.nt_setting_auto_schedule_sub),
+                prefs.autoScheduleModes
+            ) {
+                prefs.autoScheduleModes = it
+                AccentTheme.notifyThemeChanged()
+                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                refreshAll()
+            }
+            dynamicRow(card, getString(R.string.nt_setting_daily_intention), subProvider = {
+                com.nothinglauncher.mindful.MindfulPauseManager.activeIntention(prefs)
+                    .ifBlank { getString(R.string.nt_intention_empty) }
+            }) {
+                com.nothinglauncher.mindful.MindfulPauseManager.showIntentionEditor(this) { refreshAll() }
+            }
+            val mindfulSw = SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_mindful_pause),
+                getString(R.string.nt_setting_mindful_pause_sub),
+                prefs.mindfulPauseEnabled
+            ) { prefs.mindfulPauseEnabled = it }
+            val pauseSecChoices = listOf(3, 5, 8)
+            SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_mindful_seconds),
+                null,
+                pauseSecChoices.map { "${it}s" },
+                pauseSecChoices.indexOf(prefs.mindfulPauseSeconds).takeIf { it >= 0 } ?: 0
+            ) { idx ->
+                prefs.mindfulPauseSeconds = pauseSecChoices[idx]
+            }
+            SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_mindful_strengthen),
+                null,
+                prefs.mindfulStrengthenInModes
+            ) { prefs.mindfulStrengthenInModes = it }
+            dynamicRow(card, getString(R.string.nt_setting_mindful_apps), subProvider = {
+                getString(
+                    R.string.nt_setting_mindful_apps_sub,
+                    prefs.mindfulPackages.size,
+                    com.nothinglauncher.mindful.MindfulPauseManager.impulsesSavedToday(prefs)
+                )
+            }) {
+                com.nothinglauncher.mindful.MindfulPauseManager.showAppsPickerSheet(this) { refreshAll() }
+            }
+            SettingsUi.infoRow(
+                card,
+                getString(R.string.nt_mindful_saved_stat),
+                getString(
+                    R.string.nt_mindful_saved_fmt,
+                    com.nothinglauncher.mindful.MindfulPauseManager.impulsesSavedToday(prefs),
+                    prefs.mindfulTotalSaved
+                )
+            )
+            statusRefreshers += {
+                @Suppress("UNCHECKED_CAST")
+                (modeRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(
+                    modeEntries.indexOf(prefs.homeMode).coerceAtLeast(0)
+                )
+                autoSchedSw.setChecked(prefs.autoScheduleModes, animate = false, notify = false)
+                mindfulSw.setChecked(prefs.mindfulPauseEnabled, animate = false, notify = false)
+            }
+        }
+
+        // 4b. BATTERY & ZERO-IDLE (v25)
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_battery), accent())
+        SettingsUi.card(secondaryCol).also { card ->
+            val ecoSw = SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_ultra_eco),
+                getString(R.string.nt_setting_ultra_eco_sub),
+                prefs.ultraEcoMode
+            ) {
+                prefs.ultraEcoMode = it
+                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                refreshAll()
+            }
+            val statusRow = SettingsUi.infoRow(
+                card,
+                getString(R.string.nt_battery_status_title),
+                getString(
+                    if (prefs.ultraEcoMode) R.string.nt_battery_status_eco
+                    else R.string.nt_battery_status_zero
+                )
+            )
+            statusRefreshers += {
+                ecoSw.setChecked(prefs.ultraEcoMode, animate = false, notify = false)
+                statusRow.rowSubtitle.text = getString(
+                    if (prefs.ultraEcoMode) R.string.nt_battery_status_eco
+                    else R.string.nt_battery_status_zero
+                )
+            }
+        }
+
+        // 5. ESSENTIAL SPACE, DESK HUD & PRIVACY
         SettingsUi.section(secondaryCol, getString(R.string.nt_section_essential), accent())
         SettingsUi.card(secondaryCol).also { card ->
             SettingsUi.actionRow(card, getString(R.string.nt_setting_desk_hud), null) {
@@ -554,7 +666,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.actionRow(card, getString(R.string.nt_setting_advanced), null) {
                 Intents.start(this, Intent(this, com.android.launcher3.settings.SettingsActivity::class.java))
             }
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "20" }))
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "25" }))
         }
         refreshAll()
     }

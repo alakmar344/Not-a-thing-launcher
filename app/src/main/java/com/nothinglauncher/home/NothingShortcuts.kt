@@ -29,6 +29,16 @@ import com.nothinglauncher.icons.NothingIconLogic
  */
 object NothingShortcuts {
 
+    val TOGGLE_MINDFUL: SystemShortcut.Factory<NothingLauncher> =
+        SystemShortcut.Factory { launcher, itemInfo, originalView ->
+            val component = itemInfo.targetComponent ?: return@Factory null
+            val pkg = component.packageName
+            if (pkg == launcher.packageName || pkg.isBlank()) return@Factory null
+            if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) return@Factory null
+            val isPaused = pkg in NothingPrefs.get(launcher).mindfulPackages
+            ToggleMindfulShortcut(launcher, itemInfo, originalView, pkg, isPaused)
+        }
+
     val HIDE_IN_VAULT: SystemShortcut.Factory<NothingLauncher> =
         SystemShortcut.Factory { launcher, itemInfo, originalView ->
             val component = itemInfo.targetComponent ?: return@Factory null
@@ -51,6 +61,35 @@ object NothingShortcuts {
             if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) return@Factory null
             ChangeIconShortcut(launcher, itemInfo, originalView, component)
         }
+
+    private class ToggleMindfulShortcut(
+        launcher: NothingLauncher,
+        itemInfo: ItemInfo,
+        originalView: View,
+        private val pkg: String,
+        private val currentlyPaused: Boolean
+    ) : SystemShortcut<NothingLauncher>(
+        R.drawable.ic_focus,
+        if (currentlyPaused) R.string.nt_mindful_shortcut_remove else R.string.nt_mindful_shortcut_add,
+        launcher,
+        itemInfo,
+        originalView
+    ) {
+        override fun onClick(view: View) {
+            dismissTaskMenuView(mTarget)
+            val prefs = NothingPrefs.get(mTarget)
+            prefs.mindfulPackages = if (currentlyPaused) {
+                prefs.mindfulPackages - pkg
+            } else {
+                prefs.mindfulPackages + pkg
+            }
+            Toast.makeText(
+                mTarget,
+                if (currentlyPaused) R.string.nt_mindful_shortcut_removed else R.string.nt_mindful_shortcut_added,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
 
     private class HideInVaultShortcut(
         launcher: NothingLauncher,

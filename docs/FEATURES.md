@@ -1,8 +1,14 @@
 # Features
 
-Not a Thing Launcher **v24** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a **zero-idle occlusion/sleep engine (`HomeSurfaceVisibility`)**, [`DayRolloverWatcher`](../app/src/main/java/com/nothinglauncher/DayRolloverWatcher.kt) midnight rollover sync, ART `profileinstaller` AOT compilation, warm **Plus Jakarta Sans** architectural typography, elevated dark slate & sculpted `0.75–0.85dp` frosted glass framing (`LiquidGlassDrawable`), the plush & genuinely practical **Pip** companion implanted into Home's `DragLayer` ([`PipStageOverlay`](../app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt) with configurable size/finish/flair/tap-action, edge-peek bezel tuck, transient contextual Whisper Bubbles, drag-and-drop & checklist task actions) alongside interactive `PipCompanionSheet` & **Pip Companion** widget, frosted [`NothingFolderIcon`](../app/src/main/java/com/nothinglauncher/home/NothingFolderIcon.kt) Home folders, continuous gesture-coupled `RenderEffect` blur, label-free floating Dock, spring-gliding controls, surgical dot-matrix craft inside instrument widgets (`BatteryDotsView`, `BatteryCalendarWidget`, `WeatherDotsView`, `DotRingGaugeView`, interactive 28-day `HabitMatrixWidget`), idle vinyl cover-art [`MediaWidget`](../app/src/main/java/com/nothinglauncher/widgets/MediaWidget.kt), scientific Command Search (`log`/`habits`/`streak`), and offline encrypted backups across Android 8.0 – 17.
+Not a Thing Launcher **v25** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with **Zero-Battery Mindful App Pause**, **Context-Adaptive Living Modes** (`Auto · Standard · Deep Work · Zen · Night`), the **Daily Intention** widget, and a **true zero-idle battery engine (`0 fps` resting Pip, minute-aligned clocks, instant screen-off shutdown, and Ultra Zero-Idle)** alongside [`DayRolloverWatcher`](../app/src/main/java/com/nothinglauncher/DayRolloverWatcher.kt), ART `profileinstaller`, warm **Plus Jakarta Sans** typography, sculpted `LiquidGlassDrawable` framing, **Pip**, frosted folders, 17 widgets, scientific Command Search, and offline encrypted backups across Android 8.0 – 17.
 
 All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. Historical v15.6, v15, v13, v12, and pre-v11 feature catalogs live under [`archive/`](archive/).
+
+## Mindful Flow, Living Modes & True Zero-Idle Battery (v25)
+
+- **Zero-Battery Mindful App Pause ([`MindfulPauseManager`](../app/src/main/java/com/nothinglauncher/mindful/MindfulPauseManager.kt), [`BreathRingView`](../app/src/main/java/com/nothinglauncher/mindful/BreathRingView.kt)):** Tag any app via long-press → **Mindful pause** or Settings → **Modes & Mindful Flow** → **Protected apps** (with a 1-tap **Add social apps** helper). Every launch shows a calm frosted 24-dot breathing gate with today's open count, active Mode badge, Daily Intention, **`Stay focused`** impulse-saved button, and delayed one-shot bypass — no `AccessibilityService` or background polling.
+- **Context-Adaptive Living Modes ([`FocusModes`](../app/src/main/java/com/nothinglauncher/mindful/FocusModes.kt)):** Switch between **Auto**, **Standard**, **Deep Work**, **Zen**, and **Night** from Customize → Mode pill, Pip Hub, `IntentionWidget`, Command Search (`mode work`, `mode zen`, `mode night`), or Settings — with opt-in zero-alarm time scheduling (`09:00–17:00` Work, `22:00–07:00` Night).
+- **True Zero-Idle Battery Engine:** Resting Pip sits at `0 fps` (no perpetual breathing or doze loops), clocks default to minute-aligned wakeups (60× fewer wakeups/hour), `ACTION_SCREEN_OFF` shuts down all loops immediately, `MediaDotsView` pauses when hidden or off-page, sensors are single-mode and FIFO-batched, and **Ultra Zero-Idle** disables decorative blinks, ripples, blur, and charging pulses completely.
 
 ## Pip Mascot & Softened Materiality
 
@@ -53,7 +59,7 @@ Launch from Customize, Drawer Header button, Desk Briefing widget, or a home ges
 
 Swipe right from Home page 0 to reveal Daily Briefing (greeting, weather pill, alarm & calendar event), Hardware Switchboard, Scratchpad Note & local `.m4a` Voice Memos, Focus Timer / Stopwatch + **Procedural Soundscapes**, **On-Device Notification Digest**, Device Vitals, plus Tablet Habit Matrix check-in and Now Playing Media Deck (with full card-area swipe-to-dismiss and strict listener teardown on close).
 
-## 16 Dot-Matrix Widgets
+## 17 Dot-Matrix Widgets
 
 Available under *Not a Thing* in `Customize → Widgets`:
 
@@ -73,6 +79,7 @@ Available under *Not a Thing* in `Customize → Widgets`:
 14. **Bento Stack (`BentoStackWidget`)** — Vertically swipeable Clock, Weather, Battery, Focus & Year card stack with edge indicator rail.
 15. **Year Progress (`YearDotsWidget`)** — 365/366-dot year grid highlighting today in your accent color.
 16. **Pip Companion (`CompanionWidget`)** — Live animated Pip mascot widget reacting to Focus Timer, charging state, active media, daily habits, cached weather, and night hours with tap mood cycling.
+17. **Daily Intention (`IntentionWidget`)** — Zero-timer card displaying your active Living Mode, one-line Daily Intention, saved impulse shield count, and `ECO` badge.
 
 ## Offline Command Search, 3-Mode Smart Drawer & Hidden Vault
 

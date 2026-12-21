@@ -117,6 +117,16 @@ class NothingLauncher : Launcher() {
         when (key) {
             NothingPrefs.K_CAFFEINE -> applyCaffeineFlag()
             NothingPrefs.K_HIDE_HOME_LABELS -> applyHomeLabelsVisibility()
+            NothingPrefs.K_HOME_MODE,
+            NothingPrefs.K_AUTO_SCHEDULE_MODES,
+            NothingPrefs.K_ULTRA_ECO -> {
+                applyBackdrop()
+                applyHomeLabelsVisibility()
+                refreshDrawerHeader()
+                refreshSearchPillVisibility()
+                pipStage?.refreshFromPrefs(reposition = false)
+                com.nothinglauncher.AccentTheme.notifyThemeChanged()
+            }
             NothingPrefs.K_SHOW_SEARCH_PILL -> refreshSearchPillVisibility()
             NothingPrefs.K_HIDDEN_PACKAGES -> {
                 refreshHiddenApps()
@@ -253,6 +263,7 @@ class NothingLauncher : Launcher() {
 
     private var appliedBackground: NothingPrefs.Background? = null
     private var appliedTier: VisualTier.Tier? = null
+    private var appliedHomeMode: com.nothinglauncher.mindful.FocusModes.HomeMode? = null
 
     override fun onStart() {
         super.onStart()
@@ -288,6 +299,13 @@ class NothingLauncher : Launcher() {
         refreshSearchPillVisibility()
         applyHomeLabelsVisibility()
         pipStage?.refreshFromPrefs(reposition = false)
+        // Re-evaluate zero-alarm Living Mode schedule cleanly on every resume.
+        val effectiveMode = com.nothinglauncher.mindful.FocusModes.resolveEffectiveMode(prefs)
+        if (appliedHomeMode != null && appliedHomeMode != effectiveMode) {
+            applyBackdrop()
+            com.nothinglauncher.AccentTheme.notifyThemeChanged()
+        }
+        appliedHomeMode = effectiveMode
         if (appliedDrawerMode != null && appliedDrawerMode != prefs.drawerLayoutMode) {
             (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
         }
@@ -381,6 +399,7 @@ class NothingLauncher : Launcher() {
         HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
+        com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         super.onDestroy()
     }
 
@@ -398,6 +417,7 @@ class NothingLauncher : Launcher() {
         appliedAccent = prefs.accentPalette
         appliedNightDim = prefs.nightDimDots
         appliedFocus = prefs.focusMode
+        appliedHomeMode = com.nothinglauncher.mindful.FocusModes.resolveEffectiveMode(prefs)
         val bg = ContextCompat.getColor(this, R.color.nothing_bg)
         when (prefs.background) {
             NothingPrefs.Background.DOTS,
@@ -750,7 +770,7 @@ class NothingLauncher : Launcher() {
     }
 
     private fun applyHomeLabelsVisibility() {
-        val visible = !prefs.hideHomeLabels
+        val visible = !prefs.hideHomeLabels && !com.nothinglauncher.mindful.FocusModes.shouldCalmLabels(prefs)
         fun applyContainer(vg: ViewGroup?, targetVisible: Boolean) {
             if (vg == null) return
             for (i in 0 until vg.childCount) {
@@ -915,6 +935,7 @@ class NothingLauncher : Launcher() {
         return Stream.concat(
             super.getSupportedShortcuts() as Stream<SystemShortcut.Factory<*>>,
             Stream.of(
+                NothingShortcuts.TOGGLE_MINDFUL,
                 NothingShortcuts.CHANGE_ICON,
                 NothingShortcuts.RENAME_APP,
                 NothingShortcuts.HIDE_IN_VAULT
@@ -923,6 +944,21 @@ class NothingLauncher : Launcher() {
     }
 
     override fun startActivitySafely(v: View?, intent: Intent?, item: ItemInfo?): RunnableList? {
+        val targetComp = intent?.component ?: item?.targetComponent
+        val targetPkg = targetComp?.packageName ?: intent?.`package`
+        if (targetPkg != null && com.nothinglauncher.mindful.MindfulPauseManager.shouldIntercept(this, targetPkg)) {
+            val appLabel = item?.title?.toString()?.takeIf { it.isNotBlank() } ?: run {
+                try {
+                    packageManager.getApplicationLabel(packageManager.getApplicationInfo(targetPkg, 0)).toString()
+                } catch (_: Throwable) {
+                    targetPkg.substringAfterLast('.')
+                }
+            }
+            com.nothinglauncher.mindful.MindfulPauseManager.showPauseSheet(this, appLabel, targetPkg) {
+                startActivitySafely(v, intent, item)
+            }
+            return null
+        }
         val list = super.startActivitySafely(v, intent, item)
         if (list != null) {
             val comp = intent?.component ?: item?.targetComponent

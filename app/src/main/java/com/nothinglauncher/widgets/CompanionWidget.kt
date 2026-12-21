@@ -187,8 +187,26 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bind()
+        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            when (key) {
+                NothingPrefs.K_ACCENT_PALETTE,
+                NothingPrefs.K_FOCUS_MODE,
+                NothingPrefs.K_WIDGET_SURFACES,
+                NothingPrefs.K_NIGHT_DIM,
+                NothingPrefs.K_SHOW_MASCOT,
+                NothingPrefs.K_PIP_FINISH,
+                NothingPrefs.K_PIP_FLAIR,
+                NothingPrefs.K_PIP_PINNED_MOOD,
+                NothingPrefs.K_PIP_NAME,
+                NothingPrefs.K_PIP_AMBIENT,
+                NothingPrefs.K_ICON_SHAPE,
+                NothingPrefs.K_HOME_MODE,
+                NothingPrefs.K_AUTO_SCHEDULE_MODES,
+                NothingPrefs.K_ULTRA_ECO,
+                "v13_habit_dates",
+                "v13_habit_title",
+                "v13_essential_note" -> if (root.isAttachedToWindow) bind()
+            }
         }
         val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
         val timerListener: () -> Unit = { if (root.isAttachedToWindow) bind() }

@@ -62,7 +62,8 @@ object AccentTheme {
         "toggles" to R.string.element_toggles,
         "bento_stack" to R.string.nt_bento_widget_label,
         "year_dots" to R.string.nt_year_widget_label,
-        "companion" to R.string.element_companion
+        "companion" to R.string.element_companion,
+        "intention" to R.string.nt_element_intention
     )
 
     private val CONTRAST_MAP: Map<String, WidgetSurface> = mapOf(
@@ -82,7 +83,8 @@ object AccentTheme {
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
         "year_dots" to WidgetSurface.PAPER,
-        "companion" to WidgetSurface.GLASS
+        "companion" to WidgetSurface.GLASS,
+        "intention" to WidgetSurface.GLASS
     )
 
     private val LIQUID_MAP: Map<String, WidgetSurface> = mapOf(
@@ -102,7 +104,8 @@ object AccentTheme {
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
         "year_dots" to WidgetSurface.GLASS,
-        "companion" to WidgetSurface.GLASS
+        "companion" to WidgetSurface.GLASS,
+        "intention" to WidgetSurface.GLASS
     )
 
     fun applySurfacePreset(context: Context, preset: SurfacePreset) {
@@ -214,7 +217,7 @@ object AccentTheme {
         val prefs = NothingPrefs.get(context)
         return when {
             prefs.focusMode -> ContextCompat.getColor(context, R.color.text_secondary)
-            else -> rawAccentColor(context)
+            else -> com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs) ?: rawAccentColor(context)
         }
     }
 

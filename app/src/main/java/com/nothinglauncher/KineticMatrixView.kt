@@ -434,6 +434,11 @@ class KineticMatrixView @JvmOverloads constructor(
                         if (maxMoveSq < 0.0004f) idleGravityTicks++ else idleGravityTicks = 0
                         if (idleGravityTicks >= 20 && (hasSensorSample || idleGravityTicks >= 28)) {
                             gravitySleeping = true
+                            // Drop sensor hub polling when Eco / Battery Saver is active so settled beads burn 0% CPU.
+                            if (com.nothinglauncher.perf.HomeSurfaceVisibility.isUltraEco(context) && sensorRegistered) {
+                                sensorManager?.unregisterListener(this@KineticMatrixView)
+                                sensorRegistered = false
+                            }
                             invalidate()
                             return
                         }
@@ -461,6 +466,7 @@ class KineticMatrixView @JvmOverloads constructor(
         idleGravityTicks = 0
         if (gravitySleeping && running && mode == Mode.GRAVITY) {
             gravitySleeping = false
+            updateRunning()
             removeCallbacks(ticker)
             post(ticker)
         }
@@ -474,15 +480,11 @@ class KineticMatrixView @JvmOverloads constructor(
             visibility == VISIBLE &&
             isShown &&
             com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this)
-        val wantSensor = shouldRun && mode == Mode.GRAVITY && accelSensor != null
+        val wantSensor = shouldRun && mode == Mode.GRAVITY && accelSensor != null &&
+            !(gravitySleeping && com.nothinglauncher.perf.HomeSurfaceVisibility.isUltraEco(context))
         if (wantSensor && !sensorRegistered) {
-            val rate = if (VisualTier.current(context) == VisualTier.Tier.RICH) {
-                SensorManager.SENSOR_DELAY_UI
-            } else {
-                SensorManager.SENSOR_DELAY_NORMAL
-            }
             sensorRegistered = sensorManager?.registerListener(
-                this, accelSensor, rate
+                this, accelSensor, SensorManager.SENSOR_DELAY_NORMAL, 100_000
             ) == true
         } else if (!wantSensor && sensorRegistered) {
             sensorManager?.unregisterListener(this)

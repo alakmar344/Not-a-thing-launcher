@@ -567,26 +567,33 @@ class MascotView @JvmOverloads constructor(
                 triggerIdleBeatAndBlink(now)
             }
 
+            // Re-check visibility/alpha inside the runnable so occluded or faded hosts drop straight to 0 fps.
+            if (!HomeSurfaceVisibility.isActive(this@MascotView) || alpha <= 0.01f) {
+                running = false
+                blinking = false
+                blinkFactor = 0f
+                blinkProgress = 0f
+                doubleBlinkPending = false
+                return
+            }
+
             val continuous = needsContinuousLoop()
-            val gentleIdle = needsGentleIdleLoop()
-            if (continuous || gentleIdle || reactionActive || beaconFlare > 0f || cozyDoze || liftFactor > 0.02f) {
+            val hasDynamicPhase = continuous || reactionActive || beaconFlare > 0f || liftFactor > 0.02f
+            if (hasDynamicPhase) {
                 animPhase = (animPhase + dt * 2.6f) % (Math.PI.toFloat() * 200f)
                 if (ambientIdleEnabled) spawnAmbientLoopParticles(em, dt)
             }
 
             invalidate()
             val gazeMoving = abs(targetLookX - renderLookX) > 0.008f || abs(targetLookY - renderLookY) > 0.008f
-            val activeMotion = blinking || continuous || reactionActive || beaconFlare > 0f ||
+            val activeMotion = blinking || reactionActive || beaconFlare > 0f ||
                 hasLiveParticles || earWiggleTimer > 0f || liftFactor > 0.02f ||
                 abs(windLeanDeg) > 0.1f || abs(antennaLagDeg) > 0.1f || abs(antennaLagVel) > 0.2f ||
-                cozyDoze || gazeMoving || waveFactor > 0.01f
-            if (activeMotion) {
-                postDelayed(this, 32L)
-            } else if (gentleIdle) {
-                // Lightweight ~22 fps gentle living breath when actively on Home
-                postDelayed(this, 44L)
-            } else {
-                scheduleNextBlink()
+                gazeMoving || waveFactor > 0.01f
+            when {
+                activeMotion -> postDelayed(this, 32L)
+                continuous -> postDelayed(this, 100L) // Calm 10 fps only while actively jamming/dizzy/excited
+                else -> scheduleNextBlink() // True 0 fps resting idle!
             }
         }
     }
@@ -1397,24 +1404,18 @@ class MascotView @JvmOverloads constructor(
         em == Mood.CALM || em == Mood.CURIOUS || em == Mood.HAPPY ||
             em == Mood.GUARDIAN || em == Mood.STARTLED || em == Mood.HELPING
 
-    private fun needsGentleIdleLoop(): Boolean {
-        if (!ambientIdleEnabled || cozyDoze) return false
-        val em = resolveEffectiveMood()
-        return em == Mood.CALM || em == Mood.HAPPY || em == Mood.CURIOUS ||
-            em == Mood.GUARDIAN || em == Mood.HELPING
-    }
+    private fun needsGentleIdleLoop(): Boolean = false
 
     private fun needsContinuousLoop(): Boolean {
-        if (!ambientIdleEnabled) return false
+        if (!ambientIdleEnabled || NothingPrefs.get(context).ultraEcoMode) return false
         val em = resolveEffectiveMood()
-        return em == Mood.FOCUS || em == Mood.JAMMING || em == Mood.CHARGING ||
-            em == Mood.SLEEPY || em == Mood.THINKING || em == Mood.DIZZY ||
-            em == Mood.LOVE || em == Mood.PROUD || em == Mood.SMART || em == Mood.EXCITED
+        // Only genuinely active motion moods animate continuously; resting, focus, charging, and doze stay at 0 fps.
+        return em == Mood.JAMMING || em == Mood.DIZZY || em == Mood.EXCITED
     }
 
     private fun scheduleNextBlink() {
         removeCallbacks(blinkTriggerRunnable)
-        if (!running || !ambientIdleEnabled) return
+        if (!running || !ambientIdleEnabled || NothingPrefs.get(context).ultraEcoMode) return
         val em = resolveEffectiveMood()
         if (isIdleBlinkMood(em)) {
             postDelayed(blinkTriggerRunnable, IDLE_BLINK_INTERVAL_MS)
@@ -1424,7 +1425,7 @@ class MascotView @JvmOverloads constructor(
     private fun updateAnimationLoop() {
         val tierOk = VisualTier.current(context) != VisualTier.Tier.LITE
         val motionOk = !staticPreview && !isInEditMode && VisualTier.motionAllowed(context) && tierOk
-        val shouldRun = motionOk && HomeSurfaceVisibility.isActive(this)
+        val shouldRun = motionOk && alpha > 0.01f && HomeSurfaceVisibility.isActive(this)
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(frameRunnable)
@@ -1435,7 +1436,7 @@ class MascotView @JvmOverloads constructor(
             nextIdleTickAtMs = now + IDLE_BLINK_INTERVAL_MS
             val activeReactionLive = activeReaction != null &&
                 (now - reactionStartMs < reactionDurationMs)
-            if (needsContinuousLoop() || needsGentleIdleLoop() || blinking || activeReactionLive || beaconFlare > 0f) {
+            if (needsContinuousLoop() || blinking || activeReactionLive || beaconFlare > 0f) {
                 post(frameRunnable)
             } else {
                 scheduleNextBlink()
@@ -1666,8 +1667,8 @@ class MascotView @JvmOverloads constructor(
         val effLookX = if (running && !staticPreview) renderLookX else (lookX + idleGlanceX).coerceIn(-1f, 1f)
         val effLookY = if (running && !staticPreview) renderLookY else (lookY + idleGlanceY).coerceIn(-1f, 1f)
 
-        // Motion & grounded elevation offsets (gentle living breath when ambient idle is active)
-        val breathPhase = if (ambientIdleEnabled && !staticPreview && running && !cozyDoze) {
+        // Gentle living breath only while actively animating (never loops at rest -> 0 fps idle).
+        val breathPhase = if (ambientIdleEnabled && !staticPreview && running && !cozyDoze && needsContinuousLoop()) {
             sin(animPhase * 0.85f)
         } else 0f
         val liftDp = liftFactor * size * 0.075f
@@ -2390,7 +2391,7 @@ class MascotView @JvmOverloads constructor(
     private companion object {
         const val BODY_STEPS = 56
         const val MAX_PARTICLES = 8
-        const val IDLE_BLINK_INTERVAL_MS = 4200L
+        const val IDLE_BLINK_INTERVAL_MS = 12_000L
         const val COZY_DOZE_IDLE_MS = 45_000L
         const val PK_NOTE = 0
         const val PK_HEART = 1
