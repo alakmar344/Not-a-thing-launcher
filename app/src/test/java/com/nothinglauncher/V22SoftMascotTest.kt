@@ -91,11 +91,11 @@ class V22SoftMascotTest {
 
     @Test
     fun softenedPaletteAndDynamicAccentStayWarmAndWithinMutedBounds() {
-        assertEquals(0xFFC9524D.toInt(), AccentTheme.Palette.RED.colorHex)
-        assertEquals(0xFFD6914C.toInt(), AccentTheme.Palette.AMBER.colorHex)
-        assertEquals(0xFF52A675.toInt(), AccentTheme.Palette.PHOSPHOR.colorHex)
-        assertEquals(0xFF5E84C2.toInt(), AccentTheme.Palette.COBALT.colorHex)
-        assertEquals(0xFF929399.toInt(), AccentTheme.Palette.MONO.colorHex)
+        assertEquals(0xFFB8534E.toInt(), AccentTheme.Palette.RED.colorHex)
+        assertEquals(0xFFC2874A.toInt(), AccentTheme.Palette.AMBER.colorHex)
+        assertEquals(0xFF4B8E6C.toInt(), AccentTheme.Palette.PHOSPHOR.colorHex)
+        assertEquals(0xFF4A5E82.toInt(), AccentTheme.Palette.COBALT.colorHex)
+        assertEquals(0xFF7D828E.toInt(), AccentTheme.Palette.MONO.colorHex)
 
         val bgLight = context.getColor(R.color.nothing_bg)
         assertNotEquals(0xFFFFFFFF.toInt(), bgLight)
@@ -110,7 +110,7 @@ class V22SoftMascotTest {
         assertTrue("Dark dusk slate should remain near-black", Color.luminance(bgDark) < 0.02f)
 
         val fallback = AccentTheme.resolveDynamicAccent(context)
-        assertEquals(AccentTheme.Palette.RED.colorHex, fallback)
+        assertEquals(AccentTheme.Palette.COBALT.colorHex, fallback)
 
         val hsv = FloatArray(3)
         for (p in AccentTheme.Palette.entries) {

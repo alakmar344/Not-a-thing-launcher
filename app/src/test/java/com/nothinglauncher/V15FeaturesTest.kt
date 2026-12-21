@@ -69,7 +69,7 @@ class V15FeaturesTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        LauncherPrefs.get(context).putSync(LauncherPrefs.THEMED_ICONS.to(false))
+        com.android.launcher3.graphics.ThemeManager.INSTANCE.get(context).isMonoThemeEnabled = false
         prefs = NothingPrefs.get(context)
         prefs.accentPalette = AccentTheme.Palette.RED
         prefs.focusMode = false
@@ -285,12 +285,12 @@ class V15FeaturesTest {
 
         prefs.caffeineEnabled = true
         shadowOf(Looper.getMainLooper()).idle()
-        val flagsOn = launcher.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        val flagsOn = launcher.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         assertTrue("Caffeine should set FLAG_KEEP_SCREEN_ON immediately", flagsOn != 0)
 
         prefs.caffeineEnabled = false
         shadowOf(Looper.getMainLooper()).idle()
-        val flagsOff = launcher.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        val flagsOff = launcher.window!!.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         assertEquals(0, flagsOff)
 
         launcher.stateManager.goToState(LauncherState.ALL_APPS, false)

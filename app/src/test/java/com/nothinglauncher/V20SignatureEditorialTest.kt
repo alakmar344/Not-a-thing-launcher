@@ -88,9 +88,25 @@ class V20SignatureEditorialTest {
         val listeners = mutableListOf<DeviceProfile.OnDeviceProfileChangeListener>()
         val actCtx = object : ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark), ActivityContext {
             private val dp by lazy { InvariantDeviceProfile.INSTANCE.get(this).getDeviceProfile(this) }
+            private val lifecycleRegistry by lazy { androidx.lifecycle.LifecycleRegistry(this) }
+            private val savedStateController by lazy { androidx.savedstate.SavedStateRegistryController.create(this) }
+            private val cleanupSet by lazy { com.android.launcher3.util.WeakCleanupSet(this) }
+            private val cache by lazy { com.android.launcher3.util.ViewCache() }
+            private val component by lazy {
+                com.android.launcher3.dagger.LauncherComponentProvider.get(this)
+                    .activityContextComponentBuilder
+                    .activityContext(this)
+                    .setAllAppsPreloaded(false)
+                    .build() as com.android.launcher3.dagger.ActivityContextComponent
+            }
             override fun getDragLayer(): BaseDragLayer<*> = throw UnsupportedOperationException()
             override fun getDeviceProfile(): DeviceProfile = dp
             override fun getOnDeviceProfileChangeListeners(): MutableList<DeviceProfile.OnDeviceProfileChangeListener> = listeners
+            override fun getActivityComponent(): com.android.launcher3.dagger.ActivityContextComponent = component
+            override fun getViewCache(): com.android.launcher3.util.ViewCache = cache
+            override fun getOwnerCleanupSet(): com.android.launcher3.util.WeakCleanupSet = cleanupSet
+            override val savedStateRegistry: androidx.savedstate.SavedStateRegistry get() = savedStateController.savedStateRegistry
+            override val lifecycle: androidx.lifecycle.Lifecycle get() = lifecycleRegistry
         }
         val inflated = LayoutInflater.from(actCtx).cloneInContext(actCtx).inflate(R.layout.folder_icon, null)
         assertTrue(inflated is NothingFolderIcon)
