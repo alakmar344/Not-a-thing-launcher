@@ -1,10 +1,22 @@
-# ART Baseline Profile for Not a Thing Launcher v22
-# Targets hot cold-start, workspace/drawer scroll, icon rendering, zero-idle gating, and dot-matrix draw paths.
+# ART Baseline Profile for Not a Thing Launcher v26
+# Targets hot cold-start, adaptive posture, state store, tactile engine, workspace/drawer scroll, and dot-matrix draw paths.
 
 Lcom/nothinglauncher/NothingApplication;
 HSPLcom/nothinglauncher/NothingApplication;-><init>()V
 HSPLcom/nothinglauncher/NothingApplication;->onCreate()V
 HSPLcom/nothinglauncher/NothingApplication;->onTrimMemory(I)V
+Lcom/nothinglauncher/core/LauncherStateStore;
+HSPLcom/nothinglauncher/core/LauncherStateStore;->notifyKeyChanged(Ljava/lang/String;)V
+Lcom/nothinglauncher/core/SystemEventHub;
+Lcom/nothinglauncher/core/LauncherBridge;
+HSPLcom/nothinglauncher/core/LauncherBridge;->maybeInterceptLaunch(Landroid/content/Context;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)Z
+Lcom/nothinglauncher/core/DevicePostureManager;
+HSPLcom/nothinglauncher/core/DevicePostureManager;->snapshot(Landroid/content/Context;)Lcom/nothinglauncher/core/DevicePostureManager$PostureSnapshot;
+HSPLcom/nothinglauncher/core/DevicePostureManager;->policy(Lcom/nothinglauncher/core/DevicePostureManager$PostureSnapshot;)Lcom/nothinglauncher/core/DevicePostureManager$AdaptivePolicy;
+Lcom/nothinglauncher/core/TactileEngine;
+HSPLcom/nothinglauncher/core/TactileEngine;->shouldPlayAudio(Lcom/nothinglauncher/core/TactileEngine$Cue;ZZZZZIZ)Z
+Lcom/nothinglauncher/BigScreenUi;
+Lcom/nothinglauncher/DayRolloverWatcher;
 Lcom/nothinglauncher/NothingPrefs;
 HSPLcom/nothinglauncher/NothingPrefs;->getBool(Ljava/lang/String;Z)Z
 HSPLcom/nothinglauncher/NothingPrefs;->getInt(Ljava/lang/String;I)I
@@ -15,6 +27,9 @@ HSPLcom/nothinglauncher/perf/VisualTier;->motionAllowed(Landroid/content/Context
 Lcom/nothinglauncher/perf/HomeSurfaceVisibility;
 HSPLcom/nothinglauncher/perf/HomeSurfaceVisibility;->isActive(Landroid/view/View;Ljava/lang/Boolean;)Z
 HSPLcom/nothinglauncher/perf/HomeSurfaceVisibility;->isHostVisible(Landroid/view/View;)Z
+Lcom/nothinglauncher/mindful/FocusModes;
+Lcom/nothinglauncher/mindful/MindfulPauseManager;
+Lcom/nothinglauncher/mindful/BreathRingView;
 Lcom/nothinglauncher/AccentTheme;
 HSPLcom/nothinglauncher/AccentTheme;->applyWidgetSurface(Landroid/view/View;Landroid/content/Context;Ljava/lang/String;Z)V
 Lcom/nothinglauncher/DotFont;
@@ -78,11 +93,17 @@ HSPLcom/nothinglauncher/home/NothingLauncher;->onCreate(Landroid/os/Bundle;)V
 HSPLcom/nothinglauncher/home/NothingLauncher;->onResume()V
 HSPLcom/nothinglauncher/home/NothingLauncher;->applyDockGlass()V
 HSPLcom/nothinglauncher/home/NothingLauncher;->updateOpticalDepth()V
+Lcom/nothinglauncher/home/CustomizeSheet;
 Lcom/nothinglauncher/home/HotseatSearchPill;
 HSPLcom/nothinglauncher/home/HotseatSearchPill;->onMeasure(II)V
 Lcom/nothinglauncher/home/NothingFolderIcon;
 HSPLcom/nothinglauncher/home/NothingFolderIcon$GlassPreviewBackground;->drawBackground(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/space/EssentialSpaceOverlay;
+Lcom/nothinglauncher/settings/NothingSettingsActivity;
+Lcom/nothinglauncher/SettingsUi;
+Lcom/nothinglauncher/Sheets;
+Lcom/nothinglauncher/DeskHudActivity;
+Lcom/nothinglauncher/NothingDreamService;
 Lcom/nothinglauncher/drawer/NothingAllAppsContainerView;
 HSPLcom/nothinglauncher/drawer/NothingAllAppsContainerView;->applyCategoriesIfNeeded(Z)V
 Lcom/nothinglauncher/drawer/NothingSearchAdapterProvider;
@@ -106,9 +127,11 @@ Lcom/nothinglauncher/widgets/BatteryCalendarWidget;
 Lcom/nothinglauncher/widgets/WeatherWidget;
 Lcom/nothinglauncher/widgets/DeskBriefingWidget;
 Lcom/nothinglauncher/widgets/YearDotsWidget;
+Lcom/nothinglauncher/widgets/IntentionWidget;
 Lcom/nothinglauncher/widgets/BentoStackWidget;
 Lcom/nothinglauncher/widgets/CompanionWidget;
 Lcom/nothinglauncher/WeatherRepository;
+Lcom/nothinglauncher/MediaSessionRepository;
 Lcom/nothinglauncher/NotificationDigestRepository;
 Lcom/nothinglauncher/HardwareControlRepository;
 Lcom/nothinglauncher/FocusSoundEngine;

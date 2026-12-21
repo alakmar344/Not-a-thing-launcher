@@ -1,14 +1,14 @@
 // AOSP frameworks/libs/systemui/iconloaderlib (icon shapes, badging, themed icons).
 plugins {
-    id 'com.android.library'
+    alias(libs.plugins.android.library)
 }
 
 def src = rootProject.file('third_party/aosp/systemui/iconloaderlib')
 
 android {
     namespace 'com.android.launcher3.icons'
-    compileSdk 35
-    defaultConfig { minSdk 26 }
+    compileSdk libs.versions.compileSdk.get().toInteger()
+    defaultConfig { minSdk libs.versions.minSdk.get().toInteger() }
     sourceSets {
         main {
             java.srcDirs = ["$src/src"]
@@ -24,6 +24,6 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.core:core:1.12.0'
-    implementation 'androidx.annotation:annotation:1.7.1'
+    implementation libs.androidx.core
+    implementation libs.androidx.annotation
 }
