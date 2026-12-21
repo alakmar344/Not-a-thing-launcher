@@ -2,7 +2,7 @@ package com.nothinglauncher
 
 import android.content.ComponentCallbacks2
 import com.android.launcher3.LauncherApplication
-import com.android.launcher3.LauncherPrefs
+import com.android.launcher3.graphics.ThemeManager
 import com.nothinglauncher.core.LauncherBridge
 import com.nothinglauncher.mindful.MindfulPauseManager
 import com.nothinglauncher.perf.VisualTier
@@ -53,9 +53,8 @@ class NothingApplication : LauncherApplication() {
     private fun applyFirstRunDefaults() {
         val prefs = NothingPrefs.get(this)
         if (prefs.defaultsApplied) return
-        // Monochrome (themed) app icons are the Not a Thing look; users can turn them off in
-        // Home settings. Apps without a monochrome layer keep their colour icon (stock behaviour).
-        LauncherPrefs.get(this).put(LauncherPrefs.THEMED_ICONS.to(true))
+        // Monochrome/calm app icons are the default look; users can turn them off in Appearance.
+        ThemeManager.INSTANCE.get(this).isMonoThemeEnabled = true
         prefs.defaultsApplied = true
     }
 }

@@ -29,7 +29,7 @@ class NothingFolderIcon @JvmOverloads constructor(
         setFolderBackground(GlassPreviewBackground(context))
     }
 
-    private class GlassPreviewBackground(private val ctx: Context) : PreviewBackground() {
+    private class GlassPreviewBackground(private val ctx: Context) : PreviewBackground(ctx) {
         private var boxSize = 0
         private var boxLeft = 0
         private var boxTop = 0

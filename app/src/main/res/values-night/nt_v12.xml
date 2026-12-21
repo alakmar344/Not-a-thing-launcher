@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Quiet satin surface stops (Dark / Deep Charcoal Slate). -->
 <resources>
-    <color name="dot_lit_ambient">#4A4E5E</color>
-    <color name="tile_sheen_top">#232734</color>
-    <color name="tile_sheen_bottom">#15171F</color>
+    <color name="dot_lit_ambient">#3B414E</color>
+    <color name="tile_sheen_top">#1B1F27</color>
+    <color name="tile_sheen_bottom">#161920</color>
 </resources>

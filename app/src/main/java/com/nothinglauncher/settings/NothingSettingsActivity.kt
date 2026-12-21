@@ -223,7 +223,7 @@ class NothingSettingsActivity : AppCompatActivity() {
         // 1. HOME
         SettingsUi.section(leftList, getString(R.string.section_home), accent())
         SettingsUi.card(leftList).also { card ->
-            val currentGridName = InvariantDeviceProfile.getCurrentGridName(this).orEmpty()
+            val currentGridName = LauncherPrefs.get(this).get(LauncherPrefs.GRID_NAME).orEmpty()
             val dynamicOptions = try {
                 InvariantDeviceProfile.INSTANCE.get(this).parseAllGridOptions(this)
                     .distinctBy { it.name }
@@ -245,7 +245,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 SettingsUi.choiceRow(
                     card, getString(R.string.nt_setting_grid), null,
                     gridLabels, current
-                ) { InvariantDeviceProfile.INSTANCE.get(this).setCurrentGrid(this, grids[it]) }
+                ) { InvariantDeviceProfile.INSTANCE.get(this).setCurrentGrid(grids[it]) }
             } else {
                 val displayGrid = currentGridName.takeIf { it.isNotBlank() }?.replace("_by_", " × ") ?: "Auto"
                 SettingsUi.infoRow(
@@ -275,235 +275,9 @@ class NothingSettingsActivity : AppCompatActivity() {
             ) { prefs.lockHomeLayout = it }
         }
 
-        // 2. LOOK & PHYSICS (Unified — single Icon aesthetic control, zero duplication)
-        SettingsUi.section(leftList, getString(R.string.nt_section_personalize), accent())
+        // 2. MODES & MINDFUL FLOW (calm operational defaults come before customization)
+        SettingsUi.section(leftList, getString(R.string.nt_section_mindful), accent())
         SettingsUi.card(leftList).also { card ->
-            SettingsUi.accentSwatchRow(card, getString(R.string.nt_setting_accent), {
-                getString(prefs.accentPalette.labelRes)
-            }) {
-                applySettingsBackdrop()
-                tintAllSectionDots(binding.settingsRoot)
-                refreshAll()
-            }
-
-            val iconStyles = NothingPrefs.IconStyle.entries
-            SettingsUi.choiceRow(
-                card,
-                getString(R.string.nt_setting_icon_style),
-                null,
-                listOf(
-                    getString(R.string.nt_chip_ink),
-                    getString(R.string.nt_chip_pure),
-                    getString(R.string.nt_chip_matrix),
-                    getString(R.string.nt_chip_glass)
-                ),
-                iconStyles.indexOf(NothingIconLogic.currentStyle(this)).coerceAtLeast(0)
-            ) { idx ->
-                NothingIconLogic.applyStyle(this, iconStyles[idx])
-            }
-
-            val iconShapes = NothingPrefs.IconShape.entries
-            SettingsUi.choiceRow(
-                card,
-                getString(R.string.nt_setting_icon_shape),
-                null,
-                listOf(getString(R.string.nt_shape_squircle), getString(R.string.nt_shape_circle)),
-                iconShapes.indexOf(NothingIconLogic.currentShape(this)).coerceAtLeast(0)
-            ) { idx ->
-                NothingIconLogic.applyShape(this, iconShapes[idx])
-            }
-
-            dynamicRow(card, getString(R.string.nt_setting_icon_pack), subProvider = {
-                val pkg = prefs.iconPackPackage
-                if (pkg.isBlank()) getString(R.string.nt_icon_pack_system)
-                else IconPackManager.listInstalledPacks(this).firstOrNull { it.packageName == pkg }?.label ?: pkg
-            }) {
-                val packs = IconPackManager.listInstalledPacks(this)
-                val labels = listOf(getString(R.string.nt_icon_pack_system)) + packs.map { it.label }
-                val idx = if (prefs.iconPackPackage.isBlank()) 0
-                else (packs.indexOfFirst { it.packageName == prefs.iconPackPackage } + 1).coerceAtLeast(0)
-                pickChoice(R.string.nt_setting_icon_pack, labels, idx) { picked ->
-                    prefs.iconPackPackage = if (picked == 0) "" else packs[picked - 1].packageName
-                    NothingIconLogic.refreshAll(this)
-                }
-            }
-
-            val bgEntries = listOf(
-                NothingPrefs.Background.DOTS,
-                NothingPrefs.Background.SILK,
-                NothingPrefs.Background.BLACK,
-                NothingPrefs.Background.WALLPAPER
-            )
-            SettingsUi.choiceRow(
-                card, getString(R.string.setting_background), null,
-                listOf(
-                    getString(R.string.nt_chip_grid),
-                    getString(R.string.nt_chip_silk),
-                    getString(R.string.bg_black),
-                    getString(R.string.bg_wallpaper)
-                ),
-                bgEntries.indexOf(prefs.background).coerceAtLeast(0)
-            ) {
-                prefs.background = bgEntries[it]
-                applySettingsBackdrop()
-            }
-
-            SettingsUi.actionRow(
-                card,
-                getString(R.string.nt_setting_widget_surfaces),
-                null
-            ) {
-                CustomizeSheet.showWidgetSurfacesSheet(this)
-            }
-
-            SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_night_dim), null,
-                prefs.nightDimDots
-            ) {
-                prefs.nightDimDots = it
-                applySettingsBackdrop()
-            }
-
-            SettingsUi.switchRow(
-                card,
-                getString(R.string.nt_setting_tactile_sound),
-                getString(R.string.nt_setting_tactile_sound_sub),
-                prefs.tactileSound
-            ) { prefs.tactileSound = it }
-
-            SettingsUi.actionRow(
-                card,
-                getString(R.string.nt_setting_sound_preview),
-                getString(R.string.nt_setting_sound_preview_sub),
-                trailingIcon = R.drawable.ic_volume
-            ) {
-                val am = getSystemService(android.media.AudioManager::class.java)
-                if (am != null && am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) {
-                    android.widget.Toast.makeText(
-                        this,
-                        R.string.nt_setting_sound_preview_silent,
-                        android.widget.Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    com.nothinglauncher.core.TactileEngine.play(
-                        this,
-                        com.nothinglauncher.core.TactileEngine.Cue.FOCUS_BELL,
-                        previewForce = true
-                    )
-                }
-            }
-
-            val showMascotSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_show_mascot),
-                getString(R.string.nt_setting_show_mascot_sub),
-                prefs.showMascot
-            ) { enabled ->
-                prefs.showMascot = enabled
-                refreshAll()
-                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { m ->
-                    if (enabled) m.reactTap()
-                }
-            }
-
-            val presenceModes = listOf(
-                NothingPrefs.PipPresenceMode.STAGE,
-                NothingPrefs.PipPresenceMode.PILL,
-                NothingPrefs.PipPresenceMode.WIDGET_ONLY
-            )
-            val presenceRow = SettingsUi.choiceRow(
-                card, getString(R.string.nt_setting_pip_presence), null,
-                listOf(
-                    getString(R.string.nt_pip_presence_stage),
-                    getString(R.string.nt_pip_presence_pill),
-                    getString(R.string.nt_pip_presence_widget)
-                ),
-                presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
-            ) { prefs.pipPresenceMode = presenceModes[it] }
-
-            val whispersSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_pip_whispers),
-                getString(R.string.nt_setting_pip_whispers_sub),
-                prefs.pipWhispersEnabled
-            ) { prefs.pipWhispersEnabled = it }
-
-            val ambientSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_pip_ambient),
-                getString(R.string.nt_setting_pip_ambient_sub),
-                prefs.pipAmbientEnabled
-            ) { prefs.pipAmbientEnabled = it }
-
-            val chirpsSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_pip_chirps),
-                getString(R.string.nt_setting_pip_chirps_sub),
-                prefs.pipSoundChirps
-            ) { prefs.pipSoundChirps = it }
-
-            statusRefreshers += {
-                showMascotSw.setChecked(prefs.showMascot, animate = false, notify = false)
-                @Suppress("UNCHECKED_CAST")
-                (presenceRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(
-                    presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
-                )
-                whispersSw.setChecked(prefs.pipWhispersEnabled, animate = false, notify = false)
-                ambientSw.setChecked(prefs.pipAmbientEnabled, animate = false, notify = false)
-                chirpsSw.setChecked(prefs.pipSoundChirps, animate = false, notify = false)
-            }
-
-            SettingsUi.actionRow(
-                card, getString(R.string.nt_setting_pip_reset),
-                getString(R.string.nt_setting_pip_reset_sub)
-            ) {
-                prefs.resetPipPerch()
-                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.reactTap()
-                android.widget.Toast.makeText(this, R.string.nt_pip_reset_done, android.widget.Toast.LENGTH_SHORT).show()
-            }
-
-            SettingsUi.actionRow(card, getString(R.string.nt_choose_wallpaper), null, trailingIcon = R.drawable.ic_wallpaper) {
-                Intents.openWallpaperPicker(this)
-            }
-        }
-
-        // 3. GESTURES & HOME CLEANLINESS
-        SettingsUi.section(leftList, getString(R.string.nt_section_gestures), accent())
-        SettingsUi.card(leftList).also { card ->
-            SettingsUi.switchRow(card, getString(R.string.nt_setting_hide_labels), null, prefs.hideHomeLabels) {
-                prefs.hideHomeLabels = it
-            }
-            SettingsUi.switchRow(card, getString(R.string.nt_setting_search_pill), null, prefs.showSearchPill) {
-                prefs.showSearchPill = it
-            }
-            val modes = listOf(
-                NothingPrefs.DrawerLayoutMode.GRID,
-                NothingPrefs.DrawerLayoutMode.LIST,
-                NothingPrefs.DrawerLayoutMode.CATEGORIES
-            )
-            SettingsUi.choiceRow(
-                card, getString(R.string.nt_setting_drawer_mode), null,
-                listOf(
-                    getString(R.string.drawer_mode_grid),
-                    getString(R.string.drawer_mode_list),
-                    getString(R.string.drawer_mode_cats)
-                ),
-                modes.indexOf(prefs.drawerLayoutMode).coerceAtLeast(0)
-            ) { prefs.drawerLayoutMode = modes[it] }
-
-            SettingsUi.switchRow(card, getString(R.string.nt_setting_drawer_recents), null, prefs.showDrawerRecents) {
-                prefs.showDrawerRecents = it
-            }
-            dynamicRow(card, getString(R.string.nt_setting_gesture_down), subProvider = { gestureLabel(prefs.swipeDownAction) }) {
-                pickGesture(R.string.nt_setting_gesture_down, { prefs.swipeDownAction }) { prefs.swipeDownAction = it }
-            }
-            dynamicRow(card, getString(R.string.nt_setting_gesture_dtap), subProvider = { gestureLabel(prefs.doubleTapAction) }) {
-                pickGesture(R.string.nt_setting_gesture_dtap, { prefs.doubleTapAction }) { prefs.doubleTapAction = it }
-            }
-            dynamicRow(card, getString(R.string.nt_setting_gesture_pinch), subProvider = { gestureLabel(prefs.pinchAction) }) {
-                pickGesture(R.string.nt_setting_gesture_pinch, { prefs.pinchAction }) { prefs.pinchAction = it }
-            }
-        }
-
-        // 4. LIVING MODES & MINDFUL FLOW (v25)
-        SettingsUi.section(secondaryCol, getString(R.string.nt_section_mindful), accent())
-        SettingsUi.card(secondaryCol).also { card ->
             val modeEntries = com.nothinglauncher.mindful.FocusModes.HomeMode.entries
             val modeRow = SettingsUi.choiceRow(
                 card,
@@ -583,7 +357,57 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // 4b. BATTERY & ZERO-IDLE (v25)
+        // 3. STANDBY, FOCUS & PRIVACY
+        SettingsUi.section(leftList, getString(R.string.nt_section_essential), accent())
+        SettingsUi.card(leftList).also { card ->
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_desk_hud), null) {
+                DeskHudActivity.launch(this)
+            }
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_dream), null) {
+                Intents.openDreamSettings(this)
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_mode), null, prefs.focusMode) {
+                prefs.focusMode = it
+                applySettingsBackdrop()
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), null, prefs.deskKeepAwake) {
+                prefs.deskKeepAwake = it
+            }
+            SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_focus_auto_sound),
+                null,
+                prefs.focusAutoSound
+            ) {
+                prefs.focusAutoSound = it
+            }
+            dynamicRow(card, getString(R.string.nt_setting_world_zone), subProvider = { prefs.worldClockZoneId }) {
+                val zones = listOf(
+                    "UTC", "America/New_York", "America/Los_Angeles", "Europe/London",
+                    "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"
+                )
+                pickChoice(R.string.nt_setting_world_zone, zones, zones.indexOf(prefs.worldClockZoneId)) {
+                    prefs.worldClockZoneId = zones[it]
+                }
+            }
+            dynamicRow(card, getString(R.string.nt_setting_habit_title), subProvider = { prefs.habitTitle }) {
+                Sheets.showTextInput(
+                    this,
+                    getString(R.string.habit_rename_title),
+                    getString(R.string.habit_rename_hint),
+                    prefs.habitTitle,
+                    maxLength = 20
+                ) { updated ->
+                    if (updated.isNotBlank()) prefs.habitTitle = updated.uppercase()
+                    refreshAll()
+                }
+            }
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_open_vault), null) {
+                HiddenVaultSheet.openWithAuth(this) { refreshAll() }
+            }
+        }
+
+        // 4. BATTERY & ZERO-IDLE
         SettingsUi.section(secondaryCol, getString(R.string.nt_section_battery), accent())
         SettingsUi.card(secondaryCol).also { card ->
             val ecoSw = SettingsUi.switchRow(
@@ -638,56 +462,6 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // 5. ESSENTIAL SPACE, DESK HUD & PRIVACY
-        SettingsUi.section(secondaryCol, getString(R.string.nt_section_essential), accent())
-        SettingsUi.card(secondaryCol).also { card ->
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_desk_hud), null) {
-                DeskHudActivity.launch(this)
-            }
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_dream), null) {
-                Intents.openDreamSettings(this)
-            }
-            SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_mode), null, prefs.focusMode) {
-                prefs.focusMode = it
-                applySettingsBackdrop()
-            }
-            SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), null, prefs.deskKeepAwake) {
-                prefs.deskKeepAwake = it
-            }
-            SettingsUi.switchRow(
-                card,
-                getString(R.string.nt_setting_focus_auto_sound),
-                null,
-                prefs.focusAutoSound
-            ) {
-                prefs.focusAutoSound = it
-            }
-            dynamicRow(card, getString(R.string.nt_setting_world_zone), subProvider = { prefs.worldClockZoneId }) {
-                val zones = listOf(
-                    "UTC", "America/New_York", "America/Los_Angeles", "Europe/London",
-                    "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Tokyo", "Australia/Sydney"
-                )
-                pickChoice(R.string.nt_setting_world_zone, zones, zones.indexOf(prefs.worldClockZoneId)) {
-                    prefs.worldClockZoneId = zones[it]
-                }
-            }
-            dynamicRow(card, getString(R.string.nt_setting_habit_title), subProvider = { prefs.habitTitle }) {
-                Sheets.showTextInput(
-                    this,
-                    getString(R.string.habit_rename_title),
-                    getString(R.string.habit_rename_hint),
-                    prefs.habitTitle,
-                    maxLength = 20
-                ) { updated ->
-                    if (updated.isNotBlank()) prefs.habitTitle = updated.uppercase()
-                    refreshAll()
-                }
-            }
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_open_vault), null) {
-                HiddenVaultSheet.openWithAuth(this) { refreshAll() }
-            }
-        }
-
         // 5. PERMISSIONS & CAPABILITIES
         SettingsUi.section(secondaryCol, getString(R.string.setting_capabilities), accent())
         SettingsUi.card(secondaryCol).also { card ->
@@ -703,6 +477,232 @@ class NothingSettingsActivity : AppCompatActivity() {
                 if (city.isEmpty()) getString(R.string.setting_weather_auto)
                 else getString(R.string.setting_weather_manual, city)
             }) { showWeatherCityEditor() }
+        }
+
+        // 6. CUSTOMIZATION (placed cleanly at the end so defaults feel effortless and serene)
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_customize), accent())
+        SettingsUi.card(secondaryCol).also { card ->
+            SettingsUi.accentSwatchRow(card, getString(R.string.nt_setting_accent), {
+                getString(prefs.accentPalette.labelRes)
+            }) {
+                applySettingsBackdrop()
+                tintAllSectionDots(binding.settingsRoot)
+                refreshAll()
+            }
+
+            val bgEntries = listOf(
+                NothingPrefs.Background.SILK,
+                NothingPrefs.Background.DOTS,
+                NothingPrefs.Background.BLACK,
+                NothingPrefs.Background.WALLPAPER
+            )
+            SettingsUi.choiceRow(
+                card, getString(R.string.setting_background), null,
+                listOf(
+                    getString(R.string.nt_chip_silk),
+                    getString(R.string.nt_chip_grid),
+                    getString(R.string.bg_black),
+                    getString(R.string.bg_wallpaper)
+                ),
+                bgEntries.indexOf(prefs.background).coerceAtLeast(0)
+            ) {
+                prefs.background = bgEntries[it]
+                applySettingsBackdrop()
+            }
+
+            val iconStyles = NothingPrefs.IconStyle.entries
+            SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_icon_style),
+                null,
+                listOf(
+                    getString(R.string.nt_chip_ink),
+                    getString(R.string.nt_chip_pure),
+                    getString(R.string.nt_chip_matrix),
+                    getString(R.string.nt_chip_glass)
+                ),
+                iconStyles.indexOf(NothingIconLogic.currentStyle(this)).coerceAtLeast(0)
+            ) { idx ->
+                NothingIconLogic.applyStyle(this, iconStyles[idx])
+            }
+
+            val iconShapes = NothingPrefs.IconShape.entries
+            SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_icon_shape),
+                null,
+                listOf(getString(R.string.nt_shape_squircle), getString(R.string.nt_shape_circle)),
+                iconShapes.indexOf(NothingIconLogic.currentShape(this)).coerceAtLeast(0)
+            ) { idx ->
+                NothingIconLogic.applyShape(this, iconShapes[idx])
+            }
+
+            dynamicRow(card, getString(R.string.nt_setting_icon_pack), subProvider = {
+                val pkg = prefs.iconPackPackage
+                if (pkg.isBlank()) getString(R.string.nt_icon_pack_system)
+                else IconPackManager.listInstalledPacks(this).firstOrNull { it.packageName == pkg }?.label ?: pkg
+            }) {
+                val packs = IconPackManager.listInstalledPacks(this)
+                val labels = listOf(getString(R.string.nt_icon_pack_system)) + packs.map { it.label }
+                val idx = if (prefs.iconPackPackage.isBlank()) 0
+                else (packs.indexOfFirst { it.packageName == prefs.iconPackPackage } + 1).coerceAtLeast(0)
+                pickChoice(R.string.nt_setting_icon_pack, labels, idx) { picked ->
+                    prefs.iconPackPackage = if (picked == 0) "" else packs[picked - 1].packageName
+                    NothingIconLogic.refreshAll(this)
+                }
+            }
+
+            SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_widget_surfaces),
+                null
+            ) {
+                CustomizeSheet.showWidgetSurfacesSheet(this)
+            }
+
+            SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_night_dim), null,
+                prefs.nightDimDots
+            ) {
+                prefs.nightDimDots = it
+                applySettingsBackdrop()
+            }
+
+            SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_tactile_sound),
+                getString(R.string.nt_setting_tactile_sound_sub),
+                prefs.tactileSound
+            ) { prefs.tactileSound = it }
+
+            SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_sound_preview),
+                getString(R.string.nt_setting_sound_preview_sub),
+                trailingIcon = R.drawable.ic_volume
+            ) {
+                val am = getSystemService(android.media.AudioManager::class.java)
+                if (am != null && am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) {
+                    android.widget.Toast.makeText(
+                        this,
+                        R.string.nt_setting_sound_preview_silent,
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    com.nothinglauncher.core.TactileEngine.play(
+                        this,
+                        com.nothinglauncher.core.TactileEngine.Cue.FOCUS_BELL,
+                        previewForce = true
+                    )
+                }
+            }
+
+            val showMascotSw = SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_show_mascot),
+                getString(R.string.nt_setting_show_mascot_sub),
+                prefs.showMascot
+            ) { enabled ->
+                prefs.showMascot = enabled
+                refreshAll()
+                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { m ->
+                    if (enabled) m.reactTap()
+                }
+            }
+
+            val presenceModes = listOf(
+                NothingPrefs.PipPresenceMode.PILL,
+                NothingPrefs.PipPresenceMode.STAGE,
+                NothingPrefs.PipPresenceMode.WIDGET_ONLY
+            )
+            val presenceRow = SettingsUi.choiceRow(
+                card, getString(R.string.nt_setting_pip_presence), null,
+                listOf(
+                    getString(R.string.nt_pip_presence_pill),
+                    getString(R.string.nt_pip_presence_stage),
+                    getString(R.string.nt_pip_presence_widget)
+                ),
+                presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
+            ) { prefs.pipPresenceMode = presenceModes[it] }
+
+            val whispersSw = SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_pip_whispers),
+                getString(R.string.nt_setting_pip_whispers_sub),
+                prefs.pipWhispersEnabled
+            ) { prefs.pipWhispersEnabled = it }
+
+            val ambientSw = SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_pip_ambient),
+                getString(R.string.nt_setting_pip_ambient_sub),
+                prefs.pipAmbientEnabled
+            ) { prefs.pipAmbientEnabled = it }
+
+            val chirpsSw = SettingsUi.switchRow(
+                card, getString(R.string.nt_setting_pip_chirps),
+                getString(R.string.nt_setting_pip_chirps_sub),
+                prefs.pipSoundChirps
+            ) { prefs.pipSoundChirps = it }
+
+            statusRefreshers += {
+                showMascotSw.setChecked(prefs.showMascot, animate = false, notify = false)
+                @Suppress("UNCHECKED_CAST")
+                (presenceRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(
+                    presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
+                )
+                whispersSw.setChecked(prefs.pipWhispersEnabled, animate = false, notify = false)
+                ambientSw.setChecked(prefs.pipAmbientEnabled, animate = false, notify = false)
+                chirpsSw.setChecked(prefs.pipSoundChirps, animate = false, notify = false)
+            }
+
+            SettingsUi.actionRow(
+                card, getString(R.string.nt_setting_pip_reset),
+                getString(R.string.nt_setting_pip_reset_sub)
+            ) {
+                prefs.resetPipPerch()
+                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.reactTap()
+                android.widget.Toast.makeText(this, R.string.nt_pip_reset_done, android.widget.Toast.LENGTH_SHORT).show()
+            }
+
+            SettingsUi.actionRow(card, getString(R.string.nt_choose_wallpaper), null, trailingIcon = R.drawable.ic_wallpaper) {
+                Intents.openWallpaperPicker(this)
+            }
+        }
+
+        // 7. GESTURES & LAYOUT DETAILS
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_gestures), accent())
+        SettingsUi.card(secondaryCol).also { card ->
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_hide_labels), null, prefs.hideHomeLabels) {
+                prefs.hideHomeLabels = it
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_search_pill), null, prefs.showSearchPill) {
+                prefs.showSearchPill = it
+            }
+            val modes = listOf(
+                NothingPrefs.DrawerLayoutMode.GRID,
+                NothingPrefs.DrawerLayoutMode.LIST,
+                NothingPrefs.DrawerLayoutMode.CATEGORIES
+            )
+            SettingsUi.choiceRow(
+                card, getString(R.string.nt_setting_drawer_mode), null,
+                listOf(
+                    getString(R.string.drawer_mode_grid),
+                    getString(R.string.drawer_mode_list),
+                    getString(R.string.drawer_mode_cats)
+                ),
+                modes.indexOf(prefs.drawerLayoutMode).coerceAtLeast(0)
+            ) { prefs.drawerLayoutMode = modes[it] }
+
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_drawer_recents), null, prefs.showDrawerRecents) {
+                prefs.showDrawerRecents = it
+            }
+            dynamicRow(card, getString(R.string.nt_setting_gesture_down), subProvider = { gestureLabel(prefs.swipeDownAction) }) {
+                pickGesture(R.string.nt_setting_gesture_down, { prefs.swipeDownAction }) { prefs.swipeDownAction = it }
+            }
+            dynamicRow(card, getString(R.string.nt_setting_gesture_dtap), subProvider = { gestureLabel(prefs.doubleTapAction) }) {
+                pickGesture(R.string.nt_setting_gesture_dtap, { prefs.doubleTapAction }) { prefs.doubleTapAction = it }
+            }
+            dynamicRow(card, getString(R.string.nt_setting_gesture_pinch), subProvider = { gestureLabel(prefs.pinchAction) }) {
+                pickGesture(R.string.nt_setting_gesture_pinch, { prefs.pinchAction }) { prefs.pinchAction = it }
+            }
         }
 
         // 6. PRESETS, BACKUP & HUB
@@ -745,7 +745,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 getString(R.string.nt_setting_device_posture),
                 getString(R.string.nt_posture_summary_fmt, postureLabel, postureSnap.windowWidthDp, postureSnap.windowHeightDp)
             )
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "26" }))
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "27" }))
         }
         refreshAll()
     }

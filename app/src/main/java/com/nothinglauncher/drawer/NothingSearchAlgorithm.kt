@@ -5,9 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem
-import com.android.launcher3.model.AllAppsList
-import com.android.launcher3.model.BaseModelUpdateTask
-import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.search.SearchAlgorithm
 import com.android.launcher3.search.SearchCallback
 import com.nothinglauncher.NothingPrefs
@@ -55,13 +52,12 @@ class NothingSearchAlgorithm(
     override fun doSearch(query: String, callback: SearchCallback<AdapterItem>) {
         val gen = searchSeq.incrementAndGet()
         val trimmed = query.trim()
-        appState.model.enqueueModelUpdateTask(object : BaseModelUpdateTask() {
-            override fun execute(app: LauncherAppState, dataModel: BgDataModel, apps: AllAppsList) {
-                if (gen != searchSeq.get()) return
+        appState.model.enqueueModelUpdateTask { _, _, apps ->
+                if (gen != searchSeq.get()) return@enqueueModelUpdateTask
                 val prefs = NothingPrefs.get(context)
                 val hidden = prefs.hiddenPackages
                 val commands = CommandEngine.evaluate(context, trimmed)
-                if (gen != searchSeq.get()) return
+                if (gen != searchSeq.get()) return@enqueueModelUpdateTask
 
                 // Insertion top-K avoids sorting/boxing all installed apps on every keystroke.
                 val topInfos = arrayOfNulls<com.android.launcher3.model.data.AppInfo>(MAX_APP_RESULTS)
@@ -95,7 +91,7 @@ class NothingSearchAlgorithm(
                     }
                 }
 
-                if (gen != searchSeq.get()) return
+                if (gen != searchSeq.get()) return@enqueueModelUpdateTask
 
                 val results = ArrayList<AdapterItem>(commands.size + topCount)
                 for (c in commands) {
@@ -121,8 +117,7 @@ class NothingSearchAlgorithm(
                         callback.onSearchResult(query, results)
                     }
                 }
-            }
-        })
+        }
     }
 
     private companion object {

@@ -82,11 +82,11 @@
 
             <com.nothinglauncher.MascotView
                 android:id="@+id/entryMascot"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="14dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="12dp"
                 app:mascotInteractive="true"
-                app:mascotMood="happy" />
+                app:mascotMood="calm" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -97,11 +97,11 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/plus_jakarta_medium"
-                    android:letterSpacing="-0.015"
+                    android:fontFamily="@font/plus_jakarta_semibold"
+                    android:letterSpacing="-0.025"
                     android:text="@string/nt_entry_choose_look"
                     android:textColor="@color/text_primary"
-                    android:textSize="24sp" />
+                    android:textSize="26sp" />
 
                 <TextView
                     android:layout_width="match_parent"

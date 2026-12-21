@@ -54,13 +54,13 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
 
     private val prefs: NothingPrefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(context) }
     private val collapsedBuckets = HashSet<String>()
-    private var mainAppsList: AlphabeticalAppsList<Launcher>? = null
-    private var workAppsList: AlphabeticalAppsList<Launcher>? = null
-    private var searchAppsList: AlphabeticalAppsList<Launcher>? = null
-    private var mainAdapter: AllAppsGridAdapter<Launcher>? = null
-    private var workAdapter: AllAppsGridAdapter<Launcher>? = null
-    private var observedMainAdapter: AllAppsGridAdapter<Launcher>? = null
-    private var observedWorkAdapter: AllAppsGridAdapter<Launcher>? = null
+    private var mainAppsList: AlphabeticalAppsList? = null
+    private var workAppsList: AlphabeticalAppsList? = null
+    private var searchAppsList: AlphabeticalAppsList? = null
+    private var mainAdapter: AllAppsGridAdapter? = null
+    private var workAdapter: AllAppsGridAdapter? = null
+    private var observedMainAdapter: AllAppsGridAdapter? = null
+    private var observedWorkAdapter: AllAppsGridAdapter? = null
     private var applyingCategories = false
     private var dotWaveIndex: DotWaveIndexView? = null
     private val hookedRvs = java.util.Collections.newSetFromMap(java.util.WeakHashMap<RecyclerView, Boolean>())
@@ -143,7 +143,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         }
     }
 
-    override fun createAdapter(appsList: AlphabeticalAppsList<Launcher>): BaseAllAppsAdapter<Launcher> {
+    override fun createAdapter(appsList: AlphabeticalAppsList): BaseAllAppsAdapter {
         val role = when {
             mainAppsList == null || appsList === mainAppsList -> {
                 mainAppsList = appsList
@@ -159,8 +159,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             }
         }
         val layoutInflater = android.view.LayoutInflater.from(mActivityContext)
-        val adapter = object : AllAppsGridAdapter<Launcher>(
-            mActivityContext, layoutInflater, appsList, mMainAdapterProvider, null
+        val adapter = object : AllAppsGridAdapter(
+            mActivityContext, layoutInflater, appsList, mMainAdapterProvider
         ) {
             override fun getItemViewType(position: Int): Int {
                 val baseType = super.getItemViewType(position)
@@ -229,8 +229,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         ensureObserverAttached()
         ensureDotWaveAttached()
         searchRecyclerView?.let { srv ->
-            @Suppress("UNCHECKED_CAST")
-            searchAppsList = srv.apps as? AlphabeticalAppsList<Launcher>
+            searchAppsList = srv.apps as? AlphabeticalAppsList
         }
         applyHiddenFilter()
         updateDotWaveVisibility()
@@ -344,8 +343,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             }
         }
         searchRecyclerView?.let { srv ->
-            @Suppress("UNCHECKED_CAST")
-            searchAppsList = srv.apps as? AlphabeticalAppsList<Launcher>
+            searchAppsList = srv.apps as? AlphabeticalAppsList
         }
         applyHiddenFilter()
         updateDotWaveVisibility()
@@ -397,8 +395,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     }
 
     private fun applyCategoriesToList(
-        list: AlphabeticalAppsList<Launcher>?,
-        adapter: AllAppsGridAdapter<Launcher>?,
+        list: AlphabeticalAppsList?,
+        adapter: AllAppsGridAdapter?,
         forceRebuild: Boolean
     ) {
         if (list == null || adapter == null) return

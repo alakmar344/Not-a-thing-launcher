@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="0dp"
-    android:layout_height="84dp"
+    android:layout_height="72dp"
     android:layout_weight="1"
-    android:background="@drawable/bg_tile_dark"
+    android:background="@drawable/bg_pill_outline"
     android:clickable="true"
     android:focusable="true"
     android:foreground="@drawable/fg_ripple_tile"
@@ -14,8 +14,8 @@
 
     <ImageView
         android:id="@+id/tileIcon"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
         android:importantForAccessibility="no"
         android:tint="@color/text_primary" />
 
@@ -23,10 +23,10 @@
         android:id="@+id/tileLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="7dp"
         android:ellipsize="end"
-        android:fontFamily="@font/plus_jakarta"
+        android:fontFamily="@font/plus_jakarta_medium"
         android:maxLines="1"
         android:textColor="@color/text_primary"
-        android:textSize="11.5sp" />
+        android:textSize="11sp" />
 </LinearLayout>

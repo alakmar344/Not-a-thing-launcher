@@ -28,7 +28,7 @@ class SecondsTickerView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.hairline_strong)
     }
     private val nowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.nothing_red)
+        color = ContextCompat.getColor(context, R.color.accent_brand)
     }
 
     var accentColor: Int

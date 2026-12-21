@@ -11,7 +11,7 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="preferenceTheme">@style/HomeSettings.PreferenceTheme</item>
-        <item name="android:windowAnimationStyle">@style/Animation.SharedBackground</item>
-        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation</item>
+        <item name="android:fontFamily">@font/plus_jakarta</item>
     </style>
 </resources>

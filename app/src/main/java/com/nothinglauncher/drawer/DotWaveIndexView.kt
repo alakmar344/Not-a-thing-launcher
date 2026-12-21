@@ -147,8 +147,8 @@ class DotWaveIndexView @JvmOverloads constructor(
                 canvas.drawText(LETTERS[i], cx, cy + textBaselineOffset, labelPaint)
             } else {
                 dotPaint.color = dimColor
-                dotPaint.alpha = if (i % 3 == 0) 185 else 110
-                canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.75f * density else 1.25f * density, dotPaint)
+                dotPaint.alpha = if (i % 3 == 0) 138 else 68
+                canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.6f * density else 1.1f * density, dotPaint)
             }
         }
 

@@ -1,39 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Resources of the Not a Thing elements (ported from the v10 launcher). -->
+<!-- Warm Executive Stationery palette (Light / Porcelain). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="dot_off">#DDDAD0</color>
-    <color name="dot_on">#2C2D33</color>
-    <color name="hairline">#E6E4DD</color>
-    <color name="hairline_strong">#D4D2CA</color>
-    <color name="ink">#27282E</color>
-    <color name="ink_secondary">#706F6B</color>
-    <color name="nothing_bg">#F3F1EC</color>
-    <color name="nothing_black">#141519</color>
-    <color name="nothing_red">#C9524D</color>
-    <color name="nothing_white">#FAF9F5</color>
-    <color name="paper">#F8F7F3</color>
-    <color name="paper_dot_off">#DFDDD6</color>
-    <color name="tile_light_stroke">#E6E4DD</color>
-    <color name="pill_active_bg">#E5E2D9</color>
-    <color name="pill_active_text">#26272C</color>
-    <color name="ripple_dark">#10000000</color>
-    <color name="ripple_light">#12000000</color>
-    <color name="surface">#FAF9F5</color>
-    <color name="surface_frosted">#EBFFFFFF</color>
-    <color name="hairline_glass">#1B111116</color>
-    <color name="surface_dark">#15161C</color>
-    <color name="surface_raised">#EEECE4</color>
-    <color name="surface_sheet">#F8FAF9F6</color>
-    <color name="text_highlight">#2CC9524D</color>
-    <color name="text_primary">#26272C</color>
-    <color name="text_secondary">#565551</color>
-    <color name="text_tertiary">#6E6D68</color>
-    <dimen name="card_radius">26dp</dimen>
+    <color name="dot_off">#E1DFD8</color>
+    <color name="dot_on">#1E222B</color>
+    <color name="hairline">#EAE8E2</color>
+    <color name="hairline_strong">#D5D2CA</color>
+    <color name="ink">#1D2129</color>
+    <color name="ink_secondary">#5A606E</color>
+    <color name="nothing_bg">#F6F5F1</color>
+    <color name="nothing_black">#14171E</color>
+    <color name="nothing_red">#B8534E</color>
+    <color name="accent_brand">#4A5E82</color>
+    <color name="nothing_white">#FFFFFF</color>
+    <color name="paper">#FFFFFF</color>
+    <color name="paper_dot_off">#E5E3DD</color>
+    <color name="tile_light_stroke">#ECEAE4</color>
+    <color name="pill_active_bg">#1F2430</color>
+    <color name="pill_active_text">#FAF9F7</color>
+    <color name="segmented_thumb_bg">#FFFFFF</color>
+    <color name="segmented_track_bg">#ECEAE4</color>
+    <color name="segmented_active_text">#1A1E26</color>
+    <color name="ripple_dark">#0D141820</color>
+    <color name="ripple_light">#0F1A1F2A</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_frosted">#F5FFFFFF</color>
+    <color name="hairline_glass">#0E1A1E28</color>
+    <color name="surface_dark">#161920</color>
+    <color name="surface_raised">#EFECE6</color>
+    <color name="surface_sheet">#FCFCFA</color>
+    <color name="text_highlight">#264A5E82</color>
+    <color name="text_primary">#1B1F28</color>
+    <color name="text_secondary">#545A68</color>
+    <color name="text_tertiary">#6E7482</color>
+    <dimen name="card_radius">22dp</dimen>
     <dimen name="clock_matrix_height">96dp</dimen>
-    <dimen name="page_margin">16dp</dimen>
-    <dimen name="text_label">11sp</dimen>
-    <dimen name="tile_padding">18dp</dimen>
-    <dimen name="tile_radius">30dp</dimen>
+    <dimen name="page_margin">18dp</dimen>
+    <dimen name="text_label">11.5sp</dimen>
+    <dimen name="tile_padding">20dp</dimen>
+    <dimen name="tile_radius">24dp</dimen>
     <string name="back">Back</string>
     <string name="battery">Battery</string>
     <string name="battery_low">Low</string>
@@ -80,7 +84,7 @@
         <item name="android:textColor">@color/text_secondary</item>
     </style>
     <style name="Text.Label" parent="">
-        <item name="android:fontFamily">@font/plus_jakarta</item>
+        <item name="android:fontFamily">@font/plus_jakarta_medium</item>
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:letterSpacing">0.01</item>
@@ -88,9 +92,9 @@
         <item name="android:includeFontPadding">false</item>
     </style>
     <style name="Text.Title" parent="">
-        <item name="android:fontFamily">@font/plus_jakarta_medium</item>
+        <item name="android:fontFamily">@font/plus_jakarta_semibold</item>
         <item name="android:textSize">18sp</item>
-        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:letterSpacing">-0.015</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:includeFontPadding">false</item>
     </style>
@@ -98,8 +102,8 @@
         <item name="colorPrimary">@color/pill_active_bg</item>
         <item name="colorPrimaryVariant">@color/text_secondary</item>
         <item name="colorOnPrimary">@color/pill_active_text</item>
-        <item name="colorSecondary">@color/nothing_red</item>
-        <item name="colorSecondaryVariant">@color/nothing_red</item>
+        <item name="colorSecondary">@color/accent_brand</item>
+        <item name="colorSecondaryVariant">@color/accent_brand</item>
         <item name="colorOnSecondary">@color/nothing_white</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
@@ -122,8 +126,6 @@
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="27">shortEdges</item>
-        <!-- Lets the window composite over the system wallpaper; MainActivity turns this
-             off (and makes the surface opaque) for the dot-grid and black backgrounds. -->
         <item name="android:windowShowWallpaper">true</item>
     </style>
     <style name="Theme.NothingLauncher.Sheet" parent="Theme.MaterialComponents.Light.Dialog">
@@ -132,7 +134,7 @@
         <item name="windowNoTitle">true</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="android:backgroundDimAmount">0.44</item>
         <item name="android:windowAnimationStyle">@style/Animation.NothingLauncher.Sheet</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>
@@ -141,14 +143,13 @@
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>
         <item name="android:textColorHighlight">@color/text_highlight</item>
-        <!-- text_primary rather than white: a white cursor/handle is invisible on light sheets. -->
         <item name="colorControlActivated">@color/text_primary</item>
         <item name="colorControlHighlight">@color/ripple_light</item>
     </style>
     <style name="Widget.Nothing.IconButton" parent="">
-        <item name="android:layout_width">44dp</item>
-        <item name="android:layout_height">44dp</item>
-        <item name="android:padding">10dp</item>
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:padding">9dp</item>
         <item name="android:background">@drawable/bg_icon_button</item>
         <item name="android:scaleType">fitCenter</item>
         <item name="android:tint">@color/text_primary</item>

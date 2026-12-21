@@ -199,7 +199,7 @@ open class DotMatrixView @JvmOverloads constructor(
     init {
         onPaint.color = ContextCompat.getColor(context, R.color.dot_on)
         glowPaint.color = onPaint.color
-        accentPaint.color = ContextCompat.getColor(context, R.color.nothing_red)
+        accentPaint.color = ContextCompat.getColor(context, R.color.accent_brand)
         context.obtainStyledAttributes(attrs, R.styleable.DotMatrixView, defStyleAttr, 0).use { a ->
             dotColor = a.getColor(R.styleable.DotMatrixView_dmDotColor, onPaint.color)
             offColor = a.getColor(R.styleable.DotMatrixView_dmOffColor, 0)

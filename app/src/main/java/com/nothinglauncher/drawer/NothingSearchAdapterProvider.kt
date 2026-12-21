@@ -213,7 +213,7 @@ class NothingSearchAdapterProvider(
         view.tag = info
         val size = (36 * ctx.resources.displayMetrics.density).toInt()
         val pkg = cn?.packageName ?: info.targetPackage
-        if (!info.bitmap.isNullOrLowRes()) {
+        if (!info.bitmap.isLowRes) {
             holder.iconView.setImageDrawable(android.graphics.drawable.BitmapDrawable(ctx.resources, info.bitmap.icon))
         } else if (!pkg.isNullOrBlank()) {
             val packPkg = prefs.iconPackPackage

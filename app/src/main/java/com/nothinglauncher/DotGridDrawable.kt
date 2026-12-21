@@ -42,7 +42,7 @@ class DotGridDrawable(
     private val vignette: Boolean = true,
     lightDotColor: Int = 0,
     private val rippleEnabled: Boolean = false,
-    private val rippleColor: Int = 0xFFD71921.toInt(),
+    private val rippleColor: Int = 0xFF4A5E82.toInt(),
     private val dimDots: Boolean = false,
     private val silkGradient: Boolean = false,
     private val silkBottomColor: Int = backgroundColor,
@@ -273,20 +273,21 @@ class DotGridDrawable(
             val isSilk = prefs.background == NothingPrefs.Background.SILK
             val accent = AccentTheme.accentColor(context)
             val baseBg = context.getColor(R.color.nothing_bg)
-            val silkBot = if (night) 0xFF171A24.toInt() else 0xFFE6E2D7.toInt()
+            val silkBot = if (night) 0xFF141820.toInt() else 0xFFECEAE4.toInt()
             val warmGlow = when {
                 !fx.vignette -> 0
-                isSilk && night -> Color.argb(0x2E, Color.red(accent), Color.green(accent), Color.blue(accent))
-                night -> 0x26262B3A
-                else -> 0x52FFFFFF
+                isSilk && night -> 0x16242C3D
+                isSilk -> 0x62FFFFFF
+                night -> 0x1A222735
+                else -> 0x42FFFFFF
             }
             return DotGridDrawable(
                 density = context.resources.displayMetrics.density,
                 backgroundColor = baseBg,
                 dotColor = context.getColor(R.color.dot_off),
                 pitchDp = 19f,
-                dotRadiusDp = 0.68f,
-                vignette = fx.vignette,
+                dotRadiusDp = 0.62f,
+                vignette = fx.vignette && !isSilk,
                 lightDotColor = if (fx.backdropLight && !isSilk) context.getColor(R.color.dot_lit_ambient) else 0,
                 rippleEnabled = !isSilk && tier != VisualTier.Tier.LITE && VisualTier.motionAllowed(context),
                 rippleColor = accent,

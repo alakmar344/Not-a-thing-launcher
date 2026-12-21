@@ -35,10 +35,10 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.dot_on)
     }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.nothing_red)
+        color = ContextCompat.getColor(context, R.color.accent_brand)
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.nothing_red)
+        color = ContextCompat.getColor(context, R.color.accent_brand)
     }
 
     var accentColor: Int

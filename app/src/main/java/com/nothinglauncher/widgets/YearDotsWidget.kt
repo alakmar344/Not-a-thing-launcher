@@ -113,7 +113,7 @@ class YearDotsCanvasView @JvmOverloads constructor(
     private var totalDays = 365
     private var onDotColor = 0xFFF4F4F2.toInt()
     private var offDotColor = 0xFF28282E.toInt()
-    private var accentColor = 0xFFD71921.toInt()
+    private var accentColor = ContextCompat.getColor(context, R.color.accent_brand)
 
     private val onPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val offPaint = Paint(Paint.ANTI_ALIAS_FLAG)
