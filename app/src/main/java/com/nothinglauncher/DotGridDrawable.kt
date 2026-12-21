@@ -87,10 +87,18 @@ class DotGridDrawable(
     }
 
     private fun tileShader(pitch: Int, radius: Float, color: Int, tilePaint: Paint): BitmapShader {
+        val key = "$pitch:${(radius * 100f).roundToInt()}:$color"
+        synchronized(cachedTiles) {
+            cachedTiles[key]?.let { return it }
+        }
         val tile = Bitmap.createBitmap(pitch, pitch, Bitmap.Config.ARGB_8888)
         tilePaint.color = color
         Canvas(tile).drawCircle(pitch / 2f, pitch / 2f, radius, tilePaint)
-        return BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        return BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT).also {
+            synchronized(cachedTiles) {
+                if (cachedTiles.size < 16) cachedTiles[key] = it
+            }
+        }
     }
 
     private var lastRippleStep = -1
@@ -288,5 +296,21 @@ class DotGridDrawable(
                 ambientWarmTint = warmGlow
             )
         }
+
+        private val cachedTiles = LinkedHashMap<String, android.graphics.BitmapShader>()
+
+        fun clearTileCache() {
+            synchronized(cachedTiles) {
+                cachedTiles.clear()
+            }
+        }
+    }
+
+    fun cancelAnimations() {
+        rippleAnimator?.cancel()
+        rippleAnimator = null
+        rippleActive = false
+        rippleProgress = 0f
+        ripplePaint.shader = null
     }
 }

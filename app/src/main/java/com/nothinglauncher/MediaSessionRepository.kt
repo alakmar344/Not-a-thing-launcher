@@ -74,16 +74,17 @@ object MediaSessionRepository {
     }
     private val listeners = CopyOnWriteArraySet<(State) -> Unit>()
 
-    private var appContext: Context? = null
-    private var manager: MediaSessionManager? = null
-    private var controller: MediaController? = null
-    private var started = false
-    private var managerListenerRegistered = false
-    private var current = State()
-    private var lastArtKey = ""
-    private var lastHalftone: ByteArray? = null
-    private var lastArtBitmap: Bitmap? = null
-    private var lastArtAccent: Int = 0
+    @Volatile private var appContext: Context? = null
+    @Volatile private var manager: MediaSessionManager? = null
+    @Volatile private var controller: MediaController? = null
+    @Volatile private var started = false
+    @Volatile private var managerListenerRegistered = false
+    @Volatile private var current = State()
+    @Volatile private var lastArtKey = ""
+    @Volatile private var lastHalftone: ByteArray? = null
+    @Volatile private var lastArtBitmap: Bitmap? = null
+    @Volatile private var lastArtAccent: Int = 0
+    private val stateLock = Any()
 
     private val sessionCallback = object : MediaController.Callback() {
         override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
@@ -100,10 +101,17 @@ object MediaSessionRepository {
     private fun listenerComponent(context: Context): ComponentName =
         ComponentName(context, NotificationListener::class.java)
 
-    fun hasNotificationAccess(context: Context): Boolean = try {
-        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
-    } catch (_: Exception) {
-        false
+    fun hasNotificationAccess(context: Context): Boolean =
+        com.nothinglauncher.core.LauncherBridge.hasNotificationAccess(context)
+
+    fun trimCaches() {
+        synchronized(stateLock) {
+            lastArtKey = ""
+            lastHalftone = null
+            lastArtBitmap = null
+            lastArtAccent = 0
+            current = current.copy(artHalftone = null, artBitmap = null)
+        }
     }
 
     val state: State get() = current
@@ -123,6 +131,7 @@ object MediaSessionRepository {
         val ctx = appContext ?: return
         if (!started) {
             started = true
+            ensureHiddenAppsObserver()
             manager = try {
                 ctx.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
             } catch (_: Throwable) {
@@ -137,9 +146,24 @@ object MediaSessionRepository {
         refresh()
     }
 
+    @Volatile private var hiddenSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
+
+    private fun ensureHiddenAppsObserver() {
+        if (hiddenSub != null) return
+        hiddenSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+            com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS
+        ) {
+            if (started) {
+                main.post { if (started) refresh() }
+            }
+        }
+    }
+
     fun stop() {
         val ctx = appContext
         started = false
+        hiddenSub?.unsubscribe()
+        hiddenSub = null
         unregisterManagerListener()
         detachController()
         lastArtKey = ""

@@ -64,20 +64,28 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
         }
 
         val torchListener: (Boolean) -> Unit = { if (root.isAttachedToWindow) bind() }
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bind()
-        }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
 
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 HardwareControlRepository.addTorchListener(ctx, torchListener)
-                prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.DESK,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                }
                 bind()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
                 HardwareControlRepository.removeTorchListener(torchListener)
-                prefs.removeListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = null
             }
         })
 

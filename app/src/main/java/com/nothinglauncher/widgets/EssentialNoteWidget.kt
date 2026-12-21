@@ -55,20 +55,28 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bind()
-        }
         val memoListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
 
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.NOTE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                }
                 VoiceMemoRepository.addListener(memoListener)
                 bind()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
-                prefs.removeListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = null
                 VoiceMemoRepository.removeListener(memoListener)
             }
         })

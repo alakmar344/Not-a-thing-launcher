@@ -35,18 +35,26 @@ class WeatherWidget(context: Context) : NothingWidget(context) {
         val listener: (WeatherRepository.Weather?) -> Unit = { weather ->
             if (root.isAttachedToWindow) bindWeather(weather)
         }
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bindWeather(WeatherRepository.cached(prefs))
-        }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.WEATHER,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bindWeather(WeatherRepository.cached(prefs)) }
+                }
                 bindWeather(WeatherRepository.addListener(prefs, listener))
                 WeatherRepository.refresh(ctx, prefs) { }
             }
 
             override fun onViewDetachedFromWindow(v: View) {
-                prefs.removeListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = null
                 WeatherRepository.removeListener(listener)
             }
         })

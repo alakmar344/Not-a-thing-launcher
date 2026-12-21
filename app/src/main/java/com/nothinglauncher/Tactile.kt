@@ -2,23 +2,25 @@ package com.nothinglauncher
 
 import android.annotation.SuppressLint
 import android.graphics.Rect
-import android.os.Build
 import android.os.Looper
-import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import com.nothinglauncher.core.TactileEngine
 import com.nothinglauncher.perf.VisualTier
 
 /**
  * Physical spring micro-interactions for tiles, pills, and icons.
- * Uses AndroidX [SpringAnimation] for natural velocity-preserving rebounds, with haptic
- * confirmation and optional synthesized mechanical click audio.
+ * Delegates haptics & synthesized click waveforms to [TactileEngine] and tracks press ticks
+ * safely via [android.os.SystemClock.uptimeMillis] so callers invoking [tick]/[confirm] inside
+ * `onClick` never produce jarring double haptic/audio impulses.
  */
 object Tactile {
+
+    @Volatile private var lastPressTickMs = 0L
 
     private fun spring(view: View, prop: DynamicAnimation.ViewProperty, target: Float, stiffness: Float, damping: Float) {
         if (Looper.myLooper() == null) {
@@ -51,7 +53,10 @@ object Tactile {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     if (e.actionMasked == MotionEvent.ACTION_UP) {
                         bounds.set(0, 0, v.width, v.height)
-                        if (bounds.contains(e.x.toInt(), e.y.toInt())) tick(v)
+                        if (bounds.contains(e.x.toInt(), e.y.toInt())) {
+                            lastPressTickMs = android.os.SystemClock.uptimeMillis()
+                            TactileEngine.hapticTick(v)
+                        }
                     }
                     if (v.scaleX != 1f || v.scaleY != 1f) {
                         if (VisualTier.motionAllowed(v.context)) {
@@ -80,20 +85,17 @@ object Tactile {
         }
     }
 
-    /** A subtle confirmation haptic tick + optional mechanical click sound. */
+    /** A subtle confirmation haptic tick + optional mechanical click sound (deduped against press up). */
     fun tick(view: View) {
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-        TactileAudio.playTick(view.context)
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastPressTickMs in 0..80L) return
+        lastPressTickMs = now
+        TactileEngine.hapticTick(view)
     }
 
     /** Stronger milestone confirmation (habit checked, timer started, mode toggled). */
-    fun confirm(view: View) {
-        val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            HapticFeedbackConstants.CONFIRM
-        } else {
-            HapticFeedbackConstants.KEYBOARD_TAP
-        }
-        view.performHapticFeedback(flag)
-        TactileAudio.playTick(view.context)
+    fun confirm(view: View, cue: TactileEngine.Cue = TactileEngine.Cue.CONFIRM) {
+        lastPressTickMs = android.os.SystemClock.uptimeMillis()
+        TactileEngine.hapticConfirm(view, cue)
     }
 }

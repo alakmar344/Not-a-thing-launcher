@@ -39,7 +39,8 @@ object BackupCrypto {
 
     data class VaultPayload(
         val hiddenPackages: Set<String>,
-        val hiddenLabels: Map<String, String>
+        val hiddenLabels: Map<String, String>,
+        val hiddenIcons: Map<String, String> = emptyMap()
     )
 
     /** Encrypts [payload] with [passphrase] into an authenticated AES-GCM envelope JSON object. */
@@ -61,6 +62,16 @@ object BackupCrypto {
                     }
                 }
                 put("hiddenLabels", labelsObj)
+                if (payload.hiddenIcons.isNotEmpty()) {
+                    val iconsObj = JSONObject()
+                    for ((key, spec) in payload.hiddenIcons) {
+                        val pkg = key.substringBefore('/')
+                        if (pkg in payload.hiddenPackages && spec.contains('|')) {
+                            iconsObj.put(key.take(256), spec.take(180))
+                        }
+                    }
+                    put("hiddenIcons", iconsObj)
+                }
             }.toString().toByteArray(Charsets.UTF_8)
 
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -130,7 +141,21 @@ object BackupCrypto {
                     count++
                 }
             }
-            VaultPayload(hiddenPackages = pkgs, hiddenLabels = labels)
+            val icons = linkedMapOf<String, String>()
+            root.optJSONObject("hiddenIcons")?.let { obj ->
+                val keys = obj.keys()
+                var count = 0
+                while (keys.hasNext() && count < 500) {
+                    val key = keys.next()
+                    val pkg = key.substringBefore('/')
+                    if (key.length <= 256 && pkg in pkgs) {
+                        val spec = obj.optString(key).trim().take(180)
+                        if (spec.contains('|')) icons[key] = spec
+                    }
+                    count++
+                }
+            }
+            VaultPayload(hiddenPackages = pkgs, hiddenLabels = labels, hiddenIcons = icons)
         } catch (_: Exception) {
             null
         } finally {

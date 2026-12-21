@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * Hardware-inspired accent palette and widget surface resolver.
- * Default remains signature Nothing Red (#D71921); users can switch hardware phosphor accents
+ * Default remains signature Signal Red (#C9524D); users can switch hardware phosphor accents
  * in Settings -> Look, and every dot-matrix widget/surface resolves dynamically from here.
  */
 object AccentTheme {
@@ -110,22 +110,24 @@ object AccentTheme {
 
     fun applySurfacePreset(context: Context, preset: SurfacePreset) {
         val prefs = NothingPrefs.get(context)
-        when (preset) {
-            SurfacePreset.DEFAULT -> prefs.clearAllWidgetSurfaces()
-            SurfacePreset.CONTRAST -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
-                prefs.setWidgetSurface(k, CONTRAST_MAP[k] ?: WidgetSurface.DEFAULT)
-            }
-            SurfacePreset.DARK -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
-                prefs.setWidgetSurface(k, WidgetSurface.DARK)
-            }
-            SurfacePreset.PAPER -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
-                prefs.setWidgetSurface(k, WidgetSurface.PAPER)
-            }
-            SurfacePreset.GLASS -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
-                prefs.setWidgetSurface(k, WidgetSurface.GLASS)
-            }
-            SurfacePreset.LIQUID -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
-                prefs.setWidgetSurface(k, LIQUID_MAP[k] ?: WidgetSurface.GLASS)
+        prefs.editBatch {
+            when (preset) {
+                SurfacePreset.DEFAULT -> clearAllWidgetSurfaces()
+                SurfacePreset.CONTRAST -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                    setWidgetSurface(k, CONTRAST_MAP[k] ?: WidgetSurface.DEFAULT)
+                }
+                SurfacePreset.DARK -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                    setWidgetSurface(k, WidgetSurface.DARK)
+                }
+                SurfacePreset.PAPER -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                    setWidgetSurface(k, WidgetSurface.PAPER)
+                }
+                SurfacePreset.GLASS -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                    setWidgetSurface(k, WidgetSurface.GLASS)
+                }
+                SurfacePreset.LIQUID -> WIDGET_SURFACE_KEYS.forEach { (k, _) ->
+                    setWidgetSurface(k, LIQUID_MAP[k] ?: WidgetSurface.GLASS)
+                }
             }
         }
     }
@@ -134,15 +136,26 @@ object AccentTheme {
         val prefs = NothingPrefs.get(context)
         val all = prefs.allWidgetSurfaces()
         if (all.isEmpty()) return SurfacePreset.DEFAULT
-        val clock = prefs.widgetSurface("clock")
-        val battery = prefs.widgetSurface("battery")
+        fun matchesMap(target: (String) -> WidgetSurface): Boolean =
+            WIDGET_SURFACE_KEYS.all { (k, _) -> prefs.widgetSurface(k) == target(k) }
         return when {
-            clock == WidgetSurface.GLASS && battery == WidgetSurface.PAPER -> SurfacePreset.LIQUID
-            clock == WidgetSurface.DARK && battery == WidgetSurface.PAPER -> SurfacePreset.CONTRAST
-            clock == WidgetSurface.PAPER -> SurfacePreset.PAPER
-            clock == WidgetSurface.GLASS -> SurfacePreset.GLASS
-            clock == WidgetSurface.DARK -> SurfacePreset.DARK
-            else -> SurfacePreset.DEFAULT
+            matchesMap { LIQUID_MAP[it] ?: WidgetSurface.GLASS } -> SurfacePreset.LIQUID
+            matchesMap { CONTRAST_MAP[it] ?: WidgetSurface.DEFAULT } -> SurfacePreset.CONTRAST
+            matchesMap { WidgetSurface.PAPER } -> SurfacePreset.PAPER
+            matchesMap { WidgetSurface.GLASS } -> SurfacePreset.GLASS
+            matchesMap { WidgetSurface.DARK } -> SurfacePreset.DARK
+            else -> {
+                val clock = prefs.widgetSurface("clock")
+                val battery = prefs.widgetSurface("battery")
+                when {
+                    clock == WidgetSurface.GLASS && battery == WidgetSurface.PAPER -> SurfacePreset.LIQUID
+                    clock == WidgetSurface.DARK && battery == WidgetSurface.PAPER -> SurfacePreset.CONTRAST
+                    clock == WidgetSurface.PAPER -> SurfacePreset.PAPER
+                    clock == WidgetSurface.GLASS -> SurfacePreset.GLASS
+                    clock == WidgetSurface.DARK -> SurfacePreset.DARK
+                    else -> SurfacePreset.DEFAULT
+                }
+            }
         }
     }
 
@@ -179,7 +192,19 @@ object AccentTheme {
         }
     }
 
+    @Volatile private var cachedDynamicAccent: Int = 0
+    @Volatile private var cachedDynamicAtMs: Long = 0L
+    private const val DYNAMIC_CACHE_TTL_MS = 60_000L
+
+    fun invalidateDynamicAccentCache() {
+        cachedDynamicAccent = 0
+        cachedDynamicAtMs = 0L
+    }
+
     fun resolveDynamicAccent(context: Context): Int {
+        val now = android.os.SystemClock.uptimeMillis()
+        val existing = cachedDynamicAccent
+        if (existing != 0 && now - cachedDynamicAtMs in 0..DYNAMIC_CACHE_TTL_MS) return existing
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             try {
                 val wm = WallpaperManager.getInstance(context)
@@ -204,13 +229,19 @@ object AccentTheme {
                         Color.colorToHSV(best, hsv)
                         hsv[1] = hsv[1].coerceIn(0.26f, 0.56f)
                         hsv[2] = hsv[2].coerceIn(0.56f, 0.84f)
-                        return Color.HSVToColor(0xFF, hsv)
+                        val resolved = Color.HSVToColor(0xFF, hsv)
+                        cachedDynamicAccent = resolved
+                        cachedDynamicAtMs = now
+                        return resolved
                     }
                 }
             } catch (_: Throwable) {
             }
         }
-        return Palette.RED.colorHex
+        return Palette.RED.colorHex.also {
+            cachedDynamicAccent = it
+            cachedDynamicAtMs = now
+        }
     }
 
     fun accentColor(context: Context): Int {
@@ -269,7 +300,8 @@ object AccentTheme {
     }
 
     /**
-     * Populates an interactive 5-dot hardware accent palette strip shared by CustomizeSheet and Settings.
+     * Populates an interactive 6-dot hardware accent palette strip shared by CustomizeSheet and Settings.
+     * Shows a calm hint when a Living Mode (`Night`/`Zen`) temporarily shifts the active accent.
      */
     fun populateSwatchStrip(
         context: Context,
@@ -296,7 +328,18 @@ object AccentTheme {
                 v.scaleY = if (sel) 1.09f else 1f
                 v.isSelected = sel
             }
-            labelView?.setText(active.labelRes)
+            if (labelView != null) {
+                val baseLabel = context.getString(active.labelRes)
+                val modeOverride = com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs)
+                if (modeOverride != null && !prefs.focusMode) {
+                    val modeShort = context.getString(
+                        com.nothinglauncher.mindful.FocusModes.resolveEffectiveMode(prefs).shortLabelRes
+                    )
+                    labelView.text = "$baseLabel · $modeShort"
+                } else {
+                    labelView.text = baseLabel
+                }
+            }
         }
 
         entries.forEachIndexed { idx, palette ->
@@ -306,7 +349,6 @@ object AccentTheme {
                 isFocusable = true
                 Tactile.press(this, 0.90f)
                 setOnClickListener {
-                    Tactile.tick(it)
                     prefs.accentPalette = palette
                     updateSelectionUi(palette)
                     onSelected(palette)
@@ -326,7 +368,12 @@ object AccentTheme {
 
     fun addThemeListener(listener: () -> Unit) { themeListeners += listener }
     fun removeThemeListener(listener: () -> Unit) { themeListeners -= listener }
-    fun notifyThemeChanged() { themeListeners.forEach { it() } }
+    fun notifyThemeChanged() {
+        themeListeners.forEach {
+            try { it() } catch (_: Throwable) {}
+        }
+        com.nothinglauncher.core.LauncherStateStore.notifyThemeChanged()
+    }
 
     fun applyWidgetSurface(view: View, context: Context, widgetKey: String, defaultLight: Boolean = false) {
         val surface = NothingPrefs.get(context).widgetSurface(widgetKey)
@@ -375,11 +422,17 @@ object AccentTheme {
         val colors = surfaceColors(context, widgetKey, defaultLight)
         if (active) {
             view.setBackgroundResource(R.drawable.bg_tile_active)
+            val activeFg = ContextCompat.getColor(context, R.color.pill_active_text)
+            val sec = if (NothingPrefs.get(context).focusMode) {
+                Color.argb(0xB8, Color.red(activeFg), Color.green(activeFg), Color.blue(activeFg))
+            } else {
+                accentColor(context)
+            }
             return SurfaceColors(
-                onDot = ContextCompat.getColor(context, R.color.pill_active_text),
+                onDot = activeFg,
                 offDot = colors.offDot,
-                textPrimary = ContextCompat.getColor(context, R.color.pill_active_text),
-                textSecondary = accentColor(context)
+                textPrimary = activeFg,
+                textSecondary = sec
             )
         }
         applyWidgetSurface(view, context, widgetKey, defaultLight)

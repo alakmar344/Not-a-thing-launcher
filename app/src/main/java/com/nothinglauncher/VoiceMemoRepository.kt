@@ -57,12 +57,12 @@ object VoiceMemoRepository {
 
     fun startRecording(context: Context): Boolean {
         if (!hasRecordPermission(context)) return false
-        synchronized(lock) {
+        val started = synchronized(lock) {
             stopPlaybackLocked()
             stopRecordingLocked()
             val file = File(memoDir(context), "MEMO_${System.currentTimeMillis()}.m4a")
             var r: MediaRecorder? = null
-            val started = try {
+            try {
                 @Suppress("DEPRECATION")
                 r = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
                 r.setAudioSource(MediaRecorder.AudioSource.MIC)
@@ -83,9 +83,9 @@ object VoiceMemoRepository {
                 recordingFile = null
                 false
             }
-            if (started) notifyListeners()
-            return started
         }
+        if (started) notifyListeners()
+        return started
     }
 
     fun stopRecording(): File? {

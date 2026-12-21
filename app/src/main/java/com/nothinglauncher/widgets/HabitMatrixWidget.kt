@@ -141,20 +141,25 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bind()
-        }
-        val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
-                AccentTheme.addThemeListener(themeListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.HABITS,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                }
                 bind()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
-                prefs.removeListener(prefListener)
-                AccentTheme.removeThemeListener(themeListener)
+                stateSub?.unsubscribe()
+                stateSub = null
             }
         })
         DayRolloverWatcher.attach(root) { bind() }

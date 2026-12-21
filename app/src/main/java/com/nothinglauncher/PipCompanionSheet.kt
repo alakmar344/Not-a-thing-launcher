@@ -724,22 +724,29 @@ object PipCompanionSheet {
 
         val timerListener: () -> Unit = { if (dialog.isShowing) root.post { bind() } }
         val soundListener: (FocusSoundEngine.Profile) -> Unit = { if (dialog.isShowing) root.post { bind() } }
-        val themeListener: () -> Unit = { if (dialog.isShowing) root.post { bind() } }
-        val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (dialog.isShowing) root.post { bind() }
+        val stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+            com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
+            com.nothinglauncher.core.LauncherStateStore.Topic.HABITS,
+            com.nothinglauncher.core.LauncherStateStore.Topic.NOTE,
+            com.nothinglauncher.core.LauncherStateStore.Topic.TIMER,
+            com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+            com.nothinglauncher.core.LauncherStateStore.Topic.MINDFUL,
+            com.nothinglauncher.core.LauncherStateStore.Topic.ECO,
+            com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+            com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+            com.nothinglauncher.core.LauncherStateStore.Topic.ICONS
+        ) {
+            if (dialog.isShowing) root.post { if (dialog.isShowing) bind() }
         }
 
         FocusTimerRepository.addListener(timerListener)
         FocusSoundEngine.addListener(soundListener)
-        AccentTheme.addThemeListener(themeListener)
-        prefs.addListener(prefListener)
         DayRolloverWatcher.attach(root) { if (dialog.isShowing) bind() }
         dialog.setOnDismissListener {
             PipInteractions.unregister(mascot)
             FocusTimerRepository.removeListener(timerListener)
             FocusSoundEngine.removeListener(soundListener)
-            AccentTheme.removeThemeListener(themeListener)
-            prefs.removeListener(prefListener)
+            stateSub.unsubscribe()
             if (currentDialog === dialog) currentDialog = null
         }
 
