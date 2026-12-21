@@ -552,91 +552,102 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:background="@drawable/bg_tile_dark"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:padding="20dp">
 
                         <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
                             <TextView
                                 android:id="@+id/spaceTimerMode"
                                 style="@style/Text.Label"
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_weight="1"
                                 android:text="@string/timer_label" />
 
-                            <com.nothinglauncher.DotMatrixView
-                                android:id="@+id/spaceTimerDots"
-                                android:layout_width="wrap_content"
-                                android:layout_height="32dp"
-                                android:layout_marginTop="8dp"
-                                app:dmDotColor="@color/dot_on"
-                                app:dmDotScale="0.34"
-                                app:dmGravity="start"
-                                app:dmText="25:00" />
-
                             <TextView
-                                android:id="@+id/spaceFocusStats"
+                                android:id="@+id/spaceSoundscapeBtn"
                                 style="@style/Text.Label"
                                 android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
+                                android:layout_height="30dp"
+                                android:background="@drawable/bg_pill_outline"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="@drawable/fg_ripple_pill"
+                                android:gravity="center"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:text="@string/nt_sound_off"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="8.5sp"
-                                android:visibility="gone" />
+                                android:textSize="9.5sp" />
                         </LinearLayout>
 
+                        <com.nothinglauncher.DotMatrixView
+                            android:id="@+id/spaceTimerDots"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:layout_marginTop="10dp"
+                            app:dmDotColor="@color/dot_on"
+                            app:dmDotScale="0.34"
+                            app:dmGravity="start"
+                            app:dmText="25:00" />
+
                         <TextView
-                            android:id="@+id/spaceSoundscapeBtn"
+                            android:id="@+id/spaceFocusStats"
                             style="@style/Text.Label"
                             android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_pill_outline"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="@drawable/fg_ripple_pill"
-                            android:gravity="center"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="@string/nt_sound_off"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
                             android:textColor="@color/text_secondary"
-                            android:textSize="9.5sp" />
+                            android:textSize="9sp"
+                            android:visibility="gone" />
 
-                        <TextView
-                            android:id="@+id/spaceTimerReset"
-                            style="@style/Text.Label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:layout_marginEnd="8dp"
-                            android:background="@drawable/bg_pill_outline"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="@drawable/fg_ripple_pill"
-                            android:gravity="center"
-                            android:paddingStart="12dp"
-                            android:paddingEnd="12dp"
-                            android:text="@string/timer_reset"
-                            android:textColor="@color/text_secondary" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/spaceTimerToggle"
-                            style="@style/Text.Label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:background="@drawable/bg_pill_white"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="@drawable/fg_ripple_pill"
-                            android:gravity="center"
-                            android:paddingStart="16dp"
-                            android:paddingEnd="16dp"
-                            android:text="@string/timer_start"
-                            android:textColor="@color/pill_active_text" />
+                            <TextView
+                                android:id="@+id/spaceTimerReset"
+                                style="@style/Text.Label"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_pill_outline"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="@drawable/fg_ripple_pill"
+                                android:gravity="center"
+                                android:maxLines="1"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:text="@string/timer_reset"
+                                android:textColor="@color/text_secondary" />
+
+                            <TextView
+                                android:id="@+id/spaceTimerToggle"
+                                style="@style/Text.Label"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_weight="1.2"
+                                android:background="@drawable/bg_pill_white"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="@drawable/fg_ripple_pill"
+                                android:gravity="center"
+                                android:maxLines="1"
+                                android:paddingStart="16dp"
+                                android:paddingEnd="16dp"
+                                android:text="@string/timer_start"
+                                android:textColor="@color/pill_active_text" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <!-- Now Playing Media Deck Card -->

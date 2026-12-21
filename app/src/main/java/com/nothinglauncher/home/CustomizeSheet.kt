@@ -283,9 +283,15 @@ object CustomizeSheet {
         val prefs = NothingPrefs.get(launcher)
         val root = LayoutInflater.from(launcher).inflate(R.layout.sheet_style, null)
         val dialog = Sheets.create(launcher, root)
-        track(dialog)
+        track(dialog, launcher)
         val list = root.findViewById<LinearLayout>(R.id.styleList)
         SettingsUi.card(list).also { card ->
+            val entries = listOf(
+                NothingPrefs.Background.DOTS,
+                NothingPrefs.Background.BLACK,
+                NothingPrefs.Background.WALLPAPER
+            )
+            val currentIdx = entries.indexOf(prefs.background).coerceAtLeast(0)
             SettingsUi.choiceRow(
                 card,
                 launcher.getString(R.string.setting_background),
@@ -295,11 +301,20 @@ object CustomizeSheet {
                     launcher.getString(R.string.bg_black),
                     launcher.getString(R.string.bg_wallpaper)
                 ),
-                prefs.background.ordinal
+                currentIdx
             ) {
-                prefs.background = NothingPrefs.Background.entries[it]
+                val target = entries[it]
+                if (target == prefs.background) return@choiceRow
+                val needsRecreate = prefs.background == NothingPrefs.Background.WALLPAPER ||
+                    target == NothingPrefs.Background.WALLPAPER
+                prefs.background = target
                 dialog.dismiss()
-                launcher.recreate()
+                if (needsRecreate) {
+                    launcher.recreate()
+                } else {
+                    (launcher as? NothingLauncher)?.refreshBackdropPublic()
+                    AccentTheme.notifyThemeChanged()
+                }
             }
             SettingsUi.actionRow(
                 card,

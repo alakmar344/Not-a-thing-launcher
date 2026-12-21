@@ -58,6 +58,7 @@ class NothingSettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private val prefs by lazy { NothingPrefs.get(this) }
     private var dialog: Dialog? = null
+    private var studioMascotRef: MascotView? = null
     private val statusRefreshers = mutableListOf<() -> Unit>()
 
     private val launcherPrefs by lazy {
@@ -136,6 +137,9 @@ class NothingSettingsActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         dialog?.dismiss()
+        binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { PipInteractions.unregister(it) }
+        studioMascotRef?.let { PipInteractions.unregister(it) }
+        studioMascotRef = null
         super.onDestroy()
     }
 
@@ -219,13 +223,28 @@ class NothingSettingsActivity : AppCompatActivity() {
         // 1. HOME
         SettingsUi.section(leftList, getString(R.string.section_home), accent())
         SettingsUi.card(leftList).also { card ->
-            val grids = listOf("3_by_3", "4_by_4", "5_by_5")
             val currentGridName = InvariantDeviceProfile.getCurrentGridName(this).orEmpty()
+            val dynamicOptions = try {
+                InvariantDeviceProfile.INSTANCE.get(this).parseAllGridOptions(this)
+                    .distinctBy { it.name }
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            val grids = if (dynamicOptions.isNotEmpty()) {
+                dynamicOptions.map { it.name }
+            } else {
+                listOf("3_by_3", "4_by_4", "5_by_5")
+            }
+            val gridLabels = if (dynamicOptions.isNotEmpty()) {
+                dynamicOptions.map { "${it.numColumns} × ${it.numRows}" }
+            } else {
+                listOf("3 × 3", "4 × 4", "5 × 5")
+            }
             val current = grids.indexOf(currentGridName)
-            if (current >= 0) {
+            if (current >= 0 && grids.size > 1) {
                 SettingsUi.choiceRow(
                     card, getString(R.string.nt_setting_grid), null,
-                    listOf("3 × 3", "4 × 4", "5 × 5"), current
+                    gridLabels, current
                 ) { InvariantDeviceProfile.INSTANCE.get(this).setCurrentGrid(this, grids[it]) }
             } else {
                 val displayGrid = currentGridName.takeIf { it.isNotBlank() }?.replace("_by_", " × ") ?: "Auto"
@@ -262,12 +281,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.accentSwatchRow(card, getString(R.string.nt_setting_accent), {
                 getString(prefs.accentPalette.labelRes)
             }) {
-                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                applySettingsBackdrop()
                 tintAllSectionDots(binding.settingsRoot)
                 refreshAll()
             }
 
-        prefs.iconStyle.let { _ ->
             val iconStyles = NothingPrefs.IconStyle.entries
             SettingsUi.choiceRow(
                 card,
@@ -294,7 +312,6 @@ class NothingSettingsActivity : AppCompatActivity() {
             ) { idx ->
                 NothingIconLogic.applyShape(this, iconShapes[idx])
             }
-        }
 
             dynamicRow(card, getString(R.string.nt_setting_icon_pack), subProvider = {
                 val pkg = prefs.iconPackPackage
@@ -344,13 +361,37 @@ class NothingSettingsActivity : AppCompatActivity() {
                 prefs.nightDimDots
             ) {
                 prefs.nightDimDots = it
-                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                applySettingsBackdrop()
             }
 
             SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_tactile_sound), null,
+                card,
+                getString(R.string.nt_setting_tactile_sound),
+                getString(R.string.nt_setting_tactile_sound_sub),
                 prefs.tactileSound
             ) { prefs.tactileSound = it }
+
+            SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_sound_preview),
+                getString(R.string.nt_setting_sound_preview_sub),
+                trailingIcon = R.drawable.ic_volume
+            ) {
+                val am = getSystemService(android.media.AudioManager::class.java)
+                if (am != null && am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) {
+                    android.widget.Toast.makeText(
+                        this,
+                        R.string.nt_setting_sound_preview_silent,
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    com.nothinglauncher.core.TactileEngine.play(
+                        this,
+                        com.nothinglauncher.core.TactileEngine.Cue.FOCUS_BELL,
+                        previewForce = true
+                    )
+                }
+            }
 
             val showMascotSw = SettingsUi.switchRow(
                 card, getString(R.string.nt_setting_show_mascot),
@@ -472,7 +513,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 modeEntries.indexOf(prefs.homeMode).coerceAtLeast(0)
             ) { idx ->
                 com.nothinglauncher.mindful.FocusModes.applyMode(this, modeEntries[idx])
-                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                applySettingsBackdrop()
                 refreshAll()
             }
             val autoSchedSw = SettingsUi.switchRow(
@@ -483,7 +524,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             ) {
                 prefs.autoScheduleModes = it
                 AccentTheme.notifyThemeChanged()
-                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                applySettingsBackdrop()
                 refreshAll()
             }
             dynamicRow(card, getString(R.string.nt_setting_daily_intention), subProvider = {
@@ -552,7 +593,30 @@ class NothingSettingsActivity : AppCompatActivity() {
                 prefs.ultraEcoMode
             ) {
                 prefs.ultraEcoMode = it
-                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                applySettingsBackdrop()
+                refreshAll()
+            }
+            val qualityEntries = listOf(
+                NothingPrefs.VisualQuality.AUTO,
+                NothingPrefs.VisualQuality.LITE,
+                NothingPrefs.VisualQuality.FULL
+            )
+            val qualityRow = SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_render_tier),
+                qualitySubtitle(),
+                listOf(
+                    getString(R.string.quality_auto),
+                    getString(R.string.quality_lite),
+                    getString(R.string.quality_full)
+                ),
+                qualityEntries.indexOf(prefs.visualQuality).coerceAtLeast(0)
+            ) {
+                val picked = qualityEntries[it]
+                if (picked == NothingPrefs.VisualQuality.AUTO) prefs.memoryPressureSeen = false
+                prefs.visualQuality = picked
+                VisualTier.invalidate()
+                applySettingsBackdrop()
                 refreshAll()
             }
             val statusRow = SettingsUi.infoRow(
@@ -565,6 +629,8 @@ class NothingSettingsActivity : AppCompatActivity() {
             )
             statusRefreshers += {
                 ecoSw.setChecked(prefs.ultraEcoMode, animate = false, notify = false)
+                qualityRow.rowSubtitle.text = qualitySubtitle()
+                qualityRow.rowSubtitle.isVisible = true
                 statusRow.rowSubtitle.text = getString(
                     if (prefs.ultraEcoMode) R.string.nt_battery_status_eco
                     else R.string.nt_battery_status_zero
@@ -583,7 +649,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
             SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_mode), null, prefs.focusMode) {
                 prefs.focusMode = it
-                binding.settingsRoot.background = DotGridDrawable.forTier(this)
+                applySettingsBackdrop()
             }
             SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), null, prefs.deskKeepAwake) {
                 prefs.deskKeepAwake = it
@@ -666,7 +732,20 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.actionRow(card, getString(R.string.nt_setting_advanced), null) {
                 Intents.start(this, Intent(this, com.android.launcher3.settings.SettingsActivity::class.java))
             }
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "25" }))
+            val postureSnap = com.nothinglauncher.core.DevicePostureManager.snapshot(this)
+            val postureLabel = getString(
+                when (postureSnap.foldPosture) {
+                    com.nothinglauncher.core.DevicePostureManager.FoldPosture.TABLETOP -> R.string.nt_posture_tabletop
+                    com.nothinglauncher.core.DevicePostureManager.FoldPosture.BOOK -> R.string.nt_posture_book
+                    com.nothinglauncher.core.DevicePostureManager.FoldPosture.FLAT -> R.string.nt_posture_flat
+                }
+            )
+            SettingsUi.infoRow(
+                card,
+                getString(R.string.nt_setting_device_posture),
+                getString(R.string.nt_posture_summary_fmt, postureLabel, postureSnap.windowWidthDp, postureSnap.windowHeightDp)
+            )
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "26" }))
         }
         refreshAll()
     }
@@ -717,6 +796,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             onMascotTap = { PipCompanionSheet.show(this@NothingSettingsActivity) }
             onMascotLongPress = { PipCompanionSheet.show(this@NothingSettingsActivity) }
         }
+        studioMascotRef = studioMascot
         val headerTitle = TextView(this).apply {
             setText(R.string.nt_desk_title)
             textSize = 18f
@@ -811,7 +891,6 @@ class NothingSettingsActivity : AppCompatActivity() {
         fun syncPreview() {
             val ac = AccentTheme.accentColor(this@NothingSettingsActivity)
             liveClock.accentColor = ac
-            liveClock.accentColor = ac
             liveClock.glow = VisualTier.effects(this@NothingSettingsActivity).dotGlow
             liveSeconds.accentColor = ac
             liveSeconds.isVisible = prefs.showSeconds
@@ -833,11 +912,8 @@ class NothingSettingsActivity : AppCompatActivity() {
         NothingPrefs.VisualQuality.AUTO -> if (prefs.memoryPressureSeen) {
             getString(R.string.setting_quality_sub_pressure)
         } else {
-            val info = VisualTier.deviceInfo(this)
             getString(
-                R.string.setting_quality_sub_auto,
-                String.format(java.util.Locale.getDefault(), "%.1f", info.totalRamGb),
-                info.cores,
+                R.string.nt_setting_render_tier_auto,
                 getString(
                     when (VisualTier.autoTier(this)) {
                         VisualTier.Tier.LITE -> R.string.quality_tier_lite
@@ -863,29 +939,11 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun isDefaultHome(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val rm = getSystemService(RoleManager::class.java)
-            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) return rm.isRoleHeld(RoleManager.ROLE_HOME)
-        }
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName == packageName
-    }
+    private fun isDefaultHome(): Boolean =
+        com.nothinglauncher.core.LauncherBridge.isDefaultHome(this)
 
-    @Suppress("DEPRECATION")
     private fun requestDefaultHome() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val rm = getSystemService(RoleManager::class.java)
-            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
-                try {
-                    startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
-                    return
-                } catch (_: Exception) {
-                }
-            }
-        }
-        Intents.start(this, Intent(Settings.ACTION_HOME_SETTINGS))
+        com.nothinglauncher.core.LauncherBridge.promptDefaultHome(this, REQUEST_HOME)
     }
 
     private fun versionName(): String = try {

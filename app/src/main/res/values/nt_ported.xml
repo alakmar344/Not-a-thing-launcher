@@ -26,8 +26,8 @@
     <color name="surface_sheet">#F8FAF9F6</color>
     <color name="text_highlight">#2CC9524D</color>
     <color name="text_primary">#26272C</color>
-    <color name="text_secondary">#6B6A66</color>
-    <color name="text_tertiary">#9B9994</color>
+    <color name="text_secondary">#565551</color>
+    <color name="text_tertiary">#6E6D68</color>
     <dimen name="card_radius">26dp</dimen>
     <dimen name="clock_matrix_height">96dp</dimen>
     <dimen name="page_margin">16dp</dimen>

@@ -762,7 +762,7 @@ class EssentialSpaceOverlay(
         val alarm = (launcher.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
         val alarmStr = alarm?.let {
             val pattern = if (DateFormat.is24HourFormat(launcher)) "EEE HH:mm" else "EEE h:mm a"
-            "Alarm ${DateFormat.format(pattern, it.triggerTime)}"
+            launcher.getString(R.string.nt_desk_alarm_fmt, DateFormat.format(pattern, it.triggerTime))
         }
         val event = HardwareControlRepository.queryNextCalendarEvent(launcher)
         val eventStr = event?.let { "${it.timeLabel} · ${it.title}" }
@@ -932,15 +932,15 @@ class EssentialSpaceOverlay(
 
     private fun bindVitals() {
         val view = rootView ?: return
+        val card = view.findViewById<View?>(R.id.spaceVitalsCard)
+        if (card != null && card.visibility != View.VISIBLE) return
         val v = HardwareControlRepository.readVitals(launcher)
         val bat = HardwareControlRepository.readBattery(launcher)
         val accent = AccentTheme.accentColor(launcher)
-        val storage = String.format(Locale.US, "Storage %.1f / %.0f GB", v.freeStorageGb, v.totalStorageGb)
-        val ram = String.format(Locale.US, "RAM %.1f / %.1f GB", v.availRamGb, v.totalRamGb)
+        val storage = launcher.getString(R.string.nt_vitals_storage_fmt, v.freeStorageGb, v.totalStorageGb)
+        val ram = launcher.getString(R.string.nt_vitals_ram_fmt, v.availRamGb, v.totalRamGb)
         val screen = v.screenTimeMinutesToday?.let { mins ->
-            val h = mins / 60
-            val m = mins % 60
-            "  ·  Screen ${h}h ${m}m"
+            launcher.getString(R.string.nt_vitals_screen_fmt, mins / 60, mins % 60)
         } ?: ""
         view.findViewById<TextView?>(R.id.spaceVitalsText)?.text = "$storage  ·  $ram$screen"
         view.findViewById<TextView?>(R.id.spaceBatteryBadge)?.apply {
@@ -1204,6 +1204,73 @@ class EssentialSpaceOverlay(
                 if (!sent) Intents.openApp(launcher, entry.packageName, clicked)
             }
             container.addView(row)
+        }
+    }
+
+    private var mountedWideLayout: Boolean? = null
+
+    fun onPostureChanged(snapshot: com.nothinglauncher.core.DevicePostureManager.PostureSnapshot) {
+        val wrapper = rootView as? ViewGroup ?: return
+        val wantWide = snapshot.windowWidthDp >= 600
+        if (mountedWideLayout != null && mountedWideLayout != wantWide) {
+            // Re-inflate inside the existing wrapper so open/closed animation state stays intact.
+            val prevScroll = wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)?.scrollY ?: 0
+            wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { PipInteractions.unregister(it) }
+            wrapper.removeAllViews()
+            val content = LayoutInflater.from(launcher).inflate(R.layout.essential_space_overlay, wrapper, false)
+            wrapper.addView(
+                content,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+            mountedWideLayout = wantWide
+            applyBackdropSurface(wrapper)
+            setupInsets(wrapper)
+            setupButtons(wrapper)
+            wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
+                PipInteractions.register(mascot, PipInteractions.Scope.SPACE)
+                mascot.onMascotTap = { PipCompanionSheet.show(launcher) }
+                mascot.onMascotLongPress = { PipCompanionSheet.show(launcher) }
+            }
+            if (isShown) bindAll()
+            val scroll = wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)
+            scroll?.post { scroll.scrollTo(0, prevScroll) }
+        } else if (mountedWideLayout == null) {
+            mountedWideLayout = wantWide
+        }
+        wrapper.findViewById<View?>(R.id.essentialColumn)?.let { column ->
+            val maxW = if (snapshot.foldPosture == com.nothinglauncher.core.DevicePostureManager.FoldPosture.BOOK) {
+                snapshot.windowWidthDp
+            } else {
+                980
+            }
+            com.nothinglauncher.BigScreenUi.applyMaxWidth(column, maxW)
+        }
+        // In foldable BOOK posture, keep subtle breathing room around the central vertical crease.
+        val hingeGap = if (snapshot.foldPosture == com.nothinglauncher.core.DevicePostureManager.FoldPosture.BOOK &&
+            snapshot.hingeWidthPx > 0
+        ) {
+            snapshot.hingeWidthPx + (16 * snapshot.density).toInt()
+        } else {
+            0
+        }
+        val essentialCol = wrapper.findViewById<ViewGroup?>(R.id.essentialColumn)
+        if (essentialCol != null) {
+            val bentoRow = (0 until essentialCol.childCount)
+                .map { essentialCol.getChildAt(it) }
+                .firstOrNull { it is LinearLayout && it.orientation == LinearLayout.HORIZONTAL && it.childCount >= 3 }
+                as? LinearLayout
+            if (bentoRow != null) {
+                val spacer = bentoRow.getChildAt(1)
+                if (spacer is android.widget.Space) {
+                    val baseW = (16 * snapshot.density).toInt()
+                    val targetW = if (hingeGap > 0) maxOf(baseW, hingeGap) else baseW
+                    val lp = spacer.layoutParams
+                    if (lp != null && lp.width != targetW) {
+                        lp.width = targetW
+                        spacer.layoutParams = lp
+                    }
+                }
+            }
         }
     }
 

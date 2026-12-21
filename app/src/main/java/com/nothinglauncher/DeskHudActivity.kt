@@ -121,21 +121,33 @@ class DeskHudActivity : AppCompatActivity() {
                 deskCanvas.translationY = 0f
             }
             val nowMs = System.currentTimeMillis()
+            val showSec = prefs.showSeconds &&
+                (prefs.clockFaceMode == 0 || prefs.clockFaceMode == 4) &&
+                Mode.fromPref(prefs.deskMode) != Mode.GLYPH
             val delayMs = when {
                 FocusTimerRepository.snapshot(this@DeskHudActivity).running ->
                     FocusTimerRepository.nextTickDelayMs(this@DeskHudActivity, nowMs)
-                prefs.showSeconds -> (1000L - nowMs % 1000L).coerceAtLeast(250L)
+                showSec -> (1000L - nowMs % 1000L).coerceAtLeast(250L)
                 else -> (60_000L - nowMs % 60_000L).coerceAtLeast(1000L)
             }
             handler.postDelayed(this, delayMs)
         }
     }
 
+    private var postureUnsub: (() -> Unit)? = null
+    private var mountedWideLayout = false
+    private var lastMetaZoneId: String = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        mountedWideLayout = resources.configuration.screenWidthDp >= 600
         setContentView(R.layout.activity_desk_hud)
+        FocusSoundEngine.setContext(this)
+        bindViewsAndWire()
+    }
 
+    private fun bindViewsAndWire() {
         WindowInsetsControllerCompat(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
@@ -214,21 +226,74 @@ class DeskHudActivity : AppCompatActivity() {
             mascot.onMascotLongPress = { PipCompanionSheet.show(this) }
         }
         wireControls()
+        lastMetaMinute = -1
+        lastTimerSig = null
         applyDeskMode(Mode.fromPref(prefs.deskMode))
         bindAll()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val wantWide = newConfig.screenWidthDp >= 600
+        if (wantWide != mountedWideLayout) {
+            findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
+            mountedWideLayout = wantWide
+            setContentView(R.layout.activity_desk_hud)
+            bindViewsAndWire()
+        }
+        applyPostureAdjustments(com.nothinglauncher.core.DevicePostureManager.snapshot(this))
+    }
+
+    private fun applyPostureAdjustments(snap: com.nothinglauncher.core.DevicePostureManager.PostureSnapshot) {
+        val pol = com.nothinglauncher.core.DevicePostureManager.policy(snap)
+        // Reserve breathing room around the hinge in foldable BOOK / TABLETOP postures.
+        val hingeGap = when (snap.foldPosture) {
+            com.nothinglauncher.core.DevicePostureManager.FoldPosture.TABLETOP -> (snap.hingeHeightPx + (12 * snap.density).toInt()).coerceAtLeast(0)
+            com.nothinglauncher.core.DevicePostureManager.FoldPosture.BOOK -> (snap.hingeWidthPx + (12 * snap.density).toInt()).coerceAtLeast(0)
+            else -> 0
+        }
+        val cockpit = findViewById<View?>(R.id.deskCockpitStage)
+        val colSpacer = findViewById<View?>(R.id.deskColSpacer)
+        if (cockpit is LinearLayout && cockpit.orientation == LinearLayout.HORIZONTAL) {
+            if (colSpacer != null) {
+                val baseSpacer = (16 * snap.density).toInt()
+                val targetW = if (snap.foldPosture == com.nothinglauncher.core.DevicePostureManager.FoldPosture.BOOK) {
+                    maxOf(baseSpacer, hingeGap)
+                } else {
+                    baseSpacer
+                }
+                val lp = colSpacer.layoutParams
+                if (lp != null && lp.width != targetW) {
+                    lp.width = targetW
+                    colSpacer.layoutParams = lp
+                }
+            }
+            if (snap.foldPosture == com.nothinglauncher.core.DevicePostureManager.FoldPosture.TABLETOP) {
+                cockpit.setPadding(0, hingeGap / 2, 0, 0)
+            } else {
+                cockpit.setPadding(0, 0, 0, 0)
+            }
+        }
+        if (mountedWideLayout) {
+            findViewById<View?>(R.id.deskNextBanner)?.isVisible = !pol.compactWideHeader
+        }
     }
 
     override fun onStart() {
         super.onStart()
         running = true
         applyAwakeFlag()
-        MediaSessionRepository.start(applicationContext)
+        com.nothinglauncher.core.LauncherBridge.attachMediaHost("desk", this)
         MediaSessionRepository.addListener(mediaListener)
         WeatherRepository.addListener(prefs, weatherListener)
         WeatherRepository.refresh(this, prefs) { }
         FocusTimerRepository.addListener(timerListener)
         HardwareControlRepository.addTorchListener(this, torchListener)
         FocusSoundEngine.addListener(soundscapeListener)
+        postureUnsub?.invoke()
+        postureUnsub = com.nothinglauncher.core.DevicePostureManager.observe(this) { snap ->
+            applyPostureAdjustments(snap)
+        }
         bindAll()
         handler.post(tickRunnable)
     }
@@ -236,12 +301,20 @@ class DeskHudActivity : AppCompatActivity() {
     override fun onStop() {
         running = false
         handler.removeCallbacks(tickRunnable)
+        postureUnsub?.invoke()
+        postureUnsub = null
         MediaSessionRepository.removeListener(mediaListener)
+        com.nothinglauncher.core.LauncherBridge.detachMediaHost("desk")
         WeatherRepository.removeListener(weatherListener)
         FocusTimerRepository.removeListener(timerListener)
         HardwareControlRepository.removeTorchListener(torchListener)
         FocusSoundEngine.removeListener(soundscapeListener)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
+        super.onDestroy()
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
@@ -768,9 +841,11 @@ class DeskHudActivity : AppCompatActivity() {
         } else {
             lastMetaDayKey = dayKey
         }
+        val tzKey = worldTz?.id.orEmpty()
         val minuteKey = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE) + mode * 1440
-        if (minuteKey != lastMetaMinute) {
+        if (minuteKey != lastMetaMinute || tzKey != lastMetaZoneId) {
             lastMetaMinute = minuteKey
+            lastMetaZoneId = tzKey
             if (worldTz != null) {
                 worldDateFmt.timeZone = worldTz
                 worldCal.timeZone = worldTz
@@ -784,7 +859,7 @@ class DeskHudActivity : AppCompatActivity() {
             val alarm = (getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
             cachedAlarmStr = alarm?.let {
                 val pat = if (DateFormat.is24HourFormat(this)) "EEE HH:mm" else "EEE h:mm a"
-                "Alarm ${DateFormat.format(pat, it.triggerTime)}"
+                getString(R.string.nt_desk_alarm_fmt, DateFormat.format(pat, it.triggerTime))
             }
             cachedEventStr = HardwareControlRepository.queryNextCalendarEvent(this)?.let {
                 "${it.timeLabel} · ${it.title}"

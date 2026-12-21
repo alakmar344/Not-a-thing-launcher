@@ -158,6 +158,11 @@ class LauncherEntryActivity : AppCompatActivity() {
         refreshMiniPreview()
     }
 
+    override fun onDestroy() {
+        findViewById<MascotView?>(R.id.entryMascot)?.let { PipInteractions.unregister(it) }
+        super.onDestroy()
+    }
+
     private fun bindAccentStrip() {
         val dots = findViewById<LinearLayout?>(R.id.entryAccentDots) ?: return
         val label = findViewById<TextView?>(R.id.entryAccentLabel)
@@ -306,26 +311,11 @@ class LauncherEntryActivity : AppCompatActivity() {
         rebuildCapabilities()
     }
 
-    private fun isDefaultHome(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val rm = getSystemService(RoleManager::class.java)
-            if (rm != null && rm.isRoleHeld(RoleManager.ROLE_HOME)) return true
-        }
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val res = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
-        return res?.activityInfo?.packageName == packageName
-    }
+    private fun isDefaultHome(): Boolean =
+        com.nothinglauncher.core.LauncherBridge.isDefaultHome(this)
 
     private fun promptDefaultHome() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val rm = getSystemService(RoleManager::class.java)
-            if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
-                @Suppress("DEPRECATION")
-                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 1310)
-                return
-            }
-        }
-        Intents.start(this, Intent(Settings.ACTION_HOME_SETTINGS))
+        com.nothinglauncher.core.LauncherBridge.promptDefaultHome(this, 1310)
     }
 
     private fun buildPresets() {
@@ -517,7 +507,16 @@ class LauncherEntryActivity : AppCompatActivity() {
                         getColor(if (cap.granted) R.color.pill_active_text else R.color.text_primary)
                     )
                 })
-                setOnClickListener { if (!cap.granted) cap.onGrant() }
+                setBackgroundResource(R.drawable.fg_ripple_card)
+                isClickable = !cap.granted
+                isFocusable = !cap.granted
+                if (!cap.granted) Tactile.press(this, 0.985f)
+                setOnClickListener {
+                    if (!cap.granted) {
+                        Tactile.tick(it)
+                        cap.onGrant()
+                    }
+                }
             }
             container.addView(row)
         }
@@ -526,10 +525,6 @@ class LauncherEntryActivity : AppCompatActivity() {
     private fun hasPerm(p: String): Boolean =
         ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
 
-    private fun hasUsageStats(): Boolean {
-        val appOps = getSystemService(APP_OPS_SERVICE) as? AppOpsManager ?: return false
-        @Suppress("DEPRECATION")
-        val mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-        return mode == AppOpsManager.MODE_ALLOWED
-    }
+    private fun hasUsageStats(): Boolean =
+        com.nothinglauncher.core.LauncherBridge.hasUsageAccess(this)
 }

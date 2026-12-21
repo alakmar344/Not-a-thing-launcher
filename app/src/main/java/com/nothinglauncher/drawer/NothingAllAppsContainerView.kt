@@ -174,7 +174,6 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             }
         }
         val baseSizer = adapter.layoutManager.spanSizeLookup
-        val drawerListCols = BigScreenUi.drawerListColumns(context).coerceAtLeast(1)
         adapter.layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
             init {
                 isSpanIndexCacheEnabled = true
@@ -194,7 +193,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                         item.viewType == BaseAllAppsAdapter.VIEW_TYPE_ICON &&
                         prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.LIST
                     ) {
-                        return (adapter.layoutManager.spanCount / drawerListCols).coerceAtLeast(1)
+                        val cols = BigScreenUi.drawerListColumns(context).coerceAtLeast(1)
+                        return (adapter.layoutManager.spanCount / cols).coerceAtLeast(1)
                     }
                 }
                 return baseSizer.getSpanSize(position)
@@ -229,10 +229,27 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         ensureObserverAttached()
         ensureDotWaveAttached()
         searchRecyclerView?.let { srv ->
+            @Suppress("UNCHECKED_CAST")
             searchAppsList = srv.apps as? AlphabeticalAppsList<Launcher>
         }
         applyHiddenFilter()
         updateDotWaveVisibility()
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(categorySyncObserver.schedule)
+        observedMainAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
+        observedMainAdapter = null
+        observedWorkAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
+        observedWorkAdapter = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        post {
+            if (isAttachedToWindow) refreshDrawerLayoutMode()
+        }
     }
 
     private fun ensureDotWaveAttached() {

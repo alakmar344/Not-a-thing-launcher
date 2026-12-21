@@ -100,7 +100,8 @@ class NothingDreamService : DreamService() {
                 canvas.translationY = 0f
             }
             val nowMs = System.currentTimeMillis()
-            val delay = if (prefs.showSeconds) 1000L - nowMs % 1000L else 60_000L - nowMs % 60_000L
+            val showSec = (prefs.clockFaceMode == 0 || prefs.clockFaceMode == 4) && prefs.showSeconds
+            val delay = if (showSec) 1000L - nowMs % 1000L else 60_000L - nowMs % 60_000L
             handler.postDelayed(this, delay)
         }
     }
@@ -153,7 +154,7 @@ class NothingDreamService : DreamService() {
 
         attached = true
         cachedWeather = WeatherRepository.addListener(prefs, weatherListener)
-        MediaSessionRepository.start(applicationContext)
+        com.nothinglauncher.core.LauncherBridge.attachMediaHost("dream", this)
         MediaSessionRepository.addListener(mediaListener)
         NotificationDigestRepository.addListener(this, digestListener)
         try {
@@ -188,8 +189,18 @@ class NothingDreamService : DreamService() {
         }
         WeatherRepository.removeListener(weatherListener)
         MediaSessionRepository.removeListener(mediaListener)
+        com.nothinglauncher.core.LauncherBridge.detachMediaHost("dream")
         NotificationDigestRepository.removeListener(digestListener)
         super.onDetachedFromWindow()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (attached) {
+            tickCal.timeInMillis = System.currentTimeMillis()
+            bindClock(tickCal)
+            bindTelemetry()
+        }
     }
 
     private fun bindClock(cal: Calendar) {
@@ -215,8 +226,8 @@ class NothingDreamService : DreamService() {
             }
         }
         val fx = com.nothinglauncher.perf.VisualTier.effects(this)
-        digital.glow = digital.glow && fx.dotGlow
-        word.glow = word.glow && fx.dotGlow
+        digital.glow = fx.dotGlow
+        word.glow = fx.dotGlow
 
         digital.accentColor = accent
         analog.accentColor = accent

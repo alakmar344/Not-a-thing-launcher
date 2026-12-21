@@ -180,12 +180,19 @@ class HotseatSearchPill @JvmOverloads constructor(
         if (search) {
             val edit = launcher.appsView.searchUiManager.editText ?: return
             // With ALL_APPS_GONE_VISIBILITY enabled, EditText may still be GONE on the call frame.
-            edit.postDelayed({
-                if (!launcher.isInState(LauncherState.NORMAL) && edit.isShown) {
-                    edit.requestFocus()
-                    edit.showKeyboard()
+            var attempts = 0
+            val focusWhenReady = object : Runnable {
+                override fun run() {
+                    if (launcher.isInState(LauncherState.NORMAL)) return
+                    if (edit.isShown) {
+                        edit.requestFocus()
+                        edit.showKeyboard()
+                    } else if (attempts++ < 6) {
+                        edit.postOnAnimation(this)
+                    }
                 }
-            }, 40L)
+            }
+            edit.postOnAnimation(focusWhenReady)
         }
     }
 }
