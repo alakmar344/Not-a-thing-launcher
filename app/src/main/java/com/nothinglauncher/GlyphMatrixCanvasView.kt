@@ -145,7 +145,12 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
                 }
             }
             invalidate()
-            postDelayed(this, frameMs)
+            val nextDelay = when {
+                tier == VisualTier.Tier.LITE -> 140L
+                isAudioActive || timerRunning || rippleActive -> 48L
+                else -> 72L
+            }
+            postDelayed(this, nextDelay)
         }
     }
 

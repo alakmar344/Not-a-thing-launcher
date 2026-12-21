@@ -66,6 +66,6 @@ class VisualTierTest {
     fun richTurnsOnEverything() {
         val fx = Effects.of(Tier.RICH)
         assertTrue(fx.dotGlow && fx.vignette && fx.backdropLight && fx.clockPowerOn && fx.sheetBlur)
-        assertEquals(0, fx.pulseSteps)
+        assertEquals(10, fx.pulseSteps)
     }
 }

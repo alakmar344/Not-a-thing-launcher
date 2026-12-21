@@ -58,7 +58,7 @@ object WeatherRepository {
     private val cityGeneration = AtomicInteger(0)
 
     private const val CACHE_FRESH_MS = 30 * 60 * 1000L
-    private const val RETRY_BACKOFF_MS = 60 * 1000L
+    private const val RETRY_BACKOFF_MS = 5 * 60 * 1000L
     private const val MAX_HTTP_BYTES = 1024 * 1024
     private val IP_LOCATION_URLS = listOf("https://ipwho.is/", "https://ipapi.co/json/")
     private val USER_AGENT = "NotAThingLauncher/${BuildConfig.VERSION_NAME} (Android)"

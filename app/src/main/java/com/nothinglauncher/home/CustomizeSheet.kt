@@ -152,6 +152,7 @@ object CustomizeSheet {
             styleChip(b.chipBgWall, bg == NothingPrefs.Background.WALLPAPER)
 
             applyThemeCardAppearance()
+            b.chipMode.text = com.nothinglauncher.mindful.FocusModes.effectiveLabel(launcher, prefs)
 
             val showMascot = prefs.showMascot
             b.customizeMascot.isVisible = showMascot
@@ -234,6 +235,15 @@ object CustomizeSheet {
         wireBgChip(b.chipBgBlack, NothingPrefs.Background.SILK)
         wireBgChip(b.chipBgWall, NothingPrefs.Background.WALLPAPER)
 
+        Tactile.press(b.chipMode)
+        b.chipMode.setOnClickListener {
+            Tactile.tick(it)
+            dialog.dismiss()
+            com.nothinglauncher.mindful.MindfulPauseManager.showModeSheet(launcher) {
+                (launcher as? NothingLauncher)?.refreshBackdropPublic()
+                AccentTheme.notifyThemeChanged()
+            }
+        }
         Tactile.press(b.chipSurfaces)
         b.chipSurfaces.setOnClickListener {
             Tactile.tick(it)

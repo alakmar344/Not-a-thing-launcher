@@ -1,9 +1,14 @@
 package com.nothinglauncher.perf
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.PowerManager
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import com.nothinglauncher.NothingPrefs
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import java.util.concurrent.CopyOnWriteArraySet
@@ -28,6 +33,58 @@ object HomeSurfaceVisibility {
     private val hosts = WeakHashMap<View, HostState>()
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     @Volatile private var powerManager: PowerManager? = null
+    @Volatile private var screenInteractive: Boolean = true
+    @Volatile private var screenReceiverContext: Context? = null
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenInteractive = false
+                    notifyListeners()
+                }
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                    screenInteractive = true
+                    notifyListeners()
+                }
+            }
+        }
+    }
+
+    private fun ensureScreenReceiver(context: Context) {
+        if (screenReceiverContext != null) return
+        val app = context.applicationContext ?: context
+        val pm = app.getSystemService(PowerManager::class.java)
+        if (pm != null) {
+            powerManager = pm
+            screenInteractive = pm.isInteractive
+        }
+        try {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            ContextCompat.registerReceiver(app, screenStateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenReceiverContext = app
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun releaseScreenReceiverIfIdle() {
+        val ctx = screenReceiverContext ?: return
+        screenReceiverContext = null
+        try {
+            ctx.unregisterReceiver(screenStateReceiver)
+        } catch (_: Throwable) {
+        }
+    }
+
+    fun isUltraEco(context: Context): Boolean {
+        if (NothingPrefs.get(context).ultraEcoMode) return true
+        val pm = powerManager ?: (context.applicationContext?.getSystemService(PowerManager::class.java)
+            ?.also { powerManager = it })
+        return pm?.isPowerSaveMode == true
+    }
 
     fun registerHost(decorView: View?, workspace: ViewGroup?) {
         if (decorView == null) return
@@ -38,13 +95,18 @@ object HomeSurfaceVisibility {
             } else {
                 hosts[decorView] = HostState(WeakReference(workspace))
             }
+            ensureScreenReceiver(decorView.context)
         }
         notifyListeners()
     }
 
     fun unregisterHost(decorView: View?) {
         if (decorView == null) return
-        val removed = synchronized(hosts) { hosts.remove(decorView) != null }
+        val removed = synchronized(hosts) {
+            val r = hosts.remove(decorView) != null
+            if (hosts.isEmpty()) releaseScreenReceiverIfIdle()
+            r
+        }
         if (removed) notifyListeners()
     }
 
@@ -104,6 +166,7 @@ object HomeSurfaceVisibility {
         val state = synchronized(hosts) { hosts[view.rootView] } ?: return true
         if (!state.started || !state.workspaceVisible) return false
 
+        if (!screenInteractive) return false
         val pm = powerManager ?: (view.context.applicationContext.getSystemService(PowerManager::class.java)
             ?.also { powerManager = it })
         if (pm != null && !pm.isInteractive) return false

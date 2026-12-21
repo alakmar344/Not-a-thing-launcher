@@ -33,8 +33,8 @@ class NothingPrefs private constructor(context: Context) {
         memFallback[key] = value ?: NULL
         sp?.edit()?.apply {
             write()
-            // Flush synchronously so settings/perch edits persist immediately across process restarts.
-            commit()
+            // Asynchronous disk flush avoids main-thread fsync stalls; memFallback stays immediately consistent.
+            apply()
         }
     }
 
@@ -104,7 +104,7 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putInt(K_BACKGROUND, value.ordinal)
 
     var showSeconds: Boolean
-        get() = getBool(K_SECONDS, true)
+        get() = getBool(K_SECONDS, false)
         set(value) = putBool(K_SECONDS, value)
 
     var iconsRenderedNight: Int
@@ -568,6 +568,81 @@ class NothingPrefs private constructor(context: Context) {
         get() = getInt(K_HABIT_BEST_STREAK, 0).coerceIn(0, 3650)
         set(value) = putInt(K_HABIT_BEST_STREAK, value.coerceIn(0, 3650))
 
+    // --- v25 Living Modes, Mindful Pause, Daily Intention & Ultra Zero-Idle ---
+
+    var ultraEcoMode: Boolean
+        get() = getBool(K_ULTRA_ECO, false)
+        set(value) = putBool(K_ULTRA_ECO, value)
+
+    var homeMode: com.nothinglauncher.mindful.FocusModes.HomeMode
+        get() = com.nothinglauncher.mindful.FocusModes.HomeMode.entries
+            .getOrElse(getInt(K_HOME_MODE, com.nothinglauncher.mindful.FocusModes.HomeMode.AUTO.ordinal)) {
+                com.nothinglauncher.mindful.FocusModes.HomeMode.AUTO
+            }
+        set(value) = putInt(K_HOME_MODE, value.ordinal)
+
+    var autoScheduleModes: Boolean
+        get() = getBool(K_AUTO_SCHEDULE_MODES, false)
+        set(value) = putBool(K_AUTO_SCHEDULE_MODES, value)
+
+    var dailyIntention: String
+        get() = getStr(K_DAILY_INTENTION)
+        set(value) = putStr(K_DAILY_INTENTION, value.trim().take(72))
+
+    var dailyIntentionDate: String
+        get() = getStr(K_DAILY_INTENTION_DATE)
+        set(value) = putStr(K_DAILY_INTENTION_DATE, value.trim())
+
+    var mindfulPauseEnabled: Boolean
+        get() = getBool(K_MINDFUL_ENABLED, true)
+        set(value) = putBool(K_MINDFUL_ENABLED, value)
+
+    var mindfulPauseSeconds: Int
+        get() = getInt(K_MINDFUL_SECONDS, 4).coerceIn(2, 15)
+        set(value) = putInt(K_MINDFUL_SECONDS, value.coerceIn(2, 15))
+
+    var mindfulStrengthenInModes: Boolean
+        get() = getBool(K_MINDFUL_STRENGTHEN, true)
+        set(value) = putBool(K_MINDFUL_STRENGTHEN, value)
+
+    @Volatile private var cacheMindfulPkgs: ParsedCache<Set<String>>? = null
+
+    var mindfulPackages: Set<String>
+        get() {
+            val raw = getStr(K_MINDFUL_PACKAGES)
+            val hit = cacheMindfulPkgs
+            if (hit != null && hit.raw == raw) return hit.value
+            val parsed = parseStringSet(raw)
+            cacheMindfulPkgs = ParsedCache(raw, parsed)
+            return parsed
+        }
+        set(value) {
+            val snapshot = value.filter { PACKAGE_REGEX.matches(it) }.toSet()
+            val encoded = encodeStringSet(snapshot)
+            cacheMindfulPkgs = ParsedCache(encoded, snapshot)
+            putStr(K_MINDFUL_PACKAGES, encoded)
+        }
+
+    var mindfulSavedDate: String
+        get() = getStr(K_MINDFUL_SAVED_DATE)
+        set(value) = putStr(K_MINDFUL_SAVED_DATE, value.trim())
+
+    var mindfulSavedToday: Int
+        get() = getInt(K_MINDFUL_SAVED_TODAY, 0).coerceIn(0, 9999)
+        set(value) = putInt(K_MINDFUL_SAVED_TODAY, value.coerceIn(0, 9999))
+
+    var mindfulTotalSaved: Int
+        get() = getInt(K_MINDFUL_TOTAL_SAVED, 0).coerceIn(0, 999_999)
+        set(value) = putInt(K_MINDFUL_TOTAL_SAVED, value.coerceIn(0, 999_999))
+
+    var mindfulOpensDate: String
+        get() = getStr(K_MINDFUL_OPENS_DATE)
+        set(value) = putStr(K_MINDFUL_OPENS_DATE, value.trim())
+
+    var mindfulOpensJson: String
+        get() = getStr(K_MINDFUL_OPENS_JSON)
+        set(value) = putStr(K_MINDFUL_OPENS_JSON, value)
+
     fun allWidgetSurfaces(): Map<String, String> {
         val raw = getStr(K_WIDGET_SURFACES)
         val hit = cacheWidgetSurfaces
@@ -663,6 +738,16 @@ class NothingPrefs private constructor(context: Context) {
         put("focusSessionsDate", focusSessionsDate)
         put("focusSessionsCount", focusSessionsCount)
         put("focusMinutesToday", focusMinutesToday)
+        put("ultraEcoMode", ultraEcoMode)
+        put("homeMode", homeMode.name)
+        put("autoScheduleModes", autoScheduleModes)
+        put("dailyIntention", dailyIntention)
+        put("dailyIntentionDate", dailyIntentionDate)
+        put("mindfulPauseEnabled", mindfulPauseEnabled)
+        put("mindfulPauseSeconds", mindfulPauseSeconds)
+        put("mindfulStrengthenInModes", mindfulStrengthenInModes)
+        put("mindfulPackages", JSONArray(mindfulPackages.toList()))
+        put("mindfulTotalSaved", mindfulTotalSaved)
         if (vaultPassphrase != null && vaultPassphrase.isNotEmpty()) {
             val hiddenLabels = customAppLabels.filterKeys { it.substringBefore('/') in hidden }
             put(
@@ -889,6 +974,26 @@ class NothingPrefs private constructor(context: Context) {
             }
             if (o.has("focusSessionsCount")) focusSessionsCount = o.optInt("focusSessionsCount", focusSessionsCount).coerceIn(0, 500)
             if (o.has("focusMinutesToday")) focusMinutesToday = o.optInt("focusMinutesToday", focusMinutesToday).coerceIn(0, 1440)
+            if (o.has("ultraEcoMode")) ultraEcoMode = o.optBoolean("ultraEcoMode", ultraEcoMode)
+            o.optString("homeMode").takeIf { it.isNotEmpty() }?.let { n ->
+                com.nothinglauncher.mindful.FocusModes.HomeMode.entries.firstOrNull { it.name == n }?.let { homeMode = it }
+            }
+            if (o.has("autoScheduleModes")) autoScheduleModes = o.optBoolean("autoScheduleModes", autoScheduleModes)
+            if (o.has("dailyIntention")) dailyIntention = o.optString("dailyIntention", "").trim().take(72)
+            if (o.has("dailyIntentionDate")) {
+                val d = o.optString("dailyIntentionDate", "").trim()
+                if (d.isEmpty() || HABIT_DATE_REGEX.matches(d)) dailyIntentionDate = d
+            }
+            if (o.has("mindfulPauseEnabled")) mindfulPauseEnabled = o.optBoolean("mindfulPauseEnabled", mindfulPauseEnabled)
+            if (o.has("mindfulPauseSeconds")) mindfulPauseSeconds = o.optInt("mindfulPauseSeconds", mindfulPauseSeconds).coerceIn(2, 15)
+            if (o.has("mindfulStrengthenInModes")) mindfulStrengthenInModes = o.optBoolean("mindfulStrengthenInModes", mindfulStrengthenInModes)
+            o.optJSONArray("mindfulPackages")?.let { arr ->
+                val cap = arr.length().coerceAtMost(300)
+                mindfulPackages = (0 until cap)
+                    .mapNotNull { arr.optString(it).trim().takeIf { s -> PACKAGE_REGEX.matches(s) } }
+                    .toSet()
+            }
+            if (o.has("mindfulTotalSaved")) mindfulTotalSaved = o.optInt("mindfulTotalSaved", mindfulTotalSaved).coerceIn(0, 999_999)
             if (o.has("lockHomeLayout")) lockHomeLayout = o.optBoolean("lockHomeLayout", lockHomeLayout)
             if (o.has("bentoStackPage")) bentoStackPage = o.optInt("bentoStackPage", bentoStackPage).coerceIn(0, 4)
             o.optJSONArray("bentoStackPages")?.let { arr ->
@@ -1031,6 +1136,21 @@ class NothingPrefs private constructor(context: Context) {
         private const val K_CUSTOM_ICONS = "v17_custom_icons"
         internal const val K_BENTO_PAGE = "v17_bento_page"
         private const val K_BENTO_PAGES = "v17_bento_pages"
+
+        internal const val K_ULTRA_ECO = "v25_ultra_eco"
+        internal const val K_HOME_MODE = "v25_home_mode"
+        internal const val K_AUTO_SCHEDULE_MODES = "v25_auto_schedule_modes"
+        internal const val K_DAILY_INTENTION = "v25_daily_intention"
+        internal const val K_DAILY_INTENTION_DATE = "v25_daily_intention_date"
+        internal const val K_MINDFUL_ENABLED = "v25_mindful_enabled"
+        internal const val K_MINDFUL_SECONDS = "v25_mindful_seconds"
+        internal const val K_MINDFUL_STRENGTHEN = "v25_mindful_strengthen"
+        internal const val K_MINDFUL_PACKAGES = "v25_mindful_packages"
+        internal const val K_MINDFUL_SAVED_DATE = "v25_mindful_saved_date"
+        internal const val K_MINDFUL_SAVED_TODAY = "v25_mindful_saved_today"
+        internal const val K_MINDFUL_TOTAL_SAVED = "v25_mindful_total_saved"
+        internal const val K_MINDFUL_OPENS_DATE = "v25_mindful_opens_date"
+        internal const val K_MINDFUL_OPENS_JSON = "v25_mindful_opens_json"
 
         val DEFAULT_BENTO_PAGES = listOf("CLOCK", "WEATHER", "BATTERY", "FOCUS", "YEAR")
 

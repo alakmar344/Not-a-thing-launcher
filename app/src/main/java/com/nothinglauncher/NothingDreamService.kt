@@ -99,7 +99,9 @@ class NothingDreamService : DreamService() {
                 canvas.translationX = 0f
                 canvas.translationY = 0f
             }
-            handler.postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+            val nowMs = System.currentTimeMillis()
+            val delay = if (prefs.showSeconds) 1000L - nowMs % 1000L else 60_000L - nowMs % 60_000L
+            handler.postDelayed(this, delay)
         }
     }
 

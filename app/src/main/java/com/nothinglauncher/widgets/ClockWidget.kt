@@ -154,8 +154,18 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            bindDate(Calendar.getInstance())
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            when (key) {
+                NothingPrefs.K_ACCENT_PALETTE,
+                NothingPrefs.K_FOCUS_MODE,
+                NothingPrefs.K_WIDGET_SURFACES,
+                NothingPrefs.K_HOME_MODE,
+                NothingPrefs.K_AUTO_SCHEDULE_MODES,
+                NothingPrefs.K_ULTRA_ECO,
+                "show_seconds",
+                "v13_clock_face",
+                "v13_world_zone" -> bindDate(Calendar.getInstance())
+            }
         }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {

@@ -257,18 +257,17 @@ class BatteryDotsView @JvmOverloads constructor(
             com.nothinglauncher.perf.VisualTier.motionAllowed(context)
         if (shouldPulse && pulseAnimator == null) {
             pulseAnimator = ValueAnimator.ofFloat(0f, 1f, 0f).apply {
-                duration = 1600
+                duration = 2800
                 repeatCount = ValueAnimator.INFINITE
                 interpolator = LinearInterpolator()
                 addUpdateListener {
                     val v = it.animatedValue as Float
-                    val q = if (pulseSteps > 0) (v * pulseSteps).roundToInt() / pulseSteps.toFloat() else v
+                    val steps = if (pulseSteps > 0) pulseSteps else 8
+                    val q = (v * steps).roundToInt() / steps.toFloat()
                     if (q != pulse) {
-                        if (pulseSteps == 0) {
-                            val now = android.os.SystemClock.uptimeMillis()
-                            if (now - lastPulseFrameAt < 48L) return@addUpdateListener
-                            lastPulseFrameAt = now
-                        }
+                        val now = android.os.SystemClock.uptimeMillis()
+                        if (now - lastPulseFrameAt < 180L) return@addUpdateListener
+                        lastPulseFrameAt = now
                         pulse = q
                         invalidate()
                     }

@@ -56,6 +56,7 @@ class MediaDotsView @JvmOverloads constructor(
     private var running = false
     private var geomW = -1
     private var geomH = -1
+    private val visibilityListener = { updateRunning() }
 
     private fun nextRandStep(): Int {
         rng = rng * 1664525 + 1013904223
@@ -75,13 +76,10 @@ class MediaDotsView @JvmOverloads constructor(
         }
     }
 
-    /** Only animate while playing, motion is permitted, and view is actually on screen. */
+    /** Only animate while playing, motion is permitted, and view is genuinely visible (not occluded/off-page/screen-off). */
     private fun updateRunning() {
         val shouldRun = isPlaying &&
-            isAttachedToWindow &&
-            windowVisibility == VISIBLE &&
-            visibility == VISIBLE &&
-            isShown &&
+            com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this) &&
             com.nothinglauncher.perf.VisualTier.motionAllowed(context)
         if (shouldRun == running) return
         running = shouldRun
@@ -91,10 +89,12 @@ class MediaDotsView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
         updateRunning()
     }
 
     override fun onDetachedFromWindow() {
+        com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
         running = false
         removeCallbacks(animator)
         super.onDetachedFromWindow()

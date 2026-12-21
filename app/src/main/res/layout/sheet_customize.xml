@@ -42,6 +42,23 @@
             android:textSize="18sp" />
 
         <TextView
+            android:id="@+id/chipMode"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_pill_outline"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/plus_jakarta"
+            android:foreground="@drawable/fg_ripple_pill"
+            android:gravity="center"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:text="@string/nt_mode_auto"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
             android:id="@+id/chipSurfaces"
             android:layout_width="wrap_content"
             android:layout_height="30dp"

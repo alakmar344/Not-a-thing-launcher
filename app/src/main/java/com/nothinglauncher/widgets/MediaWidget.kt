@@ -62,10 +62,15 @@ class MediaWidget(context: Context) : NothingWidget(context) {
         val next = root.findViewById<ImageView>(R.id.mediaNext)
         val prev = root.findViewById<ImageView>(R.id.mediaPrev)
         val useHalftone = VisualTier.current(ctx) != VisualTier.Tier.LITE
+        var lastVinylKey: Long = 0L
+        var cachedVinyl: Bitmap? = null
+        var lastAuraKey: Int = 0
+        var lastAuraDrawable: GradientDrawable? = null
 
         fun apply(state: MediaSessionRepository.State) {
             val accent = AccentTheme.accentColor(ctx)
             AccentTheme.applyWidgetSurface(root, ctx, "media", defaultLight = false)
+            val baseSurfaceBg = (root.background as? LayerDrawable)?.getDrawable(0) ?: root.background
             val sc = AccentTheme.surfaceColors(ctx, "media", defaultLight = false)
             AccentTheme.tintDot(dot, ctx)
             label.setTextColor(sc.textSecondary)
@@ -107,16 +112,37 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 artView.matrix = state.artHalftone
             } else {
                 coverView?.isVisible = true
-                coverView?.setImageBitmap(buildVinylCover(accent, sc.textPrimary))
+                val vKey = (accent.toLong() shl 32) xor (sc.textPrimary.toLong() and 0xFFFFFFFFL)
+                val vinyl = cachedVinyl?.takeIf { lastVinylKey == vKey && !it.isRecycled }
+                    ?: buildVinylCover(accent, sc.textPrimary).also {
+                        cachedVinyl = it
+                        lastVinylKey = vKey
+                    }
+                coverView?.setImageBitmap(vinyl)
                 artView.isVisible = false
             }
             if (canControl && state.artAccentColor != 0 && useHalftone) {
                 val glowAlpha = if (com.nothinglauncher.LiquidGlassDrawable.isNight(ctx)) 0x22 else 0x16
                 val wash = Color.argb(glowAlpha, Color.red(state.artAccentColor), Color.green(state.artAccentColor), Color.blue(state.artAccentColor))
-                val r = ctx.resources.getDimension(R.dimen.tile_radius)
-                val aura = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(wash, 0x00000000)).apply { cornerRadius = r }
-                val baseBg = root.background
-                if (baseBg != null) root.background = LayerDrawable(arrayOf(baseBg, aura))
+                val aura = if (lastAuraKey == wash && lastAuraDrawable != null) {
+                    lastAuraDrawable!!
+                } else {
+                    val r = ctx.resources.getDimension(R.dimen.tile_radius)
+                    GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(wash, 0x00000000)).apply {
+                        cornerRadius = r
+                    }.also {
+                        lastAuraKey = wash
+                        lastAuraDrawable = it
+                    }
+                }
+                if (baseSurfaceBg != null) {
+                    val cur = root.background as? LayerDrawable
+                    if (cur == null || cur.getDrawable(0) !== baseSurfaceBg || cur.getDrawable(1) !== aura) {
+                        root.background = LayerDrawable(arrayOf(baseSurfaceBg, aura))
+                    }
+                }
+            } else if (root.background is LayerDrawable && baseSurfaceBg != null) {
+                root.background = baseSurfaceBg
             }
             visualizer.isPlaying = canControl && state.isPlaying
             visualizer.isVisible = canControl || !useHalftone
@@ -134,8 +160,15 @@ class MediaWidget(context: Context) : NothingWidget(context) {
         val listener: (MediaSessionRepository.State) -> Unit = { state ->
             if (root.isAttachedToWindow) apply(state)
         }
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) apply(MediaSessionRepository.state)
+        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            when (key) {
+                NothingPrefs.K_ACCENT_PALETTE,
+                NothingPrefs.K_FOCUS_MODE,
+                NothingPrefs.K_WIDGET_SURFACES,
+                NothingPrefs.K_HOME_MODE,
+                NothingPrefs.K_ULTRA_ECO,
+                "v13_icon_style" -> if (root.isAttachedToWindow) apply(MediaSessionRepository.state)
+            }
         }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {

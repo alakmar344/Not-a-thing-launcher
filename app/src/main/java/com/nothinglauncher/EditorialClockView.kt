@@ -151,7 +151,7 @@ class EditorialClockView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = (width - paddingLeft - paddingRight).toFloat()
-        val h = (height - paddingTop - paddingRight).toFloat()
+        val h = (height - paddingTop - paddingBottom).toFloat()
         if (w <= 0f || h <= 0f) return
 
         val textSize = min(h * 0.88f, w * 0.32f).coerceAtLeast(30f * density)
