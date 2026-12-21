@@ -79,15 +79,18 @@ class LauncherRuntimeTest {
         // A real device always lists our own date & time widget provider.
         val context = ApplicationProvider.getApplicationContext<Context>()
         val provider = AppWidgetProviderInfo().apply {
-            provider = ComponentName(context, DateTimeWidgetProvider::class.java)
             label = "Date & time"
             minWidth = 180; minHeight = 80
             resizeMode = AppWidgetProviderInfo.RESIZE_BOTH
-            providerInfo = ActivityInfo().apply {
-                packageName = context.packageName
-                name = DateTimeWidgetProvider::class.java.name
-                applicationInfo = context.applicationInfo
-            }
+            com.nothinglauncher.core.LauncherBridge.installProviderInfo(
+                this,
+                ComponentName(context, DateTimeWidgetProvider::class.java),
+                ActivityInfo().apply {
+                    packageName = context.packageName
+                    name = DateTimeWidgetProvider::class.java.name
+                    applicationInfo = context.applicationInfo
+                }
+            )
         }
         shadowOf(AppWidgetManager.getInstance(context)).apply {
             addInstalledProvider(provider)
