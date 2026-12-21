@@ -1,7 +1,7 @@
 # Not a Thing Launcher
 
 [![Build and Release APK](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml/badge.svg)](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml)
-[![Latest Release](https://img.shields.io/github/v/release/alakmar344/Not-a-thing-launcher?label=Latest%20Release&color=c9524d)](https://github.com/alakmar344/Not-a-thing-launcher/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/alakmar344/Not-a-thing-launcher?label=Latest%20Release&color=c9524d)](https://github.com/alakmar344/Not-a-thing-launcher/releases/v26)
 
 **A calm, hardware-inspired Android home screen built on unmodified AOSP Launcher3**—mobile-first, native on foldables and tablets, synthesized pocket audio, zero trackers, and **0 fps at rest**.
 
