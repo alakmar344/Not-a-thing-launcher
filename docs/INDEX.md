@@ -8,16 +8,24 @@ Welcome to the **v26 documentation suite** for **Not a Thing Launcher** (`com.no
 
 | Audience | Recommended reading path |
 | :--- | :--- |
-| **New user / enthusiast** | [`PRODUCT_VISION.md`](PRODUCT_VISION.md) → [`FEATURES.md`](FEATURES.md) → [`SCREENSHOTS.md`](SCREENSHOTS.md) → [`RELEASING.md`](RELEASING.md) |
+| **New user / enthusiast** | [`HOW_NOT_A_THING_WORKS.md`](HOW_NOT_A_THING_WORKS.md) → [`PRODUCT_VISION.md`](PRODUCT_VISION.md) → [`FEATURES.md`](FEATURES.md) → [`SCREENSHOTS.md`](SCREENSHOTS.md) → [`RELEASING.md`](RELEASING.md) |
 | **Foldable / tablet user** | [`ADAPTIVE_DEVICES.md`](ADAPTIVE_DEVICES.md) → [`FEATURES.md`](FEATURES.md) |
 | **Designer / typographer** | [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) → [`AUDIO_AND_HAPTICS.md`](AUDIO_AND_HAPTICS.md) → [`SCREENSHOTS.md`](SCREENSHOTS.md) |
-| **Android engineer** | [`ARCHITECTURE.md`](ARCHITECTURE.md) → [`CORE_ENGINE.md`](CORE_ENGINE.md) → [`PRIVACY_AND_SECURITY.md`](PRIVACY_AND_SECURITY.md) → [`PERFORMANCE_AND_BATTERY.md`](PERFORMANCE_AND_BATTERY.md) |
-| **Contributor / maintainer** | [`CONTRIBUTING.md`](CONTRIBUTING.md) → [`TESTING_AND_RELEASE.md`](TESTING_AND_RELEASE.md) → [`RELEASING.md`](RELEASING.md) |
-| **Product / community** | [`ROADMAP.md`](ROADMAP.md) → [`LAUNCH_KIT.md`](LAUNCH_KIT.md) → [`../CHANGELOG.md`](../CHANGELOG.md) |
+| **Android engineer** | [`HOW_NOT_A_THING_WORKS.md`](HOW_NOT_A_THING_WORKS.md) → [`V26_DEEP_DIVE.md`](V26_DEEP_DIVE.md) → [`ARCHITECTURE.md`](ARCHITECTURE.md) → [`CORE_ENGINE.md`](CORE_ENGINE.md) → [`PRIVACY_AND_SECURITY.md`](PRIVACY_AND_SECURITY.md) → [`PERFORMANCE_AND_BATTERY.md`](PERFORMANCE_AND_BATTERY.md) |
+| **Contributor / maintainer** | [`MOTIVES_AND_PRINCIPLES.md`](MOTIVES_AND_PRINCIPLES.md) → [`WHAT_WE_WOULD_DO_NEXT.md`](WHAT_WE_WOULD_DO_NEXT.md) → [`CONTRIBUTING.md`](CONTRIBUTING.md) → [`TESTING_AND_RELEASE.md`](TESTING_AND_RELEASE.md) → [`RELEASING.md`](RELEASING.md) |
+| **Product / community** | [`MOTIVES_AND_PRINCIPLES.md`](MOTIVES_AND_PRINCIPLES.md) → [`WHAT_WE_WOULD_DO_NEXT.md`](WHAT_WE_WOULD_DO_NEXT.md) → [`ROADMAP.md`](ROADMAP.md) → [`LAUNCH_KIT.md`](LAUNCH_KIT.md) → [`../CHANGELOG.md`](../CHANGELOG.md) |
 
 ---
 
 ## Complete v26 Documentation Library
+
+### Overview, v26 & Direction
+| Document | Deep Coverage |
+| :--- | :--- |
+| [`HOW_NOT_A_THING_WORKS.md`](HOW_NOT_A_THING_WORKS.md) | End-to-end walkthrough of how Not a Thing runs on AOSP Launcher3 from cold boot to bedtime |
+| [`V26_DEEP_DIVE.md`](V26_DEEP_DIVE.md) | What's new in v26, how each subsystem works, CI/release verification evidence, and known boundaries |
+| [`MOTIVES_AND_PRINCIPLES.md`](MOTIVES_AND_PRINCIPLES.md) | Why we built Not a Thing, why v26 focused on architecture, trade-offs, and non-negotiable principles |
+| [`WHAT_WE_WOULD_DO_NEXT.md`](WHAT_WE_WOULD_DO_NEXT.md) | Concrete v27–v29 plan, open post-v26 opportunities, and how we prioritize PRs |
 
 ### Product & Design
 | Document | Deep Coverage |
