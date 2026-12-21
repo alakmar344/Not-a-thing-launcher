@@ -1,7 +1,6 @@
 // AOSP frameworks/libs/systemui/animationlib (Interpolators, spring animations).
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
 }
 
 def src = rootProject.file('third_party/aosp/systemui/animationlib')
@@ -13,6 +12,7 @@ android {
     sourceSets {
         main {
             java.srcDirs = ["$src/src"]
+            kotlin.srcDirs = ["$src/src"]
             res.srcDirs = ["$src/res"]
             manifest.srcFile 'AndroidManifest.xml'
         }

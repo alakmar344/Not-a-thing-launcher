@@ -65,6 +65,11 @@ public class SessionCommitReceiver extends BroadcastReceiver {
             return;
         }
 
+        if (info.getSessionId() == -1) {
+            FileLog.d(LOG, "Session id for " + info.getAppPackageName() + " is -1");
+            return;
+        }
+
         InstallSessionHelper packageInstallerCompat = InstallSessionHelper.INSTANCE.get(context);
         boolean alreadyAddedPromiseIcon =
                 packageInstallerCompat.promiseIconAddedForId(info.getSessionId());
@@ -73,8 +78,9 @@ public class SessionCommitReceiver extends BroadcastReceiver {
                 || alreadyAddedPromiseIcon) {
             FileLog.d(LOG,
                     String.format(Locale.ENGLISH,
-                            "Removing PromiseIcon for package: %s, install reason: %d,"
-                            + " alreadyAddedPromiseIcon: %s",
+                            "Removing unneeded PromiseIcon for package: %s"
+                                    + ", install reason: %d,"
+                                    + " alreadyAddedPromiseIcon: %s",
                     info.getAppPackageName(),
                     info.getInstallReason(),
                     alreadyAddedPromiseIcon

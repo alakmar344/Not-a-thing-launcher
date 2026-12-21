@@ -1,4 +1,5 @@
 // AOSP frameworks/libs/systemui/iconloaderlib (icon shapes, badging, themed icons).
+// Also compiles the standalone platform-flag/config stand-ins shared with :launcher3.
 plugins {
     alias(libs.plugins.android.library)
 }
@@ -11,7 +12,12 @@ android {
     defaultConfig { minSdk libs.versions.minSdk.get().toInteger() }
     sourceSets {
         main {
-            java.srcDirs = ["$src/src"]
+            def mainSrcDirs = [
+                "$src/src",
+                rootProject.file('launcher3/src/config/java'),
+            ]
+            java.srcDirs = mainSrcDirs
+            kotlin.srcDirs = mainSrcDirs
             res.srcDirs = ["$src/res"]
             manifest.srcFile 'AndroidManifest.xml'
         }
@@ -20,10 +26,17 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+            freeCompilerArgs.add('-Xjvm-default=all')
+        }
+    }
     lint { abortOnError false }
 }
 
 dependencies {
-    implementation libs.androidx.core
-    implementation libs.androidx.annotation
+    api libs.androidx.core
+    api libs.androidx.core.ktx
+    api libs.androidx.annotation
 }

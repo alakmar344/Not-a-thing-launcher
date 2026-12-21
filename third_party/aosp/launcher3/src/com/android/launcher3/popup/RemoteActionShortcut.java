@@ -33,38 +33,50 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.android.launcher3.AbstractFloatingView;
-import com.android.launcher3.BaseDraggingActivity;
+import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.views.ActivityContext;
 
 import java.lang.ref.WeakReference;
 
-public class RemoteActionShortcut extends SystemShortcut<BaseDraggingActivity> {
+public class RemoteActionShortcut<T extends Context & ActivityContext> extends SystemShortcut<T> {
     private static final String TAG = "RemoteActionShortcut";
     private static final boolean DEBUG = Utilities.IS_DEBUG_DEVICE;
 
     private final RemoteAction mAction;
 
     public RemoteActionShortcut(RemoteAction action,
-            BaseDraggingActivity activity, ItemInfo itemInfo, View originalView) {
-        super(0, R.id.action_remote_action_shortcut, activity, itemInfo, originalView);
+            T context, ItemInfo itemInfo, View originalView) {
+        super(0, R.id.action_remote_action_shortcut, context, itemInfo, originalView);
         mAction = action;
     }
 
     @Override
     public void setIconAndLabelFor(View iconView, TextView labelView) {
-        mAction.getIcon().loadDrawableAsync(iconView.getContext(),
-                iconView::setBackground,
-                MAIN_EXECUTOR.getHandler());
+        if (Flags.enableLauncherVisualRefresh()) {
+            // temporarily force icon update until b/402211847
+            iconView.setBackground(iconView.getContext().getDrawable(R.drawable.hourglass_24px));
+        } else {
+            mAction.getIcon().loadDrawableAsync(iconView.getContext(),
+                    iconView::setBackground,
+                    MAIN_EXECUTOR.getHandler());
+        }
+
         labelView.setText(mAction.getTitle());
     }
 
     @Override
     public void setIconAndContentDescriptionFor(ImageView view) {
-        mAction.getIcon().loadDrawableAsync(view.getContext(),
-                view::setImageDrawable,
-                MAIN_EXECUTOR.getHandler());
+        if (Flags.enableLauncherVisualRefresh()) {
+            // temporarily force icon update until b/402211847
+            view.setImageDrawable(view.getContext().getDrawable(R.drawable.hourglass_24px));
+        } else {
+            mAction.getIcon().loadDrawableAsync(view.getContext(),
+                    view::setImageDrawable,
+                    MAIN_EXECUTOR.getHandler());
+        }
         view.setContentDescription(mAction.getContentDescription());
     }
 
@@ -80,7 +92,7 @@ public class RemoteActionShortcut extends SystemShortcut<BaseDraggingActivity> {
         mTarget.getStatsLogManager().logger().withItemInfo(mItemInfo)
                 .log(LAUNCHER_SYSTEM_SHORTCUT_PAUSE_TAP);
 
-        final WeakReference<BaseDraggingActivity> weakTarget = new WeakReference<>(mTarget);
+        final WeakReference<T> weakTarget = new WeakReference<>(mTarget);
         final String actionIdentity = mAction.getTitle() + ", "
                 + mItemInfo.getTargetComponent().getPackageName();
 
@@ -95,7 +107,7 @@ public class RemoteActionShortcut extends SystemShortcut<BaseDraggingActivity> {
                             mItemInfo.getTargetComponent().getPackageName()),
                     (pendingIntent, intent, resultCode, resultData, resultExtras) -> {
                         if (DEBUG) Log.d(TAG, "Action is complete: " + actionIdentity);
-                        final BaseDraggingActivity target = weakTarget.get();
+                        final T target = weakTarget.get();
                         if (resultData != null && !resultData.isEmpty()) {
                             Log.e(TAG, "Remote action returned result: " + actionIdentity
                                     + " : " + resultData);
