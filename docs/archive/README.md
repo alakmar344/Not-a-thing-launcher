@@ -36,3 +36,8 @@ and [`../FEATURES.md`](../FEATURES.md) instead.
 | `FEATURES.v25.md` | Feature catalog snapshot as of v25 |
 | `SCREENSHOTS.v25.md` | Screenshot catalog snapshot as of v25 |
 | `RELEASING.v25.md` | Release & signing guide snapshot as of v25 |
+| `ARCHITECTURE.v26.md` | Architecture snapshot as of v26 (AOSP `android-14.0.0_r75`, AGP `8.13.2`) |
+| `FEATURES.v26.md` | Feature catalog snapshot as of v26 |
+| `DESIGN_SYSTEM.v26.md` | Design system snapshot as of v26 (pre-Warm Executive Stationery) |
+| `SCREENSHOTS.v26.md` | Screenshot catalog snapshot as of v26 |
+| `V26_DEEP_DIVE.md` | Engineering deep-dive snapshot for v26 |

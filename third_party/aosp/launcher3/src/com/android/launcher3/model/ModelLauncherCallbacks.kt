@@ -17,17 +17,24 @@
 package com.android.launcher3.model
 
 import android.content.pm.LauncherApps
+import android.content.pm.PackageInstaller.SessionInfo
 import android.content.pm.ShortcutInfo
 import android.os.UserHandle
 import android.text.TextUtils
 import com.android.launcher3.LauncherModel.ModelUpdateTask
 import com.android.launcher3.logging.FileLog
-import com.android.launcher3.model.PackageUpdatedTask.OP_ADD
-import com.android.launcher3.model.PackageUpdatedTask.OP_REMOVE
-import com.android.launcher3.model.PackageUpdatedTask.OP_SUSPEND
-import com.android.launcher3.model.PackageUpdatedTask.OP_UNAVAILABLE
-import com.android.launcher3.model.PackageUpdatedTask.OP_UNSUSPEND
-import com.android.launcher3.model.PackageUpdatedTask.OP_UPDATE
+import com.android.launcher3.model.tasks.CacheDataUpdatedTask
+import com.android.launcher3.model.tasks.PackageIncrementalDownloadUpdatedTask
+import com.android.launcher3.model.tasks.PackageInstallStateChangedTask
+import com.android.launcher3.model.tasks.PackageTaskFactory
+import com.android.launcher3.model.tasks.PackageUpdatedTask
+import com.android.launcher3.model.tasks.PackageUpdatedTask.OP_ADD
+import com.android.launcher3.model.tasks.PackageUpdatedTask.OP_UPDATE
+import com.android.launcher3.model.tasks.SessionFailureTask
+import com.android.launcher3.model.tasks.ShortcutsChangedTask
+import com.android.launcher3.pm.InstallSessionTracker
+import com.android.launcher3.pm.PackageInstallInfo
+import com.android.launcher3.util.PackageUserKey
 import java.util.function.Consumer
 
 /**
@@ -35,9 +42,10 @@ import java.util.function.Consumer
  * model tasks
  */
 class ModelLauncherCallbacks(private var taskExecutor: Consumer<ModelUpdateTask>) :
-    LauncherApps.Callback() {
+    LauncherApps.Callback(), InstallSessionTracker.Callback {
 
     override fun onPackageAdded(packageName: String, user: UserHandle) {
+        FileLog.d(TAG, "onPackageAdded triggered for packageName=$packageName, user=$user")
         taskExecutor.accept(PackageUpdatedTask(OP_ADD, user, packageName))
     }
 
@@ -48,54 +56,78 @@ class ModelLauncherCallbacks(private var taskExecutor: Consumer<ModelUpdateTask>
     override fun onPackageLoadingProgressChanged(
         packageName: String,
         user: UserHandle,
-        progress: Float
+        progress: Float,
     ) {
         taskExecutor.accept(PackageIncrementalDownloadUpdatedTask(packageName, user, progress))
     }
 
     override fun onPackageRemoved(packageName: String, user: UserHandle) {
-        FileLog.d(TAG, "package removed received $packageName")
-        taskExecutor.accept(PackageUpdatedTask(OP_REMOVE, user, packageName))
+        FileLog.d(TAG, "onPackageRemoved triggered for packageName=$packageName, user=$user")
+        taskExecutor.accept(PackageTaskFactory.appsRemoved(user, setOf(packageName)))
     }
 
     override fun onPackagesAvailable(
         vararg packageNames: String,
         user: UserHandle,
-        replacing: Boolean
+        replacing: Boolean,
     ) {
         taskExecutor.accept(PackageUpdatedTask(OP_UPDATE, user, *packageNames))
     }
 
     override fun onPackagesSuspended(vararg packageNames: String, user: UserHandle) {
-        taskExecutor.accept(PackageUpdatedTask(OP_SUSPEND, user, *packageNames))
+        taskExecutor.accept(PackageTaskFactory.appsSuspended(user, packageNames.toSet()))
     }
 
     override fun onPackagesUnavailable(
         packageNames: Array<String>,
         user: UserHandle,
-        replacing: Boolean
+        replacing: Boolean,
     ) {
         if (!replacing) {
-            taskExecutor.accept(PackageUpdatedTask(OP_UNAVAILABLE, user, *packageNames))
+            taskExecutor.accept(PackageTaskFactory.appsUnavailable(user, packageNames.toSet()))
         }
     }
 
     override fun onPackagesUnsuspended(vararg packageNames: String, user: UserHandle) {
-        taskExecutor.accept(PackageUpdatedTask(OP_UNSUSPEND, user, *packageNames))
+        taskExecutor.accept(PackageTaskFactory.appsUnsuspended(user, packageNames.toSet()))
     }
 
     override fun onShortcutsChanged(
         packageName: String,
         shortcuts: MutableList<ShortcutInfo>,
-        user: UserHandle
+        user: UserHandle,
     ) {
         taskExecutor.accept(ShortcutsChangedTask(packageName, shortcuts, user, true))
     }
 
     fun onPackagesRemoved(user: UserHandle, packages: List<String>) {
         FileLog.d(TAG, "package removed received " + TextUtils.join(",", packages))
-        taskExecutor.accept(PackageUpdatedTask(OP_REMOVE, user, *packages.toTypedArray()))
+        taskExecutor.accept(PackageTaskFactory.appsRemoved(user, packages.toSet()))
     }
+
+    override fun onSessionFailure(packageName: String, user: UserHandle) {
+        taskExecutor.accept(SessionFailureTask(packageName, user))
+    }
+
+    override fun onPackageStateChanged(installInfo: PackageInstallInfo) {
+        taskExecutor.accept(PackageInstallStateChangedTask(installInfo))
+    }
+
+    override fun onUpdateSessionDisplay(key: PackageUserKey, info: SessionInfo) {
+        /** Updates the icons and label of all pending icons for the provided package name. */
+        taskExecutor.accept { controller, _, _ ->
+            controller.iconCache.updateSessionCache(key, info)
+        }
+        taskExecutor.accept(
+            CacheDataUpdatedTask(
+                CacheDataUpdatedTask.OP_SESSION_UPDATE,
+                key.mUser,
+                hashSetOf(key.mPackageName),
+            )
+        )
+    }
+
+    override fun onInstallSessionCreated(sessionInfo: PackageInstallInfo) {}
 
     companion object {
         private const val TAG = "LauncherAppsCallbackImpl"

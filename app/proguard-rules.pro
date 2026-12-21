@@ -33,6 +33,9 @@
 -keepclassmembers class com.android.launcher3.allapps.search.AppsSearchContainerLayout {
     com.android.launcher3.allapps.search.AllAppsSearchBarController mSearchBarController;
 }
+-keepclassmembers class com.android.launcher3.Launcher {
+    com.android.launcher3.widget.WidgetVisibilityTracker mWidgetVisibilityTracker;
+}
 
 # Strip verbose/debug/info logcat calls from release bytecode while retaining w/e/wtf.
 -assumenosideeffects class android.util.Log {

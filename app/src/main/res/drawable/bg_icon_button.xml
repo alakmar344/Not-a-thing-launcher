@@ -4,7 +4,6 @@
     <item>
         <shape android:shape="oval">
             <solid android:color="@color/surface_raised" />
-            <stroke android:width="0.55dp" android:color="@color/hairline_glass" />
         </shape>
     </item>
 </ripple>

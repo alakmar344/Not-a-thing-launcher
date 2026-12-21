@@ -146,7 +146,7 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putStr(K_WEATHER_CACHE, value)
 
     var background: Background
-        get() = Background.entries.getOrElse(getInt(K_BACKGROUND, 0)) { Background.DOTS }
+        get() = Background.entries.getOrElse(getInt(K_BACKGROUND, Background.SILK.ordinal)) { Background.SILK }
         set(value) = putInt(K_BACKGROUND, value.ordinal)
 
     var showSeconds: Boolean
@@ -180,7 +180,7 @@ class NothingPrefs private constructor(context: Context) {
     // --- v13 personalization, physics, Essential Space & tools ---
 
     var accentPalette: AccentTheme.Palette
-        get() = AccentTheme.Palette.entries.getOrElse(getInt(K_ACCENT_PALETTE, 0)) { AccentTheme.Palette.RED }
+        get() = AccentTheme.Palette.entries.getOrElse(getInt(K_ACCENT_PALETTE, AccentTheme.Palette.COBALT.ordinal)) { AccentTheme.Palette.COBALT }
         set(value) = putInt(K_ACCENT_PALETTE, value.ordinal)
 
     var iconStyle: IconStyle
@@ -208,8 +208,8 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putBool(K_SHOW_MASCOT, value)
 
     var pipPresenceMode: PipPresenceMode
-        get() = PipPresenceMode.entries.getOrElse(getInt(K_PIP_PRESENCE, PipPresenceMode.STAGE.ordinal)) {
-            PipPresenceMode.STAGE
+        get() = PipPresenceMode.entries.getOrElse(getInt(K_PIP_PRESENCE, PipPresenceMode.PILL.ordinal)) {
+            PipPresenceMode.PILL
         }
         set(value) = putInt(K_PIP_PRESENCE, value.ordinal)
 

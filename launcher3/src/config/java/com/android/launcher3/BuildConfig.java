@@ -19,4 +19,8 @@ public final class BuildConfig {
     public static final boolean WIDGET_ON_FIRST_SCREEN = false;
 
     public static final boolean IS_DEBUG_DEVICE = false;
+
+    public static final boolean WIDGETS_ENABLED = true;
+
+    public static final boolean NOTIFICATION_DOTS_ENABLED = true;
 }

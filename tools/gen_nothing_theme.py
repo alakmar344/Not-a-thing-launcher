@@ -29,36 +29,36 @@ OUT = os.path.join(ROOT, "app/src/main/res-launcher3-theme")
 
 TONES = [0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
 
-# Warm oat/mist greys and muted ceramic coral-crimson for soft low-glare Launcher3 surfaces.
-GREY = ["#FAF9F6", "#F7F6F2", "#F3F1EC", "#ECEAE3", "#D4D2CA", "#B7B5AE", "#9B9994",
-        "#7E7D78", "#656561", "#383A44", "#21232B", "#15161C", "#0F1014"]
-COOL_GREY = ["#FAF9F6", "#F7F7F5", "#F1F1EF", "#E6E5E1", "#CECDD0", "#B1B1B6", "#95969D",
-             "#797A82", "#60616A", "#464852", "#2D2F39", "#1B1D24", "#0F1014"]
-RED = ["#FAF9F6", "#FCF7F6", "#F8ECEB", "#F0D6D4", "#E2B5B2", "#D9928E", "#D1716D",
-       "#C9524D", "#A84541", "#823532", "#5D2624", "#3C1817", "#141011"]
+# Warm Executive Stationery: warm porcelain/charcoal greys and muted Slate Indigo accent3.
+GREY = ["#FFFFFF", "#FAF9F6", "#F6F5F1", "#ECEAE4", "#D6D3CB", "#B8B6AF", "#9B9B96",
+        "#7D7F85", "#626670", "#383D48", "#20242E", "#161920", "#101216"]
+COOL_GREY = ["#FFFFFF", "#F9FAFB", "#F2F3F5", "#E7E9EE", "#CDD1DA", "#B0B6C2", "#939AA9",
+             "#778091", "#5E6676", "#454C5C", "#2D3340", "#1A1E26", "#101216"]
+INDIGO = ["#FFFFFF", "#F7F9FC", "#EDF1F7", "#DCE3F0", "#BCC8DF", "#9BAEC9", "#7E96C2",
+          "#4A5E82", "#3C4E6E", "#2F3E58", "#232F44", "#182030", "#101622"]
 
 PALETTE = {
-    # Primary + secondary roles stay monochrome: Nothing uses black/white, not tinted accents.
+    # Primary + secondary roles stay neutral: warm porcelain / charcoal slate.
     "accent1": GREY,
     "accent2": COOL_GREY,
-    # Tertiary role is Nothing red: notification dots, "attention" states.
-    "accent3": RED,
+    # Tertiary role is muted Slate Indigo: notification dots, focus & active cues.
+    "accent3": INDIGO,
     "neutral1": GREY,
     "neutral2": COOL_GREY,
 }
 
-# Launcher3 colours forced to a fixed Not a Thing v10 colour (any form: <color> entry or colour
-# state list file), in every resource qualifier where Launcher3 defines them. Java re-applies
+# Launcher3 colours forced to a fixed Warm Executive Stationery colour (any form: <color> entry or
+# colour state list file), in every resource qualifier where Launcher3 defines them. Java re-applies
 # some of these at show time (e.g. popup containers), so theme attributes alone are not enough.
 FORCE = {
     "popup_shade_first": "@color/surface_sheet",
     "popup_shade_second": "@color/surface_sheet",
     "popup_shade_third": "@color/surface_sheet",
     "popup_color_background": "@color/surface_sheet",
-    "notification_dot_color_light": "@color/nothing_red",
-    "notification_dot_color_dark": "@color/nothing_red",
-    "popup_notification_dot_light": "@color/nothing_red",
-    "popup_notification_dot_dark": "@color/nothing_red",
+    "notification_dot_color_light": "@color/accent_brand",
+    "notification_dot_color_dark": "@color/accent_brand",
+    "popup_notification_dot_light": "@color/accent_brand",
+    "popup_notification_dot_dark": "@color/accent_brand",
     "folder_background_light": "@color/surface_sheet",
     "folder_background_dark": "@color/surface_sheet",
     "folder_preview_light": "@color/surface_raised",
@@ -106,7 +106,7 @@ def to_nothing(hex_value, name):
     _, lightness, saturation = colorsys.rgb_to_hls(r, g, b)
     if saturation < 0.12:
         return hex_value  # already neutral
-    ramp = RED if ("tertiary" in name or "error" in name) else GREY
+    ramp = INDIGO if ("tertiary" in name or "error" in name) else GREY
 
     def light(h):
         rr, gg, bb = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))

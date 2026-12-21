@@ -76,7 +76,7 @@ object NothingShortcuts {
         originalView
     ) {
         override fun onClick(view: View) {
-            dismissTaskMenuView(mTarget)
+            dismissTaskMenuView()
             val prefs = NothingPrefs.get(mTarget)
             prefs.mindfulPackages = if (currentlyPaused) {
                 prefs.mindfulPackages - pkg
@@ -104,7 +104,7 @@ object NothingShortcuts {
         originalView
     ) {
         override fun onClick(view: View) {
-            dismissTaskMenuView(mTarget)
+            dismissTaskMenuView()
             val prefs = NothingPrefs.get(mTarget)
             prefs.hiddenPackages = prefs.hiddenPackages + pkg
             mTarget.refreshHiddenApps()
@@ -125,7 +125,7 @@ object NothingShortcuts {
         originalView
     ) {
         override fun onClick(view: View) {
-            dismissTaskMenuView(mTarget)
+            dismissTaskMenuView()
             val prefs = NothingPrefs.get(mTarget)
             val key = component.flattenToString()
             val current = prefs.customAppLabels[key] ?: mItemInfo.title?.toString().orEmpty()
@@ -165,7 +165,7 @@ object NothingShortcuts {
         originalView
     ) {
         override fun onClick(view: View) {
-            dismissTaskMenuView(mTarget)
+            dismissTaskMenuView()
             showIconPickerSheet(mTarget, component)
         }
     }

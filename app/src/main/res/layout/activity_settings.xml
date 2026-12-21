@@ -50,16 +50,16 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="@font/plus_jakarta_medium"
-                    android:letterSpacing="-0.015"
+                    android:fontFamily="@font/plus_jakarta_semibold"
+                    android:letterSpacing="-0.025"
                     android:text="@string/nt_tile_settings"
                     android:textColor="@color/text_primary"
-                    android:textSize="28sp" />
+                    android:textSize="30sp" />
 
                 <com.nothinglauncher.MascotView
                     android:id="@+id/settingsMascot"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:layout_marginStart="10dp"
                     app:mascotInteractive="true"
                     app:mascotMood="calm" />

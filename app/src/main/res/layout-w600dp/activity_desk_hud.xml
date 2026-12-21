@@ -295,7 +295,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_tile_light">
+                        android:background="@drawable/bg_tile_dark">
 
                         <com.nothinglauncher.BatteryDotsView
                             android:id="@+id/deskBattery"
@@ -311,7 +311,7 @@
                             android:layout_margin="18dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_bolt"
-                            android:tint="@color/ink"
+                            android:tint="@color/text_primary"
                             android:visibility="gone" />
                     </FrameLayout>
 

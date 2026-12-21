@@ -153,14 +153,15 @@ class HotseatSearchPill @JvmOverloads constructor(
             return
         }
         val hsPad = dp.getHotseatLayoutPadding(context)
-        val hotseatContentWidth = (dp.widthPx - hsPad.left - hsPad.right).coerceAtLeast(0)
+        val widthPx = dp.deviceProperties.widthPx
+        val hotseatContentWidth = (widthPx - hsPad.left - hsPad.right).coerceAtLeast(0)
         val rawWidth = if (offeredMode == MeasureSpec.EXACTLY && offeredWidth > 0) {
             offeredWidth
         } else if (hotseatContentWidth > 0) {
             hotseatContentWidth
         } else {
-            val inset = dp.workspacePadding.left + dp.cellLayoutPaddingPx.left
-            (dp.widthPx - 2 * inset).coerceAtLeast(0)
+            val inset = dp.mWorkspaceProfile.workspacePadding.left + dp.mWorkspaceProfile.cellLayoutPaddingPx.left
+            (widthPx - 2 * inset).coerceAtLeast(0)
         }
         val density = resources.displayMetrics.density
         val width = if (BigScreenUi.isLargeScreen(context)) {

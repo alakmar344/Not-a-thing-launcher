@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v18 Customize Studio bottom sheet with optical Liquid Glass cards and shape/style controls. -->
+<!-- Warm Executive Stationery Customize Studio:
+     Curated Look cards and primary actions lead; fine-grained customization rests calmly at the end. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_sheet"
     android:orientation="vertical"
-    android:paddingStart="20dp"
+    android:paddingStart="22dp"
     android:paddingTop="12dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="24dp">
+    android:paddingEnd="22dp"
+    android:paddingBottom="26dp">
 
     <View
         android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="14dp"
+        android:layout_marginBottom="16dp"
         android:background="@drawable/bg_drag_handle" />
 
     <androidx.core.widget.NestedScrollView
@@ -29,570 +30,597 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <com.nothinglauncher.MascotView
-            android:id="@+id/customizeMascot"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginEnd="10dp"
-            app:mascotInteractive="true"
-            app:mascotMood="happy" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="@font/plus_jakarta_medium"
-            android:text="@string/nt_customize_studio_title"
-            android:textColor="@color/text_primary"
-            android:textSize="18sp" />
-
-        <TextView
-            android:id="@+id/chipMode"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:paddingStart="11dp"
-            android:paddingEnd="11dp"
-            android:text="@string/nt_mode_auto"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/chipSurfaces"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="@string/nt_customize_surfaces"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Section 1: 4 Aesthetic Look Cards (Obsidian · Alabaster · Monolith · Crystal) -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:fontFamily="@font/plus_jakarta"
-        android:text="@string/nt_customize_aesthetic"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp" />
-
-    <LinearLayout
-        android:id="@+id/customizeThemeRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
-
-        <!-- Card 1: Obsidian -->
-        <LinearLayout
-            android:id="@+id/themeCardObsidian"
-            android:layout_width="0dp"
-            android:layout_height="88dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_card_obsidian_fixed"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="@drawable/fg_ripple_tile"
-            android:gravity="center_horizontal|bottom"
-            android:orientation="vertical"
-            android:padding="10dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_semibold"
-                android:text="10:09"
-                android:textColor="#F0EFEB"
-                android:textSize="15sp" />
-
+            <!-- Calm Header -->
             <LinearLayout
-                android:layout_width="36dp"
-                android:layout_height="10dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="9dp"
-                android:background="@drawable/bg_pill_outline"
-                android:gravity="center"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <View
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:background="@drawable/dot_red" />
+                <com.nothinglauncher.MascotView
+                    android:id="@+id/customizeMascot"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="10dp"
+                    app:mascotInteractive="true"
+                    app:mascotMood="calm" />
 
-                <View
-                    android:layout_width="14dp"
-                    android:layout_height="2dp"
-                    android:layout_marginStart="4dp"
-                    android:background="#62687C" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/plus_jakarta_semibold"
+                    android:letterSpacing="-0.02"
+                    android:text="@string/nt_customize_studio_title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/chipMode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/nt_mode_auto"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
 
+            <!-- 1. Curated Appearance Looks (all 4 share cohesive 10:09 stationery previews) -->
             <TextView
-                android:id="@+id/themeLabelObsidian"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
                 android:fontFamily="@font/plus_jakarta_medium"
-                android:maxLines="1"
-                android:text="@string/nt_theme_obsidian"
-                android:textColor="#F0EFEB"
-                android:textSize="11.5sp" />
-        </LinearLayout>
-
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
-
-        <!-- Card 2: Alabaster -->
-        <LinearLayout
-            android:id="@+id/themeCardPaper"
-            android:layout_width="0dp"
-            android:layout_height="88dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tile_light"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="@drawable/fg_ripple_tile_light"
-            android:gravity="center_horizontal|bottom"
-            android:orientation="vertical"
-            android:padding="10dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_semibold"
-                android:text="10:09"
-                android:textColor="#23252C"
-                android:textSize="15sp" />
+                android:text="@string/nt_customize_aesthetic"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
 
             <LinearLayout
-                android:layout_width="36dp"
-                android:layout_height="10dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="9dp"
-                android:background="#E6E2D8"
-                android:gravity="center"
+                android:id="@+id/customizeThemeRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
 
-                <View
-                    android:layout_width="4dp"
-                    android:layout_height="4dp"
-                    android:background="@drawable/dot_red" />
+                <!-- Obsidian -->
+                <LinearLayout
+                    android:id="@+id/themeCardObsidian"
+                    android:layout_width="0dp"
+                    android:layout_height="84dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_obsidian_fixed"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/fg_ripple_tile"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="10dp">
 
-                <View
-                    android:layout_width="14dp"
-                    android:layout_height="2dp"
-                    android:layout_marginStart="4dp"
-                    android:background="#9A978F" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:letterSpacing="-0.02"
+                        android:text="10:09"
+                        android:textColor="#F1F0EB"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="32dp"
+                        android:layout_height="4dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="4dp"
+                            android:layout_height="4dp"
+                            android:background="@drawable/dot_red" />
+
+                        <View
+                            android:layout_width="18dp"
+                            android:layout_height="2dp"
+                            android:layout_marginStart="4dp"
+                            android:background="#586173" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/themeLabelObsidian"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:maxLines="1"
+                        android:text="@string/nt_theme_obsidian"
+                        android:textColor="#D5D8DF"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <!-- Alabaster / Porcelain -->
+                <LinearLayout
+                    android:id="@+id/themeCardPaper"
+                    android:layout_width="0dp"
+                    android:layout_height="84dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tile_light"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/fg_ripple_tile_light"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:letterSpacing="-0.02"
+                        android:text="10:09"
+                        android:textColor="#1B1F28"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="32dp"
+                        android:layout_height="4dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="4dp"
+                            android:layout_height="4dp"
+                            android:background="@drawable/dot_red" />
+
+                        <View
+                            android:layout_width="18dp"
+                            android:layout_height="2dp"
+                            android:layout_marginStart="4dp"
+                            android:background="#BFC3CC" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/themeLabelPaper"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:maxLines="1"
+                        android:text="@string/nt_theme_alabaster"
+                        android:textColor="#474E5C"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <!-- Monolith -->
+                <LinearLayout
+                    android:id="@+id/themeCardMonolith"
+                    android:layout_width="0dp"
+                    android:layout_height="84dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_monolith_fixed"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/fg_ripple_tile"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:letterSpacing="-0.02"
+                        android:text="10:09"
+                        android:textColor="#FAF9F7"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="32dp"
+                        android:layout_height="4dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="10dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="4dp"
+                            android:layout_height="4dp"
+                            android:background="@drawable/dot_red" />
+
+                        <View
+                            android:layout_width="18dp"
+                            android:layout_height="2dp"
+                            android:layout_marginStart="4dp"
+                            android:background="#F1F0EB" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/themeLabelMonolith"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:maxLines="1"
+                        android:text="@string/nt_theme_monolith"
+                        android:textColor="#C9CDD6"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <!-- Crystal -->
+                <LinearLayout
+                    android:id="@+id/themeCardLiquid"
+                    android:layout_width="0dp"
+                    android:layout_height="84dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_tile_dark"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/fg_ripple_tile"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:letterSpacing="-0.02"
+                        android:text="10:09"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:id="@+id/themePreviewGlassChip"
+                        android:layout_width="34dp"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="@drawable/bg_pill_outline"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="3.5dp"
+                            android:layout_height="3.5dp"
+                            android:background="@drawable/dot_red" />
+
+                        <View
+                            android:layout_width="14dp"
+                            android:layout_height="2dp"
+                            android:layout_marginStart="3dp"
+                            android:background="@color/text_secondary" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/themeLabelLiquid"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:maxLines="1"
+                        android:text="@string/nt_theme_crystal"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/themeLabelPaper"
-                android:layout_width="wrap_content"
+            <!-- 2. Primary Workspace Actions -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
-                android:maxLines="1"
-                android:text="@string/nt_theme_alabaster"
-                android:textColor="#23252C"
-                android:textSize="11.5sp" />
-        </LinearLayout>
+                android:layout_marginTop="16dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
+                <include
+                    android:id="@+id/tileWallpaper"
+                    layout="@layout/item_sheet_tile" />
 
-        <!-- Card 3: Monolith -->
-        <LinearLayout
-            android:id="@+id/themeCardMonolith"
-            android:layout_width="0dp"
-            android:layout_height="88dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_card_monolith_fixed"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="@drawable/fg_ripple_tile"
-            android:gravity="center_horizontal|bottom"
-            android:orientation="vertical"
-            android:padding="10dp">
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <include
+                    android:id="@+id/tileWidgets"
+                    layout="@layout/item_sheet_tile" />
+
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <include
+                    android:id="@+id/tileShare"
+                    layout="@layout/item_sheet_tile" />
+
+                <Space android:layout_width="8dp" android:layout_height="1dp" />
+
+                <include
+                    android:id="@+id/tileSettings"
+                    layout="@layout/item_sheet_tile" />
+            </LinearLayout>
+
+            <!-- 3. Customization — tucked calmly at the end -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="18dp"
+                android:background="@color/hairline" />
 
             <LinearLayout
-                android:layout_width="40dp"
-                android:layout_height="16dp"
-                android:background="#15171F"
-                android:gravity="center"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <View
-                    android:layout_width="16dp"
-                    android:layout_height="10dp"
-                    android:background="#F5F3EE" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:text="@string/nt_sheet_customize_details"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
 
-                <View
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:layout_marginStart="4dp"
-                    android:background="@drawable/dot_red" />
+                <TextView
+                    android:id="@+id/chipSurfaces"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:paddingStart="11dp"
+                    android:paddingEnd="11dp"
+                    android:text="@string/nt_customize_surfaces"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
             </LinearLayout>
 
-            <Space
-                android:layout_width="1dp"
-                android:layout_height="10dp" />
-
-            <TextView
-                android:id="@+id/themeLabelMonolith"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
-                android:maxLines="1"
-                android:text="@string/nt_theme_monolith"
-                android:textColor="#F0EFEB"
-                android:textSize="11.5sp" />
-        </LinearLayout>
-
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
-
-        <!-- Card 4: Crystal Liquid Glass -->
-        <LinearLayout
-            android:id="@+id/themeCardLiquid"
-            android:layout_width="0dp"
-            android:layout_height="88dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_tile_dark"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="@drawable/fg_ripple_tile"
-            android:gravity="center_horizontal|bottom"
-            android:orientation="vertical"
-            android:padding="10dp">
-
+            <!-- Icons -->
             <LinearLayout
-                android:id="@+id/themePreviewGlassChip"
-                android:layout_width="40dp"
-                android:layout_height="20dp"
-                android:background="@drawable/bg_pill_outline"
-                android:gravity="center"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <View
-                    android:layout_width="6dp"
-                    android:layout_height="6dp"
-                    android:background="@drawable/dot_red" />
+                <TextView
+                    android:layout_width="56dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta"
+                    android:text="@string/nt_customize_icons_label"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11.5sp" />
 
-                <View
-                    android:layout_width="16dp"
-                    android:layout_height="2.5dp"
-                    android:layout_marginStart="4dp"
-                    android:background="@color/text_primary" />
+                <TextView
+                    android:id="@+id/chipIconColor"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_chip_pure"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+
+                <Space android:layout_width="6dp" android:layout_height="1dp" />
+
+                <TextView
+                    android:id="@+id/chipIconMono"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_chip_ink"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+
+                <Space android:layout_width="6dp" android:layout_height="1dp" />
+
+                <TextView
+                    android:id="@+id/chipIconGlass"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_chip_glass"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+
+                <Space android:layout_width="6dp" android:layout_height="1dp" />
+
+                <TextView
+                    android:id="@+id/chipIconDots"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="@string/nt_chip_matrix"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
 
-            <Space
-                android:layout_width="1dp"
-                android:layout_height="9dp" />
-
-            <TextView
-                android:id="@+id/themeLabelLiquid"
-                android:layout_width="wrap_content"
+            <!-- Shape -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
-                android:maxLines="1"
-                android:text="@string/nt_theme_crystal"
-                android:textColor="@color/text_primary"
-                android:textSize="11.5sp" />
-        </LinearLayout>
-    </LinearLayout>
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-    <!-- Section 2: Icons (Pure · Ink · Glass · Matrix) & Geometry (Squircle · Circle) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+                <TextView
+                    android:layout_width="56dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta"
+                    android:text="@string/nt_customize_shape"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11.5sp" />
 
-        <TextView
-            android:layout_width="58dp"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/plus_jakarta"
-            android:text="@string/nt_customize_icons_label"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/chipShapeSquircle"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_shape_squircle"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
 
-        <TextView
-            android:id="@+id/chipIconColor"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_chip_pure"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+                <Space android:layout_width="6dp" android:layout_height="1dp" />
 
-        <Space android:layout_width="6dp" android:layout_height="1dp" />
+                <TextView
+                    android:id="@+id/chipShapeCircle"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_shape_circle"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
 
-        <TextView
-            android:id="@+id/chipIconMono"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_chip_ink"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            <!-- Canvas -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-        <Space android:layout_width="6dp" android:layout_height="1dp" />
+                <TextView
+                    android:layout_width="56dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta"
+                    android:text="@string/nt_customize_canvas"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11.5sp" />
 
-        <TextView
-            android:id="@+id/chipIconGlass"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_chip_glass"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/chipBgBlack"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_chip_silk"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
 
-        <Space android:layout_width="6dp" android:layout_height="1dp" />
+                <Space android:layout_width="6dp" android:layout_height="1dp" />
 
-        <TextView
-            android:id="@+id/chipIconDots"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/nt_chip_matrix"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
+                <TextView
+                    android:id="@+id/chipBgDots"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_chip_grid"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+                <Space android:layout_width="6dp" android:layout_height="1dp" />
 
-        <TextView
-            android:layout_width="58dp"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/plus_jakarta"
-            android:text="@string/nt_customize_shape"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/chipBgWall"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/nt_chip_photo"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
 
-        <TextView
-            android:id="@+id/chipShapeSquircle"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_shape_squircle"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            <!-- Accent Strip -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-        <Space android:layout_width="6dp" android:layout_height="1dp" />
+                <TextView
+                    android:layout_width="56dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/plus_jakarta"
+                    android:text="@string/nt_customize_accent"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11.5sp" />
 
-        <TextView
-            android:id="@+id/chipShapeCircle"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_shape_circle"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/customizeAccentDots"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
 
-    <!-- Canvas row (Grid · Silk · Photo) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="58dp"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/plus_jakarta"
-            android:text="@string/nt_customize_canvas"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/chipBgDots"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_chip_grid"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <Space android:layout_width="6dp" android:layout_height="1dp" />
-
-        <TextView
-            android:id="@+id/chipBgBlack"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_chip_silk"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <Space android:layout_width="6dp" android:layout_height="1dp" />
-
-        <TextView
-            android:id="@+id/chipBgWall"
-            android:layout_width="0dp"
-            android:layout_height="32dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_pill_outline"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/plus_jakarta"
-            android:foreground="@drawable/fg_ripple_pill"
-            android:gravity="center"
-            android:text="@string/nt_chip_photo"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Section 3: Signature Accent Strip -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:layout_width="58dp"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/plus_jakarta"
-            android:text="@string/nt_customize_accent"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <LinearLayout
-            android:id="@+id/customizeAccentDots"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal" />
-
-        <TextView
-            android:id="@+id/customizeAccentLabel"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta"
-            android:gravity="end"
-            android:maxLines="1"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- Section 4: Bottom Pill Actions -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
-
-        <include
-            android:id="@+id/tileWallpaper"
-            layout="@layout/item_sheet_tile" />
-
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
-
-        <include
-            android:id="@+id/tileWidgets"
-            layout="@layout/item_sheet_tile" />
-
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
-
-        <include
-            android:id="@+id/tileShare"
-            layout="@layout/item_sheet_tile" />
-
-        <Space
-            android:layout_width="8dp"
-            android:layout_height="1dp" />
-
-        <include
-            android:id="@+id/tileSettings"
-            layout="@layout/item_sheet_tile" />
-    </LinearLayout>
+                <TextView
+                    android:id="@+id/customizeAccentLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/plus_jakarta"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

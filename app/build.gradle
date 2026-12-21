@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.paparazzi)
 }
 
@@ -39,27 +38,17 @@ def resolvedVersionCode = envInt('VERSION_CODE') ?: (envInt('GITHUB_RUN_NUMBER')
 
 android {
     namespace 'com.nothinglauncher'
-    // compileSdk can't go to 36 yet: the vendored Launcher3 (android-14) resources reference
-    // android:attr/materialColor* (e.g. materialColorOnSurface), which the API 35 SDK exposes
-    // but the API 36 SDK no longer does, so aapt2 fails to link them. targetSdk is independent
-    // of that (it only selects runtime behaviour), see below.
     compileSdk libs.versions.compileSdk.get().toInteger()
 
     defaultConfig {
         applicationId "com.nothinglauncher"
         minSdk libs.versions.minSdk.get().toInteger()
-        // Android 16 (API 36), the level Google Play requires since Aug 2026. What changes for
-        // an app targeting 36, and why each is already handled here:
-        //  - predictive back on by default, onBackPressed()/KEYCODE_BACK no longer delivered:
-        //    Launcher3's BaseActivity registers an OnBackInvokedCallback that calls
-        //    Launcher.onBackPressed(); NothingSettingsActivity uses AndroidX's dispatcher.
-        //  - edge-to-edge opt-out removed: nothing opts out; NothingSettingsActivity applies
-        //    system-bar and cutout insets on all four sides.
-        //  - orientation/resizability ignored on sw600dp: the home activity is already
-        //    resizeable with screenOrientation="unspecified"; Launcher3 rotates on tablets.
+        // Android 17 (API 37): compileSdk and targetSdk both advance now that vendored Launcher3
+        // (android-16.0.0_r4) no longer references removed android:attr/materialColor* tokens.
+        // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
         versionCode resolvedVersionCode
-        versionName "26"
+        versionName "27"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.
@@ -93,7 +82,9 @@ android {
         release {
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    rootProject.file('third_party/aosp/launcher3/proguard.flags'),
+                    'proguard-rules.pro'
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
         debug {
@@ -179,12 +170,54 @@ configurations.configureEach { config ->
     }
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def resolvedSdkDir = System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT') ?: localProps.getProperty('sdk.dir')
+
 tasks.withType(Test).configureEach {
-    // Paparazzi/layoutlib read the SDK location from the environment; fall back to the one AGP
-    // resolved (local.properties sdk.dir) when neither variable is set.
-    def sdkDir = System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT') ?: android.sdkDirectory.path
-    environment 'ANDROID_HOME', sdkDir
-    environment 'ANDROID_SDK_ROOT', sdkDir
+    // Paparazzi/layoutlib read the SDK location from the environment; fall back to local.properties sdk.dir.
+    if (resolvedSdkDir != null) {
+        environment 'ANDROID_HOME', resolvedSdkDir
+        environment 'ANDROID_SDK_ROOT', resolvedSdkDir
+    }
+    // Paparazzi 2.0.0-alpha02's custom HTML TestReporter calls a Gradle 8-only TestResultsProvider
+    // method removed in Gradle 9.x; replace only that HTML reporter with a no-op Proxy while keeping
+    // JUnit XML, console logs, and Paparazzi snapshot recording/verification intact.
+    reports.html.required = false
+    doFirst {
+        try {
+            def reporterIfc = Class.forName('org.gradle.api.internal.tasks.testing.report.TestReporter')
+            def taskCls = Class.forName('org.gradle.api.tasks.testing.AbstractTestTask')
+            def field = null
+            for (def name in ['testReporter', 'mTestReporter']) {
+                try { field = taskCls.getDeclaredField(name); break } catch (NoSuchFieldException ignored) {}
+            }
+            if (field != null) {
+                field.setAccessible(true)
+                def current = field.get(it)
+                if (current != null && current.getClass().getName().contains('PaparazziTestReporter')) {
+                    def setter = taskCls.getDeclaredMethod('setTestReporter', reporterIfc)
+                    setter.setAccessible(true)
+                    def noOp = java.lang.reflect.Proxy.newProxyInstance(
+                            reporterIfc.getClassLoader(),
+                            [reporterIfc] as Class[],
+                            { proxy, method, args -> null } as java.lang.reflect.InvocationHandler
+                    )
+                    setter.invoke(it, noOp)
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall through if a future Gradle/Paparazzi removes the internal field.
+        }
+    }
+    testLogging {
+        exceptionFormat = 'full'
+        showCauses = true
+        showStackTraces = true
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -228,12 +261,18 @@ def verifyReleaseReflection = tasks.register('verifyReleaseReflection') {
         def apks = (apkDir.listFiles() ?: []).findAll { it.name.endsWith('.apk') }
         if (apks.size() != 1) throw new GradleException("verifyReleaseReflection: expected one release APK in $apkDir, found ${apks*.name}")
         def root = rootProject.projectDir
-        project.exec {
-            commandLine python, new File(root, 'tools/verify_release_reflection.py').path,
-                    '--apk', apks[0].path,
-                    '--values', layout.buildDirectory.file('intermediates/incremental/release/mergeReleaseResources/merged.dir/values/values.xml').get().asFile.path,
-                    '--sources', new File(root, 'third_party/aosp/launcher3/src').path,
-                    new File(root, 'launcher3/src').path, file('src/main/java').path
+        def proc = new ProcessBuilder(
+                python,
+                new File(root, 'tools/verify_release_reflection.py').path,
+                '--apk', apks[0].path,
+                '--values', layout.buildDirectory.file('intermediates/incremental/release/mergeReleaseResources/merged.dir/values/values.xml').get().asFile.path,
+                '--sources',
+                new File(root, 'third_party/aosp/launcher3/src').path,
+                new File(root, 'launcher3/src').path,
+                file('src/main/java').path
+        ).inheritIO().start()
+        if (proc.waitFor() != 0) {
+            throw new GradleException("verifyReleaseReflection failed with exit code ${proc.exitValue()}")
         }
     }
 }

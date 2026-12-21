@@ -23,13 +23,27 @@ import android.content.Context;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 
-import java.util.HashMap;
+import androidx.annotation.UiThread;
+
+import com.android.launcher3.dagger.ApplicationContext;
+import com.android.launcher3.dagger.LauncherAppSingleton;
+import com.android.launcher3.dagger.LauncherBaseAppComponent;
+import com.android.launcher3.concurrent.annotations.LightweightBackground;
+import static com.android.launcher3.concurrent.annotations.LightweightBackgroundPriority.UI;
+
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executor;
+import java.util.function.Function;
+
+import javax.inject.Inject;
+import javax.inject.Named;
 
 /**
  * ContentObserver over Settings keys that also has a caching layer.
@@ -37,15 +51,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * {@link #unregister(Uri, OnChangeListener)} methods.
  *
  * This can be used as a normal cache without any listeners as well via the
- * {@link #getValue(Uri, int)} and {@link #onChange)} to update (and subsequently call
- * get)
+ * {@link #getValue} and {@link #onChange(boolean, Uri)} to update (and subsequently call get)
  *
  * The cache will be invalidated/updated through the normal
  * {@link ContentObserver#onChange(boolean)} calls
  *
  * Cache will also be updated if a key queried is missing (even if it has no listeners registered).
  */
-public class SettingsCache extends ContentObserver implements SafeCloseable {
+@LauncherAppSingleton
+public class SettingsCache extends ContentObserver {
 
     /** Hidden field Settings.Secure.NOTIFICATION_BADGING */
     public static final Uri NOTIFICATION_BADGING_URI =
@@ -67,81 +81,86 @@ public class SettingsCache extends ContentObserver implements SafeCloseable {
     private static final String SYSTEM_URI_PREFIX = Settings.System.CONTENT_URI.toString();
     private static final String GLOBAL_URI_PREFIX = Settings.Global.CONTENT_URI.toString();
 
+    private final Function<Uri, CopyOnWriteArrayList<OnChangeListener>> mListenerMapper = uri -> {
+        registerUriAsync(uri);
+        return new CopyOnWriteArrayList<>();
+    };
+
     /**
      * Caches the last seen value for registered keys.
      */
-    private Map<Uri, Boolean> mKeyCache = new ConcurrentHashMap<>();
-    private final Map<Uri, CopyOnWriteArrayList<OnChangeListener>> mListenerMap = new HashMap<>();
+    private final Map<Uri, Boolean> mKeyCache = new ConcurrentHashMap<>();
+    private final Map<Uri, CopyOnWriteArrayList<OnChangeListener>> mListenerMap =
+            new ConcurrentHashMap<>();
+    private final Set<Uri> mUrisEnabledByDefault;
     protected final ContentResolver mResolver;
+    private final Executor mLightweightBackgroundExecutor;
 
     /**
      * Singleton instance
      */
-    public static MainThreadInitializedObject<SettingsCache> INSTANCE =
-            new MainThreadInitializedObject<>(SettingsCache::new);
+    public static final DaggerSingletonObject<SettingsCache> INSTANCE =
+            new DaggerSingletonObject<>(LauncherBaseAppComponent::getSettingsCache);
 
-    private SettingsCache(Context context) {
-        super(new Handler());
+    @Inject
+    SettingsCache(@ApplicationContext Context context,
+            @Named("SETTINGS_ENABLED_BY_DEFAULT") Set<Uri> urisEnabledByDefault,
+            DaggerSingletonTracker tracker,
+            @LightweightBackground(priority = UI) Executor lightweightBackgroundExecutor) {
+        super(new Handler(Looper.getMainLooper()));
         mResolver = context.getContentResolver();
-    }
-
-    @Override
-    public void close() {
-        mResolver.unregisterContentObserver(this);
+        mUrisEnabledByDefault = urisEnabledByDefault;
+        mLightweightBackgroundExecutor = lightweightBackgroundExecutor;
+        tracker.addCloseable(() ->
+                mLightweightBackgroundExecutor.execute(
+                        () -> mResolver.unregisterContentObserver(this)));
     }
 
     @Override
     public void onChange(boolean selfChange, Uri uri) {
         // We use default of 1, but if we're getting an onChange call, can assume a non-default
         // value will exist
-        boolean newVal = updateValue(uri, 1 /* Effectively Unused */);
-        if (!mListenerMap.containsKey(uri)) {
+        boolean newVal = updateValue(uri);
+        List<OnChangeListener> listeners = mListenerMap.get(uri);
+        if (listeners == null) {
             return;
         }
 
-        for (OnChangeListener listener : mListenerMap.get(uri)) {
+        for (OnChangeListener listener : listeners) {
             listener.onSettingsChanged(newVal);
         }
     }
 
     /**
      * Returns the value for this classes key from the cache. If not in cache, will call
-     * {@link #updateValue(Uri, int)} to fetch.
+     * {@link #updateValue(Uri)} to fetch.
      */
     public boolean getValue(Uri keySetting) {
-        return getValue(keySetting, 1);
-    }
-
-    /**
-     * Returns the value for this classes key from the cache. If not in cache, will call
-     * {@link #updateValue(Uri, int)} to fetch.
-     */
-    public boolean getValue(Uri keySetting, int defaultValue) {
         if (mKeyCache.containsKey(keySetting)) {
             return mKeyCache.get(keySetting);
         } else {
-            return updateValue(keySetting, defaultValue);
+            return updateValue(keySetting);
         }
+    }
+
+    private void registerUriAsync(Uri uri) {
+        mLightweightBackgroundExecutor.execute(
+                () -> mResolver.registerContentObserver(uri, false, this));
     }
 
     /**
      * Does not de-dupe if you add same listeners for the same key multiple times.
      * Unregister once complete using {@link #unregister(Uri, OnChangeListener)}
      */
+    @UiThread
     public void register(Uri uri, OnChangeListener changeListener) {
-        if (mListenerMap.containsKey(uri)) {
-            mListenerMap.get(uri).add(changeListener);
-        } else {
-            CopyOnWriteArrayList<OnChangeListener> l = new CopyOnWriteArrayList<>();
-            l.add(changeListener);
-            mListenerMap.put(uri, l);
-            mResolver.registerContentObserver(uri, false, this);
-        }
+        mListenerMap.computeIfAbsent(uri, mListenerMapper).add(changeListener);
     }
 
-    private boolean updateValue(Uri keyUri, int defaultValue) {
+    private boolean updateValue(Uri keyUri) {
         String key = keyUri.getLastPathSegment();
         boolean newVal;
+        int defaultValue = mUrisEnabledByDefault.contains(keyUri) ? 1 : 0;
         if (keyUri.toString().startsWith(SYSTEM_URI_PREFIX)) {
             newVal = Settings.System.getInt(mResolver, key, defaultValue) == 1;
         } else if (keyUri.toString().startsWith(GLOBAL_URI_PREFIX)) {

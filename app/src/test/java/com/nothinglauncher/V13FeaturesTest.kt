@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
 import java.util.Calendar
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], shadows = [LauncherRuntimeTest.LauncherAppsShadow::class])
 class V13FeaturesTest {
 
     private lateinit var context: Context

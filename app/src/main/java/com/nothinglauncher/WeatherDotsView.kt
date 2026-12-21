@@ -34,7 +34,7 @@ class WeatherDotsView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.dot_off)
     }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.nothing_red)
+        color = ContextCompat.getColor(context, R.color.accent_brand)
     }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accentPaint.color

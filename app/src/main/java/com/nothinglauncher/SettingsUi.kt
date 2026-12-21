@@ -106,8 +106,8 @@ object SettingsUi {
 
         private val d = resources.displayMetrics.density
         private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = ContextCompat.getColor(context, R.color.pill_active_bg)
-            setShadowLayer(1.5f * d, 0f, 0.5f * d, 0x0E000000)
+            color = ContextCompat.getColor(context, R.color.segmented_thumb_bg)
+            setShadowLayer(2f * d, 0f, 1f * d, 0x12141820)
         }
         private val pillRect = RectF()
         private var thumbPos = 0f
@@ -124,7 +124,10 @@ object SettingsUi {
 
         init {
             setWillNotDraw(false)
-            setBackgroundResource(R.drawable.bg_pill_outline)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(ContextCompat.getColor(context, R.color.segmented_track_bg))
+                cornerRadius = 100f * d
+            }
             setPadding(padPx, padPx, padPx, padPx)
         }
 
@@ -190,7 +193,7 @@ object SettingsUi {
         fun paint(sel: Int, animateThumb: Boolean) {
             views.forEachIndexed { i, tv ->
                 val on = i == sel
-                tv.setTextColor(ContextCompat.getColor(ctx, if (on) R.color.pill_active_text else R.color.text_secondary))
+                tv.setTextColor(ContextCompat.getColor(ctx, if (on) R.color.segmented_active_text else R.color.text_secondary))
                 tv.isSelected = on
             }
             container.setSelectedIndex(sel, animateThumb)

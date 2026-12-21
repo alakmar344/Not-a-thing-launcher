@@ -110,11 +110,12 @@
             style="@style/Text.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:fontFamily="@font/plus_jakarta_medium"
             android:gravity="center_horizontal"
+            android:letterSpacing="0.005"
             android:maxLines="1"
             android:textColor="@color/text_secondary"
-            android:textSize="13.5sp" />
+            android:textSize="13sp" />
 </LinearLayout>

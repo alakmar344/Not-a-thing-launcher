@@ -140,7 +140,9 @@ abstract class ScreensTest(private val night: Boolean) {
             LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
         column.addView(
-            LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, column, false),
+            LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, column, false).also { pill ->
+                (pill as? com.nothinglauncher.home.HotseatSearchPill)?.refreshAccent()
+            },
             LinearLayout.LayoutParams(MATCH, dp(52)).apply { topMargin = dp(12) }
         )
         val stageContainer = backdrop(column) as FrameLayout
@@ -249,13 +251,13 @@ abstract class ScreensTest(private val night: Boolean) {
             setBackgroundResource(R.drawable.bg_tile_active)
             setTextColor(color(R.color.pill_active_text))
         }
-        sheet.findViewById<TextView>(R.id.chipBgDots).apply {
+        sheet.findViewById<TextView>(R.id.chipBgBlack).apply {
             setBackgroundResource(R.drawable.bg_tile_active)
             setTextColor(color(R.color.pill_active_text))
         }
         sheet.findViewById<View>(R.id.themeCardLiquid)?.background =
-            LiquidGlassDrawable.forCard(ctx, radiusPx = 20f * ctx.resources.displayMetrics.density, accentStrokeColor = color(R.color.nothing_red))
-        sheet.findViewById<View>(R.id.themePreviewGlassChip)?.background = LiquidGlassDrawable.forPill(ctx, radiusPx = 9f * density)
+            LiquidGlassDrawable.forCard(ctx, radiusPx = 18f * ctx.resources.displayMetrics.density, accentStrokeColor = color(R.color.accent_brand))
+        sheet.findViewById<View>(R.id.themePreviewGlassChip)?.background = LiquidGlassDrawable.forPill(ctx, radiusPx = 4f * density)
         listOf(
             Triple(R.id.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper),
             Triple(R.id.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets),
@@ -279,18 +281,23 @@ abstract class ScreensTest(private val night: Boolean) {
         val root = LayoutInflater.from(ctx).inflate(R.layout.activity_settings, null)
         root.findViewById<View>(R.id.settingsRoot).background = DotGridDrawable.forTier(ctx)
         val list = root.findViewById<LinearLayout>(R.id.settingsList)
-        val accent = color(R.color.nothing_red)
+        val accent = color(R.color.accent_brand)
         SettingsUi.section(list, ctx.getString(R.string.section_home), accent)
         SettingsUi.card(list).also { card ->
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_grid), null, listOf("3 × 3", "4 × 4", "5 × 5"), 1) {}
             SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), null, true) {}
             SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_lock_home), null, false) {}
         }
-        SettingsUi.section(list, ctx.getString(R.string.section_look), accent)
+        SettingsUi.section(list, ctx.getString(R.string.nt_section_mindful), accent)
         SettingsUi.card(list).also { card ->
+            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_home_mode), null, listOf(ctx.getString(R.string.nt_mode_auto), ctx.getString(R.string.nt_mode_standard_short), ctx.getString(R.string.nt_mode_work_short), ctx.getString(R.string.nt_mode_zen), ctx.getString(R.string.nt_mode_night)), 0) {}
+            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_mindful_pause), null, false) {}
+        }
+        SettingsUi.section(list, ctx.getString(R.string.nt_section_customize), accent)
+        SettingsUi.card(list).also { card ->
+            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), null, listOf(ctx.getString(R.string.nt_chip_silk), ctx.getString(R.string.nt_chip_grid), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 0) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_style), null, listOf(ctx.getString(R.string.nt_chip_ink), ctx.getString(R.string.nt_chip_pure), ctx.getString(R.string.nt_chip_matrix), ctx.getString(R.string.nt_chip_glass)), 1) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_shape), null, listOf(ctx.getString(R.string.nt_shape_squircle), ctx.getString(R.string.nt_shape_circle)), 0) {}
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), null, listOf(ctx.getString(R.string.nt_chip_grid), ctx.getString(R.string.nt_chip_silk), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 1) {}
         }
         paparazzi.snapshot(root)
     }

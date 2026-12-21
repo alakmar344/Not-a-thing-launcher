@@ -1,27 +1,28 @@
 # Centralized Gradle Version Catalog for Not a Thing Launcher (:app, :launcher3, :iconloader, :animationlib).
 #
-# SDK / toolchain pins:
-# - compileSdk stays on 35 while third_party/aosp/launcher3 stays on android-14.0.0_r75
-#   (API 36 removed android:attr/materialColor* referenced by unmodified AOSP Launcher3 resources).
-# - targetSdk is 36 (Android 16) and minSdk is 26 (Android 8.0).
-# - AGP stays on the 8.13.x line + Gradle 8.14.x + Paparazzi 2.0.0-alpha02 (JDK 17, Gradle 8.14.2)
-#   so CI (JDK 17) stays 100% green while avoiding Gradle 8.13+ TestFailure reporting crash (#1861).
+# SDK / toolchain pins (v27):
+# - third_party/aosp/** is refreshed to android-16.0.0_r4 (the latest AOSP tag with standalone
+#   non-Quickstep Launcher3; android-17.0.0_r2 removed src_no_quickstep and merged Quickstep/Compose).
+# - compileSdk and targetSdk are 37 (Android 17) with minSdk 26 (Android 8.0).
+# - AGP 9.4.1 + Gradle 9.9.4 + built-in Kotlin + KSP 2.3.16 + Dagger 2.61 work on JDK 17.
+# - Paparazzi stays on 2.0.0-alpha02 because 2.0.0-alpha03+ require JVM 21 and CI runs JDK 17
+#   (.github/workflows/build.yml cannot be modified from agent sessions; see AGENTS.md).
 # - protobuf-javalite / protoc stay on 3.25.9 (CVE-2024-7254 patched) for AOSP LauncherAtom ABI parity.
 
 [versions]
-compileSdk = "35"
+compileSdk = "37"
 minSdk = "26"
-targetSdk = "36"
+targetSdk = "37"
 
-agp = "8.13.2"
-kotlin = "2.2.21"
-protobufPlugin = "0.9.6"
+agp = "9.4.1"
+ksp = "2.3.16"
+protobufPlugin = "0.10.1"
 protobuf = "3.25.9"
 desugarJdkLibs = "2.1.5"
 paparazzi = "2.0.0-alpha02"
 
-# Latest stable AndroidX / Material compatible with compileSdk 35 & minAGP <= 8.13.2
-androidxCore = "1.16.0"
+# Latest stable AndroidX / Material / Dagger / Coroutines compatible with compileSdk 37 & AGP 9.4.1
+androidxCore = "1.20.0"
 androidxCoreAnimation = "1.0.0"
 androidxAnnotation = "1.9.1"
 androidxRecyclerView = "1.4.0"
@@ -31,13 +32,19 @@ androidxPreference = "1.2.1"
 androidxSlice = "1.0.0"
 androidxWindow = "1.5.1"
 androidxConstraintLayout = "2.2.2"
+androidxGraphicsShapes = "1.1.0"
 androidxProfileInstaller = "1.4.1"
+androidxLifecycle = "2.11.1"
 material = "1.14.0"
+dagger = "2.61"
+javaxInject = "1"
+coroutines = "1.11.0"
 
 # Testing
 junit = "4.13.2"
-robolectric = "4.16.1"
+robolectric = "4.18.1"
 androidxTestCore = "1.7.0"
+guavaAndroid = "31.1-android"
 guavaJre = "31.1-jre"
 
 [libraries]
@@ -54,8 +61,16 @@ androidx-preference-ktx = { module = "androidx.preference:preference-ktx", versi
 androidx-slice-core = { module = "androidx.slice:slice-core", version.ref = "androidxSlice" }
 androidx-window = { module = "androidx.window:window", version.ref = "androidxWindow" }
 androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidxConstraintLayout" }
+androidx-graphics-shapes = { module = "androidx.graphics:graphics-shapes", version.ref = "androidxGraphicsShapes" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "androidxProfileInstaller" }
+androidx-lifecycle-common-java8 = { module = "androidx.lifecycle:lifecycle-common-java8", version.ref = "androidxLifecycle" }
+androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "androidxLifecycle" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
+dagger = { module = "com.google.dagger:dagger", version.ref = "dagger" }
+dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "dagger" }
+javax-inject = { module = "javax.inject:javax.inject", version.ref = "javaxInject" }
+guava-android = { module = "com.google.guava:guava", version.ref = "guavaAndroid" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
@@ -64,6 +79,6 @@ androidx-test-core-ktx = { module = "androidx.test:core-ktx", version.ref = "and
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 paparazzi = { id = "app.cash.paparazzi", version.ref = "paparazzi" }

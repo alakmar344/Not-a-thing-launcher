@@ -72,7 +72,7 @@
     <string name="accent_red">Signal Red</string>
     <string name="accent_amber">Warm Amber</string>
     <string name="accent_phosphor">Phosphor Green</string>
-    <string name="accent_cobalt">Cobalt Blue</string>
+    <string name="accent_cobalt">Slate Indigo</string>
     <string name="accent_mono">Pure Monochrome</string>
 
     <!-- v13 Elements & Clock modes -->
@@ -434,8 +434,10 @@
     <!-- v18 (New v0) Signature Quiet Luxury & Optical Glass -->
     <string name="nt_theme_alabaster">Alabaster</string>
     <string name="nt_theme_crystal">Crystal</string>
-    <string name="nt_customize_studio_title">Customize Studio</string>
-    <string name="nt_customize_aesthetic">Aesthetic</string>
+    <string name="nt_customize_studio_title">Appearance</string>
+    <string name="nt_sheet_customize_details">Customize</string>
+    <string name="nt_section_customize">Customization</string>
+    <string name="nt_customize_aesthetic">Theme</string>
     <string name="nt_customize_shape">Shape</string>
     <string name="nt_shape_squircle">Squircle</string>
     <string name="nt_shape_circle">Circle</string>

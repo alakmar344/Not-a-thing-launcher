@@ -7,15 +7,17 @@ import android.os.Handler
 import android.os.Looper
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
-import com.android.launcher3.notification.NotificationKeyData
-import com.android.launcher3.notification.NotificationListener
+import com.android.launcher3.dagger.LauncherComponentProvider
+import com.android.launcher3.dot.DotInfo
+import com.android.launcher3.util.Executors
 import com.android.launcher3.util.PackageUserKey
+import com.android.launcher3.util.SafeCloseable
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * On-device Notification Digest powered directly by Launcher3's existing [NotificationListener]
- * (zero network, zero background services). Summarizes and prioritizes active notifications by app
- * inside `-1` Essential Space and StandBy Dream mode.
+ * On-device Notification Digest powered directly by Launcher3's [com.android.launcher3.notification.NotificationRepository]
+ * (zero network, zero background services). Summarizes active notifications by app inside `-1`
+ * Essential Space and StandBy Dream mode.
  */
 object NotificationDigestRepository {
 
@@ -62,58 +64,105 @@ object NotificationDigestRepository {
     @Volatile
     private var attachedToAosp = false
 
-    private val aospListener = object : NotificationListener.NotificationsChangedListener {
-        override fun onNotificationPosted(
-            postedPackageUserKey: PackageUserKey,
-            notificationKey: NotificationKeyData
-        ) {
-            scheduleRefresh()
-        }
+    @Volatile
+    private var repoSubscription: SafeCloseable? = null
 
-        override fun onNotificationRemoved(
-            removedPackageUserKey: PackageUserKey,
-            notificationKey: NotificationKeyData
-        ) {
-            scheduleRefresh()
+    private fun refreshFromRepository(ctx: Context) {
+        if (!hasAccess(ctx)) {
+            detachOnRevoke()
+            return
         }
+        val repoMap = try {
+            LauncherComponentProvider.get(ctx).notificationRepository.packageUserToDotInfos
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+        latestSnapshot = summarizeDotMap(ctx, repoMap)
+        notifyListeners()
+    }
 
-        override fun onNotificationFullRefresh(activeNotifications: List<StatusBarNotification>) {
-            val ctx = attachedContext ?: return
-            if (!hasAccess(ctx)) {
-                detachOnRevoke()
-                return
+    private fun summarizeDotMap(
+        context: Context,
+        dots: Map<PackageUserKey, DotInfo>
+    ): Snapshot {
+        if (!hasAccess(context)) return Snapshot(false, 0, 0, emptyList())
+        val pm = context.packageManager
+        val selfPkg = context.packageName
+        val hiddenPkgs = NothingPrefs.get(context).hiddenPackages
+        val now = System.currentTimeMillis()
+        val entries = ArrayList<DigestEntry>()
+        var total = 0
+        for ((pkgUser, info) in dots) {
+            val pkg = pkgUser.mPackageName ?: continue
+            if (pkg == selfPkg || pkg == "android" || pkg == "com.android.systemui" || pkg in hiddenPkgs) {
+                continue
             }
-            latestSnapshot = summarize(ctx, activeNotifications)
-            notifyListeners()
+            val count = info.notificationCount
+            if (count <= 0) continue
+            total += count
+            val label = appLabelCache[pkg] ?: try {
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            } catch (_: Throwable) {
+                pkg.substringAfterLast('.')
+            }.let { sanitizeText(it, 64) }
+                .ifEmpty { pkg.substringAfterLast('.').take(64) }
+                .also { if (appLabelCache.size < 256) appLabelCache[pkg] = it }
+            entries += DigestEntry(
+                key = "$pkg:${pkgUser.mUser}",
+                packageName = pkg,
+                appLabel = label,
+                title = label,
+                text = if (count == 1) "1 notification" else "$count notifications",
+                postTime = now,
+                isPriority = false,
+                countInPkg = count,
+                contentIntent = null
+            )
         }
+        entries.sortByDescending { it.countInPkg }
+        return Snapshot(
+            permissionGranted = true,
+            totalCount = total,
+            priorityCount = 0,
+            entries = entries.take(5)
+        )
+    }
+
+    private fun attachRepoIfNeeded(ctx: Context) {
+        if (attachedToAosp) return
+        val appCtx = ctx.applicationContext ?: ctx
+        attachedContext = appCtx
+        attachedToAosp = true
+        try {
+            val repo = LauncherComponentProvider.get(appCtx).notificationRepository
+            repoSubscription = repo.updateStream.forEach(Executors.MAIN_EXECUTOR) {
+                scheduleRefresh()
+            }
+            latestSnapshot = summarizeDotMap(appCtx, repo.packageUserToDotInfos)
+        } catch (_: Throwable) {
+            attachedToAosp = false
+            repoSubscription = null
+        }
+    }
+
+    private fun detachRepo() {
+        attachedToAosp = false
+        mainHandler.removeCallbacks(resyncRunnable)
+        try {
+            repoSubscription?.close()
+        } catch (_: Throwable) {}
+        repoSubscription = null
     }
 
     private val resyncRunnable = Runnable {
         if (listeners.isEmpty()) return@Runnable
-        val ctx = attachedContext
-        if (ctx != null && !hasAccess(ctx)) {
-            detachOnRevoke()
-            return@Runnable
-        }
-        synchronized(stateLock) {
-            if (attachedToAosp) {
-                try {
-                    NotificationListener.removeNotificationsChangedListener(aospListener)
-                    NotificationListener.addNotificationsChangedListener(aospListener)
-                } catch (_: Throwable) {}
-            }
-        }
+        val ctx = attachedContext ?: return@Runnable
+        refreshFromRepository(ctx)
     }
 
     private fun detachOnRevoke() {
         synchronized(stateLock) {
-            if (attachedToAosp) {
-                attachedToAosp = false
-                mainHandler.removeCallbacks(resyncRunnable)
-                try {
-                    NotificationListener.removeNotificationsChangedListener(aospListener)
-                } catch (_: Throwable) {}
-            }
+            detachRepo()
             latestSnapshot = Snapshot(false, 0, 0, emptyList())
         }
         notifyListeners()
@@ -126,26 +175,14 @@ object NotificationDigestRepository {
         val granted = hasAccess(context)
         if (!granted) {
             synchronized(stateLock) {
-                if (attachedToAosp) {
-                    attachedToAosp = false
-                    mainHandler.removeCallbacks(resyncRunnable)
-                    try {
-                        NotificationListener.removeNotificationsChangedListener(aospListener)
-                    } catch (_: Throwable) {}
-                }
+                detachRepo()
                 latestSnapshot = Snapshot(false, 0, 0, emptyList())
             }
             return Snapshot(false, 0, 0, emptyList())
         }
         synchronized(stateLock) {
             if (!attachedToAosp && listeners.isNotEmpty()) {
-                attachedContext = context.applicationContext ?: context
-                attachedToAosp = true
-                try {
-                    NotificationListener.addNotificationsChangedListener(aospListener)
-                } catch (_: Throwable) {
-                    attachedToAosp = false
-                }
+                attachRepoIfNeeded(context)
             }
         }
         return latestSnapshot.copy(permissionGranted = true)
@@ -165,12 +202,7 @@ object NotificationDigestRepository {
                 }
             }
             if (hasAccess(context) && !attachedToAosp) {
-                attachedToAosp = true
-                try {
-                    NotificationListener.addNotificationsChangedListener(aospListener)
-                } catch (_: Throwable) {
-                    attachedToAosp = false
-                }
+                attachRepoIfNeeded(context)
             } else if (!hasAccess(context)) {
                 latestSnapshot = Snapshot(false, 0, 0, emptyList())
             }
@@ -184,13 +216,7 @@ object NotificationDigestRepository {
             if (listeners.isEmpty()) {
                 hiddenSub?.unsubscribe()
                 hiddenSub = null
-                if (attachedToAosp) {
-                    attachedToAosp = false
-                    mainHandler.removeCallbacks(resyncRunnable)
-                    try {
-                        NotificationListener.removeNotificationsChangedListener(aospListener)
-                    } catch (_: Throwable) {}
-                }
+                detachRepo()
             }
         }
     }

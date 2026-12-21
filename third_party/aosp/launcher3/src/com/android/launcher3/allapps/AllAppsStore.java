@@ -15,13 +15,12 @@
  */
 package com.android.launcher3.allapps;
 
-import static com.android.launcher3.config.FeatureFlags.ENABLE_ALL_APPS_RV_PREINFLATION;
 import static com.android.launcher3.model.data.AppInfo.COMPONENT_KEY_COMPARATOR;
 import static com.android.launcher3.model.data.AppInfo.EMPTY_ARRAY;
-import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_SHOW_DOWNLOAD_PROGRESS_MASK;
 
-import android.content.Context;
+import android.content.ComponentName;
 import android.os.UserHandle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -29,12 +28,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.BubbleTextView;
+import com.android.launcher3.dagger.ActivityContextSingleton;
+import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool;
+import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.util.ComponentKey;
 import com.android.launcher3.util.PackageUserKey;
-import com.android.launcher3.views.ActivityContext;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -42,18 +42,21 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import javax.inject.Inject;
+
 /**
  * A utility class to maintain the collection of all apps.
- *
- * @param <T> The type of the context.
  */
-public class AllAppsStore<T extends Context & ActivityContext> {
+@ActivityContextSingleton
+public class AllAppsStore {
 
+    private static final String TAG = "AllAppsStore";
     // Defer updates flag used to defer all apps updates to the next draw.
     public static final int DEFER_UPDATES_NEXT_DRAW = 1 << 0;
     // Defer updates flag used to defer all apps updates by a test's request.
@@ -70,53 +73,29 @@ public class AllAppsStore<T extends Context & ActivityContext> {
     private int mModelFlags;
     private int mDeferUpdatesFlags = 0;
     private boolean mUpdatePending = false;
-    private final AllAppsRecyclerViewPool mAllAppsRecyclerViewPool = new AllAppsRecyclerViewPool();
 
-    private final T mContext;
 
     public AppInfo[] getApps() {
         return mApps;
     }
 
-    public AllAppsStore(@NonNull T context) {
-        mContext = context;
-    }
-
-    /**
-     * Calling {@link #setApps(AppInfo[], int, Map, boolean)} with shouldPreinflate set to
-     * {@code true}. This method should be called in launcher (not for taskbar).
-     */
-    public void setApps(@Nullable AppInfo[] apps, int flags, Map<PackageUserKey, Integer> map) {
-        setApps(apps, flags, map, /* shouldPreinflate= */ true);
-    }
+    @Inject
+    AllAppsStore() { }
 
     /**
      * Sets the current set of apps and sets mapping for {@link PackageUserKey} to Uid for
      * the current set of apps.
      *
-     * <p> Note that shouldPreinflate param should be set to {@code false} for taskbar, because
-     * this method is too late to preinflate all apps, as user will open all apps in the frame
-     *
      * <p>Param: apps are required to be sorted using the comparator COMPONENT_KEY_COMPARATOR
      * in order to enable binary search on the mApps store
      */
-    public void setApps(@Nullable AppInfo[] apps, int flags, Map<PackageUserKey, Integer> map,
-            boolean shouldPreinflate) {
+    public void setApps(@Nullable AppInfo[] apps, int flags, Map<PackageUserKey, Integer> map) {
         mApps = apps == null ? EMPTY_ARRAY : apps;
+        Log.d(TAG, "setApps: apps.length=" + mApps.length);
         mModelFlags = flags;
         notifyUpdate();
         mPackageUserKeytoUidMap = map;
-        // Preinflate all apps RV when apps has changed, which can happen after unlocking screen,
-        // rotating screen, or downloading/upgrading apps.
-        if (shouldPreinflate && ENABLE_ALL_APPS_RV_PREINFLATION.get()) {
-            mAllAppsRecyclerViewPool.preInflateAllAppsViewHolders(mContext);
-        }
     }
-
-    AllAppsRecyclerViewPool getRecyclerViewPool() {
-        return mAllAppsRecyclerViewPool;
-    }
-
     /**
      * Look up for Uid using package name and user handle for the current set of apps.
      */
@@ -125,12 +104,11 @@ public class AllAppsStore<T extends Context & ActivityContext> {
     }
 
     /**
-     * @see com.android.launcher3.model.BgDataModel.Callbacks#FLAG_QUIET_MODE_ENABLED
-     * @see com.android.launcher3.model.BgDataModel.Callbacks#FLAG_HAS_SHORTCUT_PERMISSION
-     * @see com.android.launcher3.model.BgDataModel.Callbacks#FLAG_QUIET_MODE_CHANGE_PERMISSION
-     * @see com.android.launcher3.model.BgDataModel.Callbacks#FLAG_WORK_PROFILE_QUIET_MODE_ENABLED
-     * @see
-     * com.android.launcher3.model.BgDataModel.Callbacks#FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED
+     * @see com.android.launcher3.model.data.AppsListData#FLAG_QUIET_MODE_ENABLED
+     * @see com.android.launcher3.model.data.AppsListData#FLAG_HAS_SHORTCUT_PERMISSION
+     * @see com.android.launcher3.model.data.AppsListData#FLAG_QUIET_MODE_CHANGE_PERMISSION
+     * @see com.android.launcher3.model.data.AppsListData#FLAG_WORK_PROFILE_QUIET_MODE_ENABLED
+     * @see com.android.launcher3.model.data.AppsListData#FLAG_PRIVATE_PROFILE_QUIET_MODE_ENABLED
      */
     public boolean hasModelFlag(int mask) {
         return (mModelFlags & mask) != 0;
@@ -160,10 +138,12 @@ public class AllAppsStore<T extends Context & ActivityContext> {
 
     public void enableDeferUpdates(int flag) {
         mDeferUpdatesFlags |= flag;
+        Log.d(TAG, "enableDeferUpdates: " + flag + " mDeferUpdatesFlags=" + mDeferUpdatesFlags);
     }
 
     public void disableDeferUpdates(int flag) {
         mDeferUpdatesFlags &= ~flag;
+        Log.d(TAG, "disableDeferUpdates: " + flag + " mDeferUpdatesFlags=" + mDeferUpdatesFlags);
         if (mDeferUpdatesFlags == 0 && mUpdatePending) {
             notifyUpdate();
             mUpdatePending = false;
@@ -172,6 +152,9 @@ public class AllAppsStore<T extends Context & ActivityContext> {
 
     public void disableDeferUpdatesSilently(int flag) {
         mDeferUpdatesFlags &= ~flag;
+        Log.d(TAG, "disableDeferUpdatesSilently: " + flag
+                + " mDeferUpdatesFlags=" + mDeferUpdatesFlags);
+
     }
 
     public int getDeferUpdatesFlags() {
@@ -180,9 +163,11 @@ public class AllAppsStore<T extends Context & ActivityContext> {
 
     private void notifyUpdate() {
         if (mDeferUpdatesFlags != 0) {
+            Log.d(TAG, "notifyUpdate: deferring update");
             mUpdatePending = true;
             return;
         }
+        Log.d(TAG, "notifyUpdate: notifying listeners");
         for (OnUpdateListener listener : mUpdateListeners) {
             listener.onAppsUpdated();
         }
@@ -229,11 +214,7 @@ public class AllAppsStore<T extends Context & ActivityContext> {
     public void updateProgressBar(AppInfo app) {
         updateAllIcons((child) -> {
             if (child.getTag() == app) {
-                if ((app.runtimeStatusFlags & FLAG_SHOW_DOWNLOAD_PROGRESS_MASK) == 0) {
-                    child.applyFromApplicationInfo(app);
-                } else {
-                    child.applyProgressLevel();
-                }
+                child.applyFromApplicationInfo(app);
             }
         });
     }
@@ -259,9 +240,20 @@ public class AllAppsStore<T extends Context & ActivityContext> {
     /** Generate a dumpsys for each app package name and position in the apps list */
     public void dump(String prefix, PrintWriter writer) {
         writer.println(prefix + "\tAllAppsStore Apps[] size: " + mApps.length);
-        for (int i = 0; i < mApps.length; i++) {
-            writer.println(String.format("%s\tPackage index and name: %d/%s", prefix, i,
-                    mApps[i].componentName.getPackageName()));
-        }
+        writer.println(prefix + "\tAll registered icons");
+        updateAllIcons(btv -> {
+            FastBitmapDrawable icon = btv.getIcon();
+            ItemInfoWithIcon info = btv.getTag() instanceof ItemInfoWithIcon iiwi ? iiwi : null;
+            ComponentName cn = info != null ? info.getTargetComponent() : null;
+            if (icon != null && cn != null) {
+                writer.println(String.format(Locale.getDefault(),
+                        "%s\tTarget: %s, description: %s, bitmap flag: %s, icon-flags: %s",
+                        prefix,
+                        cn.toShortString(),
+                        info.contentDescription,
+                        Integer.toBinaryString(info.bitmap.getFlags()),
+                        Integer.toBinaryString(icon.creationFlags)));
+            }
+        });
     }
 }

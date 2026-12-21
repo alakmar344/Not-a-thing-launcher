@@ -55,7 +55,13 @@ import org.robolectric.shadows.ShadowLog
  * logs" where no emulator is available. Run: ./gradlew :app:testDebugUnitTest --tests '*Runtime*'
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], shadows = [LauncherRuntimeTest.LauncherAppsShadow::class])
+@Config(
+    sdk = [34],
+    shadows = [
+        LauncherRuntimeTest.LauncherAppsShadow::class,
+        LauncherRuntimeTest.DevicePolicyManagerShadow::class
+    ]
+)
 @LooperMode(LooperMode.Mode.PAUSED)
 class LauncherRuntimeTest {
 
@@ -67,15 +73,36 @@ class LauncherRuntimeTest {
 
         @Implementation
         override fun getShortcuts(query: LauncherApps.ShortcutQuery, user: UserHandle): List<ShortcutInfo> = emptyList()
+
+        @Implementation
+        override fun registerPackageInstallerSessionCallback(
+            executor: java.util.concurrent.Executor,
+            callback: PackageInstaller.SessionCallback
+        ) {}
+
+        @Implementation
+        override fun unregisterPackageInstallerSessionCallback(
+            callback: PackageInstaller.SessionCallback
+        ) {}
+    }
+
+    /** Robolectric's DevicePolicyManager returns null here; AOSP 16 StringCache checks its type. */
+    @Implements(android.app.admin.DevicePolicyManager::class)
+    class DevicePolicyManagerShadow : org.robolectric.shadows.ShadowDevicePolicyManager() {
+        @Implementation
+        fun getManagedSubscriptionsPolicy(): android.app.admin.ManagedSubscriptionsPolicy =
+            android.app.admin.ManagedSubscriptionsPolicy(
+                android.app.admin.ManagedSubscriptionsPolicy.TYPE_ALL_PERSONAL_SUBSCRIPTIONS
+            )
     }
 
     @Before
     fun setUp() {
         ShadowLog.stream = System.out
-        // Robolectric's bitmap shadow can't copy alpha-only bitmaps, which Launcher3 creates for
-        // the monochrome layer of system icons when themed icons are on (fine on real devices).
-        LauncherPrefs.get(ApplicationProvider.getApplicationContext())
-            .putSync(LauncherPrefs.THEMED_ICONS.to(false))
+        // Ensure mono/themed icon layer stays off during Robolectric bitmap shadow checks.
+        com.android.launcher3.graphics.ThemeManager.INSTANCE
+            .get(ApplicationProvider.getApplicationContext())
+            .isMonoThemeEnabled = false
         // A real device always lists our own date & time widget provider.
         val context = ApplicationProvider.getApplicationContext<Context>()
         val provider = AppWidgetProviderInfo().apply {

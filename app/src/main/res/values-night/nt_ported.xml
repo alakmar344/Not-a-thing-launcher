@@ -1,40 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Resources of the Not a Thing elements (ported from the v10 launcher). -->
+<!-- Warm Executive Stationery palette (Dark / Deep Charcoal Slate). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="dot_off">#343846</color>
-    <color name="dot_on">#F1F0EC</color>
-    <color name="hairline">#2C303D</color>
-    <color name="hairline_strong">#444A5C</color>
-    <color name="ink">#191A21</color>
-    <color name="ink_secondary">#787880</color>
-    <color name="nothing_bg">#0F1014</color>
-    <color name="nothing_black">#090A0D</color>
-    <color name="nothing_red">#C9524D</color>
+    <color name="dot_off">#2B303B</color>
+    <color name="dot_on">#F1F0EB</color>
+    <color name="hairline">#252A34</color>
+    <color name="hairline_strong">#353B48</color>
+    <color name="ink">#181B22</color>
+    <color name="ink_secondary">#5A606E</color>
+    <color name="nothing_bg">#101216</color>
+    <color name="nothing_black">#0B0D11</color>
+    <color name="nothing_red">#C96864</color>
+    <color name="accent_brand">#7E96C2</color>
     <color name="nothing_white">#F5F4F0</color>
-    <color name="paper">#F5F3EE</color>
+    <color name="paper">#F6F4EF</color>
     <color name="paper_dot_off">#DDDAD2</color>
-    <color name="tile_light_stroke">#E2DFD7</color>
-    <color name="pill_active_bg">#3C4152</color>
-    <color name="pill_active_text">#F3F2EE</color>
-    <color name="ripple_dark">#10000000</color>
-    <color name="ripple_light">#1BFFFFFF</color>
-    <color name="surface">#171921</color>
-    <color name="surface_frosted">#D6222632</color>
-    <color name="hairline_glass">#28FFFFFF</color>
-    <color name="surface_dark">#14161D</color>
-    <color name="surface_raised">#252936</color>
-    <color name="surface_sheet">#F7181B24</color>
-    <color name="text_highlight">#38C9524D</color>
-    <color name="text_primary">#F0EFEB</color>
-    <color name="text_secondary">#ADB1BE</color>
-    <color name="text_tertiary">#8A8F9F</color>
+    <color name="tile_light_stroke">#E6E3DC</color>
+    <color name="pill_active_bg">#F1F0EB</color>
+    <color name="pill_active_text">#15181F</color>
+    <color name="segmented_thumb_bg">#2D333F</color>
+    <color name="segmented_track_bg">#14171D</color>
+    <color name="segmented_active_text">#F3F2EE</color>
+    <color name="ripple_dark">#14000000</color>
+    <color name="ripple_light">#16FFFFFF</color>
+    <color name="surface">#181B22</color>
+    <color name="surface_frosted">#E61D212A</color>
+    <color name="hairline_glass">#12FFFFFF</color>
+    <color name="surface_dark">#14171D</color>
+    <color name="surface_raised">#222630</color>
+    <color name="surface_sheet">#FA161920</color>
+    <color name="text_highlight">#367E96C2</color>
+    <color name="text_primary">#F1F0EB</color>
+    <color name="text_secondary">#A6ACB9</color>
+    <color name="text_tertiary">#7F8696</color>
     <style name="Theme.NothingLauncher" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/pill_active_bg</item>
         <item name="colorPrimaryVariant">@color/text_secondary</item>
         <item name="colorOnPrimary">@color/pill_active_text</item>
-        <item name="colorSecondary">@color/nothing_red</item>
-        <item name="colorSecondaryVariant">@color/nothing_red</item>
-        <item name="colorOnSecondary">@color/nothing_white</item>
+        <item name="colorSecondary">@color/accent_brand</item>
+        <item name="colorSecondaryVariant">@color/accent_brand</item>
+        <item name="colorOnSecondary">@color/pill_active_text</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorControlNormal">@color/text_secondary</item>
@@ -64,7 +68,7 @@
         <item name="windowNoTitle">true</item>
         <item name="android:windowIsFloating">true</item>
         <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="android:backgroundDimAmount">0.56</item>
         <item name="android:windowAnimationStyle">@style/Animation.NothingLauncher.Sheet</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>
@@ -73,7 +77,6 @@
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>
         <item name="android:textColorHighlight">@color/text_highlight</item>
-        <!-- text_primary rather than white: a white cursor/handle is invisible on light sheets. -->
         <item name="colorControlActivated">@color/text_primary</item>
         <item name="colorControlHighlight">@color/ripple_light</item>
     </style>

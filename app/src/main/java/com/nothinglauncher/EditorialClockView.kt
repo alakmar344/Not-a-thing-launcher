@@ -48,7 +48,7 @@ class EditorialClockView @JvmOverloads constructor(
             invalidate()
         }
 
-    var accentColor: Int = ContextCompat.getColor(context, R.color.nothing_red)
+    var accentColor: Int = ContextCompat.getColor(context, R.color.accent_brand)
         set(value) {
             field = value
             dotPaint.color = value
@@ -172,12 +172,12 @@ class EditorialClockView @JvmOverloads constructor(
         val visualCenterY = baselineY + (digitPaint.ascent() + digitPaint.descent()) * 0.5f
         val sepY = textSize * 0.145f
         if (colonVisible) {
-            glowPaint.alpha = 72
-            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 2.25f, glowPaint)
-            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 2.25f, glowPaint)
-            dotPaint.alpha = 255
+            glowPaint.alpha = 44
+            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 1.9f, glowPaint)
+            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 1.9f, glowPaint)
+            dotPaint.alpha = 240
         } else {
-            dotPaint.alpha = 0x58
+            dotPaint.alpha = 0x52
         }
         canvas.drawCircle(colonCx, visualCenterY - sepY, dotR, dotPaint)
         canvas.drawCircle(colonCx, visualCenterY + sepY, dotR, dotPaint)

@@ -87,8 +87,8 @@ class V18AtelierAndIconsTest {
 
     @Test
     fun squircleAndCircleIconRenderingZeroDoubleShrinkAndCleanStyleRespect() {
-        // Verify NothingIconLogic does NOT override style to COLOR when THEMED_ICONS is false
-        LauncherPrefs.get(context).put(LauncherPrefs.THEMED_ICONS.to(false))
+        // Verify NothingIconLogic does NOT override style to COLOR when mono theme is disabled
+        com.android.launcher3.graphics.ThemeManager.INSTANCE.get(context).isMonoThemeEnabled = false
         prefs.iconStyle = NothingPrefs.IconStyle.MONO
         assertEquals(NothingPrefs.IconStyle.MONO, NothingIconLogic.currentStyle(context))
 

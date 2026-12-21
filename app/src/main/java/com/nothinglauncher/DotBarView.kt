@@ -27,7 +27,7 @@ class DotBarView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.dot_on)
     }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.nothing_red)
+        color = ContextCompat.getColor(context, R.color.accent_brand)
     }
 
     var dotCount: Int = 16

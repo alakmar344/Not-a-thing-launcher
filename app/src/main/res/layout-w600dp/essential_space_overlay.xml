@@ -177,7 +177,7 @@
                         <LinearLayout
                             android:id="@+id/spaceTorchBtn"
                             android:layout_width="0dp"
-                            android:layout_height="88dp"
+                            android:layout_height="68dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_tile_dark"
                             android:clickable="true"
@@ -209,7 +209,7 @@
                         <LinearLayout
                             android:id="@+id/spaceFocusBtn"
                             android:layout_width="0dp"
-                            android:layout_height="88dp"
+                            android:layout_height="68dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_tile_dark"
                             android:clickable="true"
@@ -246,7 +246,7 @@
                         <LinearLayout
                             android:id="@+id/spaceCaffeineBtn"
                             android:layout_width="0dp"
-                            android:layout_height="88dp"
+                            android:layout_height="68dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_tile_dark"
                             android:clickable="true"
@@ -278,7 +278,7 @@
                         <LinearLayout
                             android:id="@+id/spaceSoundBtn"
                             android:layout_width="0dp"
-                            android:layout_height="88dp"
+                            android:layout_height="68dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_tile_dark"
                             android:clickable="true"

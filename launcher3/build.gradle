@@ -1,13 +1,13 @@
-// Stock AOSP Launcher3 (android-14.0.0_r75, packages/apps/Launcher3) built as a library.
+// Stock AOSP Launcher3 (android-16.0.0_r4, packages/apps/Launcher3) built as a library.
 //
-// Only the "aospWithoutQuickstep" variant is used: Quickstep (recents/gesture integration) needs
-// platform signature privileges that no installable home app has. Sources are compiled straight
-// from third_party/aosp/launcher3 without modification; platform-generated classes (aconfig flags,
-// BuildConfig, statsd constants) come from src/config/java. The :app module layers the
-// Not a Thing design (theme, fonts, colours, dot-matrix widgets) on top via resource overrides.
+// Only the standalone non-Quickstep variant is used (android-16.0.0_r4 is the latest AOSP tag that
+// ships src_no_quickstep): Quickstep needs platform signature privileges no installable home app has.
+// Sources compile straight from third_party/aosp/launcher3 without modification; platform-generated
+// flag/statsd/BuildConfig stand-ins live in src/config/java (compiled once by :iconloader to avoid
+// duplicate classes). The :app module layers the design system and widgets on top.
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.protobuf)
 }
 
@@ -19,7 +19,9 @@ android {
 
     defaultConfig {
         minSdk libs.versions.minSdk.get().toInteger()
-        consumerProguardFiles "$aosp/proguard.flags", 'consumer-rules.pro'
+        // Keep upstream proguard.flags on :app's proguardFiles (AGP 9 forbids global flags like
+        // -allowaccessmodification inside a library module's consumerProguardFiles).
+        consumerProguardFiles 'consumer-rules.pro'
     }
 
     buildFeatures {
@@ -29,16 +31,22 @@ android {
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            java.srcDirs = [
+            def mainSrcDirs = [
                 "$aosp/src",
                 "$aosp/src_plugins",
-                "$aosp/src_shortcuts_overrides",
-                // Derivative-owned copy of $aosp/src_ui_overrides (AOSP intends derivatives to replace it).
+                "$aosp/compose/facade/core",
+                "$aosp/compose/facade/disabled",
+                "$aosp/dagger/src",
+                "$aosp/modules/concurrent/src",
+                "$aosp/shared/src",
+                // Derivative-owned copy of $aosp/src_no_quickstep (wires in-process CustomWidgetPlugin).
                 'src/overrides/java',
                 "$aosp/tests/multivalentTests/shared",
                 rootProject.file('third_party/aosp/plugin_core/src'),
-                'src/config/java',
+                rootProject.file('third_party/aosp/systemui/msdllib/src'),
             ]
+            java.srcDirs = mainSrcDirs
+            kotlin.srcDirs = mainSrcDirs
             res.srcDirs = ["$aosp/res"]
             proto.srcDirs = ["$aosp/protos", "$aosp/protos_overrides"]
         }
@@ -86,6 +94,14 @@ dependencies {
     api project(':iconloader')
     api project(':animationlib')
 
+    api libs.dagger
+    ksp libs.dagger.compiler
+    api libs.javax.inject
+    api libs.guava.android
+    api libs.kotlinx.coroutines.android
+    api libs.androidx.lifecycle.common.java8
+    api libs.androidx.lifecycle.runtime.ktx
+
     // See the protoc artifact above for why this is pinned to 3.25.9 and not the 3.x/4.x latest.
     api libs.protobuf.javalite
     api libs.androidx.core.ktx
@@ -97,5 +113,6 @@ dependencies {
     api libs.androidx.slice.core
     api libs.androidx.window
     api libs.androidx.constraintlayout
+    api libs.androidx.graphics.shapes
     api libs.material
 }

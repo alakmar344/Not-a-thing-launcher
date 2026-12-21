@@ -48,7 +48,7 @@ class DrawerHeader @JvmOverloads constructor(
         bindRecents()
     }
     private var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
-    private var store: AllAppsStore<*>? = null
+    private var store: AllAppsStore? = null
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -285,7 +285,7 @@ class DrawerHeader @JvmOverloads constructor(
         for (cn in recent) {
             val compFlat = cn.flattenToString()
             val storeApp = currentStore?.getApp(com.android.launcher3.util.ComponentKey(cn, myUser))
-            val storeBmp = storeApp?.bitmap?.takeIf { !it.isNullOrLowRes() }?.icon
+            val storeBmp = storeApp?.bitmap?.takeIf { !it.isLowRes }?.icon
             // Avoid synchronous Binder IPC when AllAppsStore already holds title and bitmap.
             val labelText: CharSequence? = customLabels[compFlat] ?: storeApp?.title ?: try {
                 la?.getActivityList(cn.packageName, myUser)?.firstOrNull { it.componentName == cn }?.label

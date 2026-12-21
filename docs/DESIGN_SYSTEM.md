@@ -1,110 +1,61 @@
-# Design System — Visual Language & Materiality
+# Design System — Warm Executive Stationery (v27)
 
-**Not a Thing Launcher v26** blends **warm architectural stationery** (day/light mode) with **deep anodized obsidian slate** (night/dark mode), crisp `Plus Jakarta Sans` editorial typography, subtle sculpted `LiquidGlassDrawable` translucency, and surgical dot-matrix instrumentation.
+**Not a Thing Launcher v27** trades heavy borders and dark-terminal styling for **Warm Executive Stationery**: warm porcelain paper in light mode, deep charcoal slate in dark mode, muted **Slate Indigo** default accents, hairline-free tonal cards, crisp `Plus Jakarta Sans` typography, and a quiet dot-matrix signature for time and telemetry.
 
 ---
 
-## 1. Color Tokens & WCAG AA Contrast
+## 1. Color Tokens (`nt_ported.xml`)
 
-Defined in [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (Light / Alabaster) and [`values-night/nt_ported.xml`](../app/src/main/res/values-night/nt_ported.xml) (Dark / Obsidian).
+Defined in [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (Light / Porcelain) and [`values-night/nt_ported.xml`](../app/src/main/res/values-night/nt_ported.xml) (Dark / Charcoal Slate).
 
-### Core Palette
-| Token | Light Mode (Alabaster) | Dark Mode (Obsidian) | Purpose |
+| Token | Light (Porcelain) | Dark (Charcoal Slate) | Purpose |
 | :--- | :--- | :--- | :--- |
-| `nothing_bg` | `#F3F1EC` | `#0F1014` | Primary canvas / wallpaper-free backdrop |
-| `surface` | `#FAF9F5` | `#171921` | Card & widget fill |
-| `surface_dark` | `#15161C` | `#14161D` | High-contrast instrument tiles |
-| `surface_raised` | `#EEECE4` | `#252936` | Elevated control wells & active chips |
-| `surface_frosted` | `#EBFFFFFF` | `#D6222632` | Dock & frosted capsule glass base |
-| `surface_sheet` | `#F8FAF9F6` | `#F7181B24` | Bottom sheet backdrop |
-| `dot_on` | `#2C2D33` | `#F1F0EC` | Active LED / matrix dot |
-| `dot_off` | `#DDDAD0` | `#343846` | Unlit LED / background grid dot |
-| `hairline` | `#E6E4DD` | `#2C303D` | Subtle architectural divider |
-| `hairline_strong` | `#D4D2CA` | `#444A5C` | Focused borders & swatch rings |
-| `hairline_glass` | `#1B111116` | `#28FFFFFF` | Directional Fresnel glass rim |
-| `paper` | `#F8F7F3` | `#F5F3EE` | Always-ivory paper cards & battery tile |
-| `pill_active_bg` | `#E5E2D9` | `#3C4152` | Selected pill background |
-| `pill_active_text` | `#26272C` | `#F3F2EE` | Selected pill foreground |
-
-### Typography Contrast (Tuned in v26 for WCAG AA)
-| Token | Light Hex | Light Ratio vs `#F3F1EC` | Dark Hex | Dark Ratio vs `#171921` |
-| :--- | :--- | :--- | :--- | :--- |
-| `text_primary` | `#26272C` | ~13.0 : 1 | `#F0EFEB` | ~15.4 : 1 |
-| `text_secondary` | `#565551` *(was `#6B6A66`)* | ~6.6 : 1 | `#ADB1BE` *(was `#A6AAB7`)* | ~8.2 : 1 |
-| `text_tertiary` | `#6E6D68` *(was `#9B9994`)* | ~4.6 : 1 | `#8A8F9F` *(was `#747886`)* | ~5.3 : 1 |
+| `nothing_bg` | `#F6F5F1` | `#101216` | Default **Silk** canvas |
+| `surface` | `#FFFFFF` | `#181B22` | Borderless tonal cards & widgets |
+| `surface_dark` | `#161920` | `#14171D` | High-contrast instrument tiles |
+| `surface_raised` | `#ECEAE4` | `#222630` | Control wells & tracks |
+| `surface_frosted` | `#EBFDFDFB` | `#E61D212A` | Dock & search pill translucent glass |
+| `surface_sheet` | `#FAFAF9F6` | `#FA161920` | Bottom sheets & folders |
+| `hairline_glass` | `#0E1A1E28` | `#12FFFFFF` | Whisper-thin optical rim |
+| `dot_on` / `dot_off` | `#1B1F28` / `#DDDAD2` | `#F1F0EB` / `#2B303B` | Active / unlit LED dots |
+| `accent_brand` | `#4A5E82` | `#7E96C2` | Default **Slate Indigo** accent |
+| `nothing_red` | `#B8534E` | `#C96864` | Destructive / alert indicator |
+| `text_primary` | `#1B1F28` | `#F1F0EB` | Headings & primary copy |
+| `text_secondary` | `#525763` | `#A6ACB9` | Labels & secondary metadata |
+| `text_tertiary` | `#6D727E` | `#7F8696` | Quiet captions & resting rail |
+| `segmented_thumb_bg` | `#FFFFFF` | `#2D333F` | Floating active pill inside track |
+| `segmented_track_bg` | `#ECEAE4` | `#14171D` | Borderless segmented capsule track |
 
 ---
 
-## 2. Hardware Accent Palettes (`AccentTheme.Palette`)
+## 2. Accent Palettes (`AccentTheme.Palette`)
 
-Default accent is muted **Signal Red** (`#C9524D`). Users can switch live in **Customize Studio** or **Preferences**:
+Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for backup compatibility.
 
-| Enum | Name | Hex | Personality |
+| Enum | Label | Light Hex | Dark / Notes |
 | :--- | :--- | :--- | :--- |
-| `RED` | Signal Red | `#C9524D` | Signature hardware indicator dot |
-| `AMBER` | Warm Amber | `#D6914C` | Vintage Braun / late-night filament warmth |
-| `PHOSPHOR` | Phosphor Green | `#52A675` | Oscilloscope / field instrument green |
-| `COBALT` | Cobalt Blue | `#5E84C2` | Calm drafting-ink blue |
-| `MONO` | Pure Monochrome | `#929399` | Strict zero-chroma minimal (preserved across Living Modes) |
-| `DYNAMIC` | Wallpaper Dynamic | HSV-clamped | Extracts muted hue from system wallpaper (API 27+, cached with 60 s TTL) |
-
-> **Living Mode harmony:** When `FocusModes` applies a temporary mode accent (e.g. Warm Amber in Night mode), swatch labels append the short active mode suffix so users always know why the accent shifted. `MONO` stays strictly monochrome.
+| `RED` | Signal Red | `#B8534E` | Muted crimson hardware indicator |
+| `AMBER` | Warm Amber | `#C2874A` | Warm late-night filament tone |
+| `PHOSPHOR` | Phosphor Green | `#4B8E6C` | Quiet botanical/instrument green |
+| `COBALT` | **Slate Indigo** *(default)* | `#4A5E82` | Resolves `#7E96C2` in dark mode |
+| `MONO` | Pure Monochrome | `#7D828E` | Strictly neutral across Living Modes |
+| `DYNAMIC` | Wallpaper Dynamic | HSV-clamped | Extracts muted tone from wallpaper (API 27+, falls back to Slate Indigo) |
 
 ---
 
-## 3. Studio Looks & Per-Widget Surfaces
+## 3. Surfaces, Materials & Geometry
 
-### Four One-Tap Looks (Customize Studio)
-1. **Obsidian** — Elevated slate cards, dark glass dock, calm high contrast.
-2. **Alabaster** — Crisp warm bone paper cards (`bg_tile_light` stays luminous ivory even when system dark mode is active).
-3. **Monolith** — Ultra-deep high-contrast tiles (`#111319`) for OLED clarity.
-4. **Crystal** — Sculpted translucent `LiquidGlassDrawable` across all supported surfaces.
-
-### Surface Overrides (`AccentTheme.WidgetSurface`)
-Every one of the **18** keys in `WIDGET_SURFACE_KEYS` (covering all 17 widgets + search/surfaces) supports individual overrides:
-`DEFAULT` · `DARK` (Obsidian) · `PAPER` (Bone Paper) · `GLASS` (Liquid Glass).
-
-Presets (`SurfacePreset`: `DEFAULT`, `CONTRAST`, `DARK`, `PAPER`, `GLASS`, `LIQUID`) apply atomically via `NothingPrefs.editBatch {}`, emitting a single `LauncherStateStore` notification.
+- **Default Backdrop:** Smooth **Silk** (`Background.SILK`) with zero dot-grid noise and soft ambient glow. Dot **Grid**, flat **Black**, and system **Wallpaper** remain available under **Customize**.
+- **Optical Surfaces:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) uses satin vertical elevation with softened top sheen and `0.45–0.55dp` rims instead of glossy plastic streaks. [`DotGridDrawable`](../app/src/main/java/com/nothinglauncher/DotGridDrawable.kt) keeps a bounded `BitmapShader` tile cache (16 tiles max).
+- **One-Tap Themes (Appearance sheet):** `Obsidian`, `Alabaster`, `Monolith`, and `Crystal` — all previewed with consistent `10:09` miniature cards and a `1.6dp` Slate Indigo ring on selection.
+- **Per-Widget Surface Keys:** All 18 keys in `AccentTheme.WIDGET_SURFACE_KEYS` accept `DEFAULT`, `DARK`, `PAPER`, or `GLASS` (or atomic `SurfacePreset` batches).
+- **Unified StandBy / Desk HUD:** `deskBatteryCard` uses unified `bg_tile_dark` with `dot_on`/`dot_off`/`accent_brand` paints rather than a harsh bright-ivory card inside dark slate mode.
+- **Typography & Radii:** `Plus Jakarta Sans` throughout (including `values-v33/nt_themes.xml`); `DotFont` / `DotMatrixView` reserved for clock/date/telemetry instrumentation; `card_radius = 22dp`, `tile_radius = 24dp`.
 
 ---
 
-## 4. Typography & Geometry
+## 4. Icons & Pip Presence
 
-- **Editorial Family:** **Plus Jakarta Sans** (`regular`, `medium`, `semibold`, `bold`, `light`) for calm readability without boxy sci-fi fatigue.
-- **Instrument Mono / Matrix:** `DotFont` + `DotMatrixView` + `DotMatrixClockView` + `SecondsTickerView` for clocks, timers, battery rings, and telemetry badges.
-- **Spacing & Radii (`values/nt_ported.xml`):**
-  - `page_margin`: `16dp`
-  - `nt_tile_gap`: `12dp`
-  - `tile_radius`: `30dp`
-  - `card_radius`: `26dp`
-  - `clock_matrix_height`: `96dp`
-
----
-
-## 5. Optical Materials (`LiquidGlassDrawable` & `DotGridDrawable`)
-
-- **`LiquidGlassDrawable`:** Zero-allocation 3-stop sculpted vertical gradient, diffused top/diagonal catchlight sheen, and crisp `0.6–0.85dp` directional Fresnel rim. Supports `RenderEffect` blur (`40dp` sheet scrims / optical Home depth zoom `0.94x` behind Customize Studio) on API 31+ when `VisualTier` allows.
-- **`DotGridDrawable`:** Renders `DOTS` and `SILK` backdrops with scroll-reactive light-pool parallax (`setParallax()` via `Matrix.setLocalMatrix`), touch-reactive dot ripples (`triggerRipple()`), bedtime/Focus Mode dot dimming, and a **bounded `LinkedHashMap` `BitmapShader` tile cache** (capped at 16 tiles, cleared on `onTrimMemory()`).
-
----
-
-## 6. Icon Factory (`IconFactory`)
-
-- **Geometries:** Pebble `SQUIRCLE` (`3.5` superellipse exponent, default) or `CIRCLE`.
-- **Styles:**
-  - `COLOR` (**Pure**) — Edge-to-edge native artwork normalized cleanly into the chosen geometry.
-  - `MONO` (**Ink**) — Satin multi-stop dark/light housing with perceptual duotone stencil extraction (`computeDuotoneStencilPixels()`).
-  - `GLASS` (**Glass**) — Translucent sculpted lens with specular rim highlights.
-  - `DOTS` (**Matrix**) — `3×` supersampled `39×39` → 4-tier `13×13` halftone LED glyph (`computeDotTiersFromPixels()`).
-- **Per-App Customization:** Supports third-party icon packs (`IconPackManager`), per-app custom icons (`NothingShortcuts.CHANGE_ICON`), and custom labels (`customAppLabels`).
-
----
-
-## 7. Pip Companion Geometry (`MascotView`)
-
-Crafted from the launcher's own squircle/circle primitives (concept art: [`assets/pip_concept_sheet.jpg`](assets/pip_concept_sheet.jpg)):
-- Rounded plush ear pods, quadratic spring-curved feeler antenna whip, glossy eyes with dual catchlights, soft rose-peach blush cheeks (kept warm even under `MONO` accent).
-- **5 Finishes:** Sky Plush (`Steel`), Midnight (`Obsidian`), Cloud Milk (`Ceramic`), Warm Peach (`Copper`), Matcha Mint (`Sage`).
-- **4 Flairs:** Dewdrop (`Beacon`), Sprout, Star, Halo.
-- **3 Stage Sizes:** Mini (`Compact`), Cozy (`Standard`), Plush (`Hero`).
-- **14 Expressive Moods** & **12 micro-interactions** (tap, double-tap, rub/pet, antenna poke, fling, edge-peek, drag-danger reaction). Optional: can be set to `STAGE`, `PILL`, `WIDGET_ONLY`, or turned completely off.
+- **Icon Factory (`IconFactory`):** `SQUIRCLE` (default) or `CIRCLE` across **Pure** (`COLOR`), **Ink** (`MONO`), **Glass** (`GLASS`), and **Matrix** (`DOTS`).
+- **Default Pip Presence:** **`PILL`** — a calm `28dp` Pip sits inside the left edge of the bottom Search Pill so it never overlaps workspace icon labels. Users can switch to **`STAGE`** (draggable `68dp` Home companion), **`WIDGET_ONLY`**, or turn Pip completely off.
+- **Progressive Customization:** Primary actions lead; **Customize** sits cleanly at the bottom of the **Appearance** sheet and **Customization** sits after essentials (`Home`, `Modes & Mindful Flow`, `StandBy/Privacy`, `Battery`, `Permissions`) inside **Preferences**.

@@ -56,6 +56,17 @@ class V23_5PipAliveTest {
 
         @Implementation
         override fun getShortcuts(query: LauncherApps.ShortcutQuery, user: UserHandle): List<ShortcutInfo> = emptyList()
+
+        @Implementation
+        override fun registerPackageInstallerSessionCallback(
+            executor: java.util.concurrent.Executor,
+            callback: PackageInstaller.SessionCallback
+        ) {}
+
+        @Implementation
+        override fun unregisterPackageInstallerSessionCallback(
+            callback: PackageInstaller.SessionCallback
+        ) {}
     }
 
     private lateinit var context: Context
@@ -369,10 +380,10 @@ class V23_5PipAliveTest {
 
     @Test
     fun stageDraggingWorksThroughNothingLauncherDragLayerAndIgnoresSwipeControllers() {
-        val launcherPrefs = LauncherPrefs.get(context)
-        val prevThemed = launcherPrefs.get(LauncherPrefs.THEMED_ICONS)
+        val themeManager = com.android.launcher3.graphics.ThemeManager.INSTANCE.get(context)
+        val prevThemed = themeManager.isMonoThemeEnabled
         val prevDoubleTap = prefs.doubleTapAction
-        launcherPrefs.putSync(LauncherPrefs.THEMED_ICONS.to(false))
+        themeManager.isMonoThemeEnabled = false
         prefs.doubleTapAction = NothingPrefs.GestureAction.DESK_HUD
 
         try {
@@ -441,7 +452,7 @@ class V23_5PipAliveTest {
             controller.pause().stop().destroy()
         } finally {
             prefs.doubleTapAction = prevDoubleTap
-            launcherPrefs.putSync(LauncherPrefs.THEMED_ICONS.to(prevThemed))
+            themeManager.isMonoThemeEnabled = prevThemed
         }
     }
 

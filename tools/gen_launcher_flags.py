@@ -20,6 +20,8 @@ OUT = os.path.join(ROOT, "launcher3/src/config/java/com/android/launcher3/Flags.
 ENABLED = {
     "enable_twoline_toggle",
     "enable_cursor_hover_states",
+    # Required by AOSP 16 LoaderTask.sendFirstScreenActiveInstallsBroadcast (non-null Kotlin param).
+    "enable_support_for_archiving",
 }
 
 

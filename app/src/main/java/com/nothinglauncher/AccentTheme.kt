@@ -14,19 +14,19 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 
 /**
- * Hardware-inspired accent palette and widget surface resolver.
- * Default remains signature Signal Red (#C9524D); users can switch hardware phosphor accents
- * in Settings -> Look, and every dot-matrix widget/surface resolves dynamically from here.
+ * Warm Executive Stationery accent palette and widget surface resolver.
+ * Default is muted Slate Indigo (#4A5E82 light / #7E96C2 dark); users can switch accents
+ * in Appearance -> Customize, and every dot-matrix widget/surface resolves dynamically from here.
  */
 object AccentTheme {
 
     enum class Palette(val colorHex: Int, val labelRes: Int) {
-        RED(0xFFC9524D.toInt(), R.string.accent_red),
-        AMBER(0xFFD6914C.toInt(), R.string.accent_amber),
-        PHOSPHOR(0xFF52A675.toInt(), R.string.accent_phosphor),
-        COBALT(0xFF5E84C2.toInt(), R.string.accent_cobalt),
-        MONO(0xFF929399.toInt(), R.string.accent_mono),
-        DYNAMIC(0xFFC9524D.toInt(), R.string.accent_dynamic)
+        RED(0xFFB8534E.toInt(), R.string.accent_red),
+        AMBER(0xFFC2874A.toInt(), R.string.accent_amber),
+        PHOSPHOR(0xFF4B8E6C.toInt(), R.string.accent_phosphor),
+        COBALT(0xFF4A5E82.toInt(), R.string.accent_cobalt),
+        MONO(0xFF7D828E.toInt(), R.string.accent_mono),
+        DYNAMIC(0xFF4A5E82.toInt(), R.string.accent_dynamic)
     }
 
     enum class WidgetSurface(val labelRes: Int) {
@@ -238,7 +238,7 @@ object AccentTheme {
             } catch (_: Throwable) {
             }
         }
-        return Palette.RED.colorHex.also {
+        return Palette.COBALT.colorHex.also {
             cachedDynamicAccent = it
             cachedDynamicAtMs = now
         }
@@ -254,7 +254,11 @@ object AccentTheme {
 
     fun rawAccentColor(context: Context): Int {
         val palette = NothingPrefs.get(context).accentPalette
-        return if (palette == Palette.DYNAMIC) resolveDynamicAccent(context) else palette.colorHex
+        return when {
+            palette == Palette.DYNAMIC -> resolveDynamicAccent(context)
+            palette == Palette.COBALT && LiquidGlassDrawable.isNight(context) -> 0xFF7E96C2.toInt()
+            else -> palette.colorHex
+        }
     }
 
     fun softAccentColor(context: Context, alpha: Int = 0x38): Int {
@@ -389,15 +393,17 @@ object AccentTheme {
             }
             WidgetSurface.DARK -> view.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF212531.toInt(), 0xFF151720.toInt())
+                intArrayOf(0xFF1C2028.toInt(), 0xFF151820.toInt())
             ).apply {
                 cornerRadius = radius
-                setStroke((0.80f * density).toInt().coerceAtLeast(1), 0x24FFFFFF.toInt())
+                setStroke((0.45f * density).toInt().coerceAtLeast(1), 0x12FFFFFF.toInt())
             }
             WidgetSurface.PAPER -> view.background = GradientDrawable().apply {
                 cornerRadius = radius
                 setColor(ContextCompat.getColor(context, R.color.paper))
-                setStroke((0.55f * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.tile_light_stroke))
+                if (LiquidGlassDrawable.isNight(context)) {
+                    setStroke((0.45f * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.tile_light_stroke))
+                }
             }
             WidgetSurface.GLASS -> {
                 val isDark = LiquidGlassDrawable.isNight(context)

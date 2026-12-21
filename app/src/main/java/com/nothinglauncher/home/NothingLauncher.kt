@@ -280,8 +280,45 @@ class NothingLauncher : Launcher() {
         else R.style.NtTheme_Backdrop_Light
     }
 
+    override fun getDisplay(): android.view.Display? {
+        return try {
+            super.getDisplay()
+        } catch (_: UnsupportedOperationException) {
+            getSystemService(android.hardware.display.DisplayManager::class.java)
+                ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        }
+    }
+
+    private var disabledVisibilityTracker: Any? = null
+
+    private fun disableWidgetVisibilityTrackerPreApi36() {
+        if (Build.VERSION.SDK_INT >= 36) return
+        try {
+            val field = Launcher::class.java.getDeclaredField("mWidgetVisibilityTracker")
+            field.isAccessible = true
+            val tracker = field.get(this) ?: return
+            tracker.javaClass.getMethod("destroy").invoke(tracker)
+            disabledVisibilityTracker = tracker
+            field.set(this, null)
+        } catch (_: ReflectiveOperationException) {
+        }
+    }
+
+    private fun restoreWidgetVisibilityTrackerForDestroy() {
+        val tracker = disabledVisibilityTracker ?: return
+        try {
+            val field = Launcher::class.java.getDeclaredField("mWidgetVisibilityTracker")
+            field.isAccessible = true
+            field.set(this, tracker)
+        } catch (_: ReflectiveOperationException) {
+        } finally {
+            disabledVisibilityTracker = null
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        disableWidgetVisibilityTrackerPreApi36()
         lastConfigWidthDp = resources.configuration.screenWidthDp
         lastConfigHeightDp = resources.configuration.screenHeightDp
         lastConfigNight = NothingIconLogic.isNight(this)
@@ -289,7 +326,7 @@ class NothingLauncher : Launcher() {
         applyCaffeineFlag()
         wireWorkspaceInteractions()
         mountPipStageOverlay()
-        HomeSurfaceVisibility.registerHost(window.decorView, workspace)
+        window?.decorView?.let { HomeSurfaceVisibility.registerHost(it, workspace) }
         prefs.addListener(prefListener)
         // Icons are rendered for light or dark mode; re-render them after a switch.
         val night = NothingIconLogic.isNight(this)
@@ -306,9 +343,11 @@ class NothingLauncher : Launcher() {
 
     override fun onStart() {
         super.onStart()
-        HomeSurfaceVisibility.registerHost(window.decorView, workspace)
-        HomeSurfaceVisibility.setStarted(window.decorView, true)
-        HomeSurfaceVisibility.setActivePage(window.decorView, workspace?.currentPage ?: -1)
+        window?.decorView?.let { decor ->
+            HomeSurfaceVisibility.registerHost(decor, workspace)
+            HomeSurfaceVisibility.setStarted(decor, true)
+            HomeSurfaceVisibility.setActivePage(decor, workspace?.currentPage ?: -1)
+        }
         pipStage?.setHostStarted(true)
         com.nothinglauncher.core.LauncherBridge.attachMediaHost("home", this)
         postureUnsub?.invoke()
@@ -423,7 +462,7 @@ class NothingLauncher : Launcher() {
     override fun onStop() {
         postureUnsub?.invoke()
         postureUnsub = null
-        HomeSurfaceVisibility.setStarted(window.decorView, false)
+        window?.decorView?.let { HomeSurfaceVisibility.setStarted(it, false) }
         pipStage?.setHostStarted(false)
         com.nothinglauncher.core.LauncherBridge.detachMediaHost("home")
         super.onStop()
@@ -470,16 +509,13 @@ class NothingLauncher : Launcher() {
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
+        restoreWidgetVisibilityTrackerForDestroy()
         super.onDestroy()
     }
 
     /**
-     * Wallpaper colours only matter when the wallpaper is visible; otherwise a new wallpaper
-     * would needlessly rebuild home (closing the drawer and folders).
+     * Wallpaper colour hint changes are handled by ThemeManager in Android 16 Launcher3.
      */
-    override fun onColorHintsChanged(colorHints: Int) {
-        if (prefs.background == NothingPrefs.Background.WALLPAPER) super.onColorHintsChanged(colorHints)
-    }
 
     private fun applyBackdrop() {
         appliedBackground = prefs.background
@@ -492,19 +528,19 @@ class NothingLauncher : Launcher() {
         when (prefs.background) {
             NothingPrefs.Background.DOTS,
             NothingPrefs.Background.SILK -> {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                window?.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
                 dotGrid = DotGridDrawable.forTier(this)
-                window.setBackgroundDrawable(dotGrid)
+                window?.setBackgroundDrawable(dotGrid)
             }
             NothingPrefs.Background.BLACK -> {
                 dotGrid = null
-                window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-                window.setBackgroundDrawable(ColorDrawable(bg))
+                window?.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                window?.setBackgroundDrawable(ColorDrawable(bg))
             }
             NothingPrefs.Background.WALLPAPER -> {
                 dotGrid = null
-                window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-                window.setBackgroundDrawable(ColorDrawable(0))
+                window?.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                window?.setBackgroundDrawable(ColorDrawable(0))
             }
         }
         dockGlassDark = null
@@ -670,9 +706,9 @@ class NothingLauncher : Launcher() {
 
     private fun applyCaffeineFlag() {
         if (prefs.caffeineEnabled) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 
@@ -1012,10 +1048,29 @@ class NothingLauncher : Launcher() {
         })
     }
 
-    override fun getSupportedShortcuts(): Stream<SystemShortcut.Factory<*>> {
+    override fun bindInflatedItems(
+        shortcuts: List<android.util.Pair<ItemInfo, View>>,
+        boundAnim: android.animation.AnimatorSet?
+    ) {
+        val safe = ArrayList<android.util.Pair<ItemInfo, View>>(shortcuts.size)
+        for (pair in shortcuts) {
+            val item = pair.first ?: continue
+            var view = pair.second ?: continue
+            if (view is com.android.launcher3.widget.LauncherAppWidgetHostView) {
+                view = appWidgetHolder?.attachViewToHostAndGetAttachedView(view) ?: view
+            }
+            if (view.tag == null) {
+                view.tag = item
+            }
+            safe += android.util.Pair.create(item, view)
+        }
+        super.bindInflatedItems(safe, boundAnim)
+    }
+
+    override fun getSupportedShortcuts(itemInfo: ItemInfo): Stream<SystemShortcut.Factory<*>> {
         @Suppress("UNCHECKED_CAST")
         return Stream.concat(
-            super.getSupportedShortcuts() as Stream<SystemShortcut.Factory<*>>,
+            super.getSupportedShortcuts(itemInfo) as Stream<SystemShortcut.Factory<*>>,
             Stream.of(
                 NothingShortcuts.TOGGLE_MINDFUL,
                 NothingShortcuts.CHANGE_ICON,

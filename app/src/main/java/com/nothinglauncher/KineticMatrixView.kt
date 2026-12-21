@@ -62,14 +62,14 @@ class KineticMatrixView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.dot_on)
     }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.nothing_red)
+        color = ContextCompat.getColor(context, R.color.accent_brand)
     }
     private val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.dot_on)
         alpha = 148
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.nothing_red)
+        color = ContextCompat.getColor(context, R.color.accent_brand)
         alpha = 68
     }
     private val dotGlowEnabled = com.nothinglauncher.perf.VisualTier.effects(context).dotGlow

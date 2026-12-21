@@ -103,7 +103,7 @@ object CustomizeSheet {
                 useGlass: Boolean = false
             ) {
                 val selected = activePreset == preset
-                val strokeWidth = if (selected) (1.35f * d).toInt().coerceAtLeast(1) else (0.55f * d).toInt().coerceAtLeast(1)
+                val strokeWidth = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.5f * d).toInt().coerceAtLeast(1)
                 if (useGlass) {
                     card.background = LiquidGlassDrawable.forCard(
                         launcher,
@@ -114,22 +114,22 @@ object CustomizeSheet {
                     card.background = GradientDrawable().apply {
                         cornerRadius = radius
                         setColor(fill)
-                        val stroke = if (selected) ((accent and 0x00FFFFFF) or 0xCC000000.toInt())
+                        val stroke = if (selected) ((accent and 0x00FFFFFF) or 0xD8000000.toInt())
                         else ContextCompat.getColor(launcher, R.color.hairline_glass)
                         setStroke(strokeWidth, stroke)
                     }
                 }
-                card.scaleX = if (selected) 1.015f else 1f
-                card.scaleY = if (selected) 1.015f else 1f
+                card.scaleX = if (selected) 1.01f else 1f
+                card.scaleY = if (selected) 1.01f else 1f
             }
 
-            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF1F232F.toInt())
-            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFF7F5F0.toInt())
-            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF111319.toInt())
+            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF1A1E26.toInt())
+            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFFFFFFF.toInt())
+            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF111318.toInt())
             styleCard(
                 b.themeCardLiquid,
                 AccentTheme.SurfacePreset.LIQUID,
-                0xDA242937.toInt(),
+                0xDA1E222B.toInt(),
                 useGlass = true
             )
             b.themePreviewGlassChip.background = LiquidGlassDrawable.forPill(launcher, radiusPx = 9f * d)
