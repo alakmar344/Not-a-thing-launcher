@@ -71,9 +71,9 @@ class PipStageOverlay @JvmOverloads constructor(
     private lateinit var whisperAction: TextView
 
     private val prefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(context) }
-    private val density = resources.displayMetrics.density
+    private val density: Float get() = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-    private val dragStartSlop = maxOf(touchSlop * 0.75f, 6f * density)
+    private val dragStartSlop get() = maxOf(touchSlop * 0.75f, 6f * density)
 
     private val safeInsets = Rect()
     private val dockBounds = Rect()
@@ -141,7 +141,7 @@ class PipStageOverlay @JvmOverloads constructor(
             NothingPrefs.K_PIP_ANCHOR_Y -> {
                 if (isAttachedToWindow) reposition(animate = true)
             }
-            "v13_habit_dates" -> {
+            NothingPrefs.K_HABIT_DATES -> {
                 val count = prefs.habitDates.size
                 if (lastHabitCount >= 0 && count > lastHabitCount && hostStarted) {
                     mascot.reactCelebrate()
@@ -1024,7 +1024,7 @@ class PipStageOverlay @JvmOverloads constructor(
                     text = if (nextSt.running) {
                         context.getString(R.string.nt_companion_focus, nextSt.display)
                     } else {
-                        "Timer paused"
+                        context.getString(R.string.nt_pip_timer_paused)
                     },
                     actionLabel = context.getString(R.string.nt_pip_hub_action),
                     forceInteractive = true
@@ -1035,13 +1035,17 @@ class PipStageOverlay @JvmOverloads constructor(
                 if (pending != null) {
                     mascot.reactHelping()
                     showWhisper(
-                        text = "Next: ${pending.text.take(26)}",
-                        actionLabel = "Done ✓",
+                        text = context.getString(R.string.nt_pip_next_fmt, pending.text.take(26)),
+                        actionLabel = context.getString(R.string.nt_pip_done_chip),
                         forceInteractive = true
                     ) {
                         prefs.essentialNote = EssentialChecklist.toggleLine(prefs.essentialNote, pending.lineIndex)
                         mascot.reactCelebrate()
-                        showWhisper("Checked off “${pending.text.take(22)}”!", durationMs = 2000L, forceInteractive = true)
+                        showWhisper(
+                            context.getString(R.string.nt_pip_checked_fmt, pending.text.take(22)),
+                            durationMs = 2000L,
+                            forceInteractive = true
+                        )
                     }
                 } else {
                     mascot.reactGreetWave()
@@ -1114,19 +1118,19 @@ class PipStageOverlay @JvmOverloads constructor(
         when {
             timer.running -> showWhisper(
                 context.getString(R.string.nt_companion_focus, timer.display),
-                actionLabel = "Pause",
+                actionLabel = context.getString(R.string.nt_pip_pause_chip),
                 forceInteractive = true
             ) { FocusTimerRepository.toggleStartPause(context) }
             pendingTask != null && slot != 1 -> showWhisper(
-                "Next: ${pendingTask.text.take(26)}",
-                actionLabel = "Done ✓",
+                context.getString(R.string.nt_pip_next_fmt, pendingTask.text.take(26)),
+                actionLabel = context.getString(R.string.nt_pip_done_chip),
                 forceInteractive = true
             ) {
                 prefs.essentialNote = EssentialChecklist.toggleLine(prefs.essentialNote, pendingTask.lineIndex)
                 mascot.reactCelebrate()
             }
             !habitDone && slot == 0 -> showWhisper(
-                "Ready to log $habitLabel?",
+                context.getString(R.string.nt_pip_habit_ready_fmt, habitLabel),
                 actionLabel = context.getString(R.string.nt_companion_action_log),
                 forceInteractive = true
             ) { HabitMatrixWidget.toggleToday(prefs) }

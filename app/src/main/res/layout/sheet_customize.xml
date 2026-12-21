@@ -18,6 +18,17 @@
         android:layout_marginBottom="14dp"
         android:background="@drawable/bg_drag_handle" />
 
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -323,7 +334,7 @@
             android:layout_width="58dp"
             android:layout_height="wrap_content"
             android:fontFamily="@font/plus_jakarta"
-            android:text="Icons"
+            android:text="@string/nt_customize_icons_label"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 
@@ -582,4 +593,6 @@
             android:id="@+id/tileSettings"
             layout="@layout/item_sheet_tile" />
     </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

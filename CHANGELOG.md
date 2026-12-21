@@ -6,6 +6,40 @@ dates.
 
 ## [Unreleased]
 
+## [26] — Adaptive Architecture, Modern Toolchain, Foldable/Tablet Posture & Studio Audio
+
+### Added
+- **Centralized Gradle Version Catalog (`gradle/libs.versions.toml`):** Upgraded Gradle `8.4 → 8.14.9`, AGP `8.2.2 → 8.13.2`, Kotlin `1.9.10 → 2.2.21` (migrated to `compilerOptions`), `com.google.protobuf` plugin `0.9.4 → 0.9.6`, AndroidX Core `1.16.0`, Annotation `1.9.1`, RecyclerView `1.4.0`, DynamicAnimation `1.1.0`, Fragment `1.9.2`, Window `1.5.1`, ConstraintLayout `2.2.2`, Material `1.14.0`, ProfileInstaller `1.4.1`, Paparazzi `2.0.0-alpha02` (JDK 17 / Gradle 8.14.2; fixes Gradle 8.13+ `TestFailure` reporting crash `#1861`), Robolectric `4.16.1`, and `androidx.test:core-ktx:1.7.0` (`compileSdk` remains `35` for unmodified AOSP `android-14` Launcher3 compatibility).
+- **Decoupled Core Layer (`com.nothinglauncher.core.*`):**
+  - [`LauncherStateStore`](app/src/main/java/com/nothinglauncher/core/LauncherStateStore.kt): Typed topic pub/sub (`BACKDROP`, `THEME`, `ACCENT`, `MODE`, `SURFACE`, `ICONS`, `LABELS`, `DRAWER`, `RECENTS`, `PIP`, `HABITS`, `HIDDEN_APPS`, `TIMER`, `NOTE`, `WEATHER`, `DESK`, `QUALITY`, `ECO`, `MINDFUL`, `BENTO`, `ALL`), atomic `editBatch`, and automatic `VisualTier.invalidate()`.
+  - [`SystemEventHub`](app/src/main/java/com/nothinglauncher/core/SystemEventHub.kt): Single process-wide ref-counted receiver multiplexer for date/time/timezone rollover, battery state, and audio-noisy unplug events, plus timezone-safe `dayKey()` / `dayKeyDaysAgo()`.
+  - [`LauncherBridge`](app/src/main/java/com/nothinglauncher/core/LauncherBridge.kt): Explicit seam isolating ref-counted media hosts (`"home"`, `"desk"`, `"dream"`), global `LaunchInterceptor`, shared capability checks (`hasNotificationAccess`, `hasUsageAccess`, `isDefaultHome`, `promptDefaultHome`), additive view listener chains, reflection seams, and unified `trimCaches()`.
+  - [`DevicePostureManager`](app/src/main/java/com/nothinglauncher/core/DevicePostureManager.kt): Live Jetpack WindowManager `1.5.1` (`WindowInfoTracker`, `FoldingFeature`, `WindowMetricsCalculator`) posture classifier and `AdaptivePolicy` for phones, short-landscape/split-screen, foldables (`FLAT`/`TABLETOP`/`BOOK`), and tablets/desktops.
+  - [`TactileEngine`](app/src/main/java/com/nothinglauncher/core/TactileEngine.kt): Unified zero-asset audio & haptics synthesizer merging `TactileAudio` and `PipChirpEngine` onto one daemon thread with pooled static `AudioTrack`s (max 6), `trimMemory()`, and ringer/focus/eco etiquette gating.
+- **Hardware Keyboard Shortcuts & Live Adaptive UI:** Added `Ctrl+K`/`Meta+K` (Command Search), `Ctrl+D` (Desk HUD), `Ctrl+Shift+C` (Customize Studio), and `Escape` dismissal in [`NothingLauncher`](app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt); live `w600dp` re-inflation and `BOOK`/`TABLETOP` hinge breathing room in [`DeskHudActivity`](app/src/main/java/com/nothinglauncher/DeskHudActivity.kt) and [`EssentialSpaceOverlay`](app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt).
+- **Direction & Launch Kit:** Added [`docs/ROADMAP.md`](docs/ROADMAP.md) (v26–v29 product direction) and [`docs/LAUNCH_KIT.md`](docs/LAUNCH_KIT.md) (community drafts, 15s demo storyboard, FAQ, and comparison table).
+- **Expanded Verification:** Added [`V26ArchitectureAndAdaptiveTest`](app/src/test/java/com/nothinglauncher/V26ArchitectureAndAdaptiveTest.kt), expanded [`BigScreenScreensTest`](app/src/test/java/com/nothinglauncher/BigScreenScreensTest.kt) with foldable unfolded, foldable cover/short-landscape, and light-mode tablet Bento snapshots, updated [`baseline-prof.txt`](app/src/main/baseline-prof.txt) to v26, and extended [`verify_release_reflection.py`](tools/verify_release_reflection.py) to verify `AppsSearchContainerLayout.mSearchBarController` survival post-R8.
+
+### Changed
+- Migrated all 12 wildcard `OnSharedPreferenceChangeListener` sites (`DrawerHeader`, `WeatherWidget`, `EssentialNoteWidget`, `QuickTogglesWidget`, `KineticMatrixWidget`, `YearDotsWidget`, `VitalsWidget`, `HabitMatrixWidget`, `DeskBriefingWidget`, `SmartFolderWidget`, `PipCompanionSheet`, `BatteryCalendarWidget`) to scoped `LauncherStateStore` subscriptions.
+- Reflowed `layout-w600dp/activity_desk_hud.xml` (scroll-safe mode bar, roomy 2×2 quick toggles) and `layout-w600dp/essential_space_overlay.xml` (vertical Focus Timer card) so `600–720dp` unfolded foldables never crowd; wrapped `sheet_customize.xml` in `NestedScrollView` and capped dynamic sheet height via `BigScreenUi.sheetWindowMaxHeightPx()`.
+- Lifted light and dark `text_secondary` / `text_tertiary` tokens in `nt_ported.xml` to satisfy WCAG AA contrast across paper and obsidian surfaces.
+- Wired **Render tier** (`Auto`/`Lite`/`Full` under Battery & Zero-Idle), dynamic `InvariantDeviceProfile.parseAllGridOptions()` grid selector, **Preview Studio sound** action, and **Adaptive layout** readout in [`NothingSettingsActivity`](app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt).
+- Extracted remaining hardcoded English strings (`Alarm %s`, year dots progress, Space vitals, Customize `"Icons"`, Pip whispers) into `nt_strings.xml`.
+
+### Fixed
+- Fixed global `LaunchInterceptor` so Mindful Pause protects launches from Notification Digest and Quick Shortcuts, not only Home/Drawer icon taps.
+- Fixed ref-counted `MediaSessionRepository` host lifecycle so `NothingLauncher.onStop()` never disconnects active `DeskHudActivity` or `NothingDreamService` sessions.
+- Fixed `FocusSoundEngine` listener-notification deadlock inside `stateLock`, added `AudioFocusRequest` + headphone-unplug auto-pause via `SystemEventHub`, and fixed `VoiceMemoRepository` lock-held listener notification.
+- Fixed `MediaSessionRepository` and `NotificationDigestRepository` not immediately scrubbing apps when hidden (`Topic.HIDDEN_APPS` subscription).
+- Fixed `BackupCrypto.VaultPayload` missing `hiddenIcons` parity during encrypted backup/restore and replaced hardcoded `"v13_habit_dates"` in `PipStageOverlay` with `NothingPrefs.K_HABIT_DATES`.
+- Fixed `NothingSettingsActivity` clobbering `BLACK` backdrop to `DotGridDrawable.forTier()`, leaking `settingsMascot`/`studioMascot` listeners on destroy, and duplicating `liveClock.accentColor`.
+- Fixed `LauncherEntryActivity` missing `onDestroy()` mascot unregister and deprecated `checkOpNoThrow` usage stats check.
+- Fixed `DeskHudActivity` ignoring `worldClockZoneId` changes within the same minute, ticking 1Hz when seconds are hidden, and referencing a mismatched container ID during hinge spacing.
+- Fixed `CustomizeSheet.showStyle()` forcing `recreate()` on non-wallpaper switches and omitting launcher blur tracking.
+- Fixed `HotseatSearchPill` magic `40L` ms search-focus delay, `NothingSearchAlgorithm` ignoring `customAppLabels`, `NothingFolderIcon` ignoring `boxSize` cache invalidation, `DotGridDrawable` tile cache being unused/`WeakHashMap`, `MindfulPauseManager` ignoring reduced motion and destroyed hosts, `WeatherRepository` non-volatile `lastAttempt`, and `DrawerHeader` dead `activityInfo` variable.
+- Fixed `Tactile` double-firing ticks on press-up + `onClick` within `80L` ms and `NothingDreamService` ticking 1Hz when seconds are hidden.
+
 ## [25] — Mindful Flow, Living Modes & True Zero-Idle Battery Engine
 
 ### Added

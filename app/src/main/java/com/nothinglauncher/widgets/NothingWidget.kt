@@ -75,15 +75,6 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
 
     private companion object {
         const val MAX_SPAN = 12
-        val PROVIDER_INFO_FIELD: java.lang.reflect.Field? by lazy {
-            try {
-                AppWidgetProviderInfo::class.java.getDeclaredField("providerInfo").apply {
-                    isAccessible = true
-                }
-            } catch (_: Throwable) {
-                null
-            }
-        }
     }
 
     final override fun onViewCreated(parent: AppWidgetHostView) {
@@ -103,26 +94,16 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
     override fun updateWidgetInfo(info: AppWidgetProviderInfo, context: Context) {
         // Group the elements under this app in the stock picker and load previews/descriptions
         // from this package instead of the cloned seed provider.
-        info.provider = ComponentName(
+        val provider = ComponentName(
             context.packageName,
             LauncherAppWidgetProviderInfo.CLS_CUSTOM_WIDGET_PREFIX + javaClass.name
         )
-        try {
-            val field = PROVIDER_INFO_FIELD
-            if (field != null) {
-                val current = field.get(info) as? ActivityInfo
-                field.set(
-                    info,
-                    (current?.let(::ActivityInfo) ?: ActivityInfo()).apply {
-                        packageName = context.packageName
-                        name = javaClass.name
-                        applicationInfo = context.applicationInfo
-                    }
-                )
-            }
-        } catch (_: Throwable) {
-            // Optional platform field on some SDK/test environments.
+        val ai = ActivityInfo().apply {
+            packageName = context.packageName
+            name = javaClass.name
+            applicationInfo = context.applicationInfo
         }
+        com.nothinglauncher.core.LauncherBridge.installProviderInfo(info, provider, ai)
         info.label = context.getString(labelRes)
         info.icon = com.nothinglauncher.R.mipmap.ic_launcher
         info.initialLayout = 0

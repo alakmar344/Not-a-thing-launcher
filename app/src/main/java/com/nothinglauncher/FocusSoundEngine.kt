@@ -68,7 +68,20 @@ object FocusSoundEngine {
         return next
     }
 
+    private val stateLock = Any()
     private var worker: Thread? = null
+    @Volatile private var audioCtx: android.content.Context? = null
+    private var audioFocusReq: android.media.AudioFocusRequest? = null
+    private var noisyUnsub: (() -> Unit)? = null
+    @Volatile private var onManualSwitch: (() -> Unit)? = null
+
+    fun setContext(context: android.content.Context) {
+        audioCtx = context.applicationContext ?: context
+    }
+
+    internal fun setManualSwitchListener(listener: (() -> Unit)?) {
+        onManualSwitch = listener
+    }
 
     fun isPlaying(): Boolean = current != Profile.OFF && playing
 
@@ -89,28 +102,85 @@ object FocusSoundEngine {
             Profile.RAIN -> Profile.GAMMA_40HZ
             Profile.GAMMA_40HZ -> Profile.OFF
         }
-        setProfile(next)
+        setProfile(next, fromTimer = false)
         return next
     }
 
-    @Synchronized
-    fun setProfile(profile: Profile) {
-        if (profile == current) return
-        current = profile
-        if (profile == Profile.OFF) {
-            stopInternal()
-        } else {
-            startInternal()
+    @JvmOverloads
+    fun setProfile(profile: Profile, fromTimer: Boolean = false) {
+        val changed: Boolean
+        synchronized(stateLock) {
+            if (profile == current) return
+            current = profile
+            changed = true
+            if (profile == Profile.OFF) {
+                stopInternal()
+            } else {
+                startInternal()
+            }
         }
-        listeners.forEach { it(current) }
+        if (changed) {
+            if (!fromTimer) onManualSwitch?.invoke()
+            listeners.forEach { it(profile) }
+        }
     }
 
-    @Synchronized
     fun stop() {
-        if (current == Profile.OFF && !playing && worker == null) return
-        current = Profile.OFF
-        stopInternal()
-        listeners.forEach { it(current) }
+        val shouldNotify: Boolean
+        synchronized(stateLock) {
+            if (current == Profile.OFF && !playing && worker == null) return
+            current = Profile.OFF
+            stopInternal()
+            shouldNotify = true
+        }
+        if (shouldNotify) {
+            listeners.forEach { it(Profile.OFF) }
+        }
+    }
+
+    private val focusChangeListener = android.media.AudioManager.OnAudioFocusChangeListener { focus ->
+        if (focus == android.media.AudioManager.AUDIOFOCUS_LOSS ||
+            focus == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+        ) {
+            stop()
+        } else if (focus == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+            gain = (gain * 0.45f).coerceAtLeast(0.25f)
+        }
+    }
+
+    private fun attachAudioGuards() {
+        val ctx = audioCtx ?: return
+        if (noisyUnsub == null) {
+            noisyUnsub = com.nothinglauncher.core.SystemEventHub.subscribeAudioNoisy(ctx) { stop() }
+        }
+        try {
+            val am = ctx.getSystemService(android.media.AudioManager::class.java) ?: return
+            val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                .setOnAudioFocusChangeListener(focusChangeListener)
+                .build()
+            audioFocusReq = req
+            am.requestAudioFocus(req)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun releaseAudioGuards() {
+        noisyUnsub?.invoke()
+        noisyUnsub = null
+        val req = audioFocusReq
+        audioFocusReq = null
+        if (req != null) {
+            try {
+                audioCtx?.getSystemService(android.media.AudioManager::class.java)?.abandonAudioFocusRequest(req)
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun startInternal() {
@@ -119,6 +189,7 @@ object FocusSoundEngine {
         if (existing != null && existing.isAlive) {
             try { existing.join(120L) } catch (_: InterruptedException) {}
         }
+        attachAudioGuards()
         val session = sessionGen.incrementAndGet()
         playing = true
         val t = Thread({ streamLoop(session) }, "nothing-focus-sound").apply {
@@ -136,6 +207,7 @@ object FocusSoundEngine {
         bandLow = 0f
         bandMid = 0f
         bandHigh = 0f
+        releaseAudioGuards()
         worker?.interrupt()
         worker = null
     }

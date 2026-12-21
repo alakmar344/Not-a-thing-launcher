@@ -1,41 +1,29 @@
 package com.nothinglauncher
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.view.View
-import androidx.core.content.ContextCompat
-import com.nothinglauncher.perf.HomeSurfaceVisibility
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
+import com.nothinglauncher.core.SystemEventHub
+import java.util.TimeZone
 
 /**
- * Keeps long-lived launcher views (habits, companion, -1 Space, Pip stage) in sync when midnight,
- * clock edits, or timezone changes roll over to a new local calendar day without polling.
+ * Keeps long-lived launcher views (habits, companion, -1 Space, YearDots, Pip stage) in sync when
+ * midnight, clock edits, or timezone changes roll over to a new local calendar day without polling.
+ *
+ * Delegates broadcast registration to [SystemEventHub] so all attached views share a single
+ * ref-counted system BroadcastReceiver and timezone-safe day-key formatting.
  */
 object DayRolloverWatcher {
 
-    private val DATE_FMT_TL = object : ThreadLocal<SimpleDateFormat>() {
-        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-    }
-
     fun currentDayKey(nowMs: Long = System.currentTimeMillis()): String =
-        DATE_FMT_TL.get()!!.format(Calendar.getInstance().apply { timeInMillis = nowMs }.time)
+        SystemEventHub.dayKey(nowMs, TimeZone.getDefault())
 
-    fun dayKeyDaysAgo(daysAgo: Int, nowMs: Long = System.currentTimeMillis()): String {
-        val cal = Calendar.getInstance().apply {
-            timeInMillis = nowMs
-            add(Calendar.DAY_OF_YEAR, -daysAgo)
-        }
-        return DATE_FMT_TL.get()!!.format(cal.time)
-    }
+    fun dayKeyDaysAgo(daysAgo: Int, nowMs: Long = System.currentTimeMillis()): String =
+        SystemEventHub.dayKeyDaysAgo(daysAgo, nowMs, TimeZone.getDefault())
 
     fun attach(view: View, onRollover: () -> Unit): () -> Unit {
-        val ctx = view.context
+        val ctx = view.context.applicationContext ?: view.context
         var lastDay = currentDayKey()
-        var registered = false
+        var unsubscribeHub: (() -> Unit)? = null
 
         fun checkRollover(force: Boolean) {
             val today = currentDayKey()
@@ -45,73 +33,47 @@ object DayRolloverWatcher {
             }
         }
 
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context?, intent: Intent?) {
-                checkRollover(force = true)
-            }
-        }
-
         fun syncRegistration() {
             val want = view.isAttachedToWindow &&
                 view.windowVisibility == View.VISIBLE &&
                 view.isShown &&
-                HomeSurfaceVisibility.isHostVisible(view)
-            if (want && !registered) {
-                val filter = IntentFilter().apply {
-                    addAction(Intent.ACTION_DATE_CHANGED)
-                    addAction(Intent.ACTION_TIME_CHANGED)
-                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                }
-                try {
-                    ContextCompat.registerReceiver(ctx, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
-                    registered = true
-                } catch (_: Throwable) {
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(view)
+            if (want && unsubscribeHub == null) {
+                unsubscribeHub = SystemEventHub.subscribeRollover(ctx) {
+                    checkRollover(force = true)
                 }
                 checkRollover(force = false)
-            } else if (!want && registered) {
-                try {
-                    ctx.unregisterReceiver(receiver)
-                } catch (_: IllegalArgumentException) {
-                }
-                registered = false
+            } else if (!want && unsubscribeHub != null) {
+                unsubscribeHub?.invoke()
+                unsubscribeHub = null
             }
         }
 
         val visibilityListener = { syncRegistration() }
         val attachListener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                HomeSurfaceVisibility.addListener(visibilityListener)
+                com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
                 syncRegistration()
                 checkRollover(force = false)
             }
 
             override fun onViewDetachedFromWindow(v: View) {
-                HomeSurfaceVisibility.removeListener(visibilityListener)
-                if (registered) {
-                    try {
-                        ctx.unregisterReceiver(receiver)
-                    } catch (_: IllegalArgumentException) {
-                    }
-                    registered = false
-                }
+                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+                unsubscribeHub?.invoke()
+                unsubscribeHub = null
             }
         }
         view.addOnAttachStateChangeListener(attachListener)
         if (view.isAttachedToWindow) {
-            HomeSurfaceVisibility.addListener(visibilityListener)
+            com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
             syncRegistration()
         }
 
         return {
             view.removeOnAttachStateChangeListener(attachListener)
-            HomeSurfaceVisibility.removeListener(visibilityListener)
-            if (registered) {
-                try {
-                    ctx.unregisterReceiver(receiver)
-                } catch (_: IllegalArgumentException) {
-                }
-                registered = false
-            }
+            com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+            unsubscribeHub?.invoke()
+            unsubscribeHub = null
         }
     }
 }

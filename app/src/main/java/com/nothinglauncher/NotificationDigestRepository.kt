@@ -119,11 +119,8 @@ object NotificationDigestRepository {
         notifyListeners()
     }
 
-    fun hasAccess(context: Context): Boolean = try {
-        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
-    } catch (_: Throwable) {
-        false
-    }
+    fun hasAccess(context: Context): Boolean =
+        com.nothinglauncher.core.LauncherBridge.hasNotificationAccess(context)
 
     fun current(context: Context): Snapshot {
         val granted = hasAccess(context)
@@ -154,10 +151,19 @@ object NotificationDigestRepository {
         return latestSnapshot.copy(permissionGranted = true)
     }
 
+    @Volatile private var hiddenSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
+
     fun addListener(context: Context, listener: (Snapshot) -> Unit): Snapshot {
         synchronized(stateLock) {
             attachedContext = context.applicationContext ?: context
             listeners += listener
+            if (hiddenSub == null) {
+                hiddenSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS
+                ) {
+                    if (listeners.isNotEmpty()) scheduleRefresh()
+                }
+            }
             if (hasAccess(context) && !attachedToAosp) {
                 attachedToAosp = true
                 try {
@@ -175,12 +181,16 @@ object NotificationDigestRepository {
     fun removeListener(listener: (Snapshot) -> Unit) {
         listeners -= listener
         synchronized(stateLock) {
-            if (listeners.isEmpty() && attachedToAosp) {
-                attachedToAosp = false
-                mainHandler.removeCallbacks(resyncRunnable)
-                try {
-                    NotificationListener.removeNotificationsChangedListener(aospListener)
-                } catch (_: Throwable) {}
+            if (listeners.isEmpty()) {
+                hiddenSub?.unsubscribe()
+                hiddenSub = null
+                if (attachedToAosp) {
+                    attachedToAosp = false
+                    mainHandler.removeCallbacks(resyncRunnable)
+                    try {
+                        NotificationListener.removeNotificationsChangedListener(aospListener)
+                    } catch (_: Throwable) {}
+                }
             }
         }
     }

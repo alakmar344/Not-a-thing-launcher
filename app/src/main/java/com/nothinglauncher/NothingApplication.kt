@@ -3,16 +3,31 @@ package com.nothinglauncher
 import android.content.ComponentCallbacks2
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.LauncherPrefs
-import com.nothinglauncher.drawer.AppCategorizer
-import com.nothinglauncher.icons.IconPackManager
+import com.nothinglauncher.core.LauncherBridge
+import com.nothinglauncher.mindful.MindfulPauseManager
 import com.nothinglauncher.perf.VisualTier
 
-/** Stock Launcher3 application plus the Not a Thing first-run defaults. */
+/** Stock Launcher3 application plus the Not a Thing first-run defaults and unified core wiring. */
 class NothingApplication : LauncherApplication() {
 
     override fun onCreate() {
         applyFirstRunDefaults()
         super.onCreate()
+        // Protect launches originating from any surface (Home, Drawer, Essential Space digest, shortcuts).
+        LauncherBridge.setLaunchInterceptor { ctx, pkg, proceed ->
+            if (MindfulPauseManager.shouldIntercept(ctx, pkg)) {
+                val appLabel = try {
+                    val pm = ctx.packageManager
+                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                } catch (_: Throwable) {
+                    pkg.substringAfterLast('.')
+                }
+                MindfulPauseManager.showPauseSheet(ctx, appLabel, pkg, proceed)
+                true
+            } else {
+                false
+            }
+        }
         // Android 11+: if the system killed home for memory last time, Auto quality goes Lite.
         VisualTier.checkPastExits(this)
         IconFactory.configureForTier(this)
@@ -26,22 +41,13 @@ class NothingApplication : LauncherApplication() {
     @Suppress("DEPRECATION") // TRIM_MEMORY_RUNNING_* are only delivered before Android 14.
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+        val releaseLow = level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
-        ) {
-            DotFont.clearCache()
-            IconFactory.trimMemory(level)
-        }
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
+        val releaseDeep = level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
-        ) {
-            AppCategorizer.clearCache()
-            IconPackManager.clearCache()
-            NotificationDigestRepository.trimCaches()
-            HardwareControlRepository.clearCaches()
-        }
+        LauncherBridge.trimCaches(level, releaseLow, releaseDeep)
     }
 
     private fun applyFirstRunDefaults() {

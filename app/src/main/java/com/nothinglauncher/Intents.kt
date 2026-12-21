@@ -65,7 +65,10 @@ object Intents {
 
     fun openApp(context: Context, packageName: String, source: View? = null) {
         val launch = context.packageManager.getLaunchIntentForPackage(packageName) ?: return
-        startOrToast(context, source, launch)
+        val proceed = { startOrToast(context, source, launch) }
+        if (!com.nothinglauncher.core.LauncherBridge.maybeInterceptLaunch(context, packageName, proceed)) {
+            proceed()
+        }
     }
 
     fun openAccessibilitySettings(context: Context, source: View? = null) = startOrToast(

@@ -94,7 +94,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
             val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
             val alarmStr = alarm?.let {
                 val p = if (DateFormat.is24HourFormat(ctx)) "EEE HH:mm" else "EEE h:mm a"
-                "Alarm ${DateFormat.format(p, it.triggerTime)}"
+                ctx.getString(R.string.nt_desk_alarm_fmt, DateFormat.format(p, it.triggerTime))
             }
             val ev = HardwareControlRepository.queryNextCalendarEvent(ctx)
             val evStr = ev?.let { "${it.timeLabel} · ${it.title}" }
@@ -109,15 +109,24 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
         val timerListener: () -> Unit = {
             if (root.isAttachedToWindow) bindTimerPill()
         }
-        val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bind()
-        }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 mascot?.let { PipInteractions.register(it, PipInteractions.Scope.WIDGET) }
                 WeatherRepository.addListener(prefs, weatherListener)
                 FocusTimerRepository.addListener(timerListener)
-                prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.WEATHER,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.TIMER,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                }
                 bind()
             }
 
@@ -125,7 +134,8 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
                 mascot?.let { PipInteractions.unregister(it) }
                 WeatherRepository.removeListener(weatherListener)
                 FocusTimerRepository.removeListener(timerListener)
-                prefs.removeListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = null
             }
         })
 

@@ -625,4 +625,30 @@
     <string name="nt_mode_sheet_title">Living Modes</string>
     <string name="nt_mode_sheet_sub">Shift your home calm, dimming &amp; focus guard instantly</string>
     <string name="nt_mode_manage_apps">Protected apps</string>
+
+    <!-- v26 Adaptive Architecture, Audio Etiquette & Localization Polish -->
+    <string name="nt_desk_alarm_fmt">Alarm %1$s</string>
+    <string name="nt_year_days_left_fmt">%1$d days left</string>
+    <string name="nt_year_day_fmt">Day %1$d / %2$d</string>
+    <string name="nt_vitals_storage_fmt">Storage %1$.1f / %2$.0f GB</string>
+    <string name="nt_vitals_ram_fmt">RAM %1$.1f / %2$.1f GB</string>
+    <string name="nt_vitals_screen_fmt">  ·  Screen %1$dh %2$dm</string>
+    <string name="nt_customize_icons_label">Icons</string>
+    <string name="nt_pip_timer_paused">Timer paused</string>
+    <string name="nt_pip_next_fmt">Next: %1$s</string>
+    <string name="nt_pip_done_chip">Done ✓</string>
+    <string name="nt_pip_pause_chip">Pause</string>
+    <string name="nt_pip_checked_fmt">Checked off “%1$s”!</string>
+    <string name="nt_pip_habit_ready_fmt">Ready to log %1$s?</string>
+    <string name="nt_setting_tactile_sound_sub">Subtle relay clicks &amp; singing-bowl timer bell (muted on silent/vibrate &amp; Zen/Night)</string>
+    <string name="nt_setting_sound_preview">Preview Studio sound</string>
+    <string name="nt_setting_sound_preview_sub">Hear the calm focus bell and tactile relay engine</string>
+    <string name="nt_setting_sound_preview_silent">Ringer is muted or vibrating — sound etiquette silenced playback</string>
+    <string name="nt_setting_device_posture">Adaptive layout</string>
+    <string name="nt_posture_summary_fmt">%1$s · %2$ddp × %3$ddp</string>
+    <string name="nt_posture_flat">Flat</string>
+    <string name="nt_posture_tabletop">Tabletop hinge</string>
+    <string name="nt_posture_book">Book hinge</string>
+    <string name="nt_setting_render_tier">Render tier</string>
+    <string name="nt_setting_render_tier_auto">Adapts glow, motion &amp; blur automatically (%1$s)</string>
 </resources>

@@ -47,11 +47,7 @@ class DrawerHeader @JvmOverloads constructor(
         updateCount()
         bindRecents()
     }
-    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        bindModeChip()
-        bindMascot()
-        bindRecents()
-    }
+    private var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
     private var store: AllAppsStore<*>? = null
 
     override fun onFinishInflate() {
@@ -61,7 +57,6 @@ class DrawerHeader @JvmOverloads constructor(
             onMascotLongPress = { PipCompanionSheet.show(context) }
         }
         findViewById<View>(R.id.drawerSettings).setOnClickListener {
-            Tactile.tick(it)
             Intents.start(context, Intent(context, NothingSettingsActivity::class.java), it)
         }
         findViewById<View>(R.id.drawerDesk)?.setOnClickListener {
@@ -69,7 +64,6 @@ class DrawerHeader @JvmOverloads constructor(
             com.nothinglauncher.DeskHudActivity.launch(context)
         }
         findViewById<View>(R.id.drawerVault)?.setOnClickListener {
-            Tactile.tick(it)
             val appsView = try {
                 Launcher.getLauncher(context).appsView as? NothingAllAppsContainerView
             } catch (_: RuntimeException) {
@@ -78,7 +72,6 @@ class DrawerHeader @JvmOverloads constructor(
             appsView?.openVault() ?: HiddenVaultSheet.openWithAuth(context) { }
         }
         findViewById<View>(R.id.drawerModeChip)?.setOnClickListener {
-            Tactile.tick(it)
             val prefs = NothingPrefs.get(context)
             prefs.drawerLayoutMode = when (prefs.drawerLayoutMode) {
                 NothingPrefs.DrawerLayoutMode.GRID -> NothingPrefs.DrawerLayoutMode.LIST
@@ -96,6 +89,8 @@ class DrawerHeader @JvmOverloads constructor(
     override fun setInsets(insets: Rect) {
         (layoutParams as? ViewGroup.MarginLayoutParams)?.let {
             it.topMargin = insets.top
+            it.leftMargin = insets.left
+            it.rightMargin = insets.right
             layoutParams = it
         }
     }
@@ -110,7 +105,31 @@ class DrawerHeader @JvmOverloads constructor(
         } catch (_: RuntimeException) {
             null
         }
-        NothingPrefs.get(context).addListener(prefListener)
+        stateSub?.unsubscribe()
+        stateSub = com.nothinglauncher.core.LauncherStateStore.subscribe(
+            com.nothinglauncher.core.LauncherStateStore.Topic.DRAWER,
+            com.nothinglauncher.core.LauncherStateStore.Topic.RECENTS,
+            com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
+            com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS,
+            com.nothinglauncher.core.LauncherStateStore.Topic.ICONS,
+            com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+            com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+            com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+        ) { topics ->
+            post {
+                if (!isAttachedToWindow) return@post
+                if (com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS in topics) updateCount()
+                bindModeChip()
+                bindMascot()
+                if (com.nothinglauncher.core.LauncherStateStore.Topic.RECENTS in topics ||
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ICONS in topics ||
+                    com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS in topics ||
+                    com.nothinglauncher.core.LauncherStateStore.Topic.LABELS in topics
+                ) {
+                    bindRecents()
+                }
+            }
+        }
         refresh()
     }
 
@@ -153,7 +172,8 @@ class DrawerHeader @JvmOverloads constructor(
         findViewById<MascotView?>(R.id.drawerMascot)?.let { PipInteractions.unregister(it) }
         store?.removeUpdateListener(listener)
         store = null
-        NothingPrefs.get(context).removeListener(prefListener)
+        stateSub?.unsubscribe()
+        stateSub = null
         super.onDetachedFromWindow()
     }
 
@@ -266,9 +286,6 @@ class DrawerHeader @JvmOverloads constructor(
             val compFlat = cn.flattenToString()
             val storeApp = currentStore?.getApp(com.android.launcher3.util.ComponentKey(cn, myUser))
             val storeBmp = storeApp?.bitmap?.takeIf { !it.isNullOrLowRes() }?.icon
-            val activityInfo = if (storeApp == null || (packPkg.isNotBlank() && IconFactory.getCached(resources, style, iconPx, "recent:$compFlat:${style.name}:${shape.name}:$packPkg:$night", shape) == null)) {
-                null
-            } else null
             // Avoid synchronous Binder IPC when AllAppsStore already holds title and bitmap.
             val labelText: CharSequence? = customLabels[compFlat] ?: storeApp?.title ?: try {
                 la?.getActivityList(cn.packageName, myUser)?.firstOrNull { it.componentName == cn }?.label

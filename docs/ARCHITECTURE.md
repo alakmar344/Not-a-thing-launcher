@@ -1,86 +1,149 @@
-# Architecture
+# Architecture — Not a Thing Launcher v26
 
-Not a Thing is a **design, telemetry, and productivity layer on top of stock AOSP Launcher3**, not a launcher written from scratch. Upstream Launcher3 (vendored unmodified under `third_party/aosp/launcher3`) owns the workspace database, drag & drop, folders, widget hosting, and loader lifecycle; this repo's product code lives under `app/src/main/java/com/nothinglauncher/` and resource overrides under `app/src/main/res/`.
+Not a Thing Launcher (`com.nothinglauncher`) is a **decoupled design, telemetry, posture, audio, and mindful-flow product layer built on unmodified AOSP Launcher3 (`android-14.0.0_r75`)**.
 
-For project directories and build tasks, see the [root README](../README.md#project-layout) and [`third_party/aosp/README.md`](../third_party/aosp/README.md). Archived pre-v11.0, v12, v13, v15, and v15.6 notes live under [`archive/`](archive/).
+Upstream Launcher3 handles the hard home-screen invariants—SQLite workspace persistence, drag & drop, folders, widget hosting, work profiles, and accessibility traversal—while v26 routes all product capabilities through a clean, explicit core layer under `app/src/main/java/com/nothinglauncher/core/`.
 
-## 1. How the layer attaches to Launcher3
+---
 
-Launcher3 exposes explicit derivative extension points so Not a Thing avoids forking AOSP sources:
+## 1. High-Level Layered Architecture
 
-| Extension point | What Not a Thing does with it |
-|---|---|
-| `Launcher` activity subclass | [`NothingLauncher`](../app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt) wires [`PipStageOverlay`](../app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt) inside `DragLayer`, [`EssentialSpaceOverlay`](../app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt), frame-exact `onAllAppsTransition()` & space/folder/customize `RenderEffect` blur (`updateOpticalDepth()` with `0.94x` Customize zoom), floating Dock glass (`applyDockGlass()`), Crystal squircle `Folder` & `NothingFolderIcon` (`res/layout/folder_icon.xml`) styling, backdrop & parallax/ripples, drag-and-drop companion listeners, live in-place updates without activity recreation, home layout lock via `initDragController()`, gestures, `/` Search hotkey, long-press shortcuts, recent launches, and `CustomizeSheet` |
-| `LauncherOverlayManager` + `LauncherOverlayTouchProxy` | [`EssentialSpaceOverlay`](../app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt) implements an in-process `-1` overlay returned by `getDefaultOverlay()`, presenting calm morning briefing, interactive dot checklists (`toggleChecklistLine()`) on phones, and a 2-column Bento layout (`layout-w600dp/essential_space_overlay.xml`) with segmented [`DotBarView`](../app/src/main/java/com/nothinglauncher/DotBarView.kt) Storage & RAM bars and daily Focus session counters |
-| `AllAppsContainerView` / Search layout overrides | `res/layout/all_apps.xml` swaps in [`NothingAllAppsContainerView`](../app/src/main/java/com/nothinglauncher/drawer/NothingAllAppsContainerView.kt) + right-edge [`DotWaveIndexView`](../app/src/main/java/com/nothinglauncher/drawer/DotWaveIndexView.kt); `res/layout/nt_drawer_header.xml` and [`DrawerSearchBox`](../app/src/main/java/com/nothinglauncher/drawer/DrawerSearchBox.kt) install [`NothingSearchAlgorithm`](../app/src/main/java/com/nothinglauncher/drawer/NothingSearchAlgorithm.kt) + [`NothingSearchAdapterProvider`](../app/src/main/java/com/nothinglauncher/drawer/NothingSearchAdapterProvider.kt); [`DrawerHeader`](../app/src/main/java/com/nothinglauncher/drawer/DrawerHeader.kt) hosts a `34dp` Pip + live `drawerScrubBadge`; [`HotseatSearchPill`](../app/src/main/java/com/nothinglauncher/home/HotseatSearchPill.kt) renders [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) with clean search lens (or mini [`MascotView`](../app/src/main/java/com/nothinglauncher/MascotView.kt) in `PILL` mode) and accent dot (`pillAccentDot`) |
-| `R.string.launcher_activity_logic_class` (`ResourceBasedOverride`) | [`NothingIconLogic`](../app/src/main/java/com/nothinglauncher/icons/NothingIconLogic.kt) intercepts icon rendering (`MONO` stencil, `DOTS`, `GLASS`, `COLOR`), per-app custom icon specs (`customAppIcons`), and custom labels across Home and All Apps |
-| `SettingsActivity` replacement (`tools:node="replace"`) | [`NothingSettingsActivity`](../app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt) serves `APPLICATION_PREFERENCES` with 2-column Bento layout, clean single-line `Plus Jakarta Sans` rows without diagnostic hardware clutter, spring-animated `NothingSwitch` & sliding [`SettingsUi.choiceRow`](../app/src/main/java/com/nothinglauncher/SettingsUi.kt), native `40dp`-blurred frosted bottom-sheet pickers ([`Sheets`](../app/src/main/java/com/nothinglauncher/Sheets.kt)), Icon Shape (`Squircle` / `Circle`) & Canvas (`Grid` / `Silk` / `Black` / `Wallpaper`) controls, and links to stock Launcher3 settings |
-| Resource overriding (`res.srcDirs`) | `app/src/main/res-launcher3-theme` (generated by `tools/gen_nothing_theme.py`) replaces wallpaper-derived Material You tokens with monochrome + Signal Red tokens, including concrete pre-API-31 base color overrides (`wallpaper_popup_scrim`, `work_turn_on_stroke`, `arrow_tip_view_*`, `button_*`) so Android 8–11 (`API 26–30`) devices resolve `Context.getColor()` safely |
-| `CustomWidgetPlugin` / `R.array.custom_widget_providers` | Registers all 17 [`NothingWidget`](../app/src/main/java/com/nothinglauncher/widgets/NothingWidget.kt) elements directly inside Launcher3's stock widget picker with Android S+ previews and descriptions |
-| `src_ui_overrides` (`launcher3/src/overrides/java`) | `PluginManagerWrapper` wires custom widgets into Launcher3's plugin loading |
-| Manifest & Auth boundaries | `GridCustomizationsProvider` requires signature `READ_SETTINGS`/`WRITE_SETTINGS`; `allowBackup="false"` (`nt_backup_rules.xml`, `nt_data_extraction_rules.xml`); `SecondaryDisplayLauncher` and `TestInformationProvider` removed; [`DeviceAuthGate`](../app/src/main/java/com/nothinglauncher/security/DeviceAuthGate.kt) fails closed via `BiometricPrompt` (API 29+) or [`VaultAuthActivity`](../app/src/main/java/com/nothinglauncher/drawer/VaultAuthActivity.kt) device credential confirmation with `FLAG_SECURE` across Vault and Backup dialogs |
+```mermaid
+flowchart TD
+    subgraph UI["Presentation & Surfaces (app/src/main/java/com/nothinglauncher)"]
+        HL["NothingLauncher (Home + Keyboard Shortcuts)"]
+        DR["App Drawer + Command Search"]
+        SP["EssentialSpaceOverlay (-1 Bento Deck)"]
+        DH["DeskHudActivity (4-Stage Cockpit)"]
+        DM["NothingDreamService (System StandBy)"]
+        ST["NothingSettingsActivity + LauncherEntryActivity"]
+        SH["CustomizeSheet + PipCompanionSheet + MindfulPauseManager"]
+        WG["17 NothingWidget Elements"]
+    end
 
-## 2. StandBy Screensaver, Desk HUD & Big-Screen Architecture
+    subgraph CORE["v26 Core Architecture Layer (com.nothinglauncher.core.*)"]
+        LSS["LauncherStateStore (Typed Topic Pub/Sub + Batching)"]
+        SEH["SystemEventHub (Ref-Counted OS Broadcast Mux)"]
+        LB["LauncherBridge (Media Hosts, LaunchInterceptor, Reflection Seams)"]
+        DPM["DevicePostureManager (WindowManager 1.5.1 + AdaptivePolicy)"]
+        TE["TactileEngine (Pooled Single-Thread Audio & Haptics)"]
+    end
 
-- **Android System StandBy (`DreamService`):** [`NothingDreamService`](../app/src/main/java/com/nothinglauncher/NothingDreamService.kt) (`res/xml/nothing_dream_info.xml`, `dream_nothing_standby.xml`, `BIND_DREAM_SERVICE`) binds live clock faces, per-minute OLED burn-in shift, broadcast-updated battery/alarm status, `WeatherRepository`, `MediaSessionRepository`, and `NotificationDigestRepository` on docked or charging phones.
-- **Responsive Breakpoints ([`BigScreenUi`](../app/src/main/java/com/nothinglauncher/BigScreenUi.kt)):** Centralizes `w600dp`/`w680dp`/`w900dp` layout decisions (`isLargeScreen`, `isUltraWide`, `drawerListColumns` 1/2/3, `searchCommandColumns` 1/2, `sheetWindowWidthPx` capped at `540dp` on tablets, and `applyMaxWidth`).
-- **4-Stage Matrix Desk HUD ([`DeskHudActivity`](../app/src/main/java/com/nothinglauncher/DeskHudActivity.kt) + [`GlyphMatrixCanvasView`](../app/src/main/java/com/nothinglauncher/GlyphMatrixCanvasView.kt)):** Edge-to-edge stand-by console (`Theme.NothingLauncher.Desk`) with `layout/activity_desk_hud.xml` (phone) and `layout-w600dp/activity_desk_hud.xml` (2-column tablet cockpit). Switches live and persists across rebirth between `COCKPIT`, `CLOCK`, `FOCUS` (`5M/15M/25M/45M` quick preset strip), and `GLYPH` (Matrix stage cycling `REACTOR`, `BREATHE`, `SPECTRUM` 16-bar EQ fed by `FocusSoundEngine.bandLow/bandMid/bandHigh`, and `RADAR` sweep with `LVL` gain pill) via pill bar or hardware keys (`1–4`, `Tab`/`M`, `C`, `F`, `H`, `Space`), syncs with `FocusSoundEngine`, caches per-minute calendar/alarm queries, supports 1-tap Habit check-ins, and includes optional OLED burn-in pixel shift (`deskBurnInShift`).
-- **UI Telemetry, Customize Studio & Widgets:** All 16 widgets extend [`NothingWidget`](../app/src/main/java/com/nothinglauncher/widgets/NothingWidget.kt) (with shared visibility-gated lifecycle via `NothingWidget.LifecycleFrameLayout` and live `SharedPreferences` listeners for accents, Focus Mode, mascot visibility, and surfaces). `NothingLauncher` updates live in-process (`prefListener` + `AccentTheme` listeners + `refreshBackdropPublic()`), [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) renders allocation-free smoked translucency + diffused top catchlight + softened `0.6–0.7dp` rim strokes across floating capsules, sheets, icons, and `GLASS` surfaces, [`MascotView`](../app/src/main/java/com/nothinglauncher/MascotView.kt) draws the zero-allocation, visibility-gated "Pip" Mineral Steel-Teal pocket robot (articulated antenna whip, ear perks, squash-and-stretch, grounded shadow, edge-peek pose, and 8-slot primitive particle pool) wired via [`PipStageOverlay`](../app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt), [`PipChirpEngine`](../app/src/main/java/com/nothinglauncher/PipChirpEngine.kt), [`PipInteractions`](../app/src/main/java/com/nothinglauncher/PipInteractions.kt), and [`PipCompanionSheet`](../app/src/main/java/com/nothinglauncher/PipCompanionSheet.kt) across home DragLayer, drawer, Customize Studio, `-1` Today Space, Hidden Vault Guardian, Settings, Setup Hub, StandBy HUD/Dream, Desk Briefing, and `SetupPosterRenderer`, and [`CustomizeSheet`](../app/src/main/java/com/nothinglauncher/home/CustomizeSheet.kt) offers 4 calm visual sections (`Obsidian · Paper · Monolith · Liquid` look cards, `Mono · Dots · Glass · Color` icons, `Grid · Pure · Photo` canvas, inline accent swatches, and `Wallpaper · Widgets · Share · Settings` tiles).
+    subgraph REPO["Domain State & On-Device Repositories"]
+        NP["NothingPrefs + ParsedCache + editBatch"]
+        BC["BackupCrypto + DeviceAuthGate + SetupBackupManager"]
+        MR["MediaSessionRepository + NotificationDigestRepository"]
+        WR["WeatherRepository + HardwareControlRepository"]
+        FR["FocusTimerRepository + FocusSoundEngine + VoiceMemoRepository"]
+        PF["VisualTier + HomeSurfaceVisibility + DayRolloverWatcher"]
+    end
 
-## 3. Preferences, Repositories & Portable Setup Sharing
+    subgraph BASE["Unmodified AOSP Base (third_party/aosp/** + :launcher3)"]
+        L3[":launcher3 (Launcher, Workspace, AllApps, Model, Loader)"]
+        IC[":iconloader"]
+        AN[":animationlib"]
+    end
 
-- [`NothingPrefs`](../app/src/main/java/com/nothinglauncher/NothingPrefs.kt) stores all configuration with atomic/validated `importBackup()` (size limits, `version` `1..1000`, IANA timezone ID verification, regex-filtered package/habit sets, enum/range clamping, cleartext `hiddenPackages` mutation protection, `lockHomeLayout`, `customAppIcons`, `bentoStackPage`/`Pages`), strips all hidden app traces on cleartext `exportToJson()` (and purges hidden traces from recents/Quick Folder/`maxAppComponent`), caches `ParsedCache` snapshots, and keeps an in-memory fallback for headless tests.
-- [`SetupBackupManager`](../app/src/main/java/com/nothinglauncher/SetupBackupManager.kt) locks both `.nothing.json` export (`launchExport`) and import (`launchImport`) behind [`DeviceAuthGate`](../app/src/main/java/com/nothinglauncher/security/DeviceAuthGate.kt) single-use `120 s` tokens, supports optional [`BackupCrypto`](../app/src/main/java/com/nothinglauncher/security/BackupCrypto.kt) `PBKDF2WithHmacSHA256` + `AES-256-GCM` passphrase encryption for Hidden Vault backups, and enforces `FLAG_SECURE` confirmation dialogs. Portable visual look sharing operates separately in `app/src/main/java/com/nothinglauncher/share/` (`QrMatrixEncoder`, `SetupCodec`, `SetupPosterRenderer`, `ShareSetupSheet`), encoding strictly non-sensitive aesthetic preferences into compact `nothing://setup?c=NT2:...` URIs + `1080×1350` PNG posters (shared via `FileProvider`) with a before/after preview dialog in `LauncherEntryActivity`.
-- [`WeatherRepository`](../app/src/main/java/com/nothinglauncher/WeatherRepository.kt) resolves `ACCESS_COARSE_LOCATION` (`LocationManager` + `Geocoder`) when granted before falling back to HTTPS IP geolocation and Open-Meteo caching; shared repositories (`MediaSessionRepository`, `NotificationDigestRepository`, `FocusSoundEngine`, `HardwareControlRepository`, `FocusTimerRepository`, `VoiceMemoRepository`) remain zero-idle without background services.
-
-## 4. Dot-Matrix Widgets (17 Elements)
-
-All 17 widgets extend [`NothingWidget`](../app/src/main/java/com/nothinglauncher/widgets/NothingWidget.kt) under `app/src/main/java/com/nothinglauncher/widgets/` and are registered in append-only order in `R.array.custom_widget_providers` ([`nt_config.xml`](../app/src/main/res/values/nt_config.xml)):
-
-| # | Class | Behaviour |
-|---|---|---|
-| 0 | `ClockWidget` | Editorial typographic clock (`EditorialClockView` default `mode == 0`), LED Matrix (`4`), `AnalogDotClockView` (`1`), `WordClockFormatter` (`2`), and World Clock (`3`); surface-themed |
-| 1 | `BatteryCalendarWidget` | Full-width `BatteryDotsView` + charging bolt, Calendar date link, and auto-hidden empty alarm row |
-| 2 | `WeatherWidget` | Open-Meteo conditions with tap-to-cycle telemetry (`Overview H/L + Wind` / `FL+HUM+UV` / `12H Peak+Rain %`), bounded 12h sparkline & hourly rain baseline |
-| 3 | `MediaWidget` | Live track/artist, transport controls, output route (`BT`/`WIRED`/`SPEAKER`), and `MediaArtHalftone` |
-| 4 | `QuickTogglesWidget` | Direct tiles for Torch, Focus Mode, Caffeine, and 3-step Ringer cycle; full Obsidian/Paper/Glass surface support (`"toggles"`) |
-| 5 | `FocusTimerWidget` | `DotRingGaugeView` Pomodoro timer & stopwatch synced with Essential Space & Desk HUD |
-| 6 | `EssentialNoteWidget` | Always-visible scratchpad synced with Essential Space & Desk HUD |
-| 7 | `HabitMatrixWidget` | Interactive 7×4 (28-day) habit streak grid (`HabitPegboardView`) supporting direct cell backfill, persisted `habitBestStreak`, interactive `sheet_habit_log.xml` history picker, and `DayRolloverWatcher` midnight sync |
-| 8 | `VitalsWidget` | 4-stage tap telemetry cycle across Storage, live RAM, Battery (`readBattery()`), and daily `UsageStatsManager` screen time |
-| 9 | `CompassStepWidget` | Hardware azimuth dot compass + step counter strictly gated on `onVisibilityAggregated` |
-| 10 | `SmartFolderWidget` | Essential Stack supporting 1-app Max Icon mode or up to 4-app quick-launch stack with instant search-filtered picker (`showAppPicker()`) |
-| 11 | `DeskBriefingWidget` | Time-aware briefing, cached weather, calendar/alarm summary, live Focus Timer toggle pill, and 1-tap `DeskHudActivity` launch |
-| 12 | `KineticMatrixWidget` | Interactive `KineticMatrixView` (`16×10` LED grid) cycling accelerometer tilt `GRAVITY` beads, Conway's `LIFE`, and playable Dot `SNAKE` |
-| 13 | `BentoStackWidget` | Vertically swipeable 5-page Bento Stack (`Clock`, `Weather`, `Battery`, `Focus`, `Year`) with right-edge accent dot indicator rail |
-| 14 | `YearDotsWidget` | 365/366-dot year matrix with elapsed days, accent-highlighted today dot, and tap-to-toggle remaining days |
-| 15 | `CompanionWidget` | Live [`MascotView`](../app/src/main/java/com/nothinglauncher/MascotView.kt) companion honoring custom `pipName`, `pipFinish`, `pipFlair`, `EssentialChecklist` next-task / habit progression (`COMPLETE_TASK`), habit history long-press, `DayRolloverWatcher`, and Focus/Battery/Media/Weather mood cues |
-| 16 | `IntentionWidget` | Zero-timer Daily Intention banner, active Living Mode pill (`FocusModes`), saved impulses shield count, and `ECO` badge (`DayRolloverWatcher` synced) |
-
-[`DateTimeWidgetProvider`](../app/src/main/java/com/nothinglauncher/widgets/DateTimeWidgetProvider.kt) remains registered as a lightweight `AppWidgetProvider` so Launcher3's `CustomWidgetManager` always binds the in-process elements above.
-
-## 5. Command Search, Smart Drawer Categories & Hidden Vault
-
-- [`CommandEngine`](../app/src/main/java/com/nothinglauncher/search/CommandEngine.kt) evaluates scientific & `%`-relative expressions (`sqrt`, `abs`, `sin`, `cos`, `tan`, `log`, `ln`, `floor`, `ceil`, `pi`, `e`, leading `=`, `+X%`/`-X%`), bill splits and tip math, number radix conversions (`hex`/`bin`/`oct`/`dec`), calendar queries (`week`, `days until YYYY-MM-DD`), Speed/Volume/Area/Energy/Time/Angle/Length/Mass/Data/Temp conversions, indexed city timezone lookups, hex/RGB color conversion with live swatch previews (`previewColor`), offline utilities (`uuid`, `pass`, `dice`, `coin`), quick actions (`timer`, `note`, `preset`, `accent`, `bg`, `noise`/`brown`/`rain`/`40hz`, `sessions`, `habit`, `log`/`habits`/`streak`, `cockpit`, `glyph`/`matrix`, `dream`, `hub`), optional `READ_CONTACTS` filtering, web search, and zero-allocation acronym/fuzzy app matching.
-- [`NothingAllAppsContainerView`](../app/src/main/java/com/nothinglauncher/drawer/NothingAllAppsContainerView.kt) tracks Personal (`MAIN`), Work (`WORK`), and `SEARCH` adapters separately, extends `HiddenVault` filtering and collapsible `CATEGORIES` grouping (`toggleCategory()`, `AppCategorizer` with cached per-package buckets) across both tabs, cycles `GRID` ↔ multi-column `LIST` ↔ `CATEGORIES` with cached `SpanSizeLookup` indices, renders ViewHolder-cached rows, live color swatch badges (`cmdColorSwatch`), and 2-column Command Cards via [`NothingSearchAdapterProvider`](../app/src/main/java/com/nothinglauncher/drawer/NothingSearchAdapterProvider.kt) with `IconFactory.getCached()` fast-path hits before Binder IPC, and pairs with signature-cached [`DrawerHeader`](../app/src/main/java/com/nothinglauncher/drawer/DrawerHeader.kt).
-
-## 6. Visual Tiers, Zero-Idle Lifecycle, Mindful Flow, Performance & Accents
-
-- **Mindful Flow & Living Modes (`app/src/main/java/com/nothinglauncher/mindful/`):** [`MindfulPauseManager`](../app/src/main/java/com/nothinglauncher/mindful/MindfulPauseManager.kt) intercepts user-selected apps directly inside `NothingLauncher.startActivitySafely()` with a frosted 24-dot [`BreathRingView`](../app/src/main/java/com/nothinglauncher/mindful/BreathRingView.kt) gate, daily open counter, Daily Intention reminder, impulse-saved streak tracking, and one-shot launch bypass — zero `AccessibilityService` or polling. [`FocusModes`](../app/src/main/java/com/nothinglauncher/mindful/FocusModes.kt) switches between `AUTO`, `STANDARD`, `DEEP_WORK`, `ZEN`, and `NIGHT` lazily on resume/rollover (zero alarms) to adapt dot dimming, label calming, whisper muting, accents, and extra pause seconds.
-- [`VisualTier`](../app/src/main/java/com/nothinglauncher/perf/VisualTier.kt) classifies devices into `LITE` / `BALANCED` / `RICH` (with `ultraEcoMode` overriding `motionAllowed()` globally). [`HomeSurfaceVisibility`](../app/src/main/java/com/nothinglauncher/perf/HomeSurfaceVisibility.kt) tracks per-window foreground start/stop, Drawer/`-1` Space occlusion, active Workspace page, interactive screen state, and dynamic `ACTION_SCREEN_OFF`/`ACTION_SCREEN_ON` broadcasts so clocks (default minute-aligned), resting [`MascotView`](../app/src/main/java/com/nothinglauncher/MascotView.kt) (`0 fps`), [`MediaDotsView`](../app/src/main/java/com/nothinglauncher/MediaDotsView.kt), [`KineticMatrixView`](../app/src/main/java/com/nothinglauncher/KineticMatrixView.kt), [`CompassStepWidget`](../app/src/main/java/com/nothinglauncher/widgets/CompassStepWidget.kt) (single active FIFO-batched sensor), [`BatteryDotsView`](../app/src/main/java/com/nothinglauncher/BatteryDotsView.kt), and `NothingWidget.LifecycleFrameLayout` loops drop cleanly to zero idle wakeups. [`DayRolloverWatcher`](../app/src/main/java/com/nothinglauncher/DayRolloverWatcher.kt) pairs `ACTION_DATE_CHANGED`/`ACTION_TIME_CHANGED`/`ACTION_TIMEZONE_CHANGED` broadcasts with visibility state so Habit Matrix, Companion, Intention widget, `-1` Space, Desk HUD, and Pip stage roll over cleanly across midnight.
-- [`IconFactory`](../app/src/main/java/com/nothinglauncher/IconFactory.kt) renders soft pebble `SQUIRCLE` (`3.5` exponent, `Pure` default edge-to-edge artwork) and `CIRCLE` icons using satin multi-stop dark/light `MONO` housings & perceptual stencils (`computeDuotoneStencilPixels()`), 3× supersampled `39×39` → 4-tier `13×13` `DOTS` glyphs (`computeDotTiersFromPixels()`), and translucent sculpted `GLASS` lenses (`renderGlass()`) while pooling per-thread probe/stencil/dot buffers (`ThreadScratch`) and tier-sized LRU caches. [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) renders 3-stop sculpted gradients, diagonal catchlight sheen, and crisp `0.75–0.85dp` bevel rims across [`AccentTheme`](../app/src/main/java/com/nothinglauncher/AccentTheme.kt) (`WIDGET_SURFACE_KEYS` across all 17 keys, elevated dark obsidian & glass tokens, and muted hardware/wallpaper-clamped accents), dock capsules, and drawer chrome.
-
-## 7. Build Pipeline, Baseline Profile & R8 Reflection Contract
-
-```
-third_party/aosp/launcher3/   <- vendored, unmodified AOSP sources
-         |
-         v
-   :launcher3, :iconloader, :animationlib   <- compiles AOSP sources + config & src_ui_overrides
-         |
-         v
-       :app   <- com.nothinglauncher: v24 Pip Companion & DragLayer stage, 28-day Habit Matrix & rollover, sculpted Glass, ART profileinstaller & 16 widgets
+    UI --> CORE
+    UI --> REPO
+    CORE --> REPO
+    CORE --> L3
+    HL -- "subclasses" --> L3
+    WG -- "CustomWidgetPlugin" --> L3
+    L3 --> IC
+    L3 --> AN
 ```
 
-- Release builds enable R8 code shrinking and internal helper obfuscation, `shrinkResources true`, debug/verbose/info log stripping, packaging exclusions for non-runtime `.proto`/`kotlin_builtins`/`DebugProbesKt.bin` metadata, and [`app/src/main/baseline-prof.txt`](../app/src/main/baseline-prof.txt) paired with `androidx.profileinstaller:profileinstaller` for AOT ART startup/scroll/draw compilation across Android 8–17.
-- All 16 `NothingWidget` subclasses in `R.array.custom_widget_providers`, `NothingIconLogic`, and `AppsSearchContainerLayout.mSearchBarController` are preserved through R8 via `app/proguard-rules.pro` and `launcher3/consumer-rules.pro`.
+---
+
+## 2. Repository & Gradle Module Topology
+
+Centralized in [`gradle/libs.versions.toml`](../gradle/libs.versions.toml):
+
+| Path | Gradle Module | Responsibility |
+| :--- | :--- | :--- |
+| `gradle/libs.versions.toml` | — | Single source of truth for SDK pins, AGP, Kotlin, AndroidX, Material, testing plugins |
+| `app/` | `:app` | Product code (`com.nothinglauncher`), resources, `res-launcher3-theme` overrides, tests, Paparazzi goldens, `baseline-prof.txt` |
+| `launcher3/` | `:launcher3` | Compiles unmodified `third_party/aosp/launcher3` + `src/overrides/java` (`src_ui_overrides`) + generated `Flags.java` (`src/config/java`) |
+| `iconloader/` | `:iconloader` | Compiles upstream AOSP IconLoaderLib |
+| `animationlib/` | `:animationlib` | Compiles upstream AOSP animation helpers |
+| `third_party/aosp/` | — | **Unmodified** AOSP `android-14.0.0_r75` sources (hard rule: never edit directly) |
+| `tools/` | — | `gen_launcher_flags.py`, `gen_nothing_theme.py`, `verify_release_reflection.py` |
+
+### Why `compileSdk` Is `35` While `targetSdk` Is `36`
+- `targetSdk = 36` opts into Android 16 behavior and runtime guarantees.
+- `compileSdk = 35` is pinned because unmodified AOSP `android-14.0.0_r75` Launcher3 XML references `android:attr/materialColor*`, removed from SDK 36's public resource table.
+- Moving `third_party/aosp/**` to Android 16/17 (unlocking `compileSdk 36+`, AGP `9.x`, Gradle `9.x`, Core `1.17+`, and Paparazzi `2.x` JDK 21 releases) is the centerpiece of **v27** ([`ROADMAP.md`](ROADMAP.md)).
+
+### Toolchain Matrix (v26)
+| Tool / Library | Version | Note |
+| :--- | :--- | :--- |
+| Gradle Wrapper | `8.14.9` | Paired with AGP `8.13.2` |
+| Android Gradle Plugin | `8.13.2` | Latest `8.x` line for JDK 17 CI |
+| Kotlin | `2.2.21` | Uses modern `compilerOptions` DSL |
+| Protobuf Plugin / Runtime | `0.9.6` / `3.25.9` | CVE-2024-7254 patched, ABI-compatible with AOSP `LauncherAtom` |
+| `androidx.core` / `core-ktx` | `1.16.0` | Max compatible with `compileSdk 35` |
+| `androidx.window` | `1.5.1` | Powers `DevicePostureManager` (`FoldingFeature`, `WindowMetricsCalculator`) |
+| `com.google.android.material` | `1.14.0` | Pulls `core:1.16.0` |
+| `androidx.recyclerview` | `1.4.0` | Smooth drawer scrolling |
+| `androidx.fragment:fragment-ktx` | `1.9.2` | Settings & dialogs |
+| `androidx.dynamicanimation` | `1.1.0` | Spring animations |
+| `androidx.constraintlayout` | `2.2.2` | Responsive containers |
+| `androidx.profileinstaller` | `1.4.1` | Installs `baseline-prof.txt` AOT profiles on API 26–36 |
+| `app.cash.paparazzi` | `2.0.0-alpha02` | JDK 17 / Gradle `8.14.2`; fixes `#1861` `TestFailure` crash on Gradle `8.13+` |
+| `org.robolectric` / `test:core-ktx` | `4.16.1` / `1.7.0` | JVM unit + UI lifecycle testing |
+| `desugar_jdk_libs` | `2.1.5` | Backports Java 17/Stream/Time APIs down to `minSdk 26` |
+
+---
+
+## 3. How the Product Layer Attaches to Launcher3
+
+| Extension Seam | Implementation | Purpose |
+| :--- | :--- | :--- |
+| `Launcher` subclass | [`NothingLauncher`](../app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt) | Optical `RenderEffect` blur (`updateOpticalDepth`), dock glass, `PipStageOverlay` inside `DragLayer`, gestures, keyboard shortcuts (`Ctrl+K`/`Ctrl+D`/`Ctrl+Shift+C`/`Esc`), live `DevicePostureManager` observation, `onConfigurationChanged` updates |
+| `LauncherOverlayManager` | [`EssentialSpaceOverlay`](../app/src/main/java/com/nothinglauncher/space/EssentialSpaceOverlay.kt) | In-process `-1` Today Space with live `w600dp` re-inflation, `BOOK` hinge spacing, checklist, timer, soundscape, media deck, and on-device digest |
+| `AllAppsContainerView` override | [`NothingAllAppsContainerView`](../app/src/main/java/com/nothinglauncher/drawer/NothingAllAppsContainerView.kt) | Dynamic 1/2/3-column `LIST` mode, collapsible `CATEGORIES` (`MAIN` & `WORK`), right-edge `DotWaveIndexView`, detach-safe observer cleanup |
+| Search controller seam | [`DrawerSearchBox`](../app/src/main/java/com/nothinglauncher/drawer/DrawerSearchBox.kt) via `LauncherBridge.installSearchAlgorithm()` | Swaps in [`NothingSearchAlgorithm`](../app/src/main/java/com/nothinglauncher/drawer/NothingSearchAlgorithm.kt) (matching both original titles & `customAppLabels`) + [`NothingSearchAdapterProvider`](../app/src/main/java/com/nothinglauncher/drawer/NothingSearchAdapterProvider.kt) |
+| `ResourceBasedOverride` (`launcher_activity_logic_class`) | [`NothingIconLogic`](../app/src/main/java/com/nothinglauncher/icons/NothingIconLogic.kt) | Intercepts Home & Drawer icon rendering (`Pure` / `Ink` / `Glass` / `Matrix`), `Squircle` / `Circle` geometry, icon packs, custom icons & labels |
+| `SettingsActivity` replacement | [`NothingSettingsActivity`](../app/src/main/java/com/nothinglauncher/settings/NothingSettingsActivity.kt) | Unified 1-column (phone) / 2-column Bento studio (tablet/foldable) preferences replacing `APPLICATION_PREFERENCES` |
+| Resource overlay (`res.srcDirs`) | `app/src/main/res-launcher3-theme` | Generated by `tools/gen_nothing_theme.py`; replaces Material You tokens + adds pre-API-31 fallback colors |
+| `CustomWidgetPlugin` (`R.array.custom_widget_providers`) | All 17 [`NothingWidget`](../app/src/main/java/com/nothinglauncher/widgets/NothingWidget.kt) subclasses | Append-only registry in [`nt_config.xml`](../app/src/main/res/values/nt_config.xml) |
+| `src_ui_overrides` | `launcher3/src/overrides/java/.../PluginManagerWrapper.java` | Wires `CustomWidgetPlugin` providers into Launcher3's plugin loader |
+
+---
+
+## 4. Threading & Concurrency Model
+
+| Thread / Executor | Owner | Workload |
+| :--- | :--- | :--- |
+| Main UI Thread | Android | Layout, Canvas draws, `LauncherStateStore` dispatch, zero blocking disk fsync (`apply()` only) |
+| `MODEL_EXECUTOR` | Launcher3 | App loading, icon rendering off-thread (`NothingSearchAdapterProvider`), async app picker query (`MindfulPauseManager`) |
+| `nt-tactile-engine` | [`TactileEngine`](../app/src/main/java/com/nothinglauncher/core/TactileEngine.kt) | Single daemon thread synthesizing PCM cues and playing pooled static `AudioTrack`s (max 6) |
+| `FocusSoundEngine` worker | [`FocusSoundEngine`](../app/src/main/java/com/nothinglauncher/FocusSoundEngine.kt) | On-demand stereo DSP streaming thread (exits immediately on pause/stop/unplug/focus-loss); notifies listeners outside `stateLock` |
+| `nt-media-halftone` | [`MediaSessionRepository`](../app/src/main/java/com/nothinglauncher/MediaSessionRepository.kt) | Single daemon thread quantizing album art to Bayer halftone dots + dominant vibrant color |
+| Weather worker | [`WeatherRepository`](../app/src/main/java/com/nothinglauncher/WeatherRepository.kt) | On-demand HTTPS fetch with `@Volatile lastAttemptMs` and 5-minute offline backoff |
+
+**Locking discipline fixed in v26:**
+- Neither `FocusSoundEngine` nor `VoiceMemoRepository` invokes external callbacks while holding internal locks, preventing deadlocks when listeners read state or update UI.
+- `MediaSessionRepository` isolates mutable artwork/session fields behind `stateLock` and `@Volatile` visibility.
+
+---
+
+## 5. Lifecycle, Memory Trim & Reflection Contract
+
+1. **Ref-counted media hosts:** `NothingLauncher` (`"home"`), `DeskHudActivity` (`"desk"`), and `NothingDreamService` (`"dream"`) register through `LauncherBridge.attachMediaHost` / `detachMediaHost`. Stopping Home while launching Desk HUD never disconnects playback state.
+2. **Global cache trimming:** `NothingApplication.onTrimMemory(level)` calls `LauncherBridge.trimCaches(level, releaseLow, releaseDeep)`:
+   - *Low trim:* `DotFont`, `DotGridDrawable.clearTileCache()`, `IconFactory.trimMemory()`, `TactileEngine.trimMemory()` (releases pooled `AudioTrack`s).
+   - *Deep trim:* `AppCategorizer`, `IconPackManager`, `NotificationDigestRepository`, `HardwareControlRepository`, `MediaSessionRepository`.
+3. **R8 Reflection Contract:** Every class loaded dynamically via `R.array.custom_widget_providers`, `ResourceBasedOverride` `*_class` strings, and `AppsSearchContainerLayout.mSearchBarController` is kept via ProGuard/R8 rules and **verified directly against the minified release DEX** by [`tools/verify_release_reflection.py`](../tools/verify_release_reflection.py) at the end of every `assembleRelease` (**32 reflective targets checked, 0 problems** in v26).
+
+---
+
+## 6. Further Deep Dives
+
+- Core layer internals: [`CORE_ENGINE.md`](CORE_ENGINE.md)
+- Foldables, tablets & hinges: [`ADAPTIVE_DEVICES.md`](ADAPTIVE_DEVICES.md)
+- Audio & haptics synthesis: [`AUDIO_AND_HAPTICS.md`](AUDIO_AND_HAPTICS.md)
+- Visual design tokens: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)
+- Privacy, encryption & permissions: [`PRIVACY_AND_SECURITY.md`](PRIVACY_AND_SECURITY.md)
+- Zero-idle performance & APK metrics: [`PERFORMANCE_AND_BATTERY.md`](PERFORMANCE_AND_BATTERY.md)

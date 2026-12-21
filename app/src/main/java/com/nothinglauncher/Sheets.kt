@@ -40,6 +40,21 @@ object Sheets {
                 }
             }
         }
+        // Keep tall sheets scroll-safe on short landscape phones, foldables, and split-screen windows.
+        content.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val maxH = BigScreenUi.sheetWindowMaxHeightPx(v.context)
+            val targetW = BigScreenUi.sheetWindowWidthPx(v.context)
+            val w = dialog.window ?: return@addOnLayoutChangeListener
+            val attrs = w.attributes
+            val needH = v.height > maxH && attrs.height != maxH
+            val needW = attrs.width != targetW
+            if (needH || needW) {
+                w.setLayout(
+                    targetW,
+                    if (v.height > maxH) maxH else WindowManager.LayoutParams.WRAP_CONTENT
+                )
+            }
+        }
         return dialog
     }
 

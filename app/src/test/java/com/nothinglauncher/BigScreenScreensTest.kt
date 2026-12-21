@@ -182,3 +182,176 @@ class BigScreenScreensTest {
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     }
 }
+
+/**
+ * Paparazzi visual snapshots for unfolded foldable inner screens (`673×841dp`, `w600dp`+)
+ * verifying scroll-safe Desk HUD headers, 2×2 quick toggles, and vertical Space timer cards.
+ */
+class FoldableScreensTest {
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_C.copy(
+            screenWidth = 1768,
+            screenHeight = 2208,
+            xdpi = 420,
+            ydpi = 420,
+            density = com.android.resources.Density.create(420),
+            orientation = com.android.resources.ScreenOrientation.PORTRAIT,
+            nightMode = NightMode.NIGHT,
+            softButtons = false
+        ),
+        theme = "NtTheme.Backdrop.Dark",
+        maxPercentDifference = 0.5
+    )
+
+    private val ctx get() = paparazzi.context
+
+    @Before
+    fun setUp() = VisualTier.setForTests(VisualTier.Tier.RICH)
+
+    @After
+    fun tearDown() = VisualTier.setForTests(null)
+
+    @Test
+    fun foldableUnfoldedDeskHud() {
+        val root = LayoutInflater.from(ctx).inflate(R.layout.activity_desk_hud, null)
+        root.findViewById<View>(R.id.deskRoot).background = DotGridDrawable.forTier(ctx)
+        root.findViewById<TextView>(R.id.deskDate).text = "Thursday, November 26"
+        root.findViewById<TextView>(R.id.deskClockModePill).setText(R.string.format_24h)
+        root.findViewById<DotMatrixClockView>(R.id.deskClock).previewTime = 10 to 9
+        root.findViewById<SecondsTickerView>(R.id.deskSeconds).previewSecond = 37
+        root.findViewById<View?>(R.id.deskNextBanner)?.visibility = View.GONE
+        root.findViewById<BatteryDotsView>(R.id.deskBattery).level = 91
+        root.findViewById<WeatherDotsView>(R.id.deskWeather).bind(
+            WeatherRepository.Weather("LONDON", 21, "Clear", 24, 14, true, 0L, listOf(18, 19, 20, 21, 23, 24, 23, 21, 19, 17, 16, 15))
+        )
+        root.findViewById<DotRingGaugeView>(R.id.deskTimerRing).apply {
+            progress01 = 0.55f
+            highlightActive = true
+            centerText = "12:30"
+            subtitle = ctx.getString(R.string.timer_running)
+        }
+        root.findViewById<TextView>(R.id.deskMediaTitle).text = "Midnight Echo"
+        root.findViewById<TextView>(R.id.deskMediaArtist).text = "Ambient Ensemble"
+        root.findViewById<TextView>(R.id.deskNotePreview).text = "Verify hinge spacing\nCheck 2x2 quick toggles"
+        paparazzi.snapshot(root)
+    }
+
+    @Test
+    fun foldableUnfoldedSpace() {
+        val root = LayoutInflater.from(ctx).inflate(R.layout.essential_space_overlay, null)
+        root.background = DotGridDrawable.forTier(ctx)
+        root.findViewById<TextView>(R.id.essentialGreeting).text = "Thursday, Nov 26"
+        root.findViewById<TextView>(R.id.essentialBriefingHeadline).setText(R.string.greeting_morning)
+        root.findViewById<TextView>(R.id.essentialWeatherPill).text = "21° London"
+        root.findViewById<TextView>(R.id.essentialBriefingSub).text = "11:00 · Fold Check · Alarm 07:30"
+        root.findViewById<TextView>(R.id.spaceNoteBody).text = "Focus timer card stays roomy at 673dp."
+        root.findViewById<TextView>(R.id.spaceHabitTitle).text = "Deep work"
+        root.findViewById<TextView>(R.id.spaceHabitStreak).text = "14d"
+        root.findViewById<TextView>(R.id.spaceMediaTitle)?.text = "Midnight Echo"
+        root.findViewById<TextView>(R.id.spaceMediaArtist)?.text = "Ambient Ensemble"
+        paparazzi.snapshot(root)
+    }
+}
+
+/**
+ * Short-landscape / split-screen snapshot verifying scroll-safe Customize Studio sheet.
+ */
+class FoldableCoverScreensTest {
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_6.copy(
+            orientation = com.android.resources.ScreenOrientation.LANDSCAPE,
+            nightMode = NightMode.NIGHT,
+            softButtons = false
+        ),
+        theme = "NtTheme.Backdrop.Dark",
+        maxPercentDifference = 0.5
+    )
+
+    @Before
+    fun setUp() = VisualTier.setForTests(VisualTier.Tier.RICH)
+
+    @After
+    fun tearDown() = VisualTier.setForTests(null)
+
+    @Test
+    fun shortLandscapeCustomize() {
+        val root = LayoutInflater.from(paparazzi.context).inflate(R.layout.sheet_customize, null)
+        paparazzi.snapshot(root)
+    }
+}
+
+/**
+ * Light-mode tablet Bento Studio Home snapshot verifying WCAG AA light contrast and warm paper styling.
+ */
+class BigScreenLightScreensTest {
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_C.copy(
+            nightMode = NightMode.NOTNIGHT,
+            softButtons = false
+        ),
+        theme = "NtTheme.Backdrop.Light",
+        maxPercentDifference = 0.5
+    )
+
+    private val ctx get() = paparazzi.context
+    private val density get() = ctx.resources.displayMetrics.density
+    private fun dp(v: Int) = (v * density).toInt()
+
+    @Before
+    fun setUp() = VisualTier.setForTests(VisualTier.Tier.RICH)
+
+    @After
+    fun tearDown() = VisualTier.setForTests(null)
+
+    @Test
+    fun tabletBentoHomeLight() {
+        val match = ViewGroup.LayoutParams.MATCH_PARENT
+        val stage = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = DotGridDrawable.forTier(ctx)
+            setPadding(dp(28), dp(28), dp(28), dp(24))
+        }
+        val rowTop = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val clockHost = AppWidgetHostView(ctx).also { ClockWidget(ctx).onViewCreated(it) }
+        clockHost.findViewById<EditorialClockView?>(R.id.clockEditorial)?.previewTime = 10 to 9
+        clockHost.findViewById<DotMatrixClockView>(R.id.clock)?.previewTime = 10 to 9
+        clockHost.findViewById<SecondsTickerView>(R.id.secondsTicker)?.previewSecond = 37
+        rowTop.addView(clockHost, LinearLayout.LayoutParams(0, dp(220), 2f))
+        rowTop.addView(View(ctx), LinearLayout.LayoutParams(dp(16), 1))
+
+        val weatherView = LayoutInflater.from(ctx).inflate(R.layout.widget_weather, rowTop, false)
+        weatherView.findViewById<WeatherDotsView>(R.id.weatherView).bind(
+            WeatherRepository.Weather("LONDON", 21, "Clear", 24, 14, true, 0L, listOf(18, 19, 20, 21, 23, 24, 23, 21, 19, 17, 16, 15))
+        )
+        rowTop.addView(weatherView, LinearLayout.LayoutParams(0, dp(220), 1f))
+        stage.addView(rowTop, LinearLayout.LayoutParams(match, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val rowBottom = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val batCalHost = AppWidgetHostView(ctx).also { BatteryCalendarWidget(ctx).onViewCreated(it) }
+        batCalHost.findViewById<BatteryDotsView>(R.id.battery).level = 84
+        rowBottom.addView(batCalHost, LinearLayout.LayoutParams(0, dp(210), 2f))
+        rowBottom.addView(View(ctx), LinearLayout.LayoutParams(dp(16), 1))
+
+        val deskWidget = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, rowBottom, false)
+        deskWidget.findViewById<TextView>(R.id.deskWidgetHeadline).setText(R.string.greeting_morning)
+        deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° London"
+        deskWidget.findViewById<TextView>(R.id.deskWidgetSub).text = "10:30 · Design Review • Alarm Thu 07:30"
+        deskWidget.findViewById<TextView>(R.id.deskWidgetTimerBtn).text = "▶ 18:00"
+        rowBottom.addView(deskWidget, LinearLayout.LayoutParams(0, dp(210), 1f))
+        stage.addView(rowBottom, LinearLayout.LayoutParams(match, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
+
+        stage.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
+        val pill = LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, stage, false)
+        stage.addView(
+            pill,
+            LinearLayout.LayoutParams(dp(540), dp(54)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL }
+        )
+        paparazzi.snapshot(stage)
+    }
+}

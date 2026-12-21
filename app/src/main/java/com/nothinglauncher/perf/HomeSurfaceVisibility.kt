@@ -167,9 +167,11 @@ object HomeSurfaceVisibility {
         if (!state.started || !state.workspaceVisible) return false
 
         if (!screenInteractive) return false
-        val pm = powerManager ?: (view.context.applicationContext.getSystemService(PowerManager::class.java)
-            ?.also { powerManager = it })
-        if (pm != null && !pm.isInteractive) return false
+        if (screenReceiverContext == null) {
+            val pm = powerManager ?: (view.context.applicationContext.getSystemService(PowerManager::class.java)
+                ?.also { powerManager = it })
+            if (pm != null && !pm.isInteractive) return false
+        }
 
         val activePage = state.activePage
         if (activePage >= 0) {

@@ -28,14 +28,60 @@ class NothingPrefs private constructor(context: Context) {
     private val hasRealSp: Boolean get() = sp != null
 
     private val memFallback = ConcurrentHashMap<String, Any>()
+    private val memListeners = java.util.concurrent.CopyOnWriteArraySet<SharedPreferences.OnSharedPreferenceChangeListener>()
+    private var batchDepth = 0
+    private var batchEditor: SharedPreferences.Editor? = null
+    private val batchKeys = LinkedHashSet<String>()
+
+    /** Groups multiple preference writes into a single SharedPreferences apply() and single state notification. */
+    fun editBatch(block: NothingPrefs.() -> Unit) {
+        val outer = batchDepth == 0
+        if (outer) {
+            batchEditor = sp?.edit()
+            batchKeys.clear()
+        }
+        batchDepth++
+        var succeeded = false
+        try {
+            block()
+            succeeded = true
+        } finally {
+            batchDepth--
+            if (outer) {
+                val ed = batchEditor
+                val keys = ArrayList(batchKeys)
+                batchEditor = null
+                batchKeys.clear()
+                if (succeeded) {
+                    ed?.apply()
+                    if (keys.isNotEmpty()) {
+                        if (!hasRealSp) {
+                            keys.forEach { k -> memListeners.forEach { it.onSharedPreferenceChanged(null, k) } }
+                        }
+                        com.nothinglauncher.core.LauncherStateStore.notifyKeysChanged(keys)
+                    }
+                }
+            }
+        }
+    }
 
     private fun put(key: String, value: Any?, write: SharedPreferences.Editor.() -> Unit) {
         memFallback[key] = value ?: NULL
+        val activeBatch = batchEditor
+        if (activeBatch != null && batchDepth > 0) {
+            activeBatch.write()
+            batchKeys.add(key)
+            return
+        }
         sp?.edit()?.apply {
             write()
             // Asynchronous disk flush avoids main-thread fsync stalls; memFallback stays immediately consistent.
             apply()
         }
+        if (!hasRealSp) {
+            memListeners.forEach { it.onSharedPreferenceChanged(null, key) }
+        }
+        com.nothinglauncher.core.LauncherStateStore.notifyKeyChanged(key)
     }
 
     private fun mem(key: String): Any? = when (val v = memFallback[key]) {
@@ -750,10 +796,11 @@ class NothingPrefs private constructor(context: Context) {
         put("mindfulTotalSaved", mindfulTotalSaved)
         if (vaultPassphrase != null && vaultPassphrase.isNotEmpty()) {
             val hiddenLabels = customAppLabels.filterKeys { it.substringBefore('/') in hidden }
+            val hiddenIcons = customAppIcons.filterKeys { it.substringBefore('/') in hidden }
             put(
                 "encryptedVault",
                 com.nothinglauncher.security.BackupCrypto.encryptVault(
-                    com.nothinglauncher.security.BackupCrypto.VaultPayload(hidden, hiddenLabels),
+                    com.nothinglauncher.security.BackupCrypto.VaultPayload(hidden, hiddenLabels, hiddenIcons),
                     vaultPassphrase
                 )
             )
@@ -794,229 +841,238 @@ class NothingPrefs private constructor(context: Context) {
                 null
             }
 
-            // Apply all validated settings atomically only after schema & vault crypto pass.
-            o.optString("background").takeIf { it.isNotEmpty() }?.let { n ->
-                Background.entries.firstOrNull { it.name == n }?.let { background = it }
-            }
-            o.optString("visualQuality").takeIf { it.isNotEmpty() }?.let { n ->
-                VisualQuality.entries.firstOrNull { it.name == n }?.let { visualQuality = it }
-            }
-            o.optString("accentPalette").takeIf { it.isNotEmpty() }?.let { n ->
-                AccentTheme.Palette.entries.firstOrNull { it.name == n }?.let { accentPalette = it }
-            }
-            o.optString("iconStyle").takeIf { it.isNotEmpty() }?.let { n ->
-                IconStyle.entries.firstOrNull { it.name == n }?.let { iconStyle = it }
-            }
-            o.optString("iconShape").takeIf { it.isNotEmpty() }?.let { n ->
-                IconShape.entries.firstOrNull { it.name == n }?.let { iconShape = it }
-            }
-            if (o.has("iconPackPackage")) {
-                val pkg = o.optString("iconPackPackage", "").trim().take(256)
-                if (pkg.isEmpty() || PACKAGE_REGEX.matches(pkg)) iconPackPackage = pkg
-            }
-            if (o.has("showSeconds")) showSeconds = o.optBoolean("showSeconds", showSeconds)
-            if (o.has("hideHomeLabels")) hideHomeLabels = o.optBoolean("hideHomeLabels", hideHomeLabels)
-            if (o.has("showSearchPill")) showSearchPill = o.optBoolean("showSearchPill", showSearchPill)
-            if (o.has("showMascot")) showMascot = o.optBoolean("showMascot", showMascot)
-            o.optString("pipPresenceMode").takeIf { it.isNotEmpty() }?.let { n ->
-                PipPresenceMode.entries.firstOrNull { it.name == n }?.let { pipPresenceMode = it }
-            }
-            if (o.has("pipWhispersEnabled")) pipWhispersEnabled = o.optBoolean("pipWhispersEnabled", pipWhispersEnabled)
-            if (o.has("pipAmbientEnabled")) pipAmbientEnabled = o.optBoolean("pipAmbientEnabled", pipAmbientEnabled)
-            if (o.has("pipSoundChirps")) pipSoundChirps = o.optBoolean("pipSoundChirps", pipSoundChirps)
-            o.optString("pipAnchor").takeIf { it.isNotEmpty() }?.let { n ->
-                PipAnchor.entries.firstOrNull { it.name == n }?.let { pipAnchor = it }
-            }
-            if (o.has("pipAnchorX01")) {
-                pipAnchorX01 = o.optInt("pipAnchorX01", 860).coerceIn(0, 1000) / 1000f
-            }
-            if (o.has("pipAnchorY01")) {
-                pipAnchorY01 = o.optInt("pipAnchorY01", 800).coerceIn(0, 1000) / 1000f
-            }
-            o.optString("pipFinish").takeIf { it.isNotEmpty() }?.let { n ->
-                PipFinish.entries.firstOrNull { it.name == n }?.let { pipFinish = it }
-            }
-            o.optString("pipFlair").takeIf { it.isNotEmpty() }?.let { n ->
-                PipFlair.entries.firstOrNull { it.name == n }?.let { pipFlair = it }
-            }
-            o.optString("pipStageSize").takeIf { it.isNotEmpty() }?.let { n ->
-                PipStageSize.entries.firstOrNull { it.name == n }?.let { pipStageSize = it }
-            }
-            o.optString("pipTapAction").takeIf { it.isNotEmpty() }?.let { n ->
-                PipTapAction.entries.firstOrNull { it.name == n }?.let { pipTapAction = it }
-            }
-            if (o.has("pipPinnedMood")) {
-                val rawMood = o.optString("pipPinnedMood", "").trim()
-                pipPinnedMood = if (rawMood.isEmpty() || MascotView.Mood.entries.any { it.name == rawMood }) {
-                    rawMood
-                } else {
-                    ""
+            // Apply all validated settings in a single batched commit only after schema & vault crypto pass.
+            editBatch {
+                o.optString("background").takeIf { it.isNotEmpty() }?.let { n ->
+                    Background.entries.firstOrNull { it.name == n }?.let { background = it }
                 }
-            }
-            if (o.has("pipName")) {
-                pipName = o.optString("pipName", "Pip").trim().take(16).ifBlank { "Pip" }
-            }
-            if (o.has("pipInteractionCount")) {
-                pipInteractionCount = o.optInt("pipInteractionCount", pipInteractionCount).coerceIn(0, 999_999)
-            }
-            o.optString("drawerLayoutMode").takeIf { it.isNotEmpty() }?.let { n ->
-                DrawerLayoutMode.entries.firstOrNull { it.name == n }?.let { drawerLayoutMode = it }
-            }
-            if (o.has("showDrawerRecents")) showDrawerRecents = o.optBoolean("showDrawerRecents", showDrawerRecents)
-            if (o.has("tactileSound")) tactileSound = o.optBoolean("tactileSound", tactileSound)
-            if (o.has("nightDimDots")) nightDimDots = o.optBoolean("nightDimDots", nightDimDots)
-            if (o.has("focusMode")) focusMode = o.optBoolean("focusMode", focusMode)
-            if (o.has("weatherCity")) weatherCity = o.optString("weatherCity", "").trim().take(80)
-            if (o.has("essentialNote")) essentialNote = o.optString("essentialNote", "").take(2000)
-            if (o.has("clockFaceMode")) clockFaceMode = o.optInt("clockFaceMode", 0).coerceIn(0, 4)
-            if (o.has("worldClockZoneId")) {
-                val z = o.optString("worldClockZoneId", "UTC").trim()
-                if (isValidZoneId(z)) worldClockZoneId = z
-            }
-            o.optString("swipeDownAction").takeIf { it.isNotEmpty() }?.let { n ->
-                GestureAction.entries.firstOrNull { it.name == n }?.let { swipeDownAction = it }
-            }
-            o.optString("doubleTapAction").takeIf { it.isNotEmpty() }?.let { n ->
-                GestureAction.entries.firstOrNull { it.name == n }?.let { doubleTapAction = it }
-            }
-            o.optString("pinchAction").takeIf { it.isNotEmpty() }?.let { n ->
-                GestureAction.entries.firstOrNull { it.name == n }?.let { pinchAction = it }
-            }
-            if (o.has("habitTitle")) habitTitle = o.optString("habitTitle", "FOCUS").trim().take(32)
-            o.optJSONArray("habitDates")?.let { arr ->
-                val cap = arr.length().coerceAtMost(500)
-                habitDates = (0 until cap)
-                    .mapNotNull { arr.optString(it).trim().takeIf { s -> HABIT_DATE_REGEX.matches(s) } }
-                    .toSet()
-            }
-
-            if (decryptedVault != null) {
-                hiddenPackages = decryptedVault.hiddenPackages
-            } else if (allowLegacyPlaintextVault) {
-                o.optJSONArray("hiddenPackages")?.let { arr ->
+                o.optString("visualQuality").takeIf { it.isNotEmpty() }?.let { n ->
+                    VisualQuality.entries.firstOrNull { it.name == n }?.let { visualQuality = it }
+                }
+                o.optString("accentPalette").takeIf { it.isNotEmpty() }?.let { n ->
+                    AccentTheme.Palette.entries.firstOrNull { it.name == n }?.let { accentPalette = it }
+                }
+                o.optString("iconStyle").takeIf { it.isNotEmpty() }?.let { n ->
+                    IconStyle.entries.firstOrNull { it.name == n }?.let { iconStyle = it }
+                }
+                o.optString("iconShape").takeIf { it.isNotEmpty() }?.let { n ->
+                    IconShape.entries.firstOrNull { it.name == n }?.let { iconShape = it }
+                }
+                if (o.has("iconPackPackage")) {
+                    val pkg = o.optString("iconPackPackage", "").trim().take(256)
+                    if (pkg.isEmpty() || PACKAGE_REGEX.matches(pkg)) iconPackPackage = pkg
+                }
+                if (o.has("showSeconds")) showSeconds = o.optBoolean("showSeconds", showSeconds)
+                if (o.has("hideHomeLabels")) hideHomeLabels = o.optBoolean("hideHomeLabels", hideHomeLabels)
+                if (o.has("showSearchPill")) showSearchPill = o.optBoolean("showSearchPill", showSearchPill)
+                if (o.has("showMascot")) showMascot = o.optBoolean("showMascot", showMascot)
+                o.optString("pipPresenceMode").takeIf { it.isNotEmpty() }?.let { n ->
+                    PipPresenceMode.entries.firstOrNull { it.name == n }?.let { pipPresenceMode = it }
+                }
+                if (o.has("pipWhispersEnabled")) pipWhispersEnabled = o.optBoolean("pipWhispersEnabled", pipWhispersEnabled)
+                if (o.has("pipAmbientEnabled")) pipAmbientEnabled = o.optBoolean("pipAmbientEnabled", pipAmbientEnabled)
+                if (o.has("pipSoundChirps")) pipSoundChirps = o.optBoolean("pipSoundChirps", pipSoundChirps)
+                o.optString("pipAnchor").takeIf { it.isNotEmpty() }?.let { n ->
+                    PipAnchor.entries.firstOrNull { it.name == n }?.let { pipAnchor = it }
+                }
+                if (o.has("pipAnchorX01")) {
+                    pipAnchorX01 = o.optInt("pipAnchorX01", 860).coerceIn(0, 1000) / 1000f
+                }
+                if (o.has("pipAnchorY01")) {
+                    pipAnchorY01 = o.optInt("pipAnchorY01", 800).coerceIn(0, 1000) / 1000f
+                }
+                o.optString("pipFinish").takeIf { it.isNotEmpty() }?.let { n ->
+                    PipFinish.entries.firstOrNull { it.name == n }?.let { pipFinish = it }
+                }
+                o.optString("pipFlair").takeIf { it.isNotEmpty() }?.let { n ->
+                    PipFlair.entries.firstOrNull { it.name == n }?.let { pipFlair = it }
+                }
+                o.optString("pipStageSize").takeIf { it.isNotEmpty() }?.let { n ->
+                    PipStageSize.entries.firstOrNull { it.name == n }?.let { pipStageSize = it }
+                }
+                o.optString("pipTapAction").takeIf { it.isNotEmpty() }?.let { n ->
+                    PipTapAction.entries.firstOrNull { it.name == n }?.let { pipTapAction = it }
+                }
+                if (o.has("pipPinnedMood")) {
+                    val rawMood = o.optString("pipPinnedMood", "").trim()
+                    pipPinnedMood = if (rawMood.isEmpty() || MascotView.Mood.entries.any { it.name == rawMood }) {
+                        rawMood
+                    } else {
+                        ""
+                    }
+                }
+                if (o.has("pipName")) {
+                    pipName = o.optString("pipName", "Pip").trim().take(16).ifBlank { "Pip" }
+                }
+                if (o.has("pipInteractionCount")) {
+                    pipInteractionCount = o.optInt("pipInteractionCount", pipInteractionCount).coerceIn(0, 999_999)
+                }
+                o.optString("drawerLayoutMode").takeIf { it.isNotEmpty() }?.let { n ->
+                    DrawerLayoutMode.entries.firstOrNull { it.name == n }?.let { drawerLayoutMode = it }
+                }
+                if (o.has("showDrawerRecents")) showDrawerRecents = o.optBoolean("showDrawerRecents", showDrawerRecents)
+                if (o.has("tactileSound")) tactileSound = o.optBoolean("tactileSound", tactileSound)
+                if (o.has("nightDimDots")) nightDimDots = o.optBoolean("nightDimDots", nightDimDots)
+                if (o.has("focusMode")) focusMode = o.optBoolean("focusMode", focusMode)
+                if (o.has("weatherCity")) weatherCity = o.optString("weatherCity", "").trim().take(80)
+                if (o.has("essentialNote")) essentialNote = o.optString("essentialNote", "").take(2000)
+                if (o.has("clockFaceMode")) clockFaceMode = o.optInt("clockFaceMode", 0).coerceIn(0, 4)
+                if (o.has("worldClockZoneId")) {
+                    val z = o.optString("worldClockZoneId", "UTC").trim()
+                    if (isValidZoneId(z)) worldClockZoneId = z
+                }
+                o.optString("swipeDownAction").takeIf { it.isNotEmpty() }?.let { n ->
+                    GestureAction.entries.firstOrNull { it.name == n }?.let { swipeDownAction = it }
+                }
+                o.optString("doubleTapAction").takeIf { it.isNotEmpty() }?.let { n ->
+                    GestureAction.entries.firstOrNull { it.name == n }?.let { doubleTapAction = it }
+                }
+                o.optString("pinchAction").takeIf { it.isNotEmpty() }?.let { n ->
+                    GestureAction.entries.firstOrNull { it.name == n }?.let { pinchAction = it }
+                }
+                if (o.has("habitTitle")) habitTitle = o.optString("habitTitle", "FOCUS").trim().take(32)
+                o.optJSONArray("habitDates")?.let { arr ->
                     val cap = arr.length().coerceAtMost(500)
-                    hiddenPackages = (0 until cap)
+                    habitDates = (0 until cap)
+                        .mapNotNull { arr.optString(it).trim().takeIf { s -> HABIT_DATE_REGEX.matches(s) } }
+                        .toSet()
+                }
+
+                if (decryptedVault != null) {
+                    hiddenPackages = decryptedVault.hiddenPackages
+                } else if (allowLegacyPlaintextVault) {
+                    o.optJSONArray("hiddenPackages")?.let { arr ->
+                        val cap = arr.length().coerceAtMost(500)
+                        hiddenPackages = (0 until cap)
+                            .mapNotNull { arr.optString(it).trim().takeIf { s -> PACKAGE_REGEX.matches(s) } }
+                            .toSet()
+                    }
+                }
+
+                val currentHidden = hiddenPackages
+                o.optJSONObject("customAppLabels")?.let { obj ->
+                    val preservedHiddenLabels = if (decryptedVault == null) {
+                        customAppLabels.filterKeys { it.substringBefore('/') in currentHidden }
+                    } else {
+                        emptyMap()
+                    }
+                    val m = LinkedHashMap<String, String>(preservedHiddenLabels)
+                    val keys = obj.keys()
+                    while (keys.hasNext() && m.size < 500) {
+                        val k = keys.next()
+                        val pkg = k.substringBefore('/')
+                        if (k.length <= 256 && PACKAGE_REGEX.matches(pkg) && pkg !in currentHidden) {
+                            val v = obj.optString(k, "").trim().take(64)
+                            if (v.isNotBlank()) m[k] = v
+                        }
+                    }
+                    if (decryptedVault != null && decryptedVault.hiddenLabels.isNotEmpty()) {
+                        m.putAll(decryptedVault.hiddenLabels)
+                    }
+                    customAppLabels = m
+                } ?: run {
+                    if (decryptedVault != null && decryptedVault.hiddenLabels.isNotEmpty()) {
+                        customAppLabels = customAppLabels + decryptedVault.hiddenLabels
+                    }
+                }
+
+                if (o.has("maxAppComponent")) {
+                    val rawComp = o.optString("maxAppComponent", "").trim().take(256)
+                    maxAppComponent = if (rawComp.isNotEmpty() && rawComp.substringBefore('/') !in currentHidden) {
+                        rawComp
+                    } else {
+                        ""
+                    }
+                }
+                if (o.has("quickFolderTitle")) {
+                    quickFolderTitle = o.optString("quickFolderTitle", "ESSENTIALS").trim().take(32)
+                }
+                o.optJSONArray("quickFolderApps")?.let { arr ->
+                    val cap = arr.length().coerceAtMost(24)
+                    quickFolderApps = (0 until cap)
+                        .mapNotNull { arr.optString(it).trim().take(256).takeIf(String::isNotBlank) }
+                        .filter { it.substringBefore('/') !in currentHidden }
+                }
+                o.optJSONObject("widgetSurfaces")?.let { obj ->
+                    val m = LinkedHashMap<String, String>()
+                    val keys = obj.keys()
+                    while (keys.hasNext() && m.size < 100) {
+                        val k = keys.next()
+                        val v = obj.optString(k, "")
+                        if (k.length <= 64 && AccentTheme.WidgetSurface.entries.any { it.name == v }) {
+                            m[k] = v
+                        }
+                    }
+                    val encoded = encodeStringMap(m)
+                    cacheWidgetSurfaces = ParsedCache(encoded, m)
+                    putStr(K_WIDGET_SURFACES, encoded)
+                }
+                if (o.has("deskKeepAwake")) deskKeepAwake = o.optBoolean("deskKeepAwake", deskKeepAwake)
+                if (o.has("deskBurnInShift")) deskBurnInShift = o.optBoolean("deskBurnInShift", deskBurnInShift)
+                if (o.has("deskMode")) deskMode = o.optInt("deskMode", deskMode).coerceIn(0, 3)
+                if (o.has("kineticMode")) kineticMode = o.optInt("kineticMode", kineticMode).coerceIn(0, 2)
+                if (o.has("soundscapePreset")) soundscapePreset = o.optInt("soundscapePreset", soundscapePreset).coerceIn(1, 3)
+                if (o.has("deskGlyphPattern")) deskGlyphPattern = o.optInt("deskGlyphPattern", deskGlyphPattern).coerceIn(0, 3)
+                if (o.has("soundscapeGain")) soundscapeGain = o.optInt("soundscapeGain", 70).coerceIn(25, 100) / 100f
+                if (o.has("habitBestStreak")) habitBestStreak = o.optInt("habitBestStreak", habitBestStreak).coerceIn(0, 3650)
+                if (o.has("focusAutoSound")) focusAutoSound = o.optBoolean("focusAutoSound", focusAutoSound)
+                if (o.has("focusSessionsDate")) {
+                    val d = o.optString("focusSessionsDate", "").trim()
+                    if (d.isEmpty() || HABIT_DATE_REGEX.matches(d)) focusSessionsDate = d
+                }
+                if (o.has("focusSessionsCount")) focusSessionsCount = o.optInt("focusSessionsCount", focusSessionsCount).coerceIn(0, 500)
+                if (o.has("focusMinutesToday")) focusMinutesToday = o.optInt("focusMinutesToday", focusMinutesToday).coerceIn(0, 1440)
+                if (o.has("ultraEcoMode")) ultraEcoMode = o.optBoolean("ultraEcoMode", ultraEcoMode)
+                o.optString("homeMode").takeIf { it.isNotEmpty() }?.let { n ->
+                    com.nothinglauncher.mindful.FocusModes.HomeMode.entries.firstOrNull { it.name == n }?.let { homeMode = it }
+                }
+                if (o.has("autoScheduleModes")) autoScheduleModes = o.optBoolean("autoScheduleModes", autoScheduleModes)
+                if (o.has("dailyIntention")) dailyIntention = o.optString("dailyIntention", "").trim().take(72)
+                if (o.has("dailyIntentionDate")) {
+                    val d = o.optString("dailyIntentionDate", "").trim()
+                    if (d.isEmpty() || HABIT_DATE_REGEX.matches(d)) dailyIntentionDate = d
+                }
+                if (o.has("mindfulPauseEnabled")) mindfulPauseEnabled = o.optBoolean("mindfulPauseEnabled", mindfulPauseEnabled)
+                if (o.has("mindfulPauseSeconds")) mindfulPauseSeconds = o.optInt("mindfulPauseSeconds", mindfulPauseSeconds).coerceIn(2, 15)
+                if (o.has("mindfulStrengthenInModes")) mindfulStrengthenInModes = o.optBoolean("mindfulStrengthenInModes", mindfulStrengthenInModes)
+                o.optJSONArray("mindfulPackages")?.let { arr ->
+                    val cap = arr.length().coerceAtMost(300)
+                    mindfulPackages = (0 until cap)
                         .mapNotNull { arr.optString(it).trim().takeIf { s -> PACKAGE_REGEX.matches(s) } }
                         .toSet()
                 }
-            }
-
-            val currentHidden = hiddenPackages
-            o.optJSONObject("customAppLabels")?.let { obj ->
-                val preservedHiddenLabels = if (decryptedVault == null) {
-                    customAppLabels.filterKeys { it.substringBefore('/') in currentHidden }
-                } else {
-                    emptyMap()
+                if (o.has("mindfulTotalSaved")) mindfulTotalSaved = o.optInt("mindfulTotalSaved", mindfulTotalSaved).coerceIn(0, 999_999)
+                if (o.has("lockHomeLayout")) lockHomeLayout = o.optBoolean("lockHomeLayout", lockHomeLayout)
+                if (o.has("bentoStackPage")) bentoStackPage = o.optInt("bentoStackPage", bentoStackPage).coerceIn(0, 4)
+                o.optJSONArray("bentoStackPages")?.let { arr ->
+                    val list = (0 until arr.length().coerceAtMost(8)).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
+                    if (list.isNotEmpty()) bentoStackPages = list
                 }
-                val m = LinkedHashMap<String, String>(preservedHiddenLabels)
-                val keys = obj.keys()
-                while (keys.hasNext() && m.size < 500) {
-                    val k = keys.next()
-                    val pkg = k.substringBefore('/')
-                    if (k.length <= 256 && PACKAGE_REGEX.matches(pkg) && pkg !in currentHidden) {
-                        val v = obj.optString(k, "").trim().take(64)
-                        if (v.isNotBlank()) m[k] = v
+                o.optJSONObject("customAppIcons")?.let { obj ->
+                    val preservedHiddenIcons = if (decryptedVault == null) {
+                        customAppIcons.filterKeys { it.substringBefore('/') in currentHidden }
+                    } else {
+                        emptyMap()
+                    }
+                    val m = LinkedHashMap<String, String>(preservedHiddenIcons)
+                    val keys = obj.keys()
+                    while (keys.hasNext() && m.size < 500) {
+                        val k = keys.next()
+                        val pkg = k.substringBefore('/')
+                        if (k.length <= 256 && PACKAGE_REGEX.matches(pkg) && pkg !in currentHidden) {
+                            val v = obj.optString(k, "").trim().take(180)
+                            if (v.contains('|')) m[k] = v
+                        }
+                    }
+                    if (decryptedVault != null && decryptedVault.hiddenIcons.isNotEmpty()) {
+                        m.putAll(decryptedVault.hiddenIcons)
+                    }
+                    customAppIcons = m
+                } ?: run {
+                    if (decryptedVault != null && decryptedVault.hiddenIcons.isNotEmpty()) {
+                        customAppIcons = customAppIcons + decryptedVault.hiddenIcons
                     }
                 }
-                if (decryptedVault != null && decryptedVault.hiddenLabels.isNotEmpty()) {
-                    m.putAll(decryptedVault.hiddenLabels)
-                }
-                customAppLabels = m
-            } ?: run {
-                if (decryptedVault != null && decryptedVault.hiddenLabels.isNotEmpty()) {
-                    customAppLabels = customAppLabels + decryptedVault.hiddenLabels
-                }
-            }
-
-            if (o.has("maxAppComponent")) {
-                val rawComp = o.optString("maxAppComponent", "").trim().take(256)
-                maxAppComponent = if (rawComp.isNotEmpty() && rawComp.substringBefore('/') !in currentHidden) {
-                    rawComp
-                } else {
-                    ""
-                }
-            }
-            if (o.has("quickFolderTitle")) {
-                quickFolderTitle = o.optString("quickFolderTitle", "ESSENTIALS").trim().take(32)
-            }
-            o.optJSONArray("quickFolderApps")?.let { arr ->
-                val cap = arr.length().coerceAtMost(24)
-                quickFolderApps = (0 until cap)
-                    .mapNotNull { arr.optString(it).trim().take(256).takeIf(String::isNotBlank) }
-                    .filter { it.substringBefore('/') !in currentHidden }
-            }
-            o.optJSONObject("widgetSurfaces")?.let { obj ->
-                val m = LinkedHashMap<String, String>()
-                val keys = obj.keys()
-                while (keys.hasNext() && m.size < 100) {
-                    val k = keys.next()
-                    val v = obj.optString(k, "")
-                    if (k.length <= 64 && AccentTheme.WidgetSurface.entries.any { it.name == v }) {
-                        m[k] = v
-                    }
-                }
-                val encoded = encodeStringMap(m)
-                cacheWidgetSurfaces = ParsedCache(encoded, m)
-                putStr(K_WIDGET_SURFACES, encoded)
-            }
-            if (o.has("deskKeepAwake")) deskKeepAwake = o.optBoolean("deskKeepAwake", deskKeepAwake)
-            if (o.has("deskBurnInShift")) deskBurnInShift = o.optBoolean("deskBurnInShift", deskBurnInShift)
-            if (o.has("deskMode")) deskMode = o.optInt("deskMode", deskMode).coerceIn(0, 3)
-            if (o.has("kineticMode")) kineticMode = o.optInt("kineticMode", kineticMode).coerceIn(0, 2)
-            if (o.has("soundscapePreset")) soundscapePreset = o.optInt("soundscapePreset", soundscapePreset).coerceIn(1, 3)
-            if (o.has("deskGlyphPattern")) deskGlyphPattern = o.optInt("deskGlyphPattern", deskGlyphPattern).coerceIn(0, 3)
-            if (o.has("soundscapeGain")) soundscapeGain = o.optInt("soundscapeGain", 70).coerceIn(25, 100) / 100f
-            if (o.has("habitBestStreak")) habitBestStreak = o.optInt("habitBestStreak", habitBestStreak).coerceIn(0, 3650)
-            if (o.has("focusAutoSound")) focusAutoSound = o.optBoolean("focusAutoSound", focusAutoSound)
-            if (o.has("focusSessionsDate")) {
-                val d = o.optString("focusSessionsDate", "").trim()
-                if (d.isEmpty() || HABIT_DATE_REGEX.matches(d)) focusSessionsDate = d
-            }
-            if (o.has("focusSessionsCount")) focusSessionsCount = o.optInt("focusSessionsCount", focusSessionsCount).coerceIn(0, 500)
-            if (o.has("focusMinutesToday")) focusMinutesToday = o.optInt("focusMinutesToday", focusMinutesToday).coerceIn(0, 1440)
-            if (o.has("ultraEcoMode")) ultraEcoMode = o.optBoolean("ultraEcoMode", ultraEcoMode)
-            o.optString("homeMode").takeIf { it.isNotEmpty() }?.let { n ->
-                com.nothinglauncher.mindful.FocusModes.HomeMode.entries.firstOrNull { it.name == n }?.let { homeMode = it }
-            }
-            if (o.has("autoScheduleModes")) autoScheduleModes = o.optBoolean("autoScheduleModes", autoScheduleModes)
-            if (o.has("dailyIntention")) dailyIntention = o.optString("dailyIntention", "").trim().take(72)
-            if (o.has("dailyIntentionDate")) {
-                val d = o.optString("dailyIntentionDate", "").trim()
-                if (d.isEmpty() || HABIT_DATE_REGEX.matches(d)) dailyIntentionDate = d
-            }
-            if (o.has("mindfulPauseEnabled")) mindfulPauseEnabled = o.optBoolean("mindfulPauseEnabled", mindfulPauseEnabled)
-            if (o.has("mindfulPauseSeconds")) mindfulPauseSeconds = o.optInt("mindfulPauseSeconds", mindfulPauseSeconds).coerceIn(2, 15)
-            if (o.has("mindfulStrengthenInModes")) mindfulStrengthenInModes = o.optBoolean("mindfulStrengthenInModes", mindfulStrengthenInModes)
-            o.optJSONArray("mindfulPackages")?.let { arr ->
-                val cap = arr.length().coerceAtMost(300)
-                mindfulPackages = (0 until cap)
-                    .mapNotNull { arr.optString(it).trim().takeIf { s -> PACKAGE_REGEX.matches(s) } }
-                    .toSet()
-            }
-            if (o.has("mindfulTotalSaved")) mindfulTotalSaved = o.optInt("mindfulTotalSaved", mindfulTotalSaved).coerceIn(0, 999_999)
-            if (o.has("lockHomeLayout")) lockHomeLayout = o.optBoolean("lockHomeLayout", lockHomeLayout)
-            if (o.has("bentoStackPage")) bentoStackPage = o.optInt("bentoStackPage", bentoStackPage).coerceIn(0, 4)
-            o.optJSONArray("bentoStackPages")?.let { arr ->
-                val list = (0 until arr.length().coerceAtMost(8)).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
-                if (list.isNotEmpty()) bentoStackPages = list
-            }
-            o.optJSONObject("customAppIcons")?.let { obj ->
-                val preservedHiddenIcons = if (decryptedVault == null) {
-                    customAppIcons.filterKeys { it.substringBefore('/') in currentHidden }
-                } else {
-                    emptyMap()
-                }
-                val m = LinkedHashMap<String, String>(preservedHiddenIcons)
-                val keys = obj.keys()
-                while (keys.hasNext() && m.size < 500) {
-                    val k = keys.next()
-                    val pkg = k.substringBefore('/')
-                    if (k.length <= 256 && PACKAGE_REGEX.matches(pkg) && pkg !in currentHidden) {
-                        val v = obj.optString(k, "").trim().take(180)
-                        if (v.contains('|')) m[k] = v
-                    }
-                }
-                customAppIcons = m
             }
             ImportStatus.SUCCESS
         } catch (_: Exception) {
@@ -1024,11 +1080,15 @@ class NothingPrefs private constructor(context: Context) {
         }
     }
 
-    fun addListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
-        sp?.registerOnSharedPreferenceChangeListener(listener)
+    fun addListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        if (sp != null) sp.registerOnSharedPreferenceChangeListener(listener)
+        else memListeners.add(listener)
+    }
 
-    fun removeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
-        sp?.unregisterOnSharedPreferenceChangeListener(listener)
+    fun removeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        if (sp != null) sp.unregisterOnSharedPreferenceChangeListener(listener)
+        else memListeners.remove(listener)
+    }
 
     enum class Background { DOTS, BLACK, WALLPAPER, SILK }
 
@@ -1056,15 +1116,15 @@ class NothingPrefs private constructor(context: Context) {
     enum class GestureAction { NONE, NOTIFICATIONS, SEARCH, ESSENTIAL_SPACE, DESK_HUD, LOCK_SCREEN, CUSTOMIZE, VAULT }
 
     companion object {
-        private const val K_DESK_KEEP_AWAKE = "v14_desk_keep_awake"
-        private const val K_DESK_BURN_IN_SHIFT = "v14_desk_burn_in_shift"
-        private const val K_DESK_MODE = "v14_desk_mode"
+        internal const val K_DESK_KEEP_AWAKE = "v14_desk_keep_awake"
+        internal const val K_DESK_BURN_IN_SHIFT = "v14_desk_burn_in_shift"
+        internal const val K_DESK_MODE = "v14_desk_mode"
         private const val FILE = "not_a_thing"
         private val NULL = Any()
-        private const val K_WEATHER_CITY = "weather_city"
-        private const val K_WEATHER_CACHE = "weather_cache"
+        internal const val K_WEATHER_CITY = "weather_city"
+        internal const val K_WEATHER_CACHE = "weather_cache"
         internal const val K_BACKGROUND = "background"
-        private const val K_SECONDS = "show_seconds"
+        internal const val K_SECONDS = "show_seconds"
         private const val K_ICONS_NIGHT = "icons_rendered_night"
         private const val K_TILES_PLACED = "default_tiles_placed"
         private const val K_DEFAULTS_APPLIED = "defaults_applied_v11"
@@ -1073,9 +1133,9 @@ class NothingPrefs private constructor(context: Context) {
         private const val K_EXIT_CHECK = "last_exit_check"
 
         internal const val K_ACCENT_PALETTE = "v13_accent_palette"
-        private const val K_ICON_STYLE = "v13_icon_style"
+        internal const val K_ICON_STYLE = "v13_icon_style"
         internal const val K_ICON_SHAPE = "v18_icon_shape"
-        private const val K_ICON_PACK = "v13_icon_pack"
+        internal const val K_ICON_PACK = "v13_icon_pack"
         internal const val K_HIDE_HOME_LABELS = "v13_hide_home_labels"
         internal const val K_SHOW_SEARCH_PILL = "v13_show_search_pill"
         internal const val K_SHOW_MASCOT = "v22_show_mascot"
@@ -1096,46 +1156,46 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_PIP_LAST_GREET_DATE = "v23_7_pip_last_greet_date"
         internal const val K_DRAWER_MODE = "v13_drawer_mode"
         internal const val K_DRAWER_RECENTS = "v13_drawer_recents"
-        private const val K_TACTILE_SOUND = "v13_tactile_sound"
+        internal const val K_TACTILE_SOUND = "v13_tactile_sound"
         internal const val K_NIGHT_DIM = "v13_night_dim"
         internal const val K_FOCUS_MODE = "v13_focus_mode"
         internal const val K_CAFFEINE = "v13_caffeine"
-        private const val K_ESSENTIAL_NOTE = "v13_essential_note"
-        private const val K_CLOCK_FACE = "v13_clock_face"
-        private const val K_WORLD_ZONE = "v13_world_zone"
+        internal const val K_ESSENTIAL_NOTE = "v13_essential_note"
+        internal const val K_CLOCK_FACE = "v13_clock_face"
+        internal const val K_WORLD_ZONE = "v13_world_zone"
         private const val K_GESTURE_DOWN = "v13_gesture_down"
         private const val K_GESTURE_DOUBLE_TAP = "v13_gesture_double_tap"
         private const val K_GESTURE_PINCH = "v13_gesture_pinch"
         private const val K_ONBOARDING_DONE = "v13_onboarding_done"
-        private const val K_HABIT_TITLE = "v13_habit_title"
-        private const val K_HABIT_DATES = "v13_habit_dates"
+        internal const val K_HABIT_TITLE = "v13_habit_title"
+        internal const val K_HABIT_DATES = "v13_habit_dates"
         internal const val K_HIDDEN_PACKAGES = "v13_hidden_packages"
         internal const val K_CUSTOM_LABELS = "v13_custom_labels"
         internal const val K_RECENT_APPS = "v13_recent_apps"
-        private const val K_TIMER_DURATION = "v13_timer_duration"
-        private const val K_TIMER_REMAINING = "v13_timer_remaining"
-        private const val K_TIMER_END_AT = "v13_timer_end_at"
-        private const val K_TIMER_RUNNING = "v13_timer_running"
-        private const val K_TIMER_STOPWATCH = "v13_timer_stopwatch"
-        private const val K_SW_ACCUM = "v13_sw_accum"
-        private const val K_SW_START = "v13_sw_start"
-        private const val K_MAX_APP = "v13_max_app"
-        private const val K_FOLDER_TITLE = "v13_folder_title"
-        private const val K_FOLDER_APPS = "v13_folder_apps"
+        internal const val K_TIMER_DURATION = "v13_timer_duration"
+        internal const val K_TIMER_REMAINING = "v13_timer_remaining"
+        internal const val K_TIMER_END_AT = "v13_timer_end_at"
+        internal const val K_TIMER_RUNNING = "v13_timer_running"
+        internal const val K_TIMER_STOPWATCH = "v13_timer_stopwatch"
+        internal const val K_SW_ACCUM = "v13_sw_accum"
+        internal const val K_SW_START = "v13_sw_start"
+        internal const val K_MAX_APP = "v13_max_app"
+        internal const val K_FOLDER_TITLE = "v13_folder_title"
+        internal const val K_FOLDER_APPS = "v13_folder_apps"
         internal const val K_WIDGET_SURFACES = "v13_widget_surfaces"
-        private const val K_KINETIC_MODE = "v14_kinetic_mode"
-        private const val K_SOUNDSCAPE_PRESET = "v14_soundscape_preset"
-        private const val K_DESK_GLYPH_PATTERN = "v16_desk_glyph_pattern"
-        private const val K_SOUNDSCAPE_GAIN = "v16_soundscape_gain"
-        private const val K_HABIT_BEST_STREAK = "v16_habit_best_streak"
-        private const val K_FOCUS_AUTO_SOUND = "v16_focus_auto_sound"
-        private const val K_FOCUS_SESSIONS_DATE = "v16_focus_sessions_date"
-        private const val K_FOCUS_SESSIONS_COUNT = "v16_focus_sessions_count"
-        private const val K_FOCUS_MINUTES_TODAY = "v16_focus_minutes_today"
+        internal const val K_KINETIC_MODE = "v14_kinetic_mode"
+        internal const val K_SOUNDSCAPE_PRESET = "v14_soundscape_preset"
+        internal const val K_DESK_GLYPH_PATTERN = "v16_desk_glyph_pattern"
+        internal const val K_SOUNDSCAPE_GAIN = "v16_soundscape_gain"
+        internal const val K_HABIT_BEST_STREAK = "v16_habit_best_streak"
+        internal const val K_FOCUS_AUTO_SOUND = "v16_focus_auto_sound"
+        internal const val K_FOCUS_SESSIONS_DATE = "v16_focus_sessions_date"
+        internal const val K_FOCUS_SESSIONS_COUNT = "v16_focus_sessions_count"
+        internal const val K_FOCUS_MINUTES_TODAY = "v16_focus_minutes_today"
         private const val K_LOCK_HOME = "v17_lock_home"
-        private const val K_CUSTOM_ICONS = "v17_custom_icons"
+        internal const val K_CUSTOM_ICONS = "v17_custom_icons"
         internal const val K_BENTO_PAGE = "v17_bento_page"
-        private const val K_BENTO_PAGES = "v17_bento_pages"
+        internal const val K_BENTO_PAGES = "v17_bento_pages"
 
         internal const val K_ULTRA_ECO = "v25_ultra_eco"
         internal const val K_HOME_MODE = "v25_home_mode"

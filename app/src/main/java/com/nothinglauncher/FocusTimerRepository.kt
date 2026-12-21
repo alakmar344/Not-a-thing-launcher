@@ -30,12 +30,12 @@ object FocusTimerRepository {
     @Volatile
     private var autoSoundStartedByTimer = false
 
-    private val DATE_FMT_TL = object : ThreadLocal<SimpleDateFormat>() {
-        override fun initialValue(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    init {
+        FocusSoundEngine.setManualSwitchListener { autoSoundStartedByTimer = false }
     }
 
     fun todayKey(nowMs: Long = System.currentTimeMillis()): String =
-        DATE_FMT_TL.get()!!.format(Date(nowMs))
+        com.nothinglauncher.core.SystemEventHub.dayKey(nowMs)
 
     fun todayStats(context: Context, nowMs: Long = System.currentTimeMillis()): Pair<Int, Int> {
         val p = NothingPrefs.get(context)
@@ -59,14 +59,15 @@ object FocusTimerRepository {
         }
     }
 
-    private fun startAutoSoundIfEnabled(p: NothingPrefs) {
+    private fun startAutoSoundIfEnabled(context: Context, p: NothingPrefs) {
         if (!p.focusAutoSound) return
         val profile = when (p.soundscapePreset) {
             2 -> FocusSoundEngine.Profile.RAIN
             3 -> FocusSoundEngine.Profile.GAMMA_40HZ
             else -> FocusSoundEngine.Profile.BROWN
         }
-        FocusSoundEngine.setProfile(profile)
+        FocusSoundEngine.setContext(context)
+        FocusSoundEngine.setProfile(profile, fromTimer = true)
         autoSoundStartedByTimer = true
     }
 
@@ -117,7 +118,9 @@ object FocusTimerRepository {
             }
         }
         if (justCompleted) {
+            com.nothinglauncher.core.TactileEngine.play(context, com.nothinglauncher.core.TactileEngine.Cue.FOCUS_BELL)
             PipInteractions.notifyCelebrate()
+            notifyListeners()
         }
         val totalSec = ((rem + 999L) / 1000L).toInt()
         val mins = totalSec / 60
@@ -163,43 +166,49 @@ object FocusTimerRepository {
 
     fun toggleStartPause(context: Context, nowMs: Long = System.currentTimeMillis()) {
         val p = NothingPrefs.get(context)
-        if (p.timerStopwatchMode) {
-            if (p.timerRunning) {
-                val add = if (p.stopwatchStartMs > 0L) (nowMs - p.stopwatchStartMs).coerceAtLeast(0L) else 0L
-                p.stopwatchAccumMs += add
-                p.stopwatchStartMs = 0L
-                p.timerRunning = false
-                stopAutoSoundIfOwned()
+        var startSound = false
+        synchronized(sessionLock) {
+            if (p.timerStopwatchMode) {
+                if (p.timerRunning) {
+                    val add = if (p.stopwatchStartMs > 0L) (nowMs - p.stopwatchStartMs).coerceAtLeast(0L) else 0L
+                    p.stopwatchAccumMs += add
+                    p.stopwatchStartMs = 0L
+                    p.timerRunning = false
+                    stopAutoSoundIfOwned()
+                } else {
+                    p.stopwatchStartMs = nowMs
+                    p.timerRunning = true
+                }
             } else {
-                p.stopwatchStartMs = nowMs
-                p.timerRunning = true
-            }
-        } else {
-            if (p.timerRunning) {
-                p.timerRemainingMs = (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
-                p.timerRunning = false
-                stopAutoSoundIfOwned()
-            } else {
-                val base = if (p.timerRemainingMs <= 0L) p.timerDurationMs else p.timerRemainingMs
-                p.timerRemainingMs = base
-                p.timerEndAtMs = nowMs + base
-                p.timerRunning = true
-                startAutoSoundIfEnabled(p)
+                if (p.timerRunning) {
+                    p.timerRemainingMs = (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
+                    p.timerRunning = false
+                    stopAutoSoundIfOwned()
+                } else {
+                    val base = if (p.timerRemainingMs <= 0L) p.timerDurationMs else p.timerRemainingMs
+                    p.timerRemainingMs = base
+                    p.timerEndAtMs = nowMs + base
+                    p.timerRunning = true
+                    startSound = true
+                }
             }
         }
+        if (startSound) startAutoSoundIfEnabled(context, p)
         notifyListeners()
     }
 
     fun reset(context: Context) {
         val p = NothingPrefs.get(context)
-        p.timerRunning = false
-        stopAutoSoundIfOwned()
-        if (p.timerStopwatchMode) {
-            p.stopwatchAccumMs = 0L
-            p.stopwatchStartMs = 0L
-        } else {
-            p.timerRemainingMs = p.timerDurationMs
-            p.timerEndAtMs = 0L
+        synchronized(sessionLock) {
+            p.timerRunning = false
+            stopAutoSoundIfOwned()
+            if (p.timerStopwatchMode) {
+                p.stopwatchAccumMs = 0L
+                p.stopwatchStartMs = 0L
+            } else {
+                p.timerRemainingMs = p.timerDurationMs
+                p.timerEndAtMs = 0L
+            }
         }
         notifyListeners()
     }

@@ -116,18 +116,24 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
             }
             Intents.start(ctx, intent, it)
         }
-        val prefs = com.nothinglauncher.NothingPrefs.get(ctx)
-        val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bind()
-        }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                }
                 bind()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
-                prefs.removeListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = null
             }
         })
         bind()

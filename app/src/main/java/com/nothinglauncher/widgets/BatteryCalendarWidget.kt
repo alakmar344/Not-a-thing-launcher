@@ -103,9 +103,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) = bindCalendar()
         }
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (row.isAttachedToWindow) bindCalendar()
-        }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         var receiverRegistered = false
         fun syncReceiver() {
             val want = row.isAttachedToWindow &&
@@ -133,7 +131,15 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
         val visibilityListener = { syncReceiver() }
         row.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                ) {
+                    if (row.isAttachedToWindow) row.post { if (row.isAttachedToWindow) bindCalendar() }
+                }
                 com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
                 syncReceiver()
                 bindCalendar()
@@ -141,7 +147,8 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
 
             override fun onViewDetachedFromWindow(v: View) {
                 com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
-                prefs.removeListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = null
                 if (receiverRegistered) {
                     try { ctx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
                     receiverRegistered = false

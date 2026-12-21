@@ -67,13 +67,20 @@ class NothingSearchAlgorithm(
                 val topInfos = arrayOfNulls<com.android.launcher3.model.data.AppInfo>(MAX_APP_RESULTS)
                 val topScores = IntArray(MAX_APP_RESULTS)
                 var topCount = 0
+                val customLabels = prefs.customAppLabels
                 val data = apps.data
                 for (i in 0 until data.size) {
                     val info = data[i]
                     val pkg = info.componentName?.packageName
                     if (pkg != null && hidden.contains(pkg)) continue
                     val title = info.title?.toString() ?: continue
-                    val score = CommandEngine.scoreApp(trimmed, title)
+                    val compKey = info.componentName?.flattenToString()
+                    val custom = compKey?.let { customLabels[it] }
+                    val score = if (!custom.isNullOrBlank()) {
+                        maxOf(CommandEngine.scoreApp(trimmed, custom), CommandEngine.scoreApp(trimmed, title))
+                    } else {
+                        CommandEngine.scoreApp(trimmed, title)
+                    }
                     if (score <= 0) continue
                     if (topCount < MAX_APP_RESULTS || score > topScores[topCount - 1]) {
                         val limit = if (topCount < MAX_APP_RESULTS) topCount++ else MAX_APP_RESULTS - 1

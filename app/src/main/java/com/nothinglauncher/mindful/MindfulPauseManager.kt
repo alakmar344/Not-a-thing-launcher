@@ -219,21 +219,27 @@ object MindfulPauseManager {
         breathRing.centerLabel = waitSec.toString()
         cueTv.setText(R.string.nt_mindful_inhale)
 
+        val animateRing = com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+        val stepMs = if (animateRing) FRAME_STEP_MS else 500L
+
         val tickRunnable = object : Runnable {
             override fun run() {
                 if (dismissed || !dialog.isShowing) return
                 val elapsed = (SystemClock.uptimeMillis() - startUptime).coerceAtLeast(0L)
                 val progress = (elapsed.toFloat() / waitMs.toFloat()).coerceIn(0f, 1f)
                 breathRing.countdownProgress = progress
-                // Smooth inhale/exhale sine curve across the pause duration
-                val wave = 0.5f - 0.5f * kotlin.math.cos(progress * Math.PI * 2.0).toFloat()
-                breathRing.breathPhase = wave
+                // Smooth inhale/exhale sine curve across the pause duration (static when reduced motion is on)
+                breathRing.breathPhase = if (animateRing) {
+                    0.5f - 0.5f * kotlin.math.cos(progress * Math.PI * 2.0).toFloat()
+                } else {
+                    0.25f
+                }
                 val remSec = ceil(((waitMs - elapsed).coerceAtLeast(0L)) / 1000.0).toInt()
                 if (progress < 1f) {
                     breathRing.centerLabel = remSec.toString()
                     cueTv.setText(if (progress < 0.52f) R.string.nt_mindful_inhale else R.string.nt_mindful_exhale)
                     openBtn.text = context.getString(R.string.nt_mindful_breathe_wait, remSec)
-                    handler.postDelayed(this, FRAME_STEP_MS)
+                    handler.postDelayed(this, stepMs)
                 } else {
                     unlocked = true
                     breathRing.breathPhase = 0.15f
@@ -506,8 +512,12 @@ object MindfulPauseManager {
             }
             val loaded = map.entries.map { it.key to it.value }
             Executors.MAIN_EXECUTOR.execute {
-                allApps = loaded
-                if (dialog.isShowing) renderList(searchBox.text?.toString().orEmpty())
+                val hostAlive = context !is android.app.Activity ||
+                    (!context.isFinishing && !context.isDestroyed)
+                if (hostAlive && dialog.isShowing) {
+                    allApps = loaded
+                    renderList(searchBox.text?.toString().orEmpty())
+                }
             }
         }
 

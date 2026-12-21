@@ -64,6 +64,7 @@ def parse_dex(d):
     n_str, o_str = u4(0x38), u4(0x3C)
     n_typ, o_typ = u4(0x40), u4(0x44)
     o_pro = u4(0x4C)
+    n_fld, o_fld = u4(0x50), u4(0x54)
     n_met, o_met = u4(0x58), u4(0x5C)
     n_cls, o_cls = u4(0x60), u4(0x64)
 
@@ -98,6 +99,7 @@ def parse_dex(d):
         sup = desc_to_name(typ(sup_idx)) if sup_idx != 0xFFFFFFFF else None
         ifaces = [desc_to_name(t) for t in type_list(u4(base + 12))]
         ctors = set()
+        fields = set()
         data = u4(base + 24)
         if data:
             o = data
@@ -105,9 +107,20 @@ def parse_dex(d):
             inf, o = _uleb(d, o)
             dm, o = _uleb(d, o)
             _vm, o = _uleb(d, o)
-            for _ in range(sf + inf):
-                _, o = _uleb(d, o)
-                _, o = _uleb(d, o)
+            fidx = 0
+            for _ in range(sf):
+                diff, o = _uleb(d, o)
+                _acc, o = _uleb(d, o)
+                fidx += diff
+                if fidx < n_fld:
+                    fields.add(string(u4(o_fld + 8 * fidx + 4)))
+            fidx = 0
+            for _ in range(inf):
+                diff, o = _uleb(d, o)
+                _acc, o = _uleb(d, o)
+                fidx += diff
+                if fidx < n_fld:
+                    fields.add(string(u4(o_fld + 8 * fidx + 4)))
             midx = 0
             for _ in range(dm):
                 diff, o = _uleb(d, o)
@@ -117,7 +130,7 @@ def parse_dex(d):
                 mbase = o_met + 8 * midx
                 if string(u4(mbase + 4)) == '<init>':
                     ctors.add(proto_sig(u2(mbase + 2)))
-        out[name] = {'super': sup, 'ifaces': ifaces, 'ctors': ctors,
+        out[name] = {'super': sup, 'ifaces': ifaces, 'ctors': ctors, 'fields': fields,
                      'abstract': bool(flags & 0x400) or bool(flags & 0x200)}
     undesugared = []
     for midx in range(n_met):
@@ -214,6 +227,14 @@ def main():
         for n in cands:
             if not classes[n]['abstract']:
                 need(n, NOARG_CTOR, RBO, f'Overrides.getObject({b}.class) fallback')
+
+    # 3. Direct reflective fields required by LauncherBridge.
+    search_cls = 'com.android.launcher3.allapps.search.AppsSearchContainerLayout'
+    checked += 1
+    if search_cls not in classes:
+        errors.append(f'{search_cls}: class missing from release dex (LauncherBridge.searchControllerField)')
+    elif 'mSearchBarController' not in classes[search_cls].get('fields', set()):
+        errors.append(f'{search_cls}: field mSearchBarController stripped/obfuscated (LauncherBridge.searchControllerField)')
 
     for e in errors:
         print('ERROR:', e)

@@ -36,6 +36,7 @@ class NothingFolderIcon @JvmOverloads constructor(
         private var glass: LiquidGlassDrawable? = null
         private var lastNight: Boolean? = null
         private var lastShape: NothingPrefs.IconShape? = null
+        private var lastBoxSize = 0
         private var restClipWidth = 0f
         private val clipBounds = RectF()
         private val tmpBounds = Rect()
@@ -77,9 +78,10 @@ class NothingFolderIcon @JvmOverloads constructor(
             }
             val night = LiquidGlassDrawable.isNight(ctx)
             val shape = NothingIconLogic.currentShape(ctx)
-            if (glass == null || lastNight != night || lastShape != shape) {
+            if (glass == null || lastNight != night || lastShape != shape || lastBoxSize != boxSize) {
                 lastNight = night
                 lastShape = shape
+                lastBoxSize = boxSize
                 val radius = if (shape == NothingPrefs.IconShape.CIRCLE) {
                     boxSize * 0.5f
                 } else {

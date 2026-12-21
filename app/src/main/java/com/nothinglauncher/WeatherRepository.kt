@@ -53,7 +53,7 @@ object WeatherRepository {
     private var running = false
     private var rerunRequested = false
     private val pendingCallbacks = ArrayList<(Weather?) -> Unit>()
-    private val lastAttempt = LongArray(1)
+    @Volatile private var lastAttemptMs = 0L
     private val listeners = CopyOnWriteArraySet<(Weather?) -> Unit>()
     private val cityGeneration = AtomicInteger(0)
 
@@ -102,7 +102,7 @@ object WeatherRepository {
         val now = System.currentTimeMillis()
         if (!force) {
             val cached = cached(prefs)
-            if (isFresh(cached) || now - lastAttempt[0] < RETRY_BACKOFF_MS) {
+            if (isFresh(cached) || now - lastAttemptMs < RETRY_BACKOFF_MS) {
                 callback(cached)
                 return
             }
@@ -115,7 +115,7 @@ object WeatherRepository {
                 shouldStart = false
             } else {
                 running = true
-                lastAttempt[0] = now
+                lastAttemptMs = now
                 shouldStart = true
             }
         }

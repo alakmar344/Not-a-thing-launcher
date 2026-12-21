@@ -9,10 +9,11 @@ import android.view.ViewGroup
 import com.android.launcher3.allapps.ActivityAllAppsContainerView
 import com.android.launcher3.allapps.search.AppsSearchContainerLayout
 import com.nothinglauncher.PipInteractions
+import com.nothinglauncher.core.LauncherBridge
 
 /**
  * Upgraded drawer Command Bar placed under [DrawerHeader].
- * Wires [NothingSearchAlgorithm] cleanly into Launcher3's `AppsSearchContainerLayout`.
+ * Wires [NothingSearchAlgorithm] cleanly into Launcher3's `AppsSearchContainerLayout` via [LauncherBridge].
  */
 class DrawerSearchBox @JvmOverloads constructor(
     context: Context,
@@ -32,39 +33,17 @@ class DrawerSearchBox @JvmOverloads constructor(
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
                 override fun afterTextChanged(s: Editable?) {
                     val len = s?.toString()?.trim()?.length ?: 0
-                    if (len == 0) {
-                        PipInteractions.notifySearch(0, hasSmartMatch = false, emptyResults = false)
-                    } else {
-                        PipInteractions.notifySearch(len, hasSmartMatch = false, emptyResults = false)
-                    }
+                    PipInteractions.notifySearch(len, hasSmartMatch = false, emptyResults = false)
                 }
             })
         }
-        // Swap stock DefaultAppSearchAlgorithm for NothingSearchAlgorithm using AllAppsSearchBarController's
-        // existing text watcher, IME editor listener, and callback wiring.
-        try {
-            val controller = SEARCH_CONTROLLER_FIELD?.get(this) as? com.android.launcher3.allapps.search.AllAppsSearchBarController
-            controller?.initialize(NothingSearchAlgorithm(context), this, com.android.launcher3.views.ActivityContext.lookupContext(context), this)
-        } catch (_: Throwable) {
-            // Graceful fallback to stock search algorithm if field signature ever changes.
-        }
+        // Swap stock DefaultAppSearchAlgorithm for NothingSearchAlgorithm through LauncherBridge.
+        LauncherBridge.installSearchAlgorithm(this, NothingSearchAlgorithm(context))
     }
 
     override fun clearSearchResult() {
         super.clearSearchResult()
         PipInteractions.notifySearch(0, hasSmartMatch = false, emptyResults = false)
-    }
-
-    private companion object {
-        val SEARCH_CONTROLLER_FIELD: java.lang.reflect.Field? by lazy {
-            try {
-                AppsSearchContainerLayout::class.java.getDeclaredField("mSearchBarController").apply {
-                    isAccessible = true
-                }
-            } catch (_: Throwable) {
-                null
-            }
-        }
     }
 
     override fun setInsets(insets: Rect) {

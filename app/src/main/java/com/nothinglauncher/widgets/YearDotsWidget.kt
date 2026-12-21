@@ -51,67 +51,37 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
             headerTitle.setTextColor(sc.textPrimary)
             headerSub.setTextColor(sc.textSecondary)
             headerTitle.text = if (showRemaining) {
-                "${p.totalDays - p.dayOfYear} days left"
+                ctx.getString(R.string.nt_year_days_left_fmt, p.totalDays - p.dayOfYear)
             } else {
-                "Day ${p.dayOfYear} / ${p.totalDays}"
+                ctx.getString(R.string.nt_year_day_fmt, p.dayOfYear, p.totalDays)
             }
             headerSub.text = "${p.percent}%"
             dots.applyColors(sc.onDot, sc.offDot, accent)
             dots.setProgress(p.dayOfYear, p.totalDays)
         }
 
-        val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            if (root.isAttachedToWindow) bind()
-        }
-        val themeListener: () -> Unit = {
-            if (root.isAttachedToWindow) bind()
-        }
-        val dateReceiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context?, intent: Intent?) = bind()
-        }
-        var receiverRegistered = false
-        fun syncReceiver() {
-            val want = root.isAttachedToWindow &&
-                root.windowVisibility == View.VISIBLE &&
-                root.isShown &&
-                com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(root)
-            if (want && !receiverRegistered) {
-                ContextCompat.registerReceiver(
-                    ctx,
-                    dateReceiver,
-                    IntentFilter().apply {
-                        addAction(Intent.ACTION_DATE_CHANGED)
-                        addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                    },
-                    ContextCompat.RECEIVER_NOT_EXPORTED
-                )
-                receiverRegistered = true
-                bind()
-            } else if (!want && receiverRegistered) {
-                try { ctx.unregisterReceiver(dateReceiver) } catch (_: IllegalArgumentException) {}
-                receiverRegistered = false
-            }
-        }
-        val visibilityListener = { syncReceiver() }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
+        val detachRollover = com.nothinglauncher.DayRolloverWatcher.attach(root) { bind() }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
-                AccentTheme.addThemeListener(themeListener)
-                com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
-                syncReceiver()
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                }
                 bind()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
-                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
-                prefs.removeListener(prefListener)
-                AccentTheme.removeThemeListener(themeListener)
-                if (receiverRegistered) {
-                    try { ctx.unregisterReceiver(dateReceiver) } catch (_: IllegalArgumentException) {}
-                    receiverRegistered = false
-                }
+                stateSub?.unsubscribe()
+                stateSub = null
             }
         })
+        root.setTag(R.id.nt_view_holder_tag, detachRollover)
         root.setOnClickListener {
             Tactile.tick(it)
             showRemaining = !showRemaining

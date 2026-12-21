@@ -112,6 +112,16 @@ class NothingLauncher : Launcher() {
     private var pipStage: PipStageOverlay? = null
     private var activeDragObj: com.android.launcher3.DropTarget.DragObject? = null
     private val dragScreenLoc = IntArray(2)
+    private var postureUnsub: (() -> Unit)? = null
+    private var scrollChainUnsub: (() -> Unit)? = null
+    private var hierarchyChainUnsub: (() -> Unit)? = null
+    private var dropTargetBarRef: java.lang.ref.WeakReference<View>? = null
+    private var lastConfigWidthDp = -1
+    private var lastConfigHeightDp = -1
+    private var lastConfigNight = -1
+    private val pendingRecreate = Runnable {
+        if (isResumedState && !isFinishing) recreate()
+    }
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
@@ -181,9 +191,8 @@ class NothingLauncher : Launcher() {
                     val needsRecreate = appliedBackground != null &&
                         (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))
                     if (needsRecreate) {
-                        window?.decorView?.post {
-                            if (isResumedState && !isFinishing) recreate()
-                        }
+                        window?.decorView?.removeCallbacks(pendingRecreate)
+                        window?.decorView?.post(pendingRecreate)
                     }
                 }
             }
@@ -210,6 +219,33 @@ class NothingLauncher : Launcher() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        val ctrlOrMeta = event != null && (event.isCtrlPressed || event.isMetaPressed)
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            if (CustomizeSheet.isShowing()) {
+                CustomizeSheet.dismissActive()
+                return true
+            }
+            if (essentialOverlay?.isShown == true) {
+                essentialOverlay?.hideOverlay(220)
+                return true
+            }
+        }
+        if (ctrlOrMeta && event != null) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_K -> {
+                    executeGestureAction(NothingPrefs.GestureAction.SEARCH)
+                    return true
+                }
+                KeyEvent.KEYCODE_D -> {
+                    executeGestureAction(NothingPrefs.GestureAction.DESK_HUD)
+                    return true
+                }
+                KeyEvent.KEYCODE_C -> if (event.isShiftPressed) {
+                    executeGestureAction(NothingPrefs.GestureAction.CUSTOMIZE)
+                    return true
+                }
+            }
+        }
         if ((keyCode == KeyEvent.KEYCODE_SLASH || keyCode == KeyEvent.KEYCODE_SEARCH) &&
             isInState(LauncherState.NORMAL) &&
             AbstractFloatingView.getTopOpenView(this) == null &&
@@ -246,6 +282,9 @@ class NothingLauncher : Launcher() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lastConfigWidthDp = resources.configuration.screenWidthDp
+        lastConfigHeightDp = resources.configuration.screenHeightDp
+        lastConfigNight = NothingIconLogic.isNight(this)
         applyBackdrop()
         applyCaffeineFlag()
         wireWorkspaceInteractions()
@@ -271,7 +310,28 @@ class NothingLauncher : Launcher() {
         HomeSurfaceVisibility.setStarted(window.decorView, true)
         HomeSurfaceVisibility.setActivePage(window.decorView, workspace?.currentPage ?: -1)
         pipStage?.setHostStarted(true)
-        MediaSessionRepository.resume(this)
+        com.nothinglauncher.core.LauncherBridge.attachMediaHost("home", this)
+        postureUnsub?.invoke()
+        postureUnsub = com.nothinglauncher.core.DevicePostureManager.observe(this) { snap ->
+            essentialOverlay?.onPostureChanged(snap)
+            pipStage?.reposition(animate = true)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val widthChanged = newConfig.screenWidthDp != lastConfigWidthDp
+        val heightChanged = newConfig.screenHeightDp != lastConfigHeightDp
+        lastConfigWidthDp = newConfig.screenWidthDp
+        lastConfigHeightDp = newConfig.screenHeightDp
+        if (widthChanged || heightChanged) {
+            dotGrid?.let { updateBackdropParallax(workspace?.scrollX ?: 0) }
+            applyDockGlass()
+            refreshSearchPillVisibility()
+            pipStage?.refreshFromPrefs(reposition = true)
+            (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
+            essentialOverlay?.onPostureChanged(com.nothinglauncher.core.DevicePostureManager.snapshot(this))
+        }
     }
 
     override fun onResume() {
@@ -361,9 +421,11 @@ class NothingLauncher : Launcher() {
     }
 
     override fun onStop() {
+        postureUnsub?.invoke()
+        postureUnsub = null
         HomeSurfaceVisibility.setStarted(window.decorView, false)
         pipStage?.setHostStarted(false)
-        MediaSessionRepository.pause()
+        com.nothinglauncher.core.LauncherBridge.detachMediaHost("home")
         super.onStop()
     }
 
@@ -392,9 +454,17 @@ class NothingLauncher : Launcher() {
      * the Customize sheet is open. Dismiss any open sheet so its window doesn't outlive the
      * Activity token it was shown on ("WindowLeaked").
      */
-        override fun onDestroy() {
+    override fun onDestroy() {
+        window?.decorView?.removeCallbacks(pendingRecreate)
+        postureUnsub?.invoke()
+        postureUnsub = null
+        scrollChainUnsub?.invoke()
+        scrollChainUnsub = null
+        hierarchyChainUnsub?.invoke()
+        hierarchyChainUnsub = null
         overlayBlurAnimator?.cancel()
         customizeBlurAnimator?.cancel()
+        dotGrid?.cancelAnimations()
         workspace?.removeCallbacks(settlePageVisibility)
         HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
@@ -630,78 +700,83 @@ class NothingLauncher : Launcher() {
                 }
             }
         }
-        workspace?.setOnScrollChangeListener { _, scrollX, _, _, _ ->
-            updateBackdropParallax(scrollX)
-            val ws = workspace ?: return@setOnScrollChangeListener
-            val dx = scrollX - lastWorkspaceScrollX
-            lastWorkspaceScrollX = scrollX
-            if (dx != 0) {
-                val pages = (ws.childCount - 1).coerceAtLeast(1)
-                val maxScroll = ws.width * pages
-                val atEdge = scrollX <= 0 || scrollX >= maxScroll
-                pipStage?.onWorkspaceScroll(dx.toFloat(), atEdge)
-                PipInteractions.notifyScroll(
-                    PipInteractions.Scope.HOME,
-                    dx = dx.toFloat(),
-                    dy = 0f,
-                    fast = abs(dx) > 70
-                )
+        scrollChainUnsub?.invoke()
+        scrollChainUnsub = workspace?.let { ws ->
+            com.nothinglauncher.core.LauncherBridge.addScrollListener(ws) { _, scrollX, _, _, _ ->
+                updateBackdropParallax(scrollX)
+                val dx = scrollX - lastWorkspaceScrollX
+                lastWorkspaceScrollX = scrollX
+                if (dx != 0) {
+                    val pages = (ws.childCount - 1).coerceAtLeast(1)
+                    val maxScroll = ws.width * pages
+                    val atEdge = scrollX <= 0 || scrollX >= maxScroll
+                    pipStage?.onWorkspaceScroll(dx.toFloat(), atEdge)
+                    PipInteractions.notifyScroll(
+                        PipInteractions.Scope.HOME,
+                        dx = dx.toFloat(),
+                        dy = 0f,
+                        fast = abs(dx) > 70
+                    )
+                }
+                HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
+                ws.removeCallbacks(settlePageVisibility)
+                ws.postDelayed(settlePageVisibility, 140L)
             }
-            HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
-            ws.removeCallbacks(settlePageVisibility)
-            ws.postDelayed(settlePageVisibility, 140L)
         }
-        dragLayer?.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
-            override fun onChildViewAdded(parent: View?, child: View?) {
-                when (child) {
-                    is com.android.launcher3.folder.Folder -> {
-                        val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
-                        val d = resources.displayMetrics.density
-                        child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 30f * d)
-                        val fromDock = child.info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
-                        animateFolderBlur(true, fromHotseat = fromDock)
-                        child.post {
-                            child.getLocationOnScreen(dragScreenLoc)
-                            pipStage?.onFolderOverlayChanged(
-                                open = true,
-                                targetX = dragScreenLoc[0] + child.width * 0.5f,
-                                targetY = dragScreenLoc[1] + child.height * 0.5f
-                            )
+        hierarchyChainUnsub?.invoke()
+        hierarchyChainUnsub = dragLayer?.let { dl ->
+            com.nothinglauncher.core.LauncherBridge.addHierarchyListener(dl, object : ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(parent: View?, child: View?) {
+                    when (child) {
+                        is com.android.launcher3.folder.Folder -> {
+                            val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
+                            val d = resources.displayMetrics.density
+                            child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 30f * d)
+                            val fromDock = child.info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                            animateFolderBlur(true, fromHotseat = fromDock)
+                            child.post {
+                                child.getLocationOnScreen(dragScreenLoc)
+                                pipStage?.onFolderOverlayChanged(
+                                    open = true,
+                                    targetX = dragScreenLoc[0] + child.width * 0.5f,
+                                    targetY = dragScreenLoc[1] + child.height * 0.5f
+                                )
+                            }
                         }
-                    }
-                    is com.android.launcher3.popup.PopupContainerWithArrow<*> -> {
-                        val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
-                        val d = resources.displayMetrics.density
-                        child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 24f * d)
-                        animateFolderBlur(true, fromHotseat = false)
-                        child.post {
-                            child.getLocationOnScreen(dragScreenLoc)
-                            pipStage?.onFolderOverlayChanged(
-                                open = true,
-                                targetX = dragScreenLoc[0] + child.width * 0.5f,
-                                targetY = dragScreenLoc[1] + child.height * 0.5f
-                            )
+                        is com.android.launcher3.popup.PopupContainerWithArrow<*> -> {
+                            val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
+                            val d = resources.displayMetrics.density
+                            child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 24f * d)
+                            animateFolderBlur(true, fromHotseat = false)
+                            child.post {
+                                child.getLocationOnScreen(dragScreenLoc)
+                                pipStage?.onFolderOverlayChanged(
+                                    open = true,
+                                    targetX = dragScreenLoc[0] + child.width * 0.5f,
+                                    targetY = dragScreenLoc[1] + child.height * 0.5f
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            override fun onChildViewRemoved(parent: View?, child: View?) {
-                if (child is com.android.launcher3.folder.Folder ||
-                    child is com.android.launcher3.popup.PopupContainerWithArrow<*>
-                ) {
-                    val stillOpen = (0 until (dragLayer?.childCount ?: 0)).any { i ->
-                        val c = dragLayer.getChildAt(i)
-                        c is com.android.launcher3.folder.Folder ||
-                            c is com.android.launcher3.popup.PopupContainerWithArrow<*>
-                    }
-                    if (!stillOpen) {
-                        animateFolderBlur(false, fromHotseat = false)
-                        pipStage?.onFolderOverlayChanged(open = false, targetX = 0f, targetY = 0f)
+                override fun onChildViewRemoved(parent: View?, child: View?) {
+                    if (child is com.android.launcher3.folder.Folder ||
+                        child is com.android.launcher3.popup.PopupContainerWithArrow<*>
+                    ) {
+                        val stillOpen = (0 until dl.childCount).any { i ->
+                            val c = dl.getChildAt(i)
+                            c is com.android.launcher3.folder.Folder ||
+                                c is com.android.launcher3.popup.PopupContainerWithArrow<*>
+                        }
+                        if (!stillOpen) {
+                            animateFolderBlur(false, fromHotseat = false)
+                            pipStage?.onFolderOverlayChanged(open = false, targetX = 0f, targetY = 0f)
+                        }
                     }
                 }
-            }
-        })
+            })
+        }
         stateManager.addStateListener(object : StateManager.StateListener<LauncherState> {
             override fun onStateTransitionStart(toState: LauncherState) {
                 if (toState == LauncherState.NORMAL && spaceProgress <= 0f) {
@@ -901,7 +976,14 @@ class NothingLauncher : Launcher() {
                 super.handleMoveEvent(x, y)
                 val dl = dragLayer ?: return
                 dl.getLocationOnScreen(dragScreenLoc)
-                val dropBar = dl.findViewById<View?>(com.android.launcher3.R.id.drop_target_bar)
+                val cachedBar = dropTargetBarRef?.get()
+                val dropBar = if (cachedBar != null && cachedBar.isAttachedToWindow) {
+                    cachedBar
+                } else {
+                    dl.findViewById<View?>(com.android.launcher3.R.id.drop_target_bar)?.also {
+                        dropTargetBarRef = java.lang.ref.WeakReference(it)
+                    }
+                }
                 val overDanger = dropBar != null &&
                     dropBar.isShown &&
                     x in dropBar.left..dropBar.right &&

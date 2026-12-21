@@ -26,8 +26,8 @@
     <color name="surface_sheet">#F7181B24</color>
     <color name="text_highlight">#38C9524D</color>
     <color name="text_primary">#F0EFEB</color>
-    <color name="text_secondary">#A6AAB7</color>
-    <color name="text_tertiary">#747886</color>
+    <color name="text_secondary">#ADB1BE</color>
+    <color name="text_tertiary">#8A8F9F</color>
     <style name="Theme.NothingLauncher" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/pill_active_bg</item>
         <item name="colorPrimaryVariant">@color/text_secondary</item>

@@ -3,4 +3,6 @@
     <item type="id" name="nt_spring_x" />
     <item type="id" name="nt_spring_y" />
     <item type="id" name="nt_view_holder_tag" />
+    <item type="id" name="nt_bridge_scroll_chain" />
+    <item type="id" name="nt_bridge_hierarchy_chain" />
 </resources>

@@ -89,41 +89,61 @@ object HardwareControlRepository {
         }
     }
 
+    private val torchLock = Any()
+    private var torchAppCtx: Context? = null
+
     fun initTorch(context: Context) {
-        if (torchRegistered) return
-        try {
-            val cm = context.getSystemService(CameraManager::class.java) ?: return
-            for (id in cm.cameraIdList) {
-                val chars = cm.getCameraCharacteristics(id)
-                val flash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-                val facing = chars.get(CameraCharacteristics.LENS_FACING)
-                if (flash && (facing == CameraCharacteristics.LENS_FACING_BACK || backCameraId == null)) {
-                    backCameraId = id
-                    hasFlash = true
-                    if (facing == CameraCharacteristics.LENS_FACING_BACK) break
+        val app = context.applicationContext ?: context
+        synchronized(torchLock) {
+            if (torchRegistered) return
+            try {
+                val cm = app.getSystemService(CameraManager::class.java) ?: return
+                for (id in cm.cameraIdList) {
+                    val chars = cm.getCameraCharacteristics(id)
+                    val flash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                    val facing = chars.get(CameraCharacteristics.LENS_FACING)
+                    if (flash && (facing == CameraCharacteristics.LENS_FACING_BACK || backCameraId == null)) {
+                        backCameraId = id
+                        hasFlash = true
+                        if (facing == CameraCharacteristics.LENS_FACING_BACK) break
+                    }
                 }
+                if (hasFlash) {
+                    cm.registerTorchCallback(torchCallback, mainHandler)
+                    torchAppCtx = app
+                    torchRegistered = true
+                }
+            } catch (_: Throwable) {
+                hasFlash = false
             }
-            if (hasFlash) {
-                cm.registerTorchCallback(torchCallback, mainHandler)
-                torchRegistered = true
+        }
+    }
+
+    private fun releaseTorchIfIdle() {
+        synchronized(torchLock) {
+            if (!torchRegistered || torchListeners.isNotEmpty()) return
+            torchRegistered = false
+            try {
+                torchAppCtx?.getSystemService(CameraManager::class.java)?.unregisterTorchCallback(torchCallback)
+            } catch (_: Throwable) {
             }
-        } catch (_: Throwable) {
-            hasFlash = false
+            torchAppCtx = null
         }
     }
 
     fun addTorchListener(context: Context, listener: (Boolean) -> Unit) {
-        initTorch(context.applicationContext)
+        initTorch(context.applicationContext ?: context)
         torchListeners += listener
         listener(torchOn)
     }
 
     fun removeTorchListener(listener: (Boolean) -> Unit) {
         torchListeners -= listener
+        releaseTorchIfIdle()
     }
 
     fun toggleTorch(context: Context): Boolean {
-        initTorch(context.applicationContext)
+        initTorch(context.applicationContext ?: context)
         val id = backCameraId ?: return false
         return try {
             val cm = context.getSystemService(CameraManager::class.java) ?: return false
@@ -302,20 +322,8 @@ object HardwareControlRepository {
         return result
     }
 
-    fun hasUsageAccess(context: Context): Boolean {
-        return try {
-            val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
-            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-            } else {
-                @Suppress("DEPRECATION")
-                ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-            }
-            mode == AppOpsManager.MODE_ALLOWED
-        } catch (_: Throwable) {
-            false
-        }
-    }
+    fun hasUsageAccess(context: Context): Boolean =
+        com.nothinglauncher.core.LauncherBridge.hasUsageAccess(context)
 
     fun readScreenTimeMinutes(context: Context, force: Boolean = false): Int? {
         if (!hasUsageAccess(context)) {
