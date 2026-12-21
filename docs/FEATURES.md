@@ -1,94 +1,108 @@
-# Features
+# Features — Complete v26 Product Catalog
 
-Not a Thing Launcher **v26** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a decoupled Kotlin core layer (`core/`), live **Jetpack WindowManager 1.5.1** foldable & tablet posture support, **Studio Audio & Haptics**, hardware keyboard shortcuts, **Zero-Battery Mindful App Pause**, **Context-Adaptive Living Modes**, the **Daily Intention** widget, and a **true zero-idle battery engine** across Android 8.0 – 17.
+**Not a Thing Launcher v26** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a decoupled core engine (`core/`), live foldable & tablet postures, synthesized Studio Audio, hardware keyboard shortcuts, Mindful Flow, Living Modes, Pip Companion, 17 custom dot-matrix widgets, scientific Command Search, on-device Notification Digest, Hidden Vault, and encrypted backups.
 
-All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. See [`ROADMAP.md`](ROADMAP.md) for product direction and [`LAUNCH_KIT.md`](LAUNCH_KIT.md) for launch copy. Historical releases live under [`archive/`](archive/).
+For deep technical specs, see [`ARCHITECTURE.md`](ARCHITECTURE.md), [`CORE_ENGINE.md`](CORE_ENGINE.md), [`ADAPTIVE_DEVICES.md`](ADAPTIVE_DEVICES.md), and [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
 
-## Adaptive Architecture, Foldables, Tablets & Studio Audio (v26)
+---
 
-- **Mobile-First, Foldable & Tablet Native ([`DevicePostureManager`](../app/src/main/java/com/nothinglauncher/core/DevicePostureManager.kt)):** Automatically adapts phones, short-landscape/split-screen windows, foldable cover screens, unfolded foldables (`600–720dp`), **Tabletop** & **Book** hinges, and tablets/desktops—with hinge-aware 2-column Desk HUD & Essential Space, scroll-safe mode bars and `CustomizeSheet`, dynamic 2–3 column Minimal List drawer, dynamic `InvariantDeviceProfile` grid choices, and live rotation/fold handling without dropping active media sessions.
-- **Hardware Keyboard Shortcuts:** `Ctrl+K` / `Meta+K` (Command Search), `Ctrl+D` (Desk HUD), `Ctrl+Shift+C` (Customize Studio), and `Escape` dismissal on Home, alongside existing Desk HUD keys (`1–4`, `Tab`/`M`, `C`, `F`, `H`, `Space`).
-- **Studio Audio & Haptics Etiquette ([`TactileEngine`](../app/src/main/java/com/nothinglauncher/core/TactileEngine.kt)):** Zero-asset mechanical relay clicks and a warm singing-bowl Focus Bell synthesized on one pooled daemon thread—automatically honoring Silent/Vibrate, Ultra Zero-Idle, music playback (for Pip chirps), and Zen/Night modes. Includes a **Preview Studio sound** row and wired **Visual quality** (`Auto`/`Lite`/`Full`) selector in Preferences.
-- **WCAG Contrast, Hidden Privacy & Backup Parity:** Deepened light & dark secondary/tertiary text tokens for crisp legibility, immediate `HIDDEN_APPS` scrubbing across Media Deck & Notification Digest, `hiddenIcons` encrypted backup parity, global Mindful Pause interception (Home, Drawer, and Digest), and localized UI strings.
+## 1. Home Screen & Customize Studio
 
-## Mindful Flow, Living Modes & True Zero-Idle Battery (v25)
+- **Stock Launcher3 Fidelity:** Full widget resizing, folders (styled with translucent Crystal glass previews), pinned shortcuts, work profiles, drag-and-drop, and optional **Lock home layout**.
+- **Hotseat Search Capsule (`HotseatSearchPill`):** Floating Liquid Glass bar under the dock—tap to launch Command Search (frame-synced focus), tap grid icon to open Drawer, long-press to unlock the **Hidden Vault**, or switch to `PILL` mode to host mini Pip.
+- **4-Section Customize Studio (`CustomizeSheet`):**
+  1. **Aesthetic Looks:** One-tap *Obsidian*, *Alabaster*, *Monolith*, and *Crystal*.
+  2. **Icons, Shape & Canvas:** *Pure / Ink / Glass / Matrix* icons, *Squircle / Circle* geometry, and *Grid / Silk / Photo* canvas (no `recreate()` flash when switching non-wallpaper backdrops).
+  3. **Accent Swatch Strip:** Live Signal Red, Warm Amber, Phosphor Green, Cobalt Blue, Pure Monochrome, and Wallpaper Dynamic (shows active Living Mode suffix when overridden).
+  4. **Quick Tiles:** *Wallpaper*, *Widgets*, *Share* (`NT2:` QR poster), and *Preferences*. Scroll-safe on short landscape and split-screen displays.
+- **Gestures:** Configurable Swipe Down, Double Tap, and Pinch actions (Notifications, Search, `-1` Essential Space, Desk HUD, Lock Screen via optional accessibility helper, Customize, Hidden Vault).
+- **Hardware Keyboard Shortcuts:** `Ctrl+K` / `Meta+K` / `/` (Search), `Ctrl+D` (Desk HUD), `Ctrl+Shift+C` (Customize), `Esc` (dismiss active sheet/Space).
 
-- **Zero-Battery Mindful App Pause ([`MindfulPauseManager`](../app/src/main/java/com/nothinglauncher/mindful/MindfulPauseManager.kt), [`BreathRingView`](../app/src/main/java/com/nothinglauncher/mindful/BreathRingView.kt)):** Tag any app via long-press → **Mindful pause** or Settings → **Modes & Mindful Flow** → **Protected apps** (with a 1-tap **Add social apps** helper). Every launch shows a calm frosted 24-dot breathing gate with today's open count, active Mode badge, Daily Intention, **`Stay focused`** impulse-saved button, and delayed one-shot bypass — no `AccessibilityService` or background polling.
-- **Context-Adaptive Living Modes ([`FocusModes`](../app/src/main/java/com/nothinglauncher/mindful/FocusModes.kt)):** Switch between **Auto**, **Standard**, **Deep Work**, **Zen**, and **Night** from Customize → Mode pill, Pip Hub, `IntentionWidget`, Command Search (`mode work`, `mode zen`, `mode night`), or Settings — with opt-in zero-alarm time scheduling (`09:00–17:00` Work, `22:00–07:00` Night).
-- **True Zero-Idle Battery Engine:** Resting Pip sits at `0 fps` (no perpetual breathing or doze loops), clocks default to minute-aligned wakeups (60× fewer wakeups/hour), `ACTION_SCREEN_OFF` shuts down all loops immediately, `MediaDotsView` pauses when hidden or off-page, sensors are single-mode and FIFO-batched, and **Ultra Zero-Idle** disables decorative blinks, ripples, blur, and charging pulses completely.
+---
 
-## Pip Mascot & Softened Materiality
+## 2. Smart App Drawer & Command Search
 
-- **Pip Cute & Useful Pocket Stage & Companion Identity ([`PipStageOverlay`](../app/src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt), [`MascotView`](../app/src/main/java/com/nothinglauncher/MascotView.kt), [`PipChirpEngine`](../app/src/main/java/com/nothinglauncher/PipChirpEngine.kt)):** A plush pocket robot companion crafted from the launcher's squircle/circle geometry ([`pip_concept_sheet.jpg`](assets/pip_concept_sheet.jpg)) with a curved quadratic feeler whip antenna, matching rounded ear pods, rose-peach blush cheeks (preserved even under Monochrome accent), bright Sky Steel & custom finishes (`Steel` / `Ivory` / `Blush` / `Sage` / `Night`), glossy dual-catchlight eyes, `HomeSurfaceVisibility` + `DayRolloverWatcher` lifecycle, 8-slot zero-alloc particle effects, 14 expressive moods (including `HELPING` & `EXCITED`), and 12 micro-interactions. Perches directly above Home's Dock horizon (`DragLayer`) at configurable size (`Compact` / `Standard` / `Hero`), supports free drag-and-snap anchoring and screen-edge bezel peeks, follows custom `pipName` & `pipTapAction` (`Whisper`, `Hub`, `Focus`, `Tasks`, `Habit`), reacts live to dragged app icons & the Remove drop target, and displays contextual frosted Whisper Bubbles without robotic telemetry jargon — configurable under **Preferences → Companion (Pip)** and `PipCompanionSheet`.
-- **Pervasive Interactive Integration & Companion Hub ([`PipInteractions`](../app/src/main/java/com/nothinglauncher/PipInteractions.kt), [`PipCompanionSheet`](../app/src/main/java/com/nothinglauncher/PipCompanionSheet.kt)):** Appears across Home `DragLayer` stage (`STAGE`) or Hotseat pill (`PILL`), App Drawer header (`34dp` `DrawerHeader` with live A–Z `drawerScrubBadge`), Customize Studio (`CustomizeSheet`), `-1` Today Space (`EssentialSpaceOverlay`), Hidden Vault guardian (`HiddenVaultSheet`), Preferences & tablet Studio hero card (`NothingSettingsActivity`), Setup Hub (`LauncherEntryActivity`), StandBy HUD (`DeskHudActivity`), StandBy Dream (`NothingDreamService`), Desk Briefing widget (`DeskBriefingWidget`), `SetupPosterRenderer`, and the adaptive app icon — reacting to workspace/drawer/settings scrolling, A–Z `DotWaveIndexView` scrubbing, search typing & smart `CommandEngine` shortcuts (`pip`, `pip dance`, `pip flip`, `pip ping`, `pip reset`), app launches, checklist/habit completions, torch/focus toggles, petting/rubbing, antenna pokes, multi-taps, and fast flings. Long-pressing Stage Pip or tapping embedded Pip opens `PipCompanionSheet` featuring tap-to-rename, live inline checklist tasks & `+ Add task`, contextual primary action, 1-tap Focus Timer, Quiet Focus, Soundscape, Habit Check-in & 28-day **History**, Quick Note, Desk HUD, Vault, expression pinning, Finish/Flair/Size/TapAction selectors, and Command Search shortcuts.
-- **Elevated Palette, Sculpted Glass & Typography:** Warm cream paper (`#F3F1EC` / `#F8F7F3`) and deeper high-contrast obsidian slate (`#171921` cards, `#252936` raised tiles, `#343846` `dot_off`, `#D6222632` dock glass), muted hardware accents (`#C9524D` Crimson, `#D6914C` Amber, `#52A675` Phosphor, `#5E84C2` Cobalt, `#929399` Graphite), HSV-clamped wallpaper accents, 3-stop sculpted `LiquidGlassDrawable` catchlights + `0.75–0.85dp` bevel rims, satin multi-stop `MONO`/`GLASS` icon housings, and `3.5`-exponent pebble squircles (`IconFactory`).
+- **3 Layout Modes (`NothingAllAppsContainerView`):**
+  - `GRID` — Clean alphabetical grid with Personal (`MAIN`) and Work (`WORK`) tabs.
+  - `LIST` — Minimal List adapting automatically to **1 col** (phone), **2 cols** (`≥ 580dp` foldable/tablet), or **3 cols** (`≥ 900dp` ultra-wide).
+  - `CATEGORIES` — Collapsible smart buckets (`AppCategorizer`) across both Personal and Work tabs.
+- **Dot-Wave Scrubber (`DotWaveIndexView`):** Niagara-style right-edge A–Z thumb scrubber with floating letter badge in `DrawerHeader`.
+- **Recents Strip:** Optional signature-cached quick launch pills excluding hidden packages.
+- **Custom Label Search:** `NothingSearchAlgorithm` matches apps against **both** user-renamed `customAppLabels` and original system titles.
 
-## Quiet Luxury, Subtle Liquid Glass & Viral Setup Sharing
+### Offline Command Search Engine (`CommandEngine`)
+| Category | Examples |
+| :--- | :--- |
+| **Math & Finance** | `=sqrt(144)+12`, `240 + 18%`, `bill 85 4` (tip/split), `hex 255`, `bin 42`, `oct 64` |
+| **Conversions** | Length, mass, temperature, speed, volume, area, energy, time, angle, data |
+| **Dates & Timezones** | `week`, `days until 2026-12-31`, city timezone lookup |
+| **Color Swatches** | `#C9524D`, `rgb(82,166,117)` with live circular color preview swatch |
+| **Offline Utilities** | `uuid`, `pass`, `dice`, `coin` |
+| **Launcher Actions** | `timer`, `stopwatch`, `note`, `preset <name>`, `desk`/`hud`, `glyph`/`matrix`, `dream`, `hub`, `habit`, `log`/`habits`/`streak`, `noise`/`brown`/`rain`/`40hz`, `sessions` |
+| **Living Modes & Mindful** | `mode`, `mode auto\|day\|work\|zen\|night`, `intent <text>`, `pause`/`mindful`, `eco` |
+| **Pip Interactions** | `pip`, `pip dance`, `pip flip`, `pip ping`, `pip reset` |
+| **Contacts & Web** | Optional `READ_CONTACTS` match + direct browser fallback |
 
-- **Subtle Liquid Glass (`LiquidGlassDrawable`) & Dynamic Wallpaper Accent:** Floating Search Capsule, bottom sheets, `GLASS` surfaces (`SurfacePreset.LIQUID`), and optional `GLASS` icons combine calm smoked translucency with a diffused top catchlight and a `0.6–0.7dp` directional rim (`AccentTheme.Palette.DYNAMIC` extracts your wallpaper's muted hue on API 27+).
-- **Signature Customize Studio, Ink/Glass/Pure Icons & Layout Lock:** Customize Studio features visual `Obsidian · Alabaster · Monolith · Crystal` look cards, `Pure · Ink · Glass · Matrix` icon styles, `Squircle · Circle` icon geometry, `Grid · Silk · Photo` canvas pills (`Background.SILK`), inline accents, and `Preferences · Wallpaper · Widgets · Share` tiles without `recreate()` flashes. `IconFactory` extracts crisp 3D-chroma + edge duotone stencils (`computeDuotoneStencilPixels()`), `NothingShortcuts.CHANGE_ICON` lets you pick custom glyphs per app, and Settings adds **Lock home layout**.
-- **Calm `-1` Morning Space Checklists & Dot-Wave Drawer:** Phone `-1` Space turns `[ ]` / `- ` lines in Quick Note into tappable dot checkboxes (`toggleChecklistLine()`) while removing noisy RAM/Storage clutter; the App Drawer adds a Niagara-style right-edge A–Z `DotWaveIndexView` thumb scrubber in `List` and `Grid` views.
-- **5-Second Museum Setup Poster & `NT2:` QR Sharing:** Tap **Customize → Share** to export or share a `1080×1350` setup poster PNG with a circular dot-matrix QR (`nothing://setup?c=NT2:...`) and preview incoming themes cleanly before applying — Vault apps and private notes never leave your device unless you perform a `DeviceAuthGate`-encrypted backup.
+---
 
-## Phone-First Experiences
+## 3. Essential Space (`-1` Panel)
 
-- **Android System StandBy Screensaver (`NothingDreamService`):** Enable *StandBy Dot Clock* from Settings → **StandBy screensaver** (or Android Screen saver settings) to automatically display a low-glare OLED dot-matrix clock with per-minute burn-in pixel shift, charging battery percentage, weather/alarm/media line, Notification Digest status, and a 1-tap **DESK HUD** launch button whenever your phone is docked or charging.
-- **Kinetic Matrix Widget (`KineticMatrixWidget`):** Interactive `16×10` LED dot playground right on your Home screen with three switchable modes — accelerometer tilt-driven **GRAVITY** beads + finger attract, tap-to-seed Conway's **LIFE**, and playable Dot **SNAKE** (with committed-tick anti-reversal input protection).
-- **On-Device Notification Digest (`NotificationDigestRepository`):** Live inside `-1` Dock Space (`spaceDigestCard`) and StandBy Dream — groups and prioritizes active notifications on-device via AOSP `NotificationListener`, opens threads/apps in 1 tap (Android 14+ BAL-safe), clears state immediately if notification access is revoked, and shields low-priority alerts (`FOCUS SHIELD ACTIVE`) whenever Focus Mode is enabled.
-- **Procedural Focus Soundscapes (`FocusSoundEngine`):** Zero-asset stereo `AudioTrack` synthesizer built into `-1` Dock Space and the Matrix Desk HUD (`NOISE: OFF` → `BROWN` → `RAIN` → `40HZ`), synced live with Desk HUD's Matrix visualizer pulses.
+- **Phone (`< 600dp`):** Calm single-column morning briefing, weather pill, calendar/alarm line, tappable dot checklists (`[ ]` / `- ` lines), quick capture + voice memo recorder, focus timer, soundscape toggle, now-playing media deck, and on-device **Notification Digest**.
+- **Foldables & Tablets (`≥ 600dp`):** 2-column Bento Command Deck with Briefing + 2×2 Hardware Switchboard (Torch, Focus, Awake, Sound) + 28-day Habit pegboard on the left, and Quick Capture + Voice Memo + vertical Focus Timer card (`Sound: Off`, dot timer, roomy `Reset` / `Start`) + Media Deck + Notification Digest on the right.
+- **Privacy:** Skips hardware vitals reads when hidden; immediately scrubs hidden apps from Media Deck and Notification Digest (`Topic.HIDDEN_APPS`).
 
-## Big-Screen Telemetry Studio (`w600dp`+)
+---
 
-- **Dual-Column Home Bento Grid:** Workspaces with 6+ columns automatically place a 2×2 studio grid (`ClockWidget` + `WeatherWidget` top, `BatteryCalendarWidget` + `DeskBriefingWidget` bottom).
-- **2-Column `-1` Dock Space:** Tablet/foldable displays show the Daily Briefing + Switchboard + Vitals + Habit Matrix check-in on the left, alongside Scratchpad + Voice Memos + Focus Timer + Now Playing Media Deck on the right (`layout-w600dp/essential_space_overlay.xml`).
-- **Studio Settings & Locked Backups:** Settings expands into two columns featuring an inline **5-dot Hardware Accent Swatch row**, synced Icon Aesthetic controls, a live **Studio 16** clock & seconds preview, direct launch pills for **Desk HUD** and **Widget Surfaces**, **Auto soundscape on timer**, native Nothing bottom-sheet selectors, and locked **Export JSON** / **Import JSON** flows (`not-a-thing-v16-setup.json`). Exporting and accepting backup data require [`DeviceAuthGate`](../app/src/main/java/com/nothinglauncher/security/DeviceAuthGate.kt) authentication, strip hidden apps from cleartext JSON, optionally encrypt Hidden Vault payloads with **AES-256-GCM + PBKDF2**, and confirm data before applying in `FLAG_SECURE` dialogs.
-- **Multi-Column Smart Drawer & Search:** Minimal List expands to 2 columns (`w580dp`+) or 3 columns (`w900dp`+), Command Search cards flow into 2 columns (`w680dp`+), and bottom sheets center cleanly at up to `540dp`.
+## 4. 4-Stage Matrix Desk HUD & StandBy Dream
 
-## 4-Stage Matrix Desk HUD
+- **4 Persistent Stages (`DeskHudActivity`):**
+  1. **Overview (`Cockpit`)** — Full clock, date, next event/alarm, battery ring, weather sparkline, 2×2 quick toggles, Focus ring, notes preview, and media deck.
+  2. **Clock** — Edge-to-edge StandBy theater (Editorial, Matrix, Analog, Word, or World clock with timezone-safe updates).
+  3. **Focus** — Distraction-free Pomodoro ring with `5M / 15M / 25M / 45M` presets and synced soundscape.
+  4. **Ambient (`Glyph`)** — Procedural LED canvas (`REACTOR`, `BREATHE` 4-4-6 guide, `SPECTRUM` 16-bar EQ synced to `FocusSoundEngine`, `RADAR` sweep with gain pill).
+- **Controls:** **Awake** keep-screen-on pill, optional OLED burn-in pixel shift, scroll-safe mode strip on `600–720dp` foldables, hinge clearance in `BOOK`/`TABLETOP` modes, and keys `1–4`, `Tab`/`M`, `C`, `F`, `H`, `Space`.
+- **Android System StandBy (`NothingDreamService`):** Native `DreamService` screensaver for docked/charging devices with OLED burn-in shift, battery/alarm/weather/media/digest status, and minute-aligned wakeups when seconds are hidden.
 
-Launch from Customize, Drawer Header button, Desk Briefing widget, or a home gesture:
+---
 
-- **Four Interactive Stages & 4 Procedural Matrix Modes:** Switch live (persisted across launches) between **COCKPIT** (all-up Bento telemetry), **CLOCK** (edge-to-edge StandBy clock theatre across Digital, Analog, Word, or World faces), **FOCUS** (distraction-free Pomodoro ring with 1-tap `5M/15M/25M/45M` presets + Quick Toggles + Focus Note), and **MATRIX** (`GlyphMatrixCanvasView` cycling **REACTOR**, **BREATHE** 4-4-6 physiological coherence guide, **SPECTRUM** 16-band audio EQ synced to [`FocusSoundEngine`](../app/src/main/java/com/nothinglauncher/FocusSoundEngine.kt) + `LVL` gain control, and **RADAR** sweep beam).
-- **Desk Controls & Shortcuts:** Interactive **Torch**, **Focus Mode**, **Ringer**, and 1-tap **Habit Check-in (`LOG`/`DONE`)** toggles, **AWAKE** keep-screen-on pill, optional OLED pixel shift (`deskBurnInShift`), and hardware keyboard bindings (`1–4` stage switch, `Tab`/`M` next stage, `C` clock face, `F` focus mode, `H` log habit, `Space` play/pause or timer).
+## 5. Mindful Flow, Living Modes & Ultra Zero-Idle
 
-## Per-Widget Surfaces, App Stack & Weather Telemetry
+- **Mindful App Pause (`MindfulPauseManager`):** Global interceptor (via `LauncherBridge`) guarding selected apps launched from **Home, Drawer, or Notification Digest** with a frosted 24-dot `BreathRingView` gate (`3s` / `5s` / `8s`), today's check count, Daily Intention, **`Stay focused`** impulse-saved tracker, and reduced-motion respect. Zero `AccessibilityService` or polling.
+- **Living Modes (`FocusModes`):** `AUTO`, `STANDARD` (*Day*), `DEEP_WORK`, `ZEN`, and `NIGHT` with optional zero-alarm scheduling (`09:00–17:00` Work, `22:00–07:00` Night). Adjusts dot dimming, Zen label calming, whisper muting, warm accents, and extra pause seconds.
+- **Ultra Zero-Idle:** Halts blinks, ripples, blur, charging pulses, and haptics/audio cues for maximum standby battery.
 
-- **Widget Surfaces (`AccentTheme.WidgetSurface` & `SurfacePreset`):** Override any of the 17 surface keys (`"companion"` included alongside **Hardware Toggles**) independently or apply batch presets (**Default**, **Studio Mix**, **All Obsidian**, **All Paper**, **All Glass**) between **Default**, **Obsidian Dark**, **Bone Paper**, and **Frosted Glass** from Customize → *Widget surfaces* or Settings → *Widget surfaces* (included in JSON backup exports/imports, with live widget auto-sync).
-- **App Stack (`SmartFolderWidget`):** Configure 1 app for an oversized **Max Icon** card or up to 4 apps for a classic 2×2 stack (supports icon packs & cached icons).
-- **Enhanced Weather (`WeatherDotsView`):** Displays wind speed (`KM/H`) and an accent-tinted 12-hour precipitation probability baseline along the bottom of the wide sparkline, aligned to the forecast location's local timezone.
+---
 
-## Visuals, Accents & Quality Tiers
+## 6. All 17 Dot-Matrix Widgets
 
-- **5 Hardware Accent Palettes (`AccentTheme`):** Muted **Signal Crimson** (`#C9524D`), **Warm Amber**, **Phosphor Green**, **Cobalt Blue**, and **Graphite Monochrome**.
-- **Interactive Dot-Grid (`DotGridDrawable`), Icons & Physics:** Dot grid / solid / wallpaper backdrops with parallax light pool, empty-space ripples, Night-dimming, Focus Mode attenuation, Pure Monochrome / Original Colour / **13×13 Dot-Matrix Symbols** icons + ADW/Nova icon packs, `SpringAnimation` rebound + optional 4 ms mechanical click audio (cached HAL-safe static buffer), and automatic **Lite / Balanced / Full** `VisualTier` scaling (honouring system reduced-motion & Battery Saver across all animators).
+Registered append-only in `R.array.custom_widget_providers` ([`nt_config.xml`](../app/src/main/res/values/nt_config.xml)):
 
-## `-1` Dock Space Overlay
+| # | Widget Class | Surface Key | Highlights |
+| :--- | :--- | :--- | :--- |
+| 0 | `ClockWidget` | `clock` | Editorial (default), Matrix, Analog, Word, and World clock |
+| 1 | `BatteryCalendarWidget` | `battery` / `calendar` | Dot-ring battery + charging bolt, calendar day, auto-hidden alarm row |
+| 2 | `WeatherWidget` | `weather` | Open-Meteo conditions, 3-page tap cycle (Overview / FL+HUM+UV / 12h Peak+Rain), sparkline |
+| 3 | `MediaWidget` | `media` | Vinyl cover art cache, transport controls, output route (`BT`/`HEADSET`/`SPEAKER`), Bayer halftone |
+| 4 | `QuickTogglesWidget` | `toggles` | Torch, Focus Mode, Caffeine, and 3-step Ringer cycle |
+| 5 | `FocusTimerWidget` | `timer` | Synced Pomodoro ring & stopwatch |
+| 6 | `EssentialNoteWidget` | `note` | Always-visible scratchpad synced with Space & Desk HUD |
+| 7 | `HabitMatrixWidget` | `habit` | Interactive 7×4 (28-day) pegboard, cell backfill, best streak, History sheet, rollover |
+| 8 | `VitalsWidget` | `vitals` | 4-stage cycle: Storage, RAM, Battery, Screen Time |
+| 9 | `CompassStepWidget` | `compass` | Single-mode FIFO-batched azimuth compass + step counter |
+| 10 | `SmartFolderWidget` | `folder` | 1-app Max Icon or 4-app quick-launch stack with instant search picker |
+| 11 | `DeskBriefingWidget` | `briefing` | Greeting, weather, event/alarm summary, live timer toggle, Desk HUD launch |
+| 12 | `KineticMatrixWidget` | `kinetic` | `16×10` LED toy: accelerometer Gravity beads, Conway's Life, Dot Snake |
+| 13 | `BentoStackWidget` | `bento` | Vertically swipeable 5-page stack (Clock / Weather / Battery / Focus / Year) |
+| 14 | `YearDotsWidget` | `year_dots` | 365/366-dot year matrix with localized day / days-left toggle |
+| 15 | `CompanionWidget` | `companion` | Live Pip mascot with mood cues, custom name/finish/flair, checklist/habit actions |
+| 16 | `IntentionWidget` | `intention` | Daily Intention banner, active Living Mode pill, saved impulses shield, `ECO` badge |
 
-Swipe right from Home page 0 to reveal Daily Briefing (greeting, weather pill, alarm & calendar event), Hardware Switchboard, Scratchpad Note & local `.m4a` Voice Memos, Focus Timer / Stopwatch + **Procedural Soundscapes**, **On-Device Notification Digest**, Device Vitals, plus Tablet Habit Matrix check-in and Now Playing Media Deck (with full card-area swipe-to-dismiss and strict listener teardown on close).
+---
 
-## 17 Dot-Matrix Widgets
+## 7. Setup Hub, Preferences, Hidden Vault & Sharing
 
-Available under *Not a Thing* in `Customize → Widgets`:
-
-1. **Clock (`ClockWidget`)** — Editorial typographic face (`EditorialClockView` default), 13-seg LED Matrix, `AnalogDotClockView`, editorial `WordClockFormatter`, and live-timezone World Clock.
-2. **Battery & Calendar (`BatteryCalendarWidget`)** — Full-width Battery dot ring + charging bolt and Calendar card (empty alarm row auto-hidden).
-3. **Weather (`WeatherWidget`)** — Live Open-Meteo conditions, 12h temperature sparkline, hourly rain baseline, & wind speed.
-4. **Media Player (`MediaWidget`)** — Track/artist, transport controls, audio route, `52dp` squircle album cover + subtle album-color glow on `Pure`/`Glass`, and Bayer halftone fallback in `Ink`/`Matrix`.
-5. **Hardware Toggles (`QuickTogglesWidget`)** — Torch, Focus Mode, Caffeine, and Ringer cycle.
-6. **Focus Timer (`FocusTimerWidget`)** — `DotRingGaugeView` Pomodoro countdown (`5/10/15/25/45M`) & stopwatch.
-7. **Focus Note (`EssentialNoteWidget`)** — Scratchpad synced across Home, Dock Space, and Desk HUD.
-8. **Habit Matrix (`HabitMatrixWidget`)** — Interactive 7×4 (28-day) tap-any-day dot streak grid with backfill calendar sheet (`sheet_habit_log.xml`), streak/best/28-day stats, habit presets, editable title, and `DayRolloverWatcher` midnight sync.
-9. **Device Vitals (`VitalsWidget`)** — Live Storage, RAM, and optional daily screen time.
-10. **Compass & Steps (`CompassStepWidget`)** — Visibility-gated azimuth dial & step counter.
-11. **App Stack (`SmartFolderWidget`)** — Single oversized Max Icon tile or 2×2 quick-launch stack.
-12. **Desk Briefing (`DeskBriefingWidget`)** — Greeting, weather, next calendar/alarm briefing, live Focus Timer pill, and 1-tap **ENTER DESK HUD** launch.
-13. **Kinetic Matrix (`KineticMatrixWidget`)** — Live `GRAVITY` tilt beads, Conway's `LIFE`, and playable Dot `SNAKE` on Home.
-14. **Bento Stack (`BentoStackWidget`)** — Vertically swipeable Clock, Weather, Battery, Focus & Year card stack with edge indicator rail.
-15. **Year Progress (`YearDotsWidget`)** — 365/366-dot year grid highlighting today in your accent color.
-16. **Pip Companion (`CompanionWidget`)** — Live animated Pip mascot widget reacting to Focus Timer, charging state, active media, daily habits, cached weather, and night hours with tap mood cycling.
-17. **Daily Intention (`IntentionWidget`)** — Zero-timer card displaying your active Living Mode, one-line Daily Intention, saved impulse shield count, and `ECO` badge.
-
-## Offline Command Search, 3-Mode Smart Drawer & Hidden Vault
-
-- **Command Search (`CommandEngine`):** Press `/` or Search on Home (or tap the drawer bar) for offline math & percentages, bill split/tip math, radix conversions (`hex`/`bin`/`oct`/`dec`), calendar week & countdowns, unit/temperature conversions, city timezones, hex/RGB color inspection, utilities (`uuid`, `pass`, `dice`, `coin`), quick actions (`timer 25m`, `note ...`, `preset ...`, `accent ...`, `bg ...`, `noise`/`rain`/`40hz`, `log`/`habits`/`streak`, `sessions`, `desk`, `hub`), contacts, web search, and acronym/1-typo fuzzy app matching (sequence-guarded against out-of-order async results, with Enter launch on both grid icons and list rows).
-- **3-Mode Smart Drawer (`DrawerHeader` + `NothingAllAppsContainerView` + `AppCategorizer`):** Cycle **GRID → LIST → CATS** directly in the drawer header (or Settings) to switch between stock icon grid, responsive multi-column minimal list, and categorized dot-section groups with rebuilt fast-scroller indices, alongside the recent apps strip and fail-closed `FLAG_SECURE` biometric/credential [`HiddenVaultSheet`](../app/src/main/java/com/nothinglauncher/drawer/HiddenVaultSheet.kt) (`VaultAuthActivity` support across Android 8–17, with hidden apps isolated from notifications, media sessions, recents, and disabled on secondary displays).
+- **Setup & Permissions Hub (`LauncherEntryActivity`):** 4 starter presets (*Telemetry*, *Monolith*, *Command*, *Studio*), live mini preview, accent strip, readiness dot bar, rippled capability rows, `LauncherBridge` home/usage checks, and backup/import shortcuts.
+- **Unified Preferences (`NothingSettingsActivity`):** Dynamic `InvariantDeviceProfile` grid choices, **Render tier** (`Auto`/`Lite`/`Full` under Battery & Zero-Idle), **Preview Studio sound**, **Adaptive layout** posture readout, Living Modes, Pip settings, Backup/Export, and stock Launcher3 link.
+- **Hidden Vault (`HiddenVaultSheet`):** Biometric/credential protected (`DeviceAuthGate`), hides apps from Home, Drawer, Recents, Media Deck, and Notification Digest.
+- **5-Second `NT2:` QR Setup Sharing:** Exports non-sensitive aesthetic setups as `1080×1350` PNG posters + `nothing://setup?c=NT2:...` URIs with before/after import preview.
+- **Full Encrypted Backups (`.nothing.json`):** Gated by `DeviceAuthGate`, strips hidden traces in cleartext export, optionally encrypts Vault (`hiddenPackages`, `hiddenLabels`, and `hiddenIcons`) with AES-256-GCM.

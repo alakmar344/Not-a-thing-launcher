@@ -1,80 +1,64 @@
-# Not-a-Thing Launcher
+# Not a Thing Launcher
 
 [![Build and Release APK](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml/badge.svg)](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml)
-[![Latest Release](https://img.shields.io/github/v/release/alakmar344/Not-a-thing-launcher?label=Latest%20Release&color=d71921)](https://github.com/alakmar344/Not-a-thing-launcher/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/alakmar344/Not-a-thing-launcher?label=Latest%20Release&color=c9524d)](https://github.com/alakmar344/Not-a-thing-launcher/releases/latest)
 
-An independent, minimalist Android home screen built for phones first and adaptive on big screens: crisp architectural hairlines, **Plus Jakarta Sans** editorial typography, smoked translucent glass, and surgical dot-matrix precision inside instrument widgets.
+**A calm, hardware-inspired Android home screen built on unmodified AOSP Launcher3**—mobile-first, native on foldables and tablets, synthesized pocket audio, zero trackers, and **0 fps at rest**.
 
-Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
-
-**Version 26** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 26** · Android 8.0 – 17 (`minSdk 26`, `targetSdk 36`, `compileSdk 35`) · **3.2 MB** R8-minified APK
 
 <p>
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawer.png" width="24%" alt="App drawer" />
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_customizeSheet.png" width="24%" alt="Customize" />
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Dark Home" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_FoldableScreensTest_foldableUnfoldedDeskHud.png" width="24%" alt="Foldable Unfolded Desk HUD" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_BigScreenLightScreensTest_tabletBentoHomeLight.png" width="24%" alt="Light Tablet Bento" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light Home" />
 </p>
 
-## What's new in v26 (Adaptive Architecture, Modern Toolchain & Studio Audio)
+## Why v26 Is the Biggest Update Yet
 
-- **Modernized Foundation (`gradle/libs.versions.toml`):** Upgraded to Gradle `8.14.9`, AGP `8.13.2`, Kotlin `2.2.21`, Material `1.14.0`, AndroidX Core `1.16.0`, Window `1.5.1`, RecyclerView `1.4.0`, Fragment `1.9.2`, DynamicAnimation `1.1.0`, ConstraintLayout `2.2.2`, ProfileInstaller `1.4.1`, Robolectric `4.16.1`, and Paparazzi `2.0.0-alpha02` (keeping `compileSdk 35` for vendored AOSP `android-14` Launcher3 compatibility).
-- **Decoupled Core Architecture (`com.nothinglauncher.core.*`):** Introduced [`LauncherStateStore`](app/src/main/java/com/nothinglauncher/core/LauncherStateStore.kt) (typed topic pub/sub + atomic `editBatch`, replacing 12 wildcard pref listeners), [`SystemEventHub`](app/src/main/java/com/nothinglauncher/core/SystemEventHub.kt) (single ref-counted event multiplexer + timezone-safe rollover keys), and [`LauncherBridge`](app/src/main/java/com/nothinglauncher/core/LauncherBridge.kt) (ref-counted media hosts, global Mindful Pause `LaunchInterceptor`, additive listener chains, reflection seams, and unified memory trim).
-- **Mobile-First, Foldable & Tablet Native ([`DevicePostureManager`](app/src/main/java/com/nothinglauncher/core/DevicePostureManager.kt)):** Live Jetpack WindowManager `1.5.1` detection for cover screens, unfolded foldables (`600–720dp`), **Tabletop** & **Book** hinges, and tablets/desktops—with scroll-safe Desk HUD headers, roomy 2×2 quick toggles, reflowed Essential Space timer card, live rotation/fold handling, dynamic grid choices, and hardware keyboard shortcuts (`Ctrl+K`, `Ctrl+D`, `Ctrl+Shift+C`, `Esc`).
-- **Unified Studio Audio & Haptics ([`TactileEngine`](app/src/main/java/com/nothinglauncher/core/TactileEngine.kt)):** One lightweight daemon thread synthesizing pocket relay clicks and a warm singing-bowl Focus Bell (pooled static `AudioTrack`s, zero bundled MP3s) that respects Silent/Vibrate, Ultra Eco, and Zen/Night modes—plus a **Preview Studio sound** button in Settings.
-- **Visual Contrast, Localization & Release Hardening:** WCAG AA contrast tuning for light & dark `text_secondary`/`text_tertiary`, scroll-safe `CustomizeSheet` (no unnecessary `recreate()` on dot/black switch), wired **Render tier** (`Auto`/`Lite`/`Full`) selector, `hiddenIcons` backup parity, `HIDDEN_APPS` scrubbing across Media & Notification Digest, localized UI strings, updated v26 ART Baseline Profile, and expanded `verify_release_reflection.py` field checks.
+- **Modernized Foundation (`gradle/libs.versions.toml`):** Gradle `8.14.9`, AGP `8.13.2`, Kotlin `2.2.21`, Material `1.14.0`, AndroidX Core `1.16.0`, Window `1.5.1`, RecyclerView `1.4.0`, Fragment `1.9.2`, DynamicAnimation `1.1.0`, ConstraintLayout `2.2.2`, ProfileInstaller `1.4.1`, Robolectric `4.16.1`, and Paparazzi `2.0.0-alpha02`.
+- **Decoupled Core Architecture (`com.nothinglauncher.core.*`):** Typed [`LauncherStateStore`](docs/CORE_ENGINE.md#1-launcherstatestore) (replacing 12 wildcard pref listeners), single ref-counted [`SystemEventHub`](docs/CORE_ENGINE.md#2-systemeventhub), explicit [`LauncherBridge`](docs/CORE_ENGINE.md#3-launcherbridge) (ref-counted media hosts, global Mindful Pause interception, reflection seams, unified memory trim), and atomic `editBatch` writes.
+- **Phones, Foldables & Tablets Native:** Live Jetpack WindowManager `1.5.1` [`DevicePostureManager`](docs/ADAPTIVE_DEVICES.md) with `BOOK`/`TABLETOP` hinge clearance, scroll-safe Desk HUD headers & 2×2 quick toggles, vertical Space timer card, dynamic `InvariantDeviceProfile` grids, and hardware keyboard shortcuts (`Ctrl+K`, `Ctrl+D`, `Ctrl+Shift+C`, `Esc`).
+- **Studio Audio & Haptics Etiquette:** Unified zero-asset [`TactileEngine`](docs/AUDIO_AND_HAPTICS.md) synthesizing relay clicks and a 528 Hz singing-bowl Focus Bell on one pooled daemon thread—muted respectfully on Silent/Vibrate, Ultra Eco, and Zen/Night modes, with a live preview row in Settings.
+- **Visual Craft, Privacy & Release Hardening:** WCAG AA contrast tuning on light & dark palettes, scroll-safe `CustomizeSheet`, **Render tier** selector, `HIDDEN_APPS` scrubbing across Media & Notification Digest, `hiddenIcons` encrypted backup parity, extracted UI strings, updated v26 ART Baseline Profile, and **`verifyReleaseReflection` (32 targets, 0 problems)**.
 
-Full guide: [`docs/FEATURES.md`](docs/FEATURES.md) · Direction: [`docs/ROADMAP.md`](docs/ROADMAP.md) · Launch Kit: [`docs/LAUNCH_KIT.md`](docs/LAUNCH_KIT.md).
+## Install & Quick Start
 
-## Install and update
+1. Download **`app-release.apk`** from the latest [GitHub Release](https://github.com/alakmar344/Not-a-thing-launcher/releases/latest).
+2. Install and set **Not a Thing** as your default Home app (or open **Not a Thing** in your drawer for the guided Setup & Permissions Hub).
+3. All v14.1+ CI releases update cleanly in place (see [`docs/RELEASING.md`](docs/RELEASING.md)).
 
-Download **`app-release.apk`** from the newest [release](https://github.com/alakmar344/Not-a-thing-launcher/releases)
-and set it as your home app (or launch **Not a Thing** from the drawer to open the guided Setup & Permissions Hub).
-Every push to `main` or matching `v*` tag builds signed APKs that install over the previous build.
-See [`docs/RELEASING.md`](docs/RELEASING.md) for signing and upgrade details.
+## Build & Verify
 
-> Upgrading from v14 or earlier? Uninstall once before installing v16: builds since v14.1 use the secret-managed release signing key.
-
-## Build
-
-Requires JDK 17 and Android SDK (`compileSdk 35`, `minSdk 26`, `targetSdk 36`).
+Requires JDK 17+ and Android SDK (`compileSdk 35`, `minSdk 26`, `targetSdk 36`).
 
 ```bash
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew assembleRelease      # R8-minified APK + verifyReleaseReflection check
-./gradlew testDebugUnitTest    # unit, Robolectric, and Paparazzi golden tests
-./gradlew recordPaparazziDebug # re-record screenshot goldens after a visual change
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk (11 MB)
+./gradlew assembleRelease      # R8-minified APK (3.2 MB) + verifyReleaseReflection
+./gradlew testDebugUnitTest    # unit, Robolectric 4.16.1 & Paparazzi golden diffs
+./gradlew recordPaparazziDebug # re-record screenshot goldens after UI changes
 ```
 
-On Windows use `gradlew.bat`. Paparazzi screenshots run on JVM layoutlib without an emulator
-(note: Windows Application Control environments that block `libicuuc_stubdata.dll` can still
-run non-Paparazzi unit/Robolectric tests such as `V26ArchitectureAndAdaptiveTest`,
-`V25MindfulFlowAndZeroIdleTest`, `V24AestheticPipAndLogTest`, and `VisualTierTest`).
+## Documentation Suite (`docs/INDEX.md`)
 
-## Docs
+Start at **[`docs/INDEX.md`](docs/INDEX.md)** for role-based reading paths across all **14 v26 guides**:
 
-| | |
-|---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, `core/` bridge, AOSP extension points, baseline profile, and R8 reflection contract |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Definite product direction from v26 through v29 |
-| [`docs/LAUNCH_KIT.md`](docs/LAUNCH_KIT.md) | Ready-to-post Reddit drafts, 15s demo storyboard, FAQ, and comparison table |
-| [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to Mindful Pause, Living Modes, Ultra Zero-Idle, Liquid Glass, Pip Companion, 28-day Habits, Setup Sharing, StandBy, Desk HUD & 17 widgets |
-| [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Visual golden tests (phone, foldable & tablet) and host notes |
-| [`docs/RELEASING.md`](docs/RELEASING.md) | How builds are published and installed as updates; GitHub secret signing |
-| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v26 |
-| [`NOTICE`](NOTICE) | Third-party copyrights, AOSP Apache 2.0 & font attributions, and trademark disclaimer |
-| [`AGENTS.md`](AGENTS.md) | Rules for AI coding agents working in this repo |
-| [`docs/archive/`](docs/archive/) | Archived documentation for v15.6, v15, v13, v12, and pre-v11.0 releases |
+| Area | Docs |
+| :--- | :--- |
+| **Product & Design** | [`PRODUCT_VISION.md`](docs/PRODUCT_VISION.md) · [`DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) · [`AUDIO_AND_HAPTICS.md`](docs/AUDIO_AND_HAPTICS.md) · [`FEATURES.md`](docs/FEATURES.md) · [`SCREENSHOTS.md`](docs/SCREENSHOTS.md) |
+| **Engineering** | [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`CORE_ENGINE.md`](docs/CORE_ENGINE.md) · [`ADAPTIVE_DEVICES.md`](docs/ADAPTIVE_DEVICES.md) · [`PRIVACY_AND_SECURITY.md`](docs/PRIVACY_AND_SECURITY.md) · [`PERFORMANCE_AND_BATTERY.md`](docs/PERFORMANCE_AND_BATTERY.md) |
+| **Process & Growth** | [`TESTING_AND_RELEASE.md`](docs/TESTING_AND_RELEASE.md) · [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) · [`RELEASING.md`](docs/RELEASING.md) · [`ROADMAP.md`](docs/ROADMAP.md) · [`LAUNCH_KIT.md`](docs/LAUNCH_KIT.md) |
+| **History** | [`CHANGELOG.md`](CHANGELOG.md) · [`docs/archive/`](docs/archive/README.md) (preserved through v25) · [`NOTICE`](NOTICE) |
 
-## Project layout
+## Repository Layout
 
-| Path | What it is |
-|---|---|
-| `app/` | The Not a Thing app (`com.nothinglauncher`): `core/`, theme, `-1` Essential Space, StandBy Dream, Matrix Desk HUD, 17 widgets, search, drawer, vault, QR setup sharing, settings |
+| Path | Description |
+| :--- | :--- |
+| `app/` | Product code (`com.nothinglauncher`: `core/`, theme, `-1` Essential Space, Desk HUD, StandBy Dream, 17 widgets, search, drawer, vault, QR setup sharing, settings) |
 | `gradle/libs.versions.toml` | Centralized Gradle Version Catalog across all modules |
-| `launcher3/`, `iconloader/`, `animationlib/` | Gradle modules compiling upstream AOSP sources (`launcher3/src` holds stand-ins and `src_ui_overrides`) |
-| `third_party/aosp/` | Unmodified AOSP Launcher3 + SystemUI libraries (`android-14.0.0_r75`) |
-| `tools/` | Generators for Launcher3's flags and theme; R8 release-reflection verification |
-| `keystore/` | Local release signing directory (git-ignored; CI loads signing key from GitHub Actions secrets) |
+| `launcher3/`, `iconloader/`, `animationlib/` | Gradle wrappers compiling upstream AOSP sources (`src_ui_overrides` & config stand-ins) |
+| `third_party/aosp/` | Unmodified AOSP Launcher3 + SystemUI (`android-14.0.0_r75`) |
+| `tools/` | Flag/theme generators and `verify_release_reflection.py` |
+| `docs/` | Brand-new v26 documentation library + `archive/` historical record |
 
-Fonts: Space Grotesk and Space Mono, SIL Open Font License (`licenses/`). See [`NOTICE`](NOTICE).
+Fonts: Plus Jakarta Sans, Space Grotesk, and Space Mono (`licenses/`). See [`NOTICE`](NOTICE).

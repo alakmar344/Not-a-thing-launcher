@@ -51,7 +51,7 @@ Ready-to-publish, authentic community posts and demo storyboard for **Not a Thin
 > - **Studio Audio & Calm Etiquette:** One lightweight thread synthesizing mechanical relay clicks and a warm singing-bowl Focus Bell—zero bundled MP3s. Automatically respects Silent/Vibrate, Ultra Eco, and Zen/Night modes.
 > - **Mindful Flow Built In:** Living Modes (*Day / Work / Zen / Night*), Daily Intention, and a calm breathing pause before distracting apps (works from Home, Drawer, and Notification Digest).
 > - **Zero-Idle Battery Discipline:** 0 fps at rest, minute-aligned clocks when seconds are off, and an optional Ultra Zero-Idle toggle.
-> - **Visual Polish:** Tightened WCAG AA contrast on both light paper and dark obsidian palettes, scroll-safe sheets on short landscape/split-screen phones, dynamic grid options, and a working Visual Quality (`Auto`/`Lite`/`Full`) selector.
+> - **Visual Polish:** Tightened WCAG AA contrast on both light paper and dark obsidian palettes, scroll-safe sheets on short landscape/split-screen phones, dynamic grid options, and a working Render tier (`Auto`/`Lite`/`Full`) selector.
 >
 > 100% open source, no accounts, no trackers, no ads.
 >
