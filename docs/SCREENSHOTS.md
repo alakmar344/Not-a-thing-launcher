@@ -21,12 +21,14 @@ as an artifact; `testDebugUnitTest` fails the build if a layout changes without 
 > `V17PolishAndShareTest`, `V18AtelierAndIconsTest`, `V19IosPolishTest`, `V20SignatureEditorialTest`,
 > `V22SoftMascotTest`, `V23_5PipAliveTest`, and `V24AestheticPipAndLogTest`) still execute normally.
 
-## Big-Screen Studio (`BigScreenScreensTest`, `PIXEL_C`)
+## Big-Screen, Foldable & Light Tablet Studio (`BigScreenScreensTest`, `FoldableScreensTest`, `BigScreenLightScreensTest`)
 
 | | |
 |---|---|
 | ![Tablet Bento Home](../app/src/test/snapshots/images/com.nothinglauncher_BigScreenScreensTest_tabletBentoHome.png) Tablet Bento Studio Home | ![Tablet Desk HUD Cockpit](../app/src/test/snapshots/images/com.nothinglauncher_BigScreenScreensTest_tabletDeskHudCockpit.png) Matrix Desk HUD Cockpit |
-| ![Tablet Dock Space](../app/src/test/snapshots/images/com.nothinglauncher_BigScreenScreensTest_tabletEssentialSpace.png) 2-Column Dock Space | |
+| ![Tablet Dock Space](../app/src/test/snapshots/images/com.nothinglauncher_BigScreenScreensTest_tabletEssentialSpace.png) 2-Column Dock Space | ![Tablet Bento Home Light](../app/src/test/snapshots/images/com.nothinglauncher_BigScreenLightScreensTest_tabletBentoHomeLight.png) Tablet Bento Home — Light Mode |
+| ![Foldable Unfolded Desk HUD](../app/src/test/snapshots/images/com.nothinglauncher_FoldableScreensTest_foldableUnfoldedDeskHud.png) Foldable Unfolded (673×841dp) Desk HUD | ![Foldable Unfolded Space](../app/src/test/snapshots/images/com.nothinglauncher_FoldableScreensTest_foldableUnfoldedSpace.png) Foldable Unfolded Essential Space |
+| ![Foldable Cover Customize](../app/src/test/snapshots/images/com.nothinglauncher_FoldableCoverScreensTest_shortLandscapeCustomize.png) Short Landscape Customize Sheet | |
 
 ## Dark mode (`ScreensDarkTest`)
 

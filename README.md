@@ -7,7 +7,7 @@ An independent, minimalist Android home screen built for phones first and adapti
 
 Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the Not a Thing experience layered on top, so workspaces, folders, drag & drop, widget resizing, and app shortcuts follow stock Android cleanly.
 
-**Version 25** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
+**Version 26** · runs on Android 8.0 – 17 · targets Android 16 (API 36)
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Home" />
@@ -16,13 +16,15 @@ Under the hood it is **stock AOSP Launcher3** (`android-14.0.0_r75`) with the No
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light mode" />
 </p>
 
-## What's new in v25 (Mindful Flow, Living Modes & True Zero-Idle Battery Engine)
+## What's new in v26 (Adaptive Architecture, Modern Toolchain & Studio Audio)
 
-- **Zero-Battery Mindful App-Launch Pause ([`MindfulPauseManager`](app/src/main/java/com/nothinglauncher/mindful/MindfulPauseManager.kt), [`BreathRingView`](app/src/main/java/com/nothinglauncher/mindful/BreathRingView.kt), `sheet_mindful_pause.xml`):** Intercepts distracting apps directly inside `NothingLauncher.startActivitySafely()` (no `AccessibilityService`, no `UsageStats` polling, 0% background battery) with a frosted 24-dot breathing gate, daily open counter, Daily Intention reminder, **`Stay focused`** impulse-saved counter, and one-shot delayed launch bypass. Add any app in 1 tap from its long-press menu (`Mindful pause`) or the async picker in Settings.
-- **Context-Adaptive Living Modes & Daily Intention Widget ([`FocusModes`](app/src/main/java/com/nothinglauncher/mindful/FocusModes.kt), [`IntentionWidget`](app/src/main/java/com/nothinglauncher/widgets/IntentionWidget.kt)):** Switch between **Auto**, **Standard**, **Deep Work**, **Zen**, and **Night** (manual or opt-in zero-alarm time schedule) to adapt dot dimming, labels, whispers, accent warmth, and extra pause seconds. Adds the 17th home widget (**Daily Intention**) plus `mode`, `intent`, `pause`, and `eco` Command Search actions.
-- **True Zero-Idle Battery Overhaul ([`MascotView`](app/src/main/java/com/nothinglauncher/MascotView.kt), [`HomeSurfaceVisibility`](app/src/main/java/com/nothinglauncher/perf/HomeSurfaceVisibility.kt), [`VisualTier`](app/src/main/java/com/nothinglauncher/perf/VisualTier.kt), [`NothingPrefs`](app/src/main/java/com/nothinglauncher/NothingPrefs.kt)):** Eliminated perpetual 22–31 fps Pip breathing & doze loops (resting Pip is now **0 fps**), defaulted clocks to minute-aligned wakeups (**60× fewer wakeups/hour**), added process-wide `ACTION_SCREEN_OFF` shutdown, gated `MediaDotsView` on occlusion/page visibility, switched `NothingPrefs` writes to non-blocking `apply()`, cached `MediaWidget` vinyl cover art & fixed nested `LayerDrawable` overdraw, split `CompassStepWidget` sensors with FIFO batching, throttled charging pulses, coalesced notification bursts (`900 ms`), lengthened weather retry backoff (`5 min`), filtered widget pref listeners, and added **Ultra Zero-Idle** mode.
+- **Modernized Foundation (`gradle/libs.versions.toml`):** Upgraded to Gradle `8.14.9`, AGP `8.13.2`, Kotlin `2.2.21`, Material `1.14.0`, AndroidX Core `1.16.0`, Window `1.5.1`, RecyclerView `1.4.0`, Fragment `1.9.2`, DynamicAnimation `1.1.0`, ConstraintLayout `2.2.2`, ProfileInstaller `1.4.1`, Robolectric `4.16.1`, and Paparazzi `2.0.0-alpha02` (keeping `compileSdk 35` for vendored AOSP `android-14` Launcher3 compatibility).
+- **Decoupled Core Architecture (`com.nothinglauncher.core.*`):** Introduced [`LauncherStateStore`](app/src/main/java/com/nothinglauncher/core/LauncherStateStore.kt) (typed topic pub/sub + atomic `editBatch`, replacing 12 wildcard pref listeners), [`SystemEventHub`](app/src/main/java/com/nothinglauncher/core/SystemEventHub.kt) (single ref-counted event multiplexer + timezone-safe rollover keys), and [`LauncherBridge`](app/src/main/java/com/nothinglauncher/core/LauncherBridge.kt) (ref-counted media hosts, global Mindful Pause `LaunchInterceptor`, additive listener chains, reflection seams, and unified memory trim).
+- **Mobile-First, Foldable & Tablet Native ([`DevicePostureManager`](app/src/main/java/com/nothinglauncher/core/DevicePostureManager.kt)):** Live Jetpack WindowManager `1.5.1` detection for cover screens, unfolded foldables (`600–720dp`), **Tabletop** & **Book** hinges, and tablets/desktops—with scroll-safe Desk HUD headers, roomy 2×2 quick toggles, reflowed Essential Space timer card, live rotation/fold handling, dynamic grid choices, and hardware keyboard shortcuts (`Ctrl+K`, `Ctrl+D`, `Ctrl+Shift+C`, `Esc`).
+- **Unified Studio Audio & Haptics ([`TactileEngine`](app/src/main/java/com/nothinglauncher/core/TactileEngine.kt)):** One lightweight daemon thread synthesizing pocket relay clicks and a warm singing-bowl Focus Bell (pooled static `AudioTrack`s, zero bundled MP3s) that respects Silent/Vibrate, Ultra Eco, and Zen/Night modes—plus a **Preview Studio sound** button in Settings.
+- **Visual Contrast, Localization & Release Hardening:** WCAG AA contrast tuning for light & dark `text_secondary`/`text_tertiary`, scroll-safe `CustomizeSheet` (no unnecessary `recreate()` on dot/black switch), wired **Render tier** (`Auto`/`Lite`/`Full`) selector, `hiddenIcons` backup parity, `HIDDEN_APPS` scrubbing across Media & Notification Digest, localized UI strings, updated v26 ART Baseline Profile, and expanded `verify_release_reflection.py` field checks.
 
-Full guide: [`docs/FEATURES.md`](docs/FEATURES.md).
+Full guide: [`docs/FEATURES.md`](docs/FEATURES.md) · Direction: [`docs/ROADMAP.md`](docs/ROADMAP.md) · Launch Kit: [`docs/LAUNCH_KIT.md`](docs/LAUNCH_KIT.md).
 
 ## Install and update
 
@@ -46,20 +48,20 @@ Requires JDK 17 and Android SDK (`compileSdk 35`, `minSdk 26`, `targetSdk 36`).
 
 On Windows use `gradlew.bat`. Paparazzi screenshots run on JVM layoutlib without an emulator
 (note: Windows Application Control environments that block `libicuuc_stubdata.dll` can still
-run non-Paparazzi unit/Robolectric tests such as `VisualTierTest`, `LauncherRuntimeTest`,
-`V13FeaturesTest`, `V14FeaturesTest`, `V14_1AuditFixesTest`, `V15FeaturesTest`,
-`V17PolishAndShareTest`, `V18AtelierAndIconsTest`, `V19IosPolishTest`, `V20SignatureEditorialTest`,
-`V22SoftMascotTest`, `V23_5PipAliveTest`, and `V24AestheticPipAndLogTest`).
+run non-Paparazzi unit/Robolectric tests such as `V26ArchitectureAndAdaptiveTest`,
+`V25MindfulFlowAndZeroIdleTest`, `V24AestheticPipAndLogTest`, and `VisualTierTest`).
 
 ## Docs
 
 | | |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, AOSP extension points, v25 Mindful Flow & Zero-Idle subsystems, baseline profile, and R8 reflection contract |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Source layout, `core/` bridge, AOSP extension points, baseline profile, and R8 reflection contract |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Definite product direction from v26 through v29 |
+| [`docs/LAUNCH_KIT.md`](docs/LAUNCH_KIT.md) | Ready-to-post Reddit drafts, 15s demo storyboard, FAQ, and comparison table |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Complete guide to Mindful Pause, Living Modes, Ultra Zero-Idle, Liquid Glass, Pip Companion, 28-day Habits, Setup Sharing, StandBy, Desk HUD & 17 widgets |
-| [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Visual golden tests (phone & tablet) and host notes |
+| [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Visual golden tests (phone, foldable & tablet) and host notes |
 | [`docs/RELEASING.md`](docs/RELEASING.md) | How builds are published and installed as updates; GitHub secret signing |
-| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v25 |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history through v26 |
 | [`NOTICE`](NOTICE) | Third-party copyrights, AOSP Apache 2.0 & font attributions, and trademark disclaimer |
 | [`AGENTS.md`](AGENTS.md) | Rules for AI coding agents working in this repo |
 | [`docs/archive/`](docs/archive/) | Archived documentation for v15.6, v15, v13, v12, and pre-v11.0 releases |
@@ -68,7 +70,8 @@ run non-Paparazzi unit/Robolectric tests such as `VisualTierTest`, `LauncherRunt
 
 | Path | What it is |
 |---|---|
-| `app/` | The Not a Thing app (`com.nothinglauncher`): theme, `-1` Morning Space, StandBy Dream, Matrix Desk HUD, 15 widgets, search, drawer, vault, QR setup sharing, settings |
+| `app/` | The Not a Thing app (`com.nothinglauncher`): `core/`, theme, `-1` Essential Space, StandBy Dream, Matrix Desk HUD, 17 widgets, search, drawer, vault, QR setup sharing, settings |
+| `gradle/libs.versions.toml` | Centralized Gradle Version Catalog across all modules |
 | `launcher3/`, `iconloader/`, `animationlib/` | Gradle modules compiling upstream AOSP sources (`launcher3/src` holds stand-ins and `src_ui_overrides`) |
 | `third_party/aosp/` | Unmodified AOSP Launcher3 + SystemUI libraries (`android-14.0.0_r75`) |
 | `tools/` | Generators for Launcher3's flags and theme; R8 release-reflection verification |

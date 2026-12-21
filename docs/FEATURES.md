@@ -1,8 +1,15 @@
 # Features
 
-Not a Thing Launcher **v25** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with **Zero-Battery Mindful App Pause**, **Context-Adaptive Living Modes** (`Auto · Standard · Deep Work · Zen · Night`), the **Daily Intention** widget, and a **true zero-idle battery engine (`0 fps` resting Pip, minute-aligned clocks, instant screen-off shutdown, and Ultra Zero-Idle)** alongside [`DayRolloverWatcher`](../app/src/main/java/com/nothinglauncher/DayRolloverWatcher.kt), ART `profileinstaller`, warm **Plus Jakarta Sans** typography, sculpted `LiquidGlassDrawable` framing, **Pip**, frosted folders, 17 widgets, scientific Command Search, and offline encrypted backups across Android 8.0 – 17.
+Not a Thing Launcher **v26** pairs stock **AOSP Launcher3** (`android-14.0.0_r75`) with a decoupled Kotlin core layer (`core/`), live **Jetpack WindowManager 1.5.1** foldable & tablet posture support, **Studio Audio & Haptics**, hardware keyboard shortcuts, **Zero-Battery Mindful App Pause**, **Context-Adaptive Living Modes**, the **Daily Intention** widget, and a **true zero-idle battery engine** across Android 8.0 – 17.
 
-All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. Historical v15.6, v15, v13, v12, and pre-v11 feature catalogs live under [`archive/`](archive/).
+All workspace drag & drop, folder mechanics, and Android system widgets continue to work like stock Android. See [`ROADMAP.md`](ROADMAP.md) for product direction and [`LAUNCH_KIT.md`](LAUNCH_KIT.md) for launch copy. Historical releases live under [`archive/`](archive/).
+
+## Adaptive Architecture, Foldables, Tablets & Studio Audio (v26)
+
+- **Mobile-First, Foldable & Tablet Native ([`DevicePostureManager`](../app/src/main/java/com/nothinglauncher/core/DevicePostureManager.kt)):** Automatically adapts phones, short-landscape/split-screen windows, foldable cover screens, unfolded foldables (`600–720dp`), **Tabletop** & **Book** hinges, and tablets/desktops—with hinge-aware 2-column Desk HUD & Essential Space, scroll-safe mode bars and `CustomizeSheet`, dynamic 2–3 column Minimal List drawer, dynamic `InvariantDeviceProfile` grid choices, and live rotation/fold handling without dropping active media sessions.
+- **Hardware Keyboard Shortcuts:** `Ctrl+K` / `Meta+K` (Command Search), `Ctrl+D` (Desk HUD), `Ctrl+Shift+C` (Customize Studio), and `Escape` dismissal on Home, alongside existing Desk HUD keys (`1–4`, `Tab`/`M`, `C`, `F`, `H`, `Space`).
+- **Studio Audio & Haptics Etiquette ([`TactileEngine`](../app/src/main/java/com/nothinglauncher/core/TactileEngine.kt)):** Zero-asset mechanical relay clicks and a warm singing-bowl Focus Bell synthesized on one pooled daemon thread—automatically honoring Silent/Vibrate, Ultra Zero-Idle, music playback (for Pip chirps), and Zen/Night modes. Includes a **Preview Studio sound** row and wired **Visual quality** (`Auto`/`Lite`/`Full`) selector in Preferences.
+- **WCAG Contrast, Hidden Privacy & Backup Parity:** Deepened light & dark secondary/tertiary text tokens for crisp legibility, immediate `HIDDEN_APPS` scrubbing across Media Deck & Notification Digest, `hiddenIcons` encrypted backup parity, global Mindful Pause interception (Home, Drawer, and Digest), and localized UI strings.
 
 ## Mindful Flow, Living Modes & True Zero-Idle Battery (v25)
 
