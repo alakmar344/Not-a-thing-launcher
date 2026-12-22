@@ -183,36 +183,6 @@ tasks.withType(Test).configureEach {
         environment 'ANDROID_HOME', resolvedSdkDir
         environment 'ANDROID_SDK_ROOT', resolvedSdkDir
     }
-    // Paparazzi 2.0.0-alpha02's custom HTML TestReporter calls a Gradle 8-only TestResultsProvider
-    // method removed in Gradle 9.x; replace only that HTML reporter with a no-op Proxy while keeping
-    // JUnit XML, console logs, and Paparazzi snapshot recording/verification intact.
-    reports.html.required = false
-    doFirst {
-        try {
-            def reporterIfc = Class.forName('org.gradle.api.internal.tasks.testing.report.TestReporter')
-            def taskCls = Class.forName('org.gradle.api.tasks.testing.AbstractTestTask')
-            def field = null
-            for (def name in ['testReporter', 'mTestReporter']) {
-                try { field = taskCls.getDeclaredField(name); break } catch (NoSuchFieldException ignored) {}
-            }
-            if (field != null) {
-                field.setAccessible(true)
-                def current = field.get(it)
-                if (current != null && current.getClass().getName().contains('PaparazziTestReporter')) {
-                    def setter = taskCls.getDeclaredMethod('setTestReporter', reporterIfc)
-                    setter.setAccessible(true)
-                    def noOp = java.lang.reflect.Proxy.newProxyInstance(
-                            reporterIfc.getClassLoader(),
-                            [reporterIfc] as Class[],
-                            { proxy, method, args -> null } as java.lang.reflect.InvocationHandler
-                    )
-                    setter.invoke(it, noOp)
-                }
-            }
-        } catch (Throwable ignored) {
-            // Fall through if a future Gradle/Paparazzi removes the internal field.
-        }
-    }
     testLogging {
         exceptionFormat = 'full'
         showCauses = true
