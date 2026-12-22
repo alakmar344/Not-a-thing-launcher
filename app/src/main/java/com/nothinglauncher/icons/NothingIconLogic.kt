@@ -6,7 +6,8 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.graphics.ThemeManager
+import com.android.launcher3.dagger.LauncherComponentProvider
+import com.android.launcher3.graphics.theme.ThemePreference
 import com.android.launcher3.icons.BaseIconFactory.IconOptions
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.LauncherIcons
@@ -19,7 +20,7 @@ import com.nothinglauncher.NothingPrefs
  *
  * Android 16 notes:
  * - Upstream AOSP turned [LauncherActivityCachingLogic] into a Kotlin `object` and moved icon
- *   theming into [ThemeManager] / `IconThemeFactory`.
+ *   theming into [com.android.launcher3.graphics.ThemeManager] / `IconThemeFactory`.
  * - This class retains the custom [IconFactory] rendering, per-app icon/label overrides, and
  *   refresh helpers used across Home, Drawer, Customize, Settings, and Smart Folders.
  */
@@ -92,10 +93,17 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
             val prefs = NothingPrefs.get(context)
             prefs.iconStyle = style
             IconFactory.clearCache()
-            val themed = style != NothingPrefs.IconStyle.COLOR
-            val themeManager = ThemeManager.INSTANCE.get(context)
-            if (themeManager.isMonoThemeEnabled != themed) {
-                themeManager.isMonoThemeEnabled = themed
+            val targetTheme = if (style != NothingPrefs.IconStyle.COLOR) {
+                ThemePreference.MONO_THEME_VALUE
+            } else {
+                null
+            }
+            val appCtx = context.applicationContext ?: context
+            if (appCtx is com.android.launcher3.LauncherApplication) {
+                val themePref = LauncherComponentProvider.get(appCtx).themePreference
+                if (themePref.value != targetTheme) {
+                    themePref.setValue(targetTheme)
+                }
             }
             refreshAll(context)
         }

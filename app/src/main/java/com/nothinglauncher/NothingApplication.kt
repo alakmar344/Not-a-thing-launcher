@@ -2,7 +2,8 @@ package com.nothinglauncher
 
 import android.content.ComponentCallbacks2
 import com.android.launcher3.LauncherApplication
-import com.android.launcher3.graphics.ThemeManager
+import com.android.launcher3.dagger.LauncherComponentProvider
+import com.android.launcher3.graphics.theme.ThemePreference
 import com.nothinglauncher.core.LauncherBridge
 import com.nothinglauncher.mindful.MindfulPauseManager
 import com.nothinglauncher.perf.VisualTier
@@ -54,7 +55,7 @@ class NothingApplication : LauncherApplication() {
         val prefs = NothingPrefs.get(this)
         if (prefs.defaultsApplied) return
         // Monochrome/calm app icons are the default look; users can turn them off in Appearance.
-        ThemeManager.INSTANCE.get(this).isMonoThemeEnabled = true
+        LauncherComponentProvider.get(this).themePreference.setValue(ThemePreference.MONO_THEME_VALUE)
         prefs.defaultsApplied = true
     }
 }
