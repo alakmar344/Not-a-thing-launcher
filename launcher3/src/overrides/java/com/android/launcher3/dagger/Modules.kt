@@ -31,7 +31,7 @@ import com.android.launcher3.util.PluginManagerWrapper
 import com.android.launcher3.util.window.RefreshRateTracker
 import com.android.launcher3.util.window.RefreshRateTracker.RefreshRateTrackerImpl
 import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactory
-import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactoryImpl
+import com.android.launcher3.widget.NothingWidgetHolder
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -50,7 +50,7 @@ private object Modules {}
 @Module
 abstract class WidgetModule {
     @Binds
-    abstract fun bindWidgetHolderFactory(factor: WidgetHolderFactoryImpl): WidgetHolderFactory
+    abstract fun bindWidgetHolderFactory(factor: NothingWidgetHolder.Factory): WidgetHolderFactory
 }
 
 @Module
