@@ -63,7 +63,11 @@ public class NothingPluginManagerWrapper extends PluginManagerWrapper {
         PluginListener<CustomWidgetPlugin> widgetListener =
                 (PluginListener<CustomWidgetPlugin>) listener;
         for (CustomWidgetPlugin plugin : widgetPlugins()) {
-            widgetListener.onPluginConnected(plugin, mContext);
+            try {
+                widgetListener.onPluginConnected(plugin, mContext);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Failed to connect custom widget " + plugin.getClass().getName(), e);
+            }
         }
     }
 
@@ -81,12 +85,15 @@ public class NothingPluginManagerWrapper extends PluginManagerWrapper {
             mWidgetPlugins = Collections.emptyList();
             return mWidgetPlugins;
         }
-        for (String name : mContext.getResources().getStringArray(resId)) {
+        for (String rawName : mContext.getResources().getStringArray(resId)) {
+            if (rawName == null) continue;
+            String name = rawName.trim();
+            if (name.isEmpty()) continue;
             try {
                 Class<?> cls = Class.forName(name);
                 plugins.add((CustomWidgetPlugin) cls.getDeclaredConstructor(Context.class)
                         .newInstance(mContext));
-            } catch (ReflectiveOperationException | ClassCastException e) {
+            } catch (ReflectiveOperationException | RuntimeException e) {
                 Log.e(TAG, "Could not create custom widget " + name, e);
             }
         }

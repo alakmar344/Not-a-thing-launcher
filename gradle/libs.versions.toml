@@ -4,9 +4,7 @@
 # - third_party/aosp/** is refreshed to android-16.0.0_r4 (the latest AOSP tag with standalone
 #   non-Quickstep Launcher3; android-17.0.0_r2 removed src_no_quickstep and merged Quickstep/Compose).
 # - compileSdk and targetSdk are 37 (Android 17) with minSdk 26 (Android 8.0).
-# - AGP 9.4.1 + Gradle 9.9.4 + built-in Kotlin + KSP 2.3.16 + Dagger 2.61 work on JDK 17.
-# - Paparazzi stays on 2.0.0-alpha02 because 2.0.0-alpha03+ require JVM 21 and CI runs JDK 17
-#   (.github/workflows/build.yml cannot be modified from agent sessions; see AGENTS.md).
+# - AGP 9.4.1 + Gradle 9.9.4 + built-in Kotlin (2.2, reads up to 2.3 metadata) + KSP 2.3.16 + Dagger 2.61 + Paparazzi 2.0.0-alpha05.1 on JDK 21.
 # - protobuf-javalite / protoc stay on 3.25.9 (CVE-2024-7254 patched) for AOSP LauncherAtom ABI parity.
 
 [versions]
@@ -19,7 +17,7 @@ ksp = "2.3.16"
 protobufPlugin = "0.10.1"
 protobuf = "3.25.9"
 desugarJdkLibs = "2.1.5"
-paparazzi = "2.0.0-alpha02"
+paparazzi = "2.0.0-alpha05.1"
 
 # Latest stable AndroidX / Material / Dagger / Coroutines compatible with compileSdk 37 & AGP 9.4.1
 androidxCore = "1.20.0"

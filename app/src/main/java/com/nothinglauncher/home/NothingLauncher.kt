@@ -230,7 +230,7 @@ class NothingLauncher : Launcher() {
                 return true
             }
         }
-        if (ctrlOrMeta && event != null) {
+        if (ctrlOrMeta) {
             when (keyCode) {
                 KeyEvent.KEYCODE_K -> {
                     executeGestureAction(NothingPrefs.GestureAction.SEARCH)

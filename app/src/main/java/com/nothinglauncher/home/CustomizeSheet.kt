@@ -103,7 +103,7 @@ object CustomizeSheet {
                 useGlass: Boolean = false
             ) {
                 val selected = activePreset == preset
-                val strokeWidth = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.5f * d).toInt().coerceAtLeast(1)
+                val strokeWidth = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.75f * d).toInt().coerceAtLeast(1)
                 if (useGlass) {
                     card.background = LiquidGlassDrawable.forCard(
                         launcher,
@@ -115,7 +115,7 @@ object CustomizeSheet {
                         cornerRadius = radius
                         setColor(fill)
                         val stroke = if (selected) ((accent and 0x00FFFFFF) or 0xD8000000.toInt())
-                        else ContextCompat.getColor(launcher, R.color.hairline_glass)
+                        else ContextCompat.getColor(launcher, R.color.hairline_strong)
                         setStroke(strokeWidth, stroke)
                     }
                 }

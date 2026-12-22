@@ -4,12 +4,17 @@ import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.graphics.ThemeManager
+import com.android.launcher3.dagger.LauncherComponentProvider
+import com.android.launcher3.graphics.NothingIconThemeBridge
+import com.android.launcher3.graphics.theme.ThemePreference
+import com.android.launcher3.icons.BaseIconFactory
 import com.android.launcher3.icons.BaseIconFactory.IconOptions
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.LauncherIcons
+import com.android.launcher3.icons.SourceHint
 import com.android.launcher3.icons.cache.LauncherActivityCachingLogic
 import com.nothinglauncher.IconFactory
 import com.nothinglauncher.NothingPrefs
@@ -19,9 +24,9 @@ import com.nothinglauncher.NothingPrefs
  *
  * Android 16 notes:
  * - Upstream AOSP turned [LauncherActivityCachingLogic] into a Kotlin `object` and moved icon
- *   theming into [ThemeManager] / `IconThemeFactory`.
- * - This class retains the custom [IconFactory] rendering, per-app icon/label overrides, and
- *   refresh helpers used across Home, Drawer, Customize, Settings, and Smart Folders.
+ *   theming into [com.android.launcher3.graphics.ThemeManager] / `IconThemeFactory`.
+ * - [registerThemeBridge] plugs [IconFactory] (Ink, Glass, Matrix, Pure), icon packs, and per-app
+ *   overrides directly into AOSP 16's native `ThemeManager` pipeline via Dagger.
  */
 class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
 
@@ -68,6 +73,75 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
     }
 
     companion object {
+        private val themeBridgeDelegate = object : NothingIconThemeBridge.IconRendererDelegate {
+            override fun renderIconBitmap(
+                context: Context,
+                icon: AdaptiveIconDrawable,
+                info: BitmapInfo,
+                factory: BaseIconFactory,
+                sourceHint: SourceHint?,
+                themeId: String,
+            ): Bitmap? {
+                val prefs = NothingPrefs.get(context)
+                val comp = sourceHint?.key?.componentName
+                val compKey = comp?.flattenToString().orEmpty()
+                val customSpec = if (compKey.isNotEmpty()) prefs.customAppIcons[compKey].orEmpty() else ""
+                val overrideDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
+                    IconPackManager.loadOverrideDrawable(context, spec)
+                }
+                val packDrawable = overrideDrawable ?: if (comp != null && prefs.iconPackPackage.isNotBlank()) {
+                    IconPackManager.loadIconForComponent(context, prefs.iconPackPackage, comp)
+                } else {
+                    null
+                }
+                val source = packDrawable ?: icon
+                val cacheKey = if (compKey.isNotEmpty()) {
+                    "${compKey}_${prefs.iconPackPackage}_${customSpec}"
+                } else {
+                    null
+                }
+                val rendered = IconFactory.render(
+                    context.resources,
+                    source,
+                    currentStyle(context),
+                    factory.iconBitmapSize,
+                    cacheKey = cacheKey,
+                    shape = currentShape(context),
+                )
+                return (rendered as? BitmapDrawable)?.bitmap
+            }
+        }
+
+        /** Registers the product [IconFactory] renderer with `:launcher3`'s Dagger `IconThemeFactory`. */
+        fun registerThemeBridge() {
+            NothingIconThemeBridge.register(themeBridgeDelegate)
+        }
+
+        /** Builds the unique [ThemePreference.ThemeValue] key for the active icon configuration. */
+        fun currentThemeValue(context: Context): ThemePreference.ThemeValue {
+            val prefs = NothingPrefs.get(context)
+            val style = prefs.iconStyle.name.lowercase()
+            val shape = prefs.iconShape.name.lowercase()
+            val night = if (isNight(context) == 1) "dark" else "light"
+            val pack = prefs.iconPackPackage
+            val id = if (pack.isBlank()) {
+                "$style-$shape-$night"
+            } else {
+                "$style-$shape-$night-p${pack.hashCode().toUInt().toString(16)}"
+            }
+            return ThemePreference.ThemeValue(NothingIconThemeBridge.FACTORY_ID, id)
+        }
+
+        internal fun syncThemePreference(context: Context) {
+            val appCtx = context.applicationContext ?: context
+            if (appCtx !is com.android.launcher3.LauncherApplication) return
+            val target = currentThemeValue(appCtx)
+            val themePref = LauncherComponentProvider.get(appCtx).themePreference
+            if (themePref.value != target) {
+                themePref.setValue(target)
+            }
+        }
+
         internal fun wrapRenderedBitmap(
             context: Context,
             info: LauncherActivityInfo,
@@ -92,17 +166,14 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
             val prefs = NothingPrefs.get(context)
             prefs.iconStyle = style
             IconFactory.clearCache()
-            val themed = style != NothingPrefs.IconStyle.COLOR
-            val themeManager = ThemeManager.INSTANCE.get(context)
-            if (themeManager.isMonoThemeEnabled != themed) {
-                themeManager.isMonoThemeEnabled = themed
-            }
+            syncThemePreference(context)
             refreshAll(context)
         }
 
         fun applyShape(context: Context, shape: NothingPrefs.IconShape) {
             val prefs = NothingPrefs.get(context)
             prefs.iconShape = shape
+            syncThemePreference(context)
             refreshAll(context)
         }
 
@@ -113,6 +184,7 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
         /** Re-renders every cached icon (light/dark switch, icon style, shape, pack, or rename). */
         fun refreshAll(context: Context) {
             IconFactory.clearCache()
+            syncThemePreference(context)
             val appCtx = context.applicationContext ?: context
             if (appCtx !is com.android.launcher3.LauncherApplication) return
             val app = LauncherAppState.getInstance(appCtx)

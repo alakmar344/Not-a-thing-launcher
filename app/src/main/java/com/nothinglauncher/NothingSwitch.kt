@@ -37,9 +37,19 @@ class NothingSwitch @JvmOverloads constructor(
     private var offColor = ContextCompat.getColor(context, R.color.hairline_strong)
     private var onColor = AccentTheme.accentColor(context)
 
+    private var isNight = LiquidGlassDrawable.isNight(context)
+
     fun refreshAccent() {
+        isNight = LiquidGlassDrawable.isNight(context)
         onColor = AccentTheme.accentColor(context)
         offColor = ContextCompat.getColor(context, R.color.hairline_strong)
+        thumbPaint.color = 0xFFFFFFFF.toInt()
+        thumbPaint.setShadowLayer(
+            if (isNight) 1.6f * density else 2.0f * density,
+            0f,
+            0.8f * density,
+            if (isNight) 0x33000000 else 0x26000000
+        )
         invalidate()
     }
 
@@ -62,6 +72,7 @@ class NothingSwitch @JvmOverloads constructor(
     init {
         isClickable = true
         isFocusable = true
+        refreshAccent()
         setOnClickListener { setChecked(!isChecked, animate = true, notify = true) }
     }
 
@@ -116,7 +127,7 @@ class NothingSwitch @JvmOverloads constructor(
         val r = rect.height() / 2f
         val p = progress.coerceIn(0f, 1f)
         val offTrackColor = Color.argb(
-            if (LiquidGlassDrawable.isNight(context)) 0x3C else 0x2A,
+            if (isNight) 0xE6 else 0xC8,
             Color.red(offColor), Color.green(offColor), Color.blue(offColor)
         )
         trackPaint.color = blendColors(offTrackColor, onColor, p)
