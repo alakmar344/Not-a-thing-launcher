@@ -5,6 +5,7 @@ import com.android.launcher3.LauncherApplication
 import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.graphics.theme.ThemePreference
 import com.nothinglauncher.core.LauncherBridge
+import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.mindful.MindfulPauseManager
 import com.nothinglauncher.perf.VisualTier
 
@@ -12,6 +13,7 @@ import com.nothinglauncher.perf.VisualTier
 class NothingApplication : LauncherApplication() {
 
     override fun onCreate() {
+        NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()
         // Protect launches originating from any surface (Home, Drawer, Essential Space digest, shortcuts).
@@ -53,9 +55,13 @@ class NothingApplication : LauncherApplication() {
 
     private fun applyFirstRunDefaults() {
         val prefs = NothingPrefs.get(this)
-        if (prefs.defaultsApplied) return
-        // Monochrome/calm app icons are the default look; users can turn them off in Appearance.
-        LauncherComponentProvider.get(this).themePreference.setValue(ThemePreference.MONO_THEME_VALUE)
-        prefs.defaultsApplied = true
+        val themePref = LauncherComponentProvider.get(this).themePreference
+        if (!prefs.defaultsApplied) {
+            themePref.setValue(NothingIconLogic.currentThemeValue(this))
+            prefs.defaultsApplied = true
+        } else if (themePref.value == ThemePreference.MONO_THEME_VALUE) {
+            // Upgrade v27 installs from stock mono-icons to the native Nothing IconThemeFactory.
+            themePref.setValue(NothingIconLogic.currentThemeValue(this))
+        }
     }
 }

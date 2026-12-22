@@ -17,8 +17,13 @@
 
 package com.android.launcher3.dagger
 
+import android.content.Context
 import com.android.launcher3.dragndrop.SystemDragController
 import com.android.launcher3.dragndrop.SystemDragControllerStub
+import com.android.launcher3.graphics.NothingIconThemeBridge
+import com.android.launcher3.graphics.NothingIconThemeFactory
+import com.android.launcher3.graphics.ThemeManager.Companion.ICON_FACTORY_DAGGER_KEY
+import com.android.launcher3.graphics.theme.IconThemeFactory
 import com.android.launcher3.homescreenfiles.HomeScreenFilesNoOpProvider
 import com.android.launcher3.homescreenfiles.HomeScreenFilesProvider
 import com.android.launcher3.uioverrides.plugins.NothingPluginManagerWrapper
@@ -30,6 +35,9 @@ import com.android.launcher3.widget.LauncherWidgetHolder.WidgetHolderFactoryImpl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import dagger.multibindings.IntoMap
+import dagger.multibindings.StringKey
+import javax.inject.Named
 
 private object Modules {}
 
@@ -64,7 +72,18 @@ object SystemDragModule {
 }
 
 // Module containing bindings for the final derivative app
-@Module abstract class AppModule {}
+@Module
+abstract class AppModule {
+    companion object {
+        @Provides
+        @IntoMap
+        @StringKey(NothingIconThemeBridge.FACTORY_ID)
+        @Named(ICON_FACTORY_DAGGER_KEY)
+        @JvmStatic
+        fun nothingIconFactory(@ApplicationContext context: Context): IconThemeFactory =
+            NothingIconThemeFactory(context)
+    }
+}
 
 // Module containing bindings of [ActivityContext] for the final derivative app
 @Module abstract class AppActivityContextModule {}
