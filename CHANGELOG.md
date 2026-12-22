@@ -6,6 +6,9 @@ dates.
 
 ## [Unreleased]
 
+### Added
+- **Native AOSP 16 `IconThemeFactory` Dagger Binding:** Added `NothingIconThemeBridge` / `NothingIconThemeFactory` bound via `@IntoMap @StringKey("nothing")` in `launcher3/src/overrides/java/com/android/launcher3/dagger/Modules.kt` so `IconFactory` styles (`Ink`, `Glass`, `Matrix`, `Pure`), icon packs, and per-app overrides render natively through AOSP 16's `ThemeManager` pipeline with PNG SQLite cache persistence and fail-closed error handling (covered by `V27IconThemeFactoryTest`).
+
 ### Fixed
 - **v27 Release CI Failure (`:app:verifyReleaseReflection`):** Removed the stale pre-Android-16 `R.string.launcher_activity_logic_class` entry from `nt_config.xml` and `keep.xml` (plus obsolete `ResourceBasedOverride` and `NothingIconLogic(Context)` rules from `app/proguard-rules.pro`), since AOSP 16 removed `ResourceBasedOverride` and turned `LauncherActivityCachingLogic` into a Kotlin `object`.
 - **Visible CI Verification Logs:** Replaced `ProcessBuilder.inheritIO()` in `app/build.gradle`'s `verifyReleaseReflection` task with `redirectErrorStream(true)` piped through Gradle's logger so Python diagnostics are never silently swallowed in GitHub Actions logs; also bounded `findPython` with a timeout and validated merged `values.xml` existence.
@@ -13,6 +16,7 @@ dates.
 - **Appearance Theme Card Contrast (`CustomizeSheet`):** Raised unselected theme preview card borders from `0.5dp` `hairline_glass` to `0.75dp` `hairline_strong` so `Alabaster` remains clearly framed on light sheets and `Obsidian`/`Monolith` stay distinct on dark sheets.
 
 ### Changed
+- **JDK 21 CI & Paparazzi `2.0.0-alpha05.1`:** Advanced `.github/workflows/build.yml` from JDK 17 to JDK 21, upgraded Paparazzi from `2.0.0-alpha02` to `2.0.0-alpha05.1` (matching AGP `9.4.1`'s built-in Kotlin `2.2` metadata limit of `2.3.0`; `2.0.0-alpha06` requires `2.4.0`), and removed both `android.newDsl=false` and the temporary `PaparazziTestReporter` HTML no-op proxy.
 - **Hardened Release Reflection Verification (`tools/verify_release_reflection.py`):** Explicitly flags stale pre-Android-16 `*_class` override resources when `ResourceBasedOverride` is absent, verifies `R.array.custom_widget_providers` is present, non-empty, and duplicate-free, verifies `NothingPluginManagerWrapper` survives R8, and verifies `Launcher.mWidgetVisibilityTracker` alongside `AppsSearchContainerLayout.mSearchBarController`.
 - **Isolated Custom Widget Loading (`NothingPluginManagerWrapper`):** Guarded per-widget instantiation and `onPluginConnected` callbacks against `RuntimeException` and skipped blank entries so one faulty widget cannot disrupt the remaining widgets or home startup.
 - **Android 16 Deprecation Cleanup:** Migrated `NothingApplication` and `NothingIconLogic` from deprecated `ThemeManager.isMonoThemeEnabled` to `ThemePreference` and removed the redundant null check in `NothingLauncher.onKeyUp`.

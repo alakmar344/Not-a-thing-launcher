@@ -9,7 +9,7 @@ How **Not a Thing Launcher** builds, verifies, signs, and publishes releases fro
 Every push to `main` or matching `v*` tag runs [`.github/workflows/build.yml`](../.github/workflows/build.yml):
 
 1. Reads `versionName` from [`app/build.gradle`](../app/build.gradle) (tag pushes must equal `v<versionName>`).
-2. Sets up **JDK 17** (`temurin`) and caches Gradle outputs.
+2. Sets up **JDK 21** (`temurin`) and caches Gradle outputs.
 3. Runs `./gradlew recordPaparazziDebug` and `./gradlew testDebugUnitTest`.
 4. Uploads rendered Paparazzi PNGs as a build artifact.
 5. Decodes the signing keystore from GitHub Actions secrets into `${RUNNER_TEMP}/release.p12` (`chmod 600`).
@@ -34,11 +34,11 @@ Legacy installs from v14.0 or earlier (or pre-v11.0 non-Launcher3 builds) requir
 
 ## 3. Local Build & Verification
 
-Requires **JDK 17+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37.0.0`, `minSdk 26`, `targetSdk 37`), and **Python 3** (for `tools/verify_release_reflection.py`).
+Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37.0.0`, `minSdk 26`, `targetSdk 37`), and **Python 3** (for `tools/verify_release_reflection.py`).
 
 ```bash
 ./gradlew recordPaparazziDebug   # regenerate goldens after UI changes
-./gradlew testDebugUnitTest      # 187 unit, Robolectric 4.18.1 & Paparazzi golden checks
+./gradlew testDebugUnitTest      # 191 unit, Robolectric 4.18.1 & Paparazzi golden checks
 ./gradlew assembleDebug          # debug APK
 ./gradlew assembleRelease        # R8-minified APK + verifyReleaseReflection
 ```
@@ -54,9 +54,5 @@ Local release signing resolves in order: `RELEASE_KEYSTORE_*` env vars → repo-
 
 ## 4. Known Limitations (v27)
 
-- **JDK 17 CI pin / Paparazzi `2.0.0-alpha02`:** `.github/workflows/build.yml` runs JDK 17 (cannot be edited from agent sessions), and Paparazzi `2.0.0-alpha03+` requires JVM 21. Therefore:
-  - `gradle/libs.versions.toml` pins `paparazzi = "2.0.0-alpha02"`.
-  - `gradle.properties` sets `android.newDsl=false` so `alpha02` can read `BaseExtension` under AGP `9.4.1`.
-  - `app/build.gradle` replaces `PaparazziTestReporter`'s Gradle 8-only HTML report generator with a no-op `Proxy` (`reports.html.required = false`) while keeping JUnit XML, console logs, and snapshot recording/diffing intact.
-  - **Manual maintainer edit to unlock Paparazzi `2.x`:** change `java-version: '17'` → `'21'` in `.github/workflows/build.yml`, then upgrade `paparazzi` and remove `android.newDsl=false` and the HTML reporter proxy.
+- **Paparazzi `2.0.0-alpha05.1` pin:** `2.0.0-alpha06` bundles `kotlin-stdlib:2.4.21` (metadata `2.4.0`), which exceeds AGP `9.4.1`'s built-in Kotlin `2.2.0` compiler limit (`2.3.0`). Upgrade Paparazzi past `2.0.0-alpha05.1` once AGP advances its built-in Kotlin compiler.
 - **No local Python 3 check:** If Python 3 is missing locally, `verifyReleaseReflection` logs a warning (CI fails hard). Verify release DEX survival manually with `dexdump`/`apkanalyzer` when building locally without Python.
