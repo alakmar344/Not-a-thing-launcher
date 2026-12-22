@@ -273,7 +273,7 @@ def main():
         (
             'com.android.launcher3.Launcher',
             'mWidgetVisibilityTracker',
-            'NothingLauncher.disableWidgetVisibilityTrackerPreApi36',
+            'NothingLauncher.disableWidgetVisibilityTrackerIfUnsupported',
         ),
     ]
     for cls_name, field_name, why in required_fields:

@@ -1,6 +1,6 @@
 # Roadmap
 
-Concise forward direction after **v27** (Android 16 `r4` Launcher3 + SDK/targetSdk 37 + Warm Executive Stationery).
+Concise forward direction after **v27.1** (Android 16 `r4` Launcher3 + SDK/targetSdk 37 + Warm Executive Stationery + API 36.1+ `WidgetVisibilityTracker` compatibility fix).
 
 ## Near Term (v28)
 - **Clean up remaining Android 16 deprecation warnings:** Migrate remaining `LauncherAppState` calls to direct Dagger helpers.

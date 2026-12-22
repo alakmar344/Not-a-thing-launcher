@@ -38,7 +38,7 @@ Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37
 
 ```bash
 ./gradlew recordPaparazziDebug   # regenerate goldens after UI changes
-./gradlew testDebugUnitTest      # 191 unit, Robolectric 4.18.1 & Paparazzi golden checks
+./gradlew testDebugUnitTest      # 192 unit, Robolectric 4.18.1 & Paparazzi golden checks
 ./gradlew assembleDebug          # debug APK
 ./gradlew assembleRelease        # R8-minified APK + verifyReleaseReflection
 ```
@@ -52,7 +52,7 @@ Local release signing resolves in order: `RELEASE_KEYSTORE_*` env vars → repo-
 
 ---
 
-## 4. Known Limitations (v27)
+## 4. Known Limitations (v27.1)
 
 - **Paparazzi `2.0.0-alpha05.1` pin:** `2.0.0-alpha06` bundles `kotlin-stdlib:2.4.21` (metadata `2.4.0`), which exceeds AGP `9.4.1`'s built-in Kotlin `2.2.0` compiler limit (`2.3.0`). Upgrade Paparazzi past `2.0.0-alpha05.1` once AGP advances its built-in Kotlin compiler.
 - **No local Python 3 check:** If Python 3 is missing locally, `verifyReleaseReflection` logs a warning (CI fails hard). Verify release DEX survival manually with `dexdump`/`apkanalyzer` when building locally without Python.

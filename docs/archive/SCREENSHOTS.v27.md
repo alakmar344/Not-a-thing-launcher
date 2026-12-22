@@ -1,0 +1,37 @@
+# Screenshots (v27)
+
+All visual goldens are rendered directly from the real layouts via Paparazzi in [`app/src/test/snapshots/images/`](../app/src/test/snapshots/images/) and verified on every CI run.
+
+## Phone — Light & Dark (Warm Executive Stationery)
+
+<p>
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeColor.png" width="24%" alt="Light Home (Silk, Slate Indigo, mini Pip in pill)" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeColor.png" width="24%" alt="Dark Home (Charcoal Slate, Silk)" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light Home Mono" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawer.png" width="24%" alt="Dark Drawer" />
+</p>
+
+## Appearance, Preferences, Widgets & StandBy
+
+<p>
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_customizeSheet.png" width="24%" alt="Appearance Sheet (Customize at bottom)" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_settings.png" width="24%" alt="Preferences (Light, floating pills)" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_settings.png" width="24%" alt="Preferences (Dark)" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_widgetsShowcase.png" width="24%" alt="Widgets Showcase" />
+</p>
+
+## Tablet & Foldable (`w600dp`+)
+
+<p>
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_BigScreenLightScreensTest_tabletBentoHomeLight.png" width="48%" alt="Tablet Bento Home Light" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_BigScreenScreensTest_tabletDeskHudCockpit.png" width="48%" alt="Tablet Desk HUD Cockpit (unified dark battery tile)" />
+</p>
+<p>
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_BigScreenScreensTest_tabletEssentialSpace.png" width="48%" alt="Tablet Essential Space" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_FoldableScreensTest_foldableUnfoldedDeskHud.png" width="48%" alt="Foldable Unfolded Desk HUD" />
+</p>
+
+To regenerate goldens after any UI, font, drawable, or color change:
+```bash
+./gradlew recordPaparazziDebug
+```

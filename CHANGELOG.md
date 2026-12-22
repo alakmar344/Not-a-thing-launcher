@@ -6,6 +6,19 @@ dates.
 
 ## [Unreleased]
 
+## [27.1] — Startup Crash Fix & API 36.1 Compatibility (2026-12-22)
+
+### Fixed
+- **Release Crash Shortly After Launch (`WidgetVisibilityTracker`):** In `v27`, R8 inlined `WidgetVisibilityTracker.destroy()` into `Launcher.onDestroy()`, removing `destroy()` from `classes.dex`. Because `NothingLauncher.disableWidgetVisibilityTrackerPreApi36()` called `tracker.javaClass.getMethod("destroy")` inside a silent `catch (ReflectiveOperationException)` and gated only on `SDK_INT >= 36`, `mWidgetVisibilityTracker` stayed active on every Android 8–15 release install and on Android 16.0 (before QPR2). As soon as a state transition, page switch, widget bind, or floating view update fired, `WidgetVisibilityTracker.updateVisibility()` called `AppWidgetHostView.startVisibilityTracking()` / `stopVisibilityTracking()` (introduced in **API 36.1 / Android 16 QPR2**) and threw `NoSuchMethodError`. Replaced it with `disableWidgetVisibilityTrackerIfUnsupported()`, which probes those two public methods directly on `AppWidgetHostView` and unregisters the tracker directly from `workspace` and `stateManager` without relying on reflective `destroy()`.
+
+### Added
+- **Regression Test (`V27_1CrashFixTest`):** Verifies on Robolectric API 34 (with `NothingIconThemeFactory` enabled) that `mWidgetVisibilityTracker` is unregistered from `workspace` and `stateManager` and nulled without invoking `destroy()`, survives drag-layer/state transitions with a tagged widget host view, and restores cleanly before `Launcher.onDestroy()`.
+
+### Changed
+- **Documentation & Archive:** Archived the `v27` snapshots (`README.v27.md`, `ARCHITECTURE.v27.md`, `DESIGN_SYSTEM.v27.md`, `FEATURES.v27.md`, `RELEASING.v27.md`, `SCREENSHOTS.v27.md`) under `docs/archive/`, updated `docs/archive/README.md`, bumped active docs to `v27.1`, and aligned `README.md` and `docs/CONTRIBUTING.md` with the JDK 21 CI baseline.
+
+## [27] — Android 16 Launcher3, API 37 & Warm Executive Stationery
+
 ### Added
 - **Native AOSP 16 `IconThemeFactory` Dagger Binding:** Added `NothingIconThemeBridge` / `NothingIconThemeFactory` bound via `@IntoMap @StringKey("nothing")` in `launcher3/src/overrides/java/com/android/launcher3/dagger/Modules.kt` so `IconFactory` styles (`Ink`, `Glass`, `Matrix`, `Pure`), icon packs, and per-app overrides render natively through AOSP 16's `ThemeManager` pipeline with PNG SQLite cache persistence and fail-closed error handling (covered by `V27IconThemeFactoryTest`).
 
@@ -21,9 +34,7 @@ dates.
 - **Isolated Custom Widget Loading (`NothingPluginManagerWrapper`):** Guarded per-widget instantiation and `onPluginConnected` callbacks against `RuntimeException` and skipped blank entries so one faulty widget cannot disrupt the remaining widgets or home startup.
 - **Android 16 Deprecation Cleanup:** Migrated `NothingApplication` and `NothingIconLogic` from deprecated `ThemeManager.isMonoThemeEnabled` to `ThemePreference` and removed the redundant null check in `NothingLauncher.onKeyUp`.
 
-## [27] — Android 16 Launcher3, API 37 & Warm Executive Stationery
-
-### Added
+### Added (Initial v27)
 - **AOSP Android 16 (`android-16.0.0_r4`) & API 37 Foundation:** Refreshed vendored `third_party/aosp/launcher3` (`bbd0e27be08c...`) and `third_party/aosp/systemui` (`ca0ae237ed2d...`, adding `msdllib`) to the latest tag with standalone non-Quickstep `Launcher3` (Android 17 `r2` removed `src_no_quickstep` and merged Quickstep/Compose). Raised `compileSdk` and `targetSdk` to **37**, Gradle `8.14.9 → 9.9.4`, AGP `8.13.2 → 9.4.1` (built-in Kotlin), KSP `2.3.16`, Dagger `2.61`, Guava `31.1-android`, Coroutines `1.11.0`, AndroidX Core `1.20.0`, Lifecycle `2.11.1`, Graphics Shapes `1.1.0`, Protobuf `3.25.9` (`0.10.1` plugin), and Robolectric `4.18.1`.
 - **In-Process Dagger `PluginManagerWrapper` Seam:** Added `NothingPluginManagerWrapper` bound via `PluginManagerWrapperModule` in `launcher3/src/overrides/java/com/android/launcher3/dagger/Modules.kt`, plus `app/src/main/res/raw/keep.xml` protecting `custom_widget_providers` under R8 resource shrinking (zero edits to `third_party/aosp/**`).
 - **Streamlined Documentation:** Consolidated 20 overlapping guides down to 7 crisp current v27 docs (`ARCHITECTURE`, `DESIGN_SYSTEM`, `FEATURES`, `SCREENSHOTS`, `RELEASING`, `CONTRIBUTING`, `ROADMAP`), archived v26 snapshots under `docs/archive/`, and deleted redundant docs.
