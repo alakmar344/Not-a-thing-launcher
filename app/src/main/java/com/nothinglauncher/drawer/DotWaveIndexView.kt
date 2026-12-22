@@ -13,13 +13,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.OpticalShapes
 import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.pow
-import kotlin.math.sign
 import kotlin.math.sin
 
 /**
@@ -172,22 +171,7 @@ class DotWaveIndexView @JvmOverloads constructor(
     }
 
     private fun buildSquircleBubblePath(r: RectF) {
-        bubblePath.reset()
-        val power = 2.0 / 3.5
-        val cx = r.centerX()
-        val cy = r.centerY()
-        val rx = r.width() * 0.5f
-        val ry = r.height() * 0.5f
-        val steps = 48
-        for (i in 0 until steps) {
-            val theta = (2.0 * Math.PI * i) / steps
-            val c = cos(theta)
-            val s = sin(theta)
-            val x = cx + (rx * sign(c) * abs(c).pow(power)).toFloat()
-            val y = cy + (ry * sign(s) * abs(s).pow(power)).toFloat()
-            if (i == 0) bubblePath.moveTo(x, y) else bubblePath.lineTo(x, y)
-        }
-        bubblePath.close()
+        OpticalShapes.buildSquirclePath(bubblePath, r.left, r.top, r.right, r.bottom)
     }
 
     companion object {

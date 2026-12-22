@@ -1,6 +1,6 @@
-# Design System — Warm Executive Stationery (v27.1)
+# Design System — Warm Executive Stationery (v27.1.1)
 
-**Not a Thing Launcher v27.1** trades heavy borders and dark-terminal styling for **Warm Executive Stationery**: warm porcelain paper in light mode, deep charcoal slate in dark mode, muted **Slate Indigo** default accents, hairline-free tonal cards, crisp `Plus Jakarta Sans` typography, and a quiet dot-matrix signature for time and telemetry.
+**Not a Thing Launcher v27.1.1** trades heavy borders and dark-terminal styling for **Warm Executive Stationery**: warm porcelain paper in light mode, deep charcoal slate in dark mode, muted **Slate Indigo** default accents, hairline-free tonal cards, crisp `Plus Jakarta Sans` typography, and a quiet dot-matrix signature for time and telemetry.
 
 ---
 
@@ -46,7 +46,7 @@ Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for back
 ## 3. Surfaces, Materials & Geometry
 
 - **Default Backdrop:** Smooth **Silk** (`Background.SILK`) with zero dot-grid noise and soft ambient glow. Dot **Grid**, flat **Black**, and system **Wallpaper** remain available under **Customize**.
-- **Optical Surfaces:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) uses satin vertical elevation with softened top sheen and `0.45–0.55dp` rims instead of glossy plastic streaks. [`DotGridDrawable`](../app/src/main/java/com/nothinglauncher/DotGridDrawable.kt) keeps a bounded `BitmapShader` tile cache (16 tiles max).
+- **Optical Surfaces:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) uses satin vertical elevation with softened top sheen, `0.45–0.55dp` rims, and optional G2 squircle geometry for folder wells (`NothingFolderIcon`). [`DotGridDrawable`](../app/src/main/java/com/nothinglauncher/DotGridDrawable.kt) keeps a bounded `BitmapShader` tile cache (16 tiles max).
 - **One-Tap Themes (Appearance sheet):** `Obsidian`, `Alabaster`, `Monolith`, and `Crystal` — all previewed with consistent `10:09` miniature cards and a `1.6dp` Slate Indigo ring on selection.
 - **Per-Widget Surface Keys:** All 18 keys in `AccentTheme.WIDGET_SURFACE_KEYS` accept `DEFAULT`, `DARK`, `PAPER`, or `GLASS` (or atomic `SurfacePreset` batches).
 - **Unified StandBy / Desk HUD:** `deskBatteryCard` uses unified `bg_tile_dark` with `dot_on`/`dot_off`/`accent_brand` paints rather than a harsh bright-ivory card inside dark slate mode.
@@ -56,6 +56,6 @@ Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for back
 
 ## 4. Icons & Pip Presence
 
-- **Icon Factory (`IconFactory`):** `SQUIRCLE` (default) or `CIRCLE` across **Pure** (`COLOR`), **Ink** (`MONO`), **Glass** (`GLASS`), and **Matrix** (`DOTS`).
+- **Icon Factory (`IconFactory` + `OpticalShapes`):** Analytic G2-continuous `SQUIRCLE` (`cornerRatio = 0.24`, `smoothing = 0.62`, exact cubic Bézier shoulders + circular arc — shared with folder wells, `DotWaveIndexView`, and `SetupPosterRenderer`) or classic `CIRCLE` across **Pure** (`COLOR`), **Ink** (`MONO`), **Glass** (`GLASS`), and **Matrix** (`DOTS`). Housings use calm matte ceramic fills (`#20242D→#171A22` dark, `#FFFFFF→#F5F3EE` light) with a single whisper-subtle hairline rim and soft top sheen.
 - **Default Pip Presence:** **`PILL`** — a calm `28dp` Pip sits inside the left edge of the bottom Search Pill so it never overlaps workspace icon labels. Users can switch to **`STAGE`** (draggable `68dp` Home companion), **`WIDGET_ONLY`**, or turn Pip completely off.
 - **Progressive Customization:** Primary actions lead; **Customize** sits cleanly at the bottom of the **Appearance** sheet and **Customization** sits after essentials (`Home`, `Modes & Mindful Flow`, `StandBy/Privacy`, `Battery`, `Permissions`) inside **Preferences**.

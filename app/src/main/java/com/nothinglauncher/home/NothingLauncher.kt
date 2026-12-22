@@ -120,7 +120,12 @@ class NothingLauncher : Launcher() {
     private var lastConfigHeightDp = -1
     private var lastConfigNight = -1
     private val pendingRecreate = Runnable {
-        if (isResumedState && !isFinishing) recreate()
+        if (isResumedState && !isFinishing &&
+            appliedBackground != null &&
+            (appliedBackground != prefs.background || appliedTier != VisualTier.current(this))
+        ) {
+            recreate()
+        }
     }
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -369,6 +374,7 @@ class NothingLauncher : Launcher() {
 
     override fun onStart() {
         super.onStart()
+        com.android.launcher3.uioverrides.plugins.NothingPluginManagerWrapper.tryReconnect(this)
         window?.decorView?.let { decor ->
             HomeSurfaceVisibility.registerHost(decor, workspace)
             HomeSurfaceVisibility.setStarted(decor, true)
@@ -1081,16 +1087,18 @@ class NothingLauncher : Launcher() {
         val safe = ArrayList<android.util.Pair<ItemInfo, View>>(shortcuts.size)
         for (pair in shortcuts) {
             val item = pair.first ?: continue
-            var view = pair.second ?: continue
-            if (view is com.android.launcher3.widget.LauncherAppWidgetHostView) {
-                view = appWidgetHolder?.attachViewToHostAndGetAttachedView(view) ?: view
-            }
+            val view = pair.second ?: continue
             if (view.tag == null) {
                 view.tag = item
             }
             safe += android.util.Pair.create(item, view)
         }
         super.bindInflatedItems(safe, boundAnim)
+    }
+
+    override fun refreshAndBindWidgetsForPackageUser(packageUser: com.android.launcher3.util.PackageUserKey?) {
+        com.android.launcher3.uioverrides.plugins.NothingPluginManagerWrapper.tryReconnect(this)
+        super.refreshAndBindWidgetsForPackageUser(packageUser)
     }
 
     override fun getSupportedShortcuts(itemInfo: ItemInfo): Stream<SystemShortcut.Factory<*>> {
@@ -1382,12 +1390,15 @@ class NothingLauncher : Launcher() {
      * (e.g. a restored layout) still count as done.
      */
     private fun placeDefaultTiles(): Boolean {
+        com.android.launcher3.uioverrides.plugins.NothingPluginManagerWrapper.tryReconnect(this)
         val screen = workspace.getScreenWithId(0) ?: return false
         val widgets = CustomWidgetManager.INSTANCE.get(this)
         fun provider(widget: Class<*>) = widgets.getWidgetProvider(
             ComponentName(packageName, LauncherAppWidgetProviderInfo.CLS_CUSTOM_WIDGET_PREFIX + widget.name)
         )
-        if (provider(ClockWidget::class.java) == null) return false
+        val clockInfo = provider(ClockWidget::class.java) ?: return false
+        // Guard against blank placeholder infos created before plugins finished connecting.
+        if (clockInfo.icon != R.mipmap.ic_launcher) return false
         val cols = deviceProfile.inv.numColumns
         val rows = deviceProfile.inv.numRows
         fun placeAt(widget: Class<*>, col: Int, row: Int, spanX: Int, spanY: Int) {

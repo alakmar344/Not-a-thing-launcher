@@ -6,6 +6,18 @@ dates.
 
 ## [Unreleased]
 
+## [27.1.1] — Widget Loading Fix & G2 Continuous Squircle Craft (2026-12-22)
+
+### Fixed
+- **Custom Widgets Showing `"Can't load widget"` or Blank After Reboot / Fresh Install (`NothingWidgetHolder`):** AOSP 16's `Launcher.bindInflatedItems()` unconditionally passes every non-pending `LauncherAppWidgetHostView` through `LauncherWidgetHolder.attachViewToHostAndGetAttachedView()` → `recycleExistingView()`. Because Not a Thing's 17 custom in-process widgets use `appWidgetId == INVALID_APPWIDGET_ID (-1)` and `initialLayout == 0`, recycling replaced live widgets with either a blank `PendingAppWidgetHostView` (before `startListening()` finished on cold boot) or `AppWidgetHost.createView(-1, ...)` (`"Can't load widget"` error view). Bound `NothingWidgetHolder` via Dagger `WidgetModule` (`launcher3/src/overrides/java/com/android/launcher3/widget/NothingWidgetHolder.java`) to return custom widgets untouched, dropped the duplicate attach call in `NothingLauncher.bindInflatedItems()`, and preserved `tag`/focus state plus a one-shot attach guard on deferred real system widgets so `PendingAppWidgetHostView.reInflate()` never aborts silently on `tag == null`.
+- **Cold-Boot / First-Install Empty Provider Race (`NothingPluginManagerWrapper`):** Retained registered `CustomWidgetPlugin` listeners and tracked connected class names so plugins automatically connect without duplicates once `AppWidgetManager.getInstalledProvidersForProfile()` stops returning empty (triggered on `onStart()`, `refreshAndBindWidgetsForPackageUser()`, `placeDefaultTiles()`, and empty custom host views). `placeDefaultTiles()` now also rejects blank placeholder infos before setting `defaultTilesPlaced = true`.
+- **Stale `recreate()` Guard (`NothingLauncher`):** Re-checks whether `background` or `VisualTier` still differs inside `pendingRecreate` so toggling a preference back before the next frame never forces a needless Activity recreate.
+
+### Changed
+- **Premium G2-Continuous Squircle & Matte Ceramic Icon Housing (`OpticalShapes`, `IconFactory`):** Replaced the boxy 72-segment `n = 3.5` superellipse `lineTo` polyline and stacked double borders (`RIM_COLOR_*` + loud diagonal white gradient) with a shared zero-allocation analytic G2-continuous squircle path (exact symmetric cubic Bézier shoulders + circular arc, `cornerRatio = 0.24`, `smoothing = 0.62`), Warm Executive Stationery satin ceramic fills (`#20242D→#171A22` dark, `#FFFFFF→#F5F3EE` light), subtle top sheen, and one whisper-thin hairline rim across `Ink`, `Pure`, `Glass`, and `Matrix` styles.
+- **Unified Squircle Geometry Across UI:** Reused `OpticalShapes.buildSquirclePath()` in `LiquidGlassDrawable` (wired into `NothingFolderIcon`), `DotWaveIndexView`, and `SetupPosterRenderer` so folder wells, drawer scrubber bubbles, and share posters match app icons seamlessly.
+- **Release Check & Regression Tests:** Extended `tools/verify_release_reflection.py` to assert `NothingWidgetHolder` survives R8, added `V27_1_1WidgetAndSquircleTest` (covering custom widget survival before/after `startListening()`, deferred real widget tag preservation, empty-provider recovery, and real-Skia squircle pixel rendering), and refreshed Paparazzi goldens.
+
 ## [27.1] — Startup Crash Fix & API 36.1 Compatibility (2026-12-22)
 
 ### Fixed

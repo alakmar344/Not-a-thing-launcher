@@ -236,11 +236,14 @@ def main():
             checked += 1
             errors.append('R.array.custom_widget_providers is empty')
 
-    # 2b. Dagger-bound plugin manager that instantiates custom_widget_providers in Android 16+.
-    plugin_mgr = 'com.android.launcher3.uioverrides.plugins.NothingPluginManagerWrapper'
-    checked += 1
-    if plugin_mgr not in classes:
-        errors.append(f'{plugin_mgr}: class missing from release dex (custom widget host)')
+    # 2b. Dagger-bound plugin manager and widget holder that keep custom widgets alive in Android 16+.
+    for cls_name, why in [
+        ('com.android.launcher3.uioverrides.plugins.NothingPluginManagerWrapper', 'custom widget host'),
+        ('com.android.launcher3.widget.NothingWidgetHolder', 'custom widget view preservation'),
+    ]:
+        checked += 1
+        if cls_name not in classes:
+            errors.append(f'{cls_name}: class missing from release dex ({why})')
 
     # 1b. Fallback base classes (pre-Android-16 RBO only): Overrides.getObject(Base.class, ...).
     if rbo_present:

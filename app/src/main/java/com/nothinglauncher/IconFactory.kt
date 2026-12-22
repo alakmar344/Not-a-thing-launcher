@@ -24,11 +24,7 @@ import android.os.Build
 import androidx.collection.LruCache
 import com.nothinglauncher.perf.VisualTier
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.pow
-import kotlin.math.sign
-import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -44,15 +40,15 @@ import kotlin.math.sqrt
  */
 object IconFactory {
 
-    private const val DISC_COLOR_DARK = 0xFF252834.toInt()
-    private const val DISC_COLOR_DARK_BOT = 0xFF191B23.toInt()
-    private const val GLYPH_COLOR_DARK = 0xFFEAE9E4.toInt()
-    private const val RIM_COLOR_DARK = 0xFF3E4354.toInt()
+    private const val DISC_COLOR_DARK = 0xFF20242D.toInt()
+    private const val DISC_COLOR_DARK_BOT = 0xFF171A22.toInt()
+    private const val GLYPH_COLOR_DARK = 0xFFECEBE6.toInt()
+    private const val DOT_OFF_DARK = 0xFF343946.toInt()
 
-    private const val DISC_COLOR_LIGHT = 0xFFFAF9F5.toInt()
-    private const val DISC_COLOR_LIGHT_BOT = 0xFFEBE8DE.toInt()
-    private const val GLYPH_COLOR_LIGHT = 0xFF27282E.toInt()
-    private const val RIM_COLOR_LIGHT = 0xFFDCD9CE.toInt()
+    private const val DISC_COLOR_LIGHT = 0xFFFFFFFF.toInt()
+    private const val DISC_COLOR_LIGHT_BOT = 0xFFF5F3EE.toInt()
+    private const val GLYPH_COLOR_LIGHT = 0xFF1F222A.toInt()
+    private const val DOT_OFF_LIGHT = 0xFFD5D2C9.toInt()
 
     private const val DOT_GRID = 13
     private const val DOT_SUB = 3
@@ -60,23 +56,6 @@ object IconFactory {
     private const val SPARSE_PROBE = 48
     private const val STENCIL_RES = 96
     private const val MAX_SCRATCH_BMP_PX = 384
-    private const val SQUIRCLE_STEPS = 72
-    private const val SQUIRCLE_EXP = 3.5f
-
-    // Precomputed normalized [0..1] superellipse unit curve: zero trig/pow during runtime icon loads.
-    private val SQUIRCLE_X = FloatArray(SQUIRCLE_STEPS)
-    private val SQUIRCLE_Y = FloatArray(SQUIRCLE_STEPS)
-
-    init {
-        val power = 2.0 / SQUIRCLE_EXP
-        for (i in 0 until SQUIRCLE_STEPS) {
-            val theta = (2.0 * Math.PI * i) / SQUIRCLE_STEPS
-            val c = cos(theta)
-            val s = sin(theta)
-            SQUIRCLE_X[i] = (0.5 + 0.5 * sign(c) * abs(c).pow(power)).toFloat()
-            SQUIRCLE_Y[i] = (0.5 + 0.5 * sign(s) * abs(s).pow(power)).toFloat()
-        }
-    }
 
     private fun defaultCacheMaxBytes(): Int =
         (Runtime.getRuntime().maxMemory() / 32).coerceAtMost(Int.MAX_VALUE.toLong()).toInt().coerceAtLeast(2 * 1024 * 1024)
@@ -181,12 +160,8 @@ object IconFactory {
                 out.addCircle(half, half, (half - inset).coerceAtLeast(1f), Path.Direction.CW)
                 return
             }
-            val span = (sizeF - inset * 2f).coerceAtLeast(2f)
-            out.moveTo(inset + SQUIRCLE_X[0] * span, inset + SQUIRCLE_Y[0] * span)
-            for (i in 1 until SQUIRCLE_STEPS) {
-                out.lineTo(inset + SQUIRCLE_X[i] * span, inset + SQUIRCLE_Y[i] * span)
-            }
-            out.close()
+            val end = (sizeF - inset).coerceAtLeast(inset + 2f)
+            OpticalShapes.buildSquirclePath(out, inset, inset, end, end, arcScratch = rectTmp)
         }
     }
 
@@ -305,32 +280,35 @@ object IconFactory {
     }
 
     private fun drawHousing(canvas: Canvas, size: Int, shape: NothingPrefs.IconShape, isLight: Boolean, s: ThreadScratch) {
+        val sizeF = size.toFloat()
         val topCol = if (isLight) DISC_COLOR_LIGHT else DISC_COLOR_DARK
         val botCol = if (isLight) DISC_COLOR_LIGHT_BOT else DISC_COLOR_DARK_BOT
-        val rimColor = if (isLight) RIM_COLOR_LIGHT else RIM_COLOR_DARK
-        s.paintGlassBody.shader = LinearGradient(0f, 0f, 0f, size.toFloat(), topCol, botCol, Shader.TileMode.CLAMP)
+        s.paintGlassBody.shader = LinearGradient(0f, 0f, 0f, sizeF, topCol, botCol, Shader.TileMode.CLAMP)
         canvas.drawPath(s.shapePath(size, shape), s.paintGlassBody)
-        val strokeW = (size / 56f).coerceAtLeast(1f)
-        val rim = s.paintStroke
-        rim.color = rimColor
-        rim.alpha = if (isLight) 190 else 185
-        rim.strokeWidth = strokeW
-        canvas.drawPath(s.rimPath(size, strokeW * 0.5f, shape), rim)
-        rim.alpha = 255
+        val save = canvas.save()
+        canvas.clipPath(s.shapePath(size, shape))
+        s.paintGlassSheen.shader = LinearGradient(
+            0f, 0f, 0f, sizeF * 0.30f,
+            if (isLight) 0x22FFFFFF else 0x0BFFFFFF,
+            0x00FFFFFF,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, sizeF, sizeF * 0.30f, s.paintGlassSheen)
+        canvas.restoreToCount(save)
         drawOpticalRim(canvas, size, shape, isLight, s)
     }
 
     private fun drawOpticalRim(canvas: Canvas, size: Int, shape: NothingPrefs.IconShape, isLight: Boolean, s: ThreadScratch) {
         val sizeF = size.toFloat()
-        val strokeW = (size / 56f).coerceAtLeast(1f)
+        val strokeW = (size / 112f).coerceAtLeast(1f)
         val colors = if (isLight) {
-            intArrayOf(0x96FFFFFF.toInt(), 0x2E94928B, 0x14111114)
+            intArrayOf(0x1EFFFFFF, 0x0E1A1E28, 0x161A1E28)
         } else {
-            intArrayOf(0x3AFFFFFF, 0x14FFFFFF, 0x06FFFFFF)
+            intArrayOf(0x1EFFFFFF, 0x0CFFFFFF, 0x05FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(
-            0f, 0f, sizeF, sizeF,
+            0f, 0f, 0f, sizeF,
             colors, floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -445,16 +423,16 @@ object IconFactory {
         canvas.drawRect(0f, 0f, sizeF, sizeF * 0.45f, s.paintGlassSheen)
         canvas.restoreToCount(save)
 
-        val strokeW = (size / 50f).coerceAtLeast(1f)
+        val strokeW = (size / 100f).coerceAtLeast(1f)
         val rimColors = if (isLight) {
-            intArrayOf(0xB4FFFFFF.toInt(), 0x46D4D2CC, 0x20C0BEB8)
+            intArrayOf(0x36FFFFFF, 0x121A1E28, 0x1A1A1E28)
         } else {
-            intArrayOf(0x46FFFFFF, 0x1AFFFFFF, 0x08FFFFFF)
+            intArrayOf(0x28FFFFFF, 0x10FFFFFF, 0x06FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(
-            0f, 0f, sizeF, sizeF,
-            rimColors, floatArrayOf(0f, 0.40f, 1f),
+            0f, 0f, 0f, sizeF,
+            rimColors, floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
         canvas.drawPath(s.rimPath(size, strokeW * 0.5f, shape), s.paintGlassRim)
@@ -701,7 +679,7 @@ object IconFactory {
         midPaint.color = onColor
         midPaint.alpha = 175
         val offPaint = s.paintDotOff
-        offPaint.color = if (isLight) RIM_COLOR_LIGHT else RIM_COLOR_DARK
+        offPaint.color = if (isLight) DOT_OFF_LIGHT else DOT_OFF_DARK
         offPaint.alpha = 95
 
         val clipSave = canvas.save()

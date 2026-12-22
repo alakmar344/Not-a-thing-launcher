@@ -82,12 +82,14 @@ class NothingFolderIcon @JvmOverloads constructor(
                 lastNight = night
                 lastShape = shape
                 lastBoxSize = boxSize
-                val radius = if (shape == NothingPrefs.IconShape.CIRCLE) {
-                    boxSize * 0.5f
-                } else {
-                    boxSize * 0.28f
-                }
-                glass = LiquidGlassDrawable.forIconDisc(ctx, darkMode = night, radiusPx = radius)
+                val isSquircle = shape != NothingPrefs.IconShape.CIRCLE
+                val radius = if (isSquircle) boxSize * 0.24f else boxSize * 0.5f
+                glass = LiquidGlassDrawable.forIconDisc(
+                    ctx,
+                    darkMode = night,
+                    radiusPx = radius,
+                    squircle = isSquircle
+                )
             }
             val scale = currentScale()
             val scaledSize = if (scale == 1f) boxSize else (boxSize * scale).roundToInt()
