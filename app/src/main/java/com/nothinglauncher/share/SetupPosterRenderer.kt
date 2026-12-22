@@ -91,14 +91,29 @@ object SetupPosterRenderer {
                 strokeWidth = 1.8f
                 color = 0x99B9CEDB.toInt()
             }
-            val badgeRadius = if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) 18f else 13f
-            canvas.drawRoundRect(badgeRect, badgeRadius, badgeRadius, badgeBody)
-            canvas.drawRoundRect(badgeRect, badgeRadius, badgeRadius, badgeRim)
+            if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) {
+                canvas.drawRoundRect(badgeRect, 18f, 18f, badgeBody)
+                canvas.drawRoundRect(badgeRect, 18f, 18f, badgeRim)
+            } else {
+                val badgePath = android.graphics.Path()
+                com.nothinglauncher.OpticalShapes.buildSquirclePath(
+                    badgePath, badgeRect.left, badgeRect.top, badgeRect.right, badgeRect.bottom
+                )
+                canvas.drawPath(badgePath, badgeBody)
+                canvas.drawPath(badgePath, badgeRim)
+            }
 
             val visorRect = RectF(79f, 80f, 107f, 105f)
             val visorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF12161E.toInt() }
-            val visorRadius = if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) 12.5f else 9f
-            canvas.drawRoundRect(visorRect, visorRadius, visorRadius, visorPaint)
+            if (payload.iconShape == NothingPrefs.IconShape.CIRCLE) {
+                canvas.drawRoundRect(visorRect, 12.5f, 12.5f, visorPaint)
+            } else {
+                val visorPath = android.graphics.Path()
+                com.nothinglauncher.OpticalShapes.buildSquirclePath(
+                    visorPath, visorRect.left, visorRect.top, visorRect.right, visorRect.bottom
+                )
+                canvas.drawPath(visorPath, visorPaint)
+            }
 
             val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF6F4EC.toInt() }
             canvas.drawCircle(88f, 92f, 2.6f, eyePaint)

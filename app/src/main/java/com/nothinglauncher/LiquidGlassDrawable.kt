@@ -26,7 +26,8 @@ class LiquidGlassDrawable(
     private val darkMode: Boolean,
     private val rimWidthPx: Float,
     private val style: Style = Style.CARD,
-    private val accentStrokeColor: Int = 0
+    private val accentStrokeColor: Int = 0,
+    private val squircle: Boolean = false
 ) : Drawable() {
 
     enum class Style { CARD, PILL, DOCK, SHEET, ICON, TILE_FLAT }
@@ -53,6 +54,7 @@ class LiquidGlassDrawable(
     private val sheenRect = RectF()
     private val arcRect = RectF()
     private val shapePath = Path()
+    private val rimPath = Path()
     private val sheetRimPath = Path()
     private val cornerRadii = FloatArray(8)
 
@@ -74,6 +76,7 @@ class LiquidGlassDrawable(
             lastW = w
             lastH = h
             shapePath.reset()
+            rimPath.reset()
             return
         }
 
@@ -88,6 +91,7 @@ class LiquidGlassDrawable(
         effectiveRadius = minOf(cornerRadiusPx, h * 0.5f, w * 0.5f)
 
         shapePath.reset()
+        rimPath.reset()
         if (style == Style.SHEET) {
             cornerRadii[0] = effectiveRadius; cornerRadii[1] = effectiveRadius
             cornerRadii[2] = effectiveRadius; cornerRadii[3] = effectiveRadius
@@ -105,6 +109,16 @@ class LiquidGlassDrawable(
             arcRect.set(rimRect.right - rIn * 2f, rimRect.top, rimRect.right, rimRect.top + rIn * 2f)
             sheetRimPath.arcTo(arcRect, 270f, 90f, false)
             sheetRimPath.lineTo(rimRect.right, rimRect.bottom)
+        } else if (squircle) {
+            OpticalShapes.buildSquirclePath(shapePath, l, t, r, b, arcScratch = arcRect)
+            OpticalShapes.buildSquirclePath(
+                rimPath,
+                rimRect.left,
+                rimRect.top,
+                rimRect.right,
+                rimRect.bottom,
+                arcScratch = arcRect
+            )
         } else {
             shapePath.addRoundRect(cardRect, effectiveRadius, effectiveRadius, Path.Direction.CW)
         }
@@ -205,6 +219,8 @@ class LiquidGlassDrawable(
 
         if (style == Style.SHEET) {
             canvas.drawPath(sheetRimPath, rimPaint)
+        } else if (squircle) {
+            canvas.drawPath(rimPath, rimPaint)
         } else {
             val rimRadius = (effectiveRadius - rimWidthPx * 0.5f).coerceAtLeast(0f)
             canvas.drawRoundRect(rimRect, rimRadius, rimRadius, rimPaint)
@@ -318,10 +334,17 @@ class LiquidGlassDrawable(
         fun forIconDisc(
             context: Context,
             darkMode: Boolean = isNight(context),
-            radiusPx: Float
+            radiusPx: Float,
+            squircle: Boolean = false
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (0.45f * d).coerceAtLeast(1f), Style.ICON)
+            return LiquidGlassDrawable(
+                radiusPx,
+                darkMode,
+                (0.45f * d).coerceAtLeast(1f),
+                Style.ICON,
+                squircle = squircle
+            )
         }
     }
 }
