@@ -235,8 +235,14 @@ tasks.withType(Test).configureEach {
 def findPython = {
     for (cmd in ['python3', 'python', 'py']) {
         try {
-            def p = [cmd, '-c', 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)'].execute()
-            p.waitFor()
+            def p = new ProcessBuilder(cmd, '-c', 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)')
+                    .redirectErrorStream(true)
+                    .start()
+            def finished = p.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)
+            if (!finished) {
+                p.destroyForcibly()
+                continue
+            }
             if (p.exitValue() == 0) return cmd
         } catch (IOException ignored) {
         }
@@ -246,7 +252,7 @@ def findPython = {
 
 def verifyReleaseReflection = tasks.register('verifyReleaseReflection') {
     group = 'verification'
-    description = 'Fails if R8 stripped a class Launcher3 loads by name (custom widgets, ResourceBasedOverride).'
+    description = 'Fails if R8 stripped a class or reflective field Launcher3 loads by name.'
     dependsOn 'packageRelease'
     doLast {
         def python = findPython()
@@ -259,20 +265,32 @@ def verifyReleaseReflection = tasks.register('verifyReleaseReflection') {
         }
         def apkDir = layout.buildDirectory.dir('outputs/apk/release').get().asFile
         def apks = (apkDir.listFiles() ?: []).findAll { it.name.endsWith('.apk') }
-        if (apks.size() != 1) throw new GradleException("verifyReleaseReflection: expected one release APK in $apkDir, found ${apks*.name}")
+        if (apks.size() != 1) {
+            throw new GradleException("verifyReleaseReflection: expected one release APK in $apkDir, found ${apks*.name}")
+        }
+        def valuesFile = layout.buildDirectory.file('intermediates/incremental/release/mergeReleaseResources/merged.dir/values/values.xml').get().asFile
+        if (!valuesFile.exists()) {
+            throw new GradleException("verifyReleaseReflection: merged release values.xml not found at $valuesFile")
+        }
         def root = rootProject.projectDir
         def proc = new ProcessBuilder(
                 python,
                 new File(root, 'tools/verify_release_reflection.py').path,
                 '--apk', apks[0].path,
-                '--values', layout.buildDirectory.file('intermediates/incremental/release/mergeReleaseResources/merged.dir/values/values.xml').get().asFile.path,
+                '--values', valuesFile.path,
                 '--sources',
                 new File(root, 'third_party/aosp/launcher3/src').path,
                 new File(root, 'launcher3/src').path,
                 file('src/main/java').path
-        ).inheritIO().start()
-        if (proc.waitFor() != 0) {
-            throw new GradleException("verifyReleaseReflection failed with exit code ${proc.exitValue()}")
+        ).redirectErrorStream(true).start()
+        def output = new StringBuilder()
+        proc.inputStream.eachLine('UTF-8') { line ->
+            output.append(line).append('\n')
+            logger.lifecycle("verifyReleaseReflection: {}", line)
+        }
+        def exitCode = proc.waitFor()
+        if (exitCode != 0) {
+            throw new GradleException("verifyReleaseReflection failed with exit code ${exitCode}:\n${output.toString().trim()}")
         }
     }
 }

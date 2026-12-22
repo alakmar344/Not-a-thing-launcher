@@ -195,46 +195,93 @@ def main():
         if supertype and not is_subtype(classes, name, supertype):
             errors.append(f'{name}: no longer a {supertype} ({why})')
 
-    # 1a. Non-empty ResourceBasedOverride class-name strings.
+    rbo_present = RBO in classes
+
+    # 1a. Non-empty ResourceBasedOverride class-name strings (or flag stale pre-Android-16 entries).
     for s in res.iter('string'):
         n, v = s.get('name', ''), (s.text or '').strip()
         if n.endswith('_class') and v:
-            need(v, CTX_CTOR, RBO, f'R.string.{n}')
-    # 2. Custom widget providers.
-    for arr in res.iter('string-array'):
-        if arr.get('name') == 'custom_widget_providers':
-            for item in arr.iter('item'):
-                need((item.text or '').strip(), CTX_CTOR, CWP, 'R.array.custom_widget_providers')
-    # 1b. Fallback base classes: Overrides.getObject(Base.class, ...) -> Base.class.newInstance().
-    simple = {}
-    for name in classes:
-        simple.setdefault(name.rsplit('.', 1)[-1].split('$')[-1], []).append(name)
-    bases = set()
-    for root in a.sources:
-        for dp, _, fs in os.walk(root):
-            for f in fs:
-                if f.endswith(('.java', '.kt')):
-                    txt = open(os.path.join(dp, f), errors='ignore').read()
-                    bases.update(re.findall(r'Overrides\.getObject\(\s*([A-Za-z_][\w.]*)\.class', txt))
-                    bases.update(re.findall(r'Overrides\.getObject\(\s*([A-Za-z_][\w.]*)::class\.java', txt))
-    for b in sorted(bases):
-        cands = [n for n in simple.get(b.split('.')[-1], []) if is_subtype(classes, n, RBO)]
-        if not cands:
-            # A base that was never referenced at all is fine to drop; one that IS used will be
-            # in the dex. Only report when something with that name implements RBO but lost its
-            # no-arg constructor below.
-            continue
-        for n in cands:
-            if not classes[n]['abstract']:
-                need(n, NOARG_CTOR, RBO, f'Overrides.getObject({b}.class) fallback')
+            if rbo_present:
+                need(v, CTX_CTOR, RBO, f'R.string.{n}')
+            else:
+                checked += 1
+                errors.append(
+                    f'R.string.{n} ({v}): stale pre-Android-16 override resource; '
+                    f'{RBO} is absent from this AOSP Launcher3 build'
+                )
 
-    # 3. Direct reflective fields required by LauncherBridge.
-    search_cls = 'com.android.launcher3.allapps.search.AppsSearchContainerLayout'
+    # 2. Custom widget providers (persisted by index — must be non-empty and duplicate-free).
+    widget_arrays = [arr for arr in res.iter('string-array') if arr.get('name') == 'custom_widget_providers']
+    if not widget_arrays:
+        checked += 1
+        errors.append('R.array.custom_widget_providers missing from merged release resources')
+    else:
+        seen_widgets = set()
+        widget_count = 0
+        for arr in widget_arrays:
+            for item in arr.iter('item'):
+                widget_name = (item.text or '').strip()
+                if not widget_name:
+                    checked += 1
+                    errors.append('R.array.custom_widget_providers contains an empty item')
+                    continue
+                widget_count += 1
+                if widget_name in seen_widgets:
+                    checked += 1
+                    errors.append(f'{widget_name}: duplicate entry in R.array.custom_widget_providers')
+                    continue
+                seen_widgets.add(widget_name)
+                need(widget_name, CTX_CTOR, CWP, 'R.array.custom_widget_providers')
+        if widget_count == 0:
+            checked += 1
+            errors.append('R.array.custom_widget_providers is empty')
+
+    # 2b. Dagger-bound plugin manager that instantiates custom_widget_providers in Android 16+.
+    plugin_mgr = 'com.android.launcher3.uioverrides.plugins.NothingPluginManagerWrapper'
     checked += 1
-    if search_cls not in classes:
-        errors.append(f'{search_cls}: class missing from release dex (LauncherBridge.searchControllerField)')
-    elif 'mSearchBarController' not in classes[search_cls].get('fields', set()):
-        errors.append(f'{search_cls}: field mSearchBarController stripped/obfuscated (LauncherBridge.searchControllerField)')
+    if plugin_mgr not in classes:
+        errors.append(f'{plugin_mgr}: class missing from release dex (custom widget host)')
+
+    # 1b. Fallback base classes (pre-Android-16 RBO only): Overrides.getObject(Base.class, ...).
+    if rbo_present:
+        simple = {}
+        for name in classes:
+            simple.setdefault(name.rsplit('.', 1)[-1].split('$')[-1], []).append(name)
+        bases = set()
+        for root in a.sources:
+            for dp, _, fs in os.walk(root):
+                for f in fs:
+                    if f.endswith(('.java', '.kt')):
+                        txt = open(os.path.join(dp, f), errors='ignore').read()
+                        bases.update(re.findall(r'Overrides\.getObject\(\s*([A-Za-z_][\w.]*)\.class', txt))
+                        bases.update(re.findall(r'Overrides\.getObject\(\s*([A-Za-z_][\w.]*)::class\.java', txt))
+        for b in sorted(bases):
+            cands = [n for n in simple.get(b.split('.')[-1], []) if is_subtype(classes, n, RBO)]
+            if not cands:
+                continue
+            for n in cands:
+                if not classes[n]['abstract']:
+                    need(n, NOARG_CTOR, RBO, f'Overrides.getObject({b}.class) fallback')
+
+    # 3. Direct reflective fields required by LauncherBridge and NothingLauncher.
+    required_fields = [
+        (
+            'com.android.launcher3.allapps.search.AppsSearchContainerLayout',
+            'mSearchBarController',
+            'LauncherBridge.searchControllerField',
+        ),
+        (
+            'com.android.launcher3.Launcher',
+            'mWidgetVisibilityTracker',
+            'NothingLauncher.disableWidgetVisibilityTrackerPreApi36',
+        ),
+    ]
+    for cls_name, field_name, why in required_fields:
+        checked += 1
+        if cls_name not in classes:
+            errors.append(f'{cls_name}: class missing from release dex ({why})')
+        elif field_name not in classes[cls_name].get('fields', set()):
+            errors.append(f'{cls_name}: field {field_name} stripped/obfuscated ({why})')
 
     for e in errors:
         print('ERROR:', e)

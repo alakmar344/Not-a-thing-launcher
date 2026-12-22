@@ -20,12 +20,9 @@
 # widgets vanished from release builds while every (unminified) debug test still passed.
 -keep,allowshrinking,allowoptimization,allowobfuscation class com.nothinglauncher.** { *; }
 -keep,allowshrinking,allowoptimization class com.android.systemui.plugins.** { *; }
--keep class com.nothinglauncher.icons.NothingIconLogic {
-    public <init>(android.content.Context);
-}
--keep class * implements com.android.launcher3.util.ResourceBasedOverride {
-    public <init>(android.content.Context);
-}
+# Android 16 removed ResourceBasedOverride; custom widgets are loaded by name via
+# NothingPluginManagerWrapper (kept via launcher3/consumer-rules.pro and the NothingWidget rules
+# below), and LauncherBridge/NothingLauncher read two Launcher3 private fields reflectively.
 -keepnames class * extends com.nothinglauncher.widgets.NothingWidget
 -keepclassmembers class * extends com.nothinglauncher.widgets.NothingWidget {
     public <init>(android.content.Context);
