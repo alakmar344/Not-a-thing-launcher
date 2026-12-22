@@ -1,6 +1,6 @@
-# Architecture — Android 16 Launcher3 & Core Engine (v27)
+# Architecture — Android 16 Launcher3 & Core Engine (v27.1)
 
-**Not a Thing Launcher v27** layers a calm **Warm Executive Stationery** design system, 17 widgets, `-1` Today Space, StandBy Desk HUD, and Mindful Flow on top of **unmodified AOSP Launcher3 (`android-16.0.0_r4`)**.
+**Not a Thing Launcher v27.1** layers a calm **Warm Executive Stationery** design system, 17 widgets, `-1` Today Space, StandBy Desk HUD, and Mindful Flow on top of **unmodified AOSP Launcher3 (`android-16.0.0_r4`)**.
 
 ---
 
@@ -27,6 +27,7 @@
 - **Notification Digest:** [`NotificationDigestRepository`](../app/src/main/java/com/nothinglauncher/NotificationDigestRepository.kt) subscribes to AOSP 16's `NotificationRepository.updateStream` (`LauncherComponentProvider.get(ctx).notificationRepository`) for live per-package active counts without duplicate `NotificationListenerService` bindings.
 - **Model Updates:** [`NothingSearchAlgorithm`](../app/src/main/java/com/nothinglauncher/drawer/NothingSearchAlgorithm.kt) submits `LauncherModel.ModelUpdateTask` lambdas directly (`BaseModelUpdateTask` removed upstream).
 - **Icons & Themes:** [`NothingIconThemeBridge`](../launcher3/src/overrides/java/com/android/launcher3/graphics/NothingIconThemeBridge.kt) registers `NothingIconThemeFactory` under `@IntoMap @StringKey("nothing")` in `AppModule`; [`NothingIconLogic`](../app/src/main/java/com/nothinglauncher/icons/NothingIconLogic.kt) attaches `IconFactory` (`Ink`, `Glass`, `Matrix`, `Pure`), icon packs, and per-app overrides directly into AOSP 16's `ThemeManager` pipeline, with PNG serialization for SQLite icon cache persistence.
+- **Widget Visibility Compatibility (API 26–36.0):** AOSP 16's `WidgetVisibilityTracker` invokes `AppWidgetHostView.startVisibilityTracking()` / `stopVisibilityTracking()`, which were introduced in **API 36.1 (Android 16 QPR2)** rather than API 36.0. [`NothingLauncher`](../app/src/main/java/com/nothinglauncher/home/NothingLauncher.kt) probes those two methods directly on `AppWidgetHostView` (`supportsWidgetVisibilityTracking`); when absent, it unregisters the tracker directly from `workspace` and `stateManager` (never reflecting on `WidgetVisibilityTracker.destroy()`, which R8 inlines into `Launcher.onDestroy()` in minified release builds), nulls `mWidgetVisibilityTracker`, and restores it right before `super.onDestroy()`.
 - **Drawer & Grid:** `AllAppsStore`, `AlphabeticalAppsList`, and `AllAppsGridAdapter` use Android 16's un-parameterized signatures; grid selection uses `LauncherPrefs.GRID_NAME` and `InvariantDeviceProfile.setCurrentGrid(name)`.
 - **Platform Flag Stand-Ins (`launcher3/src/config/java`):** Minimal offline stubs for `com.android.launcher3.Flags` (109 flags; `enable_twoline_toggle`, `enable_cursor_hover_states`, and `enable_support_for_archiving` enabled — the latter prevents a null `mInstallingPkgsCached` crash in AOSP 16 `LoaderTask`), `BuildConfig` (`WIDGETS_ENABLED`, `NOTIFICATION_DOTS_ENABLED`), `android.multiuser.Flags`, `android.appwidget.flags.Flags`, `com.android.window.flags.Flags`, `com.android.systemui.shared.Flags`, `com.android.wm.shell.Flags`, and `BubbleAnythingFlagHelper` / `EntryPoint`.
 

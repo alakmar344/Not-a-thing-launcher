@@ -41,3 +41,9 @@ and [`../FEATURES.md`](../FEATURES.md) instead.
 | `DESIGN_SYSTEM.v26.md` | Design system snapshot as of v26 (pre-Warm Executive Stationery) |
 | `SCREENSHOTS.v26.md` | Screenshot catalog snapshot as of v26 |
 | `V26_DEEP_DIVE.md` | Engineering deep-dive snapshot for v26 |
+| `README.v27.md` | Root README snapshot as of v27 |
+| `ARCHITECTURE.v27.md` | Architecture snapshot as of v27 |
+| `DESIGN_SYSTEM.v27.md` | Design system snapshot as of v27 |
+| `FEATURES.v27.md` | Feature catalog snapshot as of v27 |
+| `RELEASING.v27.md` | Release & signing guide snapshot as of v27 |
+| `SCREENSHOTS.v27.md` | Screenshot catalog snapshot as of v27 |
