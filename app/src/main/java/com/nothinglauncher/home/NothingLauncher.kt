@@ -291,13 +291,39 @@ class NothingLauncher : Launcher() {
 
     private var disabledVisibilityTracker: Any? = null
 
-    private fun disableWidgetVisibilityTrackerPreApi36() {
-        if (Build.VERSION.SDK_INT >= 36) return
+    /**
+     * `AppWidgetHostView.startVisibilityTracking()` / `stopVisibilityTracking()` were added in
+     * API 36.1 (Android 16 QPR2), not API 36.0. Probe them directly instead of gating on
+     * `SDK_INT >= 36` so Android 8–16.0 and OEM builds lacking those methods stay safe.
+     */
+    @androidx.annotation.VisibleForTesting
+    internal val supportsWidgetVisibilityTracking: Boolean by lazy(LazyThreadSafetyMode.NONE) {
+        try {
+            android.appwidget.AppWidgetHostView::class.java.getMethod("startVisibilityTracking")
+            android.appwidget.AppWidgetHostView::class.java.getMethod("stopVisibilityTracking")
+            true
+        } catch (_: NoSuchMethodException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
+    private fun disableWidgetVisibilityTrackerIfUnsupported() {
+        if (supportsWidgetVisibilityTracking) return
         try {
             val field = Launcher::class.java.getDeclaredField("mWidgetVisibilityTracker")
             field.isAccessible = true
             val tracker = field.get(this) ?: return
-            tracker.javaClass.getMethod("destroy").invoke(tracker)
+            // Unregister directly instead of reflecting on WidgetVisibilityTracker.destroy(),
+            // which R8 inlines into Launcher.onDestroy() in minified release builds.
+            if (tracker is com.android.launcher3.PagedView.PageSwitchListener) {
+                workspace?.removePageSwitchListener(tracker)
+            }
+            if (tracker is StateManager.StateListener<*>) {
+                @Suppress("UNCHECKED_CAST")
+                stateManager?.removeStateListener(tracker as StateManager.StateListener<LauncherState>)
+            }
             disabledVisibilityTracker = tracker
             field.set(this, null)
         } catch (_: ReflectiveOperationException) {
@@ -318,7 +344,7 @@ class NothingLauncher : Launcher() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        disableWidgetVisibilityTrackerPreApi36()
+        disableWidgetVisibilityTrackerIfUnsupported()
         lastConfigWidthDp = resources.configuration.screenWidthDp
         lastConfigHeightDp = resources.configuration.screenHeightDp
         lastConfigNight = NothingIconLogic.isNight(this)
