@@ -69,6 +69,9 @@ class DotMatrixClockView @JvmOverloads constructor(
 
     fun tick() {
         val c = cal
+        if (timeZone == null) {
+            c.timeZone = TimeZone.getDefault()
+        }
         val preview = previewTime
         if (preview != null) {
             c.timeInMillis = System.currentTimeMillis()
@@ -94,7 +97,8 @@ class DotMatrixClockView @JvmOverloads constructor(
             lastColonIndex = colon
             accentIndices = if (colon >= 0) java.util.Collections.singleton(colon) else emptySet()
         }
-        accentVisible = !blinkColon || preview != null || c.get(Calendar.SECOND) % 2 == 0
+        val canBlink = blinkColon && com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+        accentVisible = !canBlink || preview != null || c.get(Calendar.SECOND) % 2 == 0
 
         val stamp = c.timeInMillis / 60_000L
         if (stamp != lastMinuteStamp) {

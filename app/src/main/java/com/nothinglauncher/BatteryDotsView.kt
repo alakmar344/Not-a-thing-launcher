@@ -70,11 +70,13 @@ class BatteryDotsView @JvmOverloads constructor(
             levelSet = true
             field = v
             levelText = field.toString()
+            levelPercentText = "$levelText%"
             updateDescription()
             invalidate()
         }
 
     private var levelText = "0"
+    private var levelPercentText = "0%"
     private var levelSet = false
 
     var charging: Boolean = false
@@ -102,18 +104,40 @@ class BatteryDotsView @JvmOverloads constructor(
     }
 
     private var pulse = 1f
-    private var pulseAnimator: ValueAnimator? = null
-    private var lastPulseFrameAt = 0L
+    private var pulsePhase = 0f
+    private var pulseRunning = false
     private val lowThreshold = 15
     private var receiverRegistered = false
+    private val appCtx = context.applicationContext ?: context
     private val visibilityListener = { syncForegroundState() }
 
     private val pulseSteps = com.nothinglauncher.perf.VisualTier.effects(context).pulseSteps
+    private val pulseRunnable = object : Runnable {
+        override fun run() {
+            if (!pulseRunning ||
+                !charging ||
+                !isVisibleAndActive() ||
+                !com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+            ) {
+                pulseRunning = false
+                pulse = 1f
+                return
+            }
+            pulsePhase = (pulsePhase + 0.13f) % 2f
+            val raw = if (pulsePhase <= 1f) pulsePhase else 2f - pulsePhase
+            val steps = if (pulseSteps > 0) pulseSteps else 8
+            val q = (raw * steps).roundToInt() / steps.toFloat()
+            if (q != pulse) {
+                pulse = q
+                invalidate()
+            }
+            postDelayed(this, 180L)
+        }
+    }
 
-    // Resolved once: onDraw runs at 60 fps while the charging pulse animates.
+    // Resolved once: onDraw runs while charging pulse is active.
     private val labelCharging = context.getString(R.string.charging).uppercase()
     private val labelLow = context.getString(R.string.battery_low).uppercase()
-    private val labelNormal = context.getString(R.string.battery).uppercase()
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -136,7 +160,7 @@ class BatteryDotsView @JvmOverloads constructor(
         if (isInEditMode) return
         try {
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-            val batteryStatus = context.registerReceiver(null, filter)
+            val batteryStatus = appCtx.registerReceiver(null, filter)
             if (batteryStatus != null) {
                 val lvl = batteryStatus.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
                 val scale = batteryStatus.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
@@ -199,13 +223,14 @@ class BatteryDotsView @JvmOverloads constructor(
             }
         }
 
-        // Clean architectural percentage centered inside the 36-dot instrument dial — zero filler word
+        // Clean architectural percentage centered inside the 36-dot instrument dial — omit sub-label on tight dials
+        val showStatus = (charging || low) && size >= 88f * density
         percentPaint.color = if (low) accentPaint.color else onPaint.color
-        percentPaint.textSize = (size * 0.24f).coerceIn(18f * density, 30f * density)
-        val pctY = cy - (percentPaint.ascent() + percentPaint.descent()) * 0.5f - (if (charging || low) 5f * density else 0f)
-        canvas.drawText("$levelText%", cx, pctY, percentPaint)
+        percentPaint.textSize = (size * 0.24f).coerceIn(14f * density, 30f * density)
+        val pctY = cy - (percentPaint.ascent() + percentPaint.descent()) * 0.5f - (if (showStatus) 5f * density else 0f)
+        canvas.drawText(levelPercentText, cx, pctY, percentPaint)
 
-        if (charging || low) {
+        if (showStatus) {
             val status = if (charging) labelCharging else labelLow
             labelPaint.color = if (low) accentPaint.color else onPaint.color
             labelPaint.alpha = if (low) 255 else 160
@@ -232,7 +257,7 @@ class BatteryDotsView @JvmOverloads constructor(
         if (wantReceiver && !receiverRegistered) {
             try {
                 ContextCompat.registerReceiver(
-                    context, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                    appCtx, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
                     ContextCompat.RECEIVER_NOT_EXPORTED
                 )
                 receiverRegistered = true
@@ -240,7 +265,7 @@ class BatteryDotsView @JvmOverloads constructor(
             } catch (_: Throwable) {}
         } else if (!wantReceiver && receiverRegistered) {
             try {
-                context.unregisterReceiver(batteryReceiver)
+                appCtx.unregisterReceiver(batteryReceiver)
                 receiverRegistered = false
             } catch (_: Throwable) {}
         }
@@ -255,28 +280,13 @@ class BatteryDotsView @JvmOverloads constructor(
         val shouldPulse = charging &&
             isVisibleAndActive() &&
             com.nothinglauncher.perf.VisualTier.motionAllowed(context)
-        if (shouldPulse && pulseAnimator == null) {
-            pulseAnimator = ValueAnimator.ofFloat(0f, 1f, 0f).apply {
-                duration = 2800
-                repeatCount = ValueAnimator.INFINITE
-                interpolator = LinearInterpolator()
-                addUpdateListener {
-                    val v = it.animatedValue as Float
-                    val steps = if (pulseSteps > 0) pulseSteps else 8
-                    val q = (v * steps).roundToInt() / steps.toFloat()
-                    if (q != pulse) {
-                        val now = android.os.SystemClock.uptimeMillis()
-                        if (now - lastPulseFrameAt < 180L) return@addUpdateListener
-                        lastPulseFrameAt = now
-                        pulse = q
-                        invalidate()
-                    }
-                }
-                start()
-            }
+        if (shouldPulse && !pulseRunning) {
+            pulseRunning = true
+            removeCallbacks(pulseRunnable)
+            post(pulseRunnable)
         } else if (!shouldPulse) {
-            pulseAnimator?.cancel()
-            pulseAnimator = null
+            pulseRunning = false
+            removeCallbacks(pulseRunnable)
             pulse = 1f
         }
     }
@@ -289,15 +299,15 @@ class BatteryDotsView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
-        super.onDetachedFromWindow()
-        pulseAnimator?.cancel()
-        pulseAnimator = null
+        pulseRunning = false
+        removeCallbacks(pulseRunnable)
         if (receiverRegistered) {
             try {
-                context.unregisterReceiver(batteryReceiver)
+                appCtx.unregisterReceiver(batteryReceiver)
                 receiverRegistered = false
             } catch (_: Throwable) {}
         }
+        super.onDetachedFromWindow()
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {

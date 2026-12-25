@@ -30,6 +30,8 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
     open val spanY: Int = 2
     open val minSpanX: Int = 2
     open val minSpanY: Int = 1
+    /** Whether [onViewCreated] attaches parent press-scale touch feedback; disable for swipe/multi-button widgets. */
+    open val autoPressTiles: Boolean = true
     open val resizeMode: Int =
         AppWidgetProviderInfo.RESIZE_HORIZONTAL or AppWidgetProviderInfo.RESIZE_VERTICAL
 
@@ -88,7 +90,9 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
         )
         // Tiles sink a little under the finger with spring rebound. Long-press still reaches Launcher3
         // (the touch listener never consumes), and a drag cancels the press, springing the tile back.
-        com.nothinglauncher.Tactile.pressTiles(view, pressedScale = 0.975f)
+        if (autoPressTiles) {
+            com.nothinglauncher.Tactile.pressTiles(view, pressedScale = 0.975f)
+        }
     }
 
     override fun updateWidgetInfo(info: AppWidgetProviderInfo, context: Context) {

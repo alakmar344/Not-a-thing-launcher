@@ -121,21 +121,33 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                 return info?.getBadgedIcon(0) ?: try { ctx.packageManager.getActivityIcon(cn) } catch (_: Throwable) { null }
             }
 
+            val labelCache = HashMap<String, CharSequence>()
             fun bindIconAsync(iv: ImageView, cn: ComponentName, iconSize: Int, fallbackLabelView: TextView? = null) {
+                val flat = cn.flattenToString()
                 val packPkg = prefs.iconPackPackage
-                val key = "folder:${cn.flattenToString()}:${style.name}:$packPkg:$night"
+                val key = "folder:$flat:${style.name}:$packPkg:$night"
                 iv.tag = key
+                val customLabel = prefs.customAppLabels[flat]
                 val cached = IconFactory.getCached(ctx.resources, style, iconSize, key)
                 if (cached != null) {
                     iv.setImageDrawable(cached)
-                    if (fallbackLabelView == null) {
-                        val custom = prefs.customAppLabels[cn.flattenToString()]
-                        if (custom != null) iv.contentDescription = custom
+                    val immediate = customLabel ?: labelCache[flat] ?: cn.packageName
+                    if (fallbackLabelView != null) fallbackLabelView.text = immediate
+                    else iv.contentDescription = immediate
+                    if (customLabel == null && !labelCache.containsKey(flat)) {
+                        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                            val resolved = loadActivityInfo(la, cn)?.label ?: cn.packageName
+                            iv.post {
+                                if (iv.tag == key) {
+                                    if (fallbackLabelView != null) fallbackLabelView.text = resolved
+                                    else iv.contentDescription = resolved
+                                }
+                            }
+                        }
                     }
                     return
                 }
                 iv.setImageResource(R.drawable.nt_ic_apps)
-                val customLabel = prefs.customAppLabels[cn.flattenToString()]
                 if (fallbackLabelView != null) fallbackLabelView.text = customLabel ?: cn.packageName
                 else iv.contentDescription = customLabel ?: cn.packageName
                 val appCtx = ctx.applicationContext ?: ctx
@@ -143,7 +155,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     val info = loadActivityInfo(la, cn)
                     val raw = resolveRawIcon(cn, info)
                     val rendered = raw?.let {
-                        IconFactory.render(ctx.resources, it, style, iconSize, cacheKey = key)
+                        IconFactory.render(appCtx.resources, it, style, iconSize, cacheKey = key)
                     }
                     val resolvedLabel = customLabel ?: info?.label ?: cn.packageName
                     iv.post {
@@ -271,11 +283,15 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                 }
             }
 
+            val night = NothingIconLogic.isNight(ctx)
+            val appCtx = ctx.applicationContext ?: ctx
             allApps.forEach { info ->
                 val flat = info.componentName.flattenToString()
                 val titleTv = TextView(ctx).apply {
                     text = prefs.customAppLabels[flat] ?: info.label
                     textSize = 13.5f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     setPadding((12 * d).toInt(), 0, (8 * d).toInt(), 0)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
@@ -285,11 +301,29 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     isVisible = false
                 }
                 val packPkg = prefs.iconPackPackage
-                val rawIcon = if (packPkg.isNotBlank()) {
-                    com.nothinglauncher.icons.IconPackManager.loadIconForComponent(ctx, packPkg, info.componentName)
-                        ?: info.getBadgedIcon(0)
-                } else {
-                    info.getBadgedIcon(0)
+                val cacheKey = "picker:$flat:${style.name}:$packPkg:$night"
+                val iconView = ImageView(ctx).apply {
+                    tag = cacheKey
+                    val cached = IconFactory.getCached(ctx.resources, style, iconPx, cacheKey)
+                    if (cached != null) {
+                        setImageDrawable(cached)
+                    } else {
+                        setImageResource(R.drawable.nt_ic_apps)
+                        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                            val rawIcon = if (packPkg.isNotBlank()) {
+                                com.nothinglauncher.icons.IconPackManager.loadIconForComponent(appCtx, packPkg, info.componentName)
+                                    ?: info.getBadgedIcon(0)
+                            } else {
+                                info.getBadgedIcon(0)
+                            }
+                            val rendered = IconFactory.render(appCtx.resources, rawIcon, style, iconPx, cacheKey = cacheKey)
+                            post {
+                                if (tag == cacheKey && rendered != null) {
+                                    setImageDrawable(rendered)
+                                }
+                            }
+                        }
+                    }
                 }
                 val row = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -299,11 +333,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { bottomMargin = (6 * d).toInt() }
-                    addView(ImageView(ctx).apply {
-                        setImageDrawable(
-                            IconFactory.render(ctx.resources, rawIcon, style, iconPx, cacheKey = "picker:$flat:$packPkg")
-                        )
-                    }, LinearLayout.LayoutParams(iconPx, iconPx))
+                    addView(iconView, LinearLayout.LayoutParams(iconPx, iconPx))
                     addView(titleTv)
                     addView(badgeTv)
                 }

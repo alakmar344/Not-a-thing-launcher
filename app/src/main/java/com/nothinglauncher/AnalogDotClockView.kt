@@ -35,14 +35,25 @@ class AnalogDotClockView @JvmOverloads constructor(
         invalidate()
     }
 
+    var onMinuteChanged: ((Calendar) -> Unit)? = null
+    private var lastMinuteStamp = -1L
+
     private var running = false
     private val ticker = object : Runnable {
         override fun run() {
+            cal.timeZone = java.util.TimeZone.getDefault()
+            cal.timeInMillis = System.currentTimeMillis()
+            val stamp = cal.timeInMillis / 60_000L
+            if (stamp != lastMinuteStamp) {
+                lastMinuteStamp = stamp
+                onMinuteChanged?.invoke(cal)
+            }
             invalidate()
             if (running) {
                 val now = System.currentTimeMillis()
-                val delay = if (showSeconds) 1000L - now % 1000L else 60_000L - now % 60_000L
-                postDelayed(this, delay)
+                val tickSec = showSeconds && com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+                val delay = if (tickSec) 1000L - now % 1000L else 60_000L - now % 60_000L
+                postDelayed(this, delay.coerceAtLeast(100L))
             }
         }
     }
@@ -121,6 +132,7 @@ class AnalogDotClockView @JvmOverloads constructor(
             )
         }
 
+        cal.timeZone = java.util.TimeZone.getDefault()
         cal.timeInMillis = System.currentTimeMillis()
         val sec = cal.get(Calendar.SECOND)
         val min = cal.get(Calendar.MINUTE) + sec / 60f
@@ -128,7 +140,7 @@ class AnalogDotClockView @JvmOverloads constructor(
 
         drawDotHand(canvas, cx, cy, radius, cos(hr * 30.0 * DEG_TO_RAD - HALF_PI).toFloat(), sin(hr * 30.0 * DEG_TO_RAD - HALF_PI).toFloat(), 0.54f, 4, 2.2f * density, onPaint)
         drawDotHand(canvas, cx, cy, radius, cos(min * 6.0 * DEG_TO_RAD - HALF_PI).toFloat(), sin(min * 6.0 * DEG_TO_RAD - HALF_PI).toFloat(), 0.78f, 6, 1.8f * density, onPaint)
-        if (showSeconds) {
+        if (showSeconds && com.nothinglauncher.perf.VisualTier.motionAllowed(context)) {
             drawDotHand(canvas, cx, cy, radius, COS_60[sec], SIN_60[sec], 0.86f, 7, 1.25f * density, accentPaint)
         }
         canvas.drawCircle(cx, cy, 4.4f * density, hubHaloPaint)

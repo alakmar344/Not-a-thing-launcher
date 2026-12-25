@@ -8,6 +8,7 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
@@ -21,6 +22,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
@@ -50,10 +52,12 @@ object WeatherRepository {
     }
     private val main = Handler(Looper.getMainLooper())
     private val fetchLock = Any()
+    private val cacheLock = Any()
     private var running = false
     private var rerunRequested = false
     private val pendingCallbacks = ArrayList<(Weather?) -> Unit>()
-    @Volatile private var lastAttemptMs = 0L
+    @Volatile private var hasAttempted = false
+    @Volatile private var lastAttemptElapsedMs = 0L
     private val listeners = CopyOnWriteArraySet<(Weather?) -> Unit>()
     private val cityGeneration = AtomicInteger(0)
 
@@ -77,8 +81,11 @@ object WeatherRepository {
         return parsed
     }
 
-    fun isFresh(weather: Weather?): Boolean =
-        weather != null && System.currentTimeMillis() - weather.updatedAt < CACHE_FRESH_MS
+    fun isFresh(weather: Weather?): Boolean {
+        if (weather == null) return false
+        val age = System.currentTimeMillis() - weather.updatedAt
+        return age in 0 until CACHE_FRESH_MS
+    }
 
     fun addListener(prefs: NothingPrefs, listener: (Weather?) -> Unit): Weather? {
         listeners += listener
@@ -99,10 +106,11 @@ object WeatherRepository {
         force: Boolean = false,
         callback: (Weather?) -> Unit
     ) {
-        val now = System.currentTimeMillis()
+        val nowElapsed = SystemClock.elapsedRealtime()
         if (!force) {
             val cached = cached(prefs)
-            if (isFresh(cached) || now - lastAttemptMs < RETRY_BACKOFF_MS) {
+            val inBackoff = hasAttempted && (nowElapsed - lastAttemptElapsedMs) in 0 until RETRY_BACKOFF_MS
+            if (isFresh(cached) || inBackoff) {
                 callback(cached)
                 return
             }
@@ -115,7 +123,8 @@ object WeatherRepository {
                 shouldStart = false
             } else {
                 running = true
-                lastAttemptMs = now
+                hasAttempted = true
+                lastAttemptElapsedMs = nowElapsed
                 shouldStart = true
             }
         }
@@ -138,6 +147,7 @@ object WeatherRepository {
                 null
             }
             var callbacksBatch: List<(Weather?) -> Unit> = emptyList()
+            var encodedToWrite: String? = null
             var retry = false
             synchronized(fetchLock) {
                 if (generation != cityGeneration.get() || rerunRequested) {
@@ -146,7 +156,7 @@ object WeatherRepository {
                     if (result != null) {
                         val encoded = serialize(result)
                         parsedCache = ParsedCache(encoded, result)
-                        prefs.weatherCache = encoded
+                        encodedToWrite = encoded
                     }
                     callbacksBatch = pendingCallbacks.toList()
                     pendingCallbacks.clear()
@@ -154,6 +164,13 @@ object WeatherRepository {
                 }
             }
             if (retry) continue
+            if (encodedToWrite != null) {
+                synchronized(cacheLock) {
+                    if (generation == cityGeneration.get()) {
+                        prefs.weatherCache = encodedToWrite
+                    }
+                }
+            }
             val resolved = result ?: cached(prefs)
             main.post {
                 listeners.forEach { it(resolved) }
@@ -264,7 +281,7 @@ object WeatherRepository {
         val first = results.optJSONObject(0) ?: return null
         val lat = first.optDouble("latitude", Double.NaN)
         val lon = first.optDouble("longitude", Double.NaN)
-        if (lat.isNaN() || lon.isNaN()) return null
+        if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
         return lat to lon
     }
 
@@ -302,11 +319,14 @@ object WeatherRepository {
             null
         }) ?: return null
 
-        val lat = loc.latitude
-        val lon = loc.longitude
-        if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+        val rawLat = loc.latitude
+        val rawLon = loc.longitude
+        if (!rawLat.isFinite() || !rawLon.isFinite() || rawLat !in -90.0..90.0 || rawLon !in -180.0..180.0) {
             return null
         }
+        // Round to ~1.1 km grid before querying Open-Meteo.
+        val lat = round(rawLat * 100.0) / 100.0
+        val lon = round(rawLon * 100.0) / 100.0
         val city = try {
             val geocoder = Geocoder(context, Locale.getDefault())
             val addr = geocoder.getFromLocation(lat, lon, 1)?.firstOrNull()
@@ -327,7 +347,7 @@ object WeatherRepository {
         fun field(name: String): String =
             if (json.isNull(name)) "" else json.optString(name, "").trim().take(80)
         val city = field("city").ifBlank { field("region") }.ifBlank { "LOCAL" }
-        if (lat.isNaN() || lon.isNaN()) return null
+        if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
         return Triple(lat, lon, city)
     }
 

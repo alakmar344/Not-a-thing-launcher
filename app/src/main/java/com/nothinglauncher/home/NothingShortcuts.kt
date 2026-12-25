@@ -170,7 +170,18 @@ object NothingShortcuts {
         }
     }
 
+    private var activeDialog: android.app.Dialog? = null
+
+    fun dismissActive() {
+        try {
+            if (activeDialog?.isShowing == true) activeDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
+        activeDialog = null
+    }
+
     fun showIconPickerSheet(launcher: NothingLauncher, component: ComponentName) {
+        dismissActive()
         val prefs = NothingPrefs.get(launcher)
         val key = component.flattenToString()
         val d = launcher.resources.displayMetrics.density
@@ -179,8 +190,15 @@ object NothingShortcuts {
         val root = LinearLayout(launcher).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_sheet)
-            setPadding(pad, (14 * d).toInt(), pad, pad)
+            setPadding(pad, (10 * d).toInt(), pad, pad)
         }
+        root.addView(View(launcher).apply {
+            setBackgroundResource(R.drawable.bg_drag_handle)
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = (12 * d).toInt()
+            }
+        })
 
         val header = LinearLayout(launcher).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -194,6 +212,11 @@ object NothingShortcuts {
         }
 
         val dialog = Sheets.create(launcher, root)
+        activeDialog = dialog
+        dialog.setOnDismissListener {
+            if (activeDialog === dialog) activeDialog = null
+        }
+
         if (prefs.customAppIcons.containsKey(key)) {
             header.addView(TextView(launcher).apply {
                 setText(R.string.nt_icon_picker_reset)
@@ -201,6 +224,8 @@ object NothingShortcuts {
                 setTextColor(launcher.getColor(R.color.text_primary))
                 setBackgroundResource(R.drawable.bg_pill_outline)
                 setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                minHeight = (36 * d).toInt()
+                gravity = Gravity.CENTER
                 Tactile.press(this)
                 setOnClickListener {
                     Tactile.tick(it)
@@ -213,17 +238,6 @@ object NothingShortcuts {
             })
         }
         root.addView(header)
-
-        val candidates = ArrayList<Pair<String, android.graphics.drawable.Drawable?>>()
-        IconPackManager.BUILTIN_SYMBOLS.forEach { (name, _) ->
-            candidates += ("nt|$name" to IconPackManager.loadOverrideDrawable(launcher, "nt|$name"))
-        }
-        val activePack = prefs.iconPackPackage
-        if (activePack.isNotBlank()) {
-            IconPackManager.listPackDrawables(launcher, activePack, limit = 64).forEach { name ->
-                candidates += ("$activePack|$name" to IconPackManager.loadPackDrawable(launcher, activePack, name))
-            }
-        }
 
         val scroll = androidx.core.widget.NestedScrollView(launcher).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -240,41 +254,91 @@ object NothingShortcuts {
         val previewPx = (48 * d).toInt()
         val currentSpec = prefs.customAppIcons[key]
         val cols = 4
-        var row: LinearLayout? = null
-        candidates.filter { it.second != null }.forEachIndexed { idx, (spec, rawDrawable) ->
-            if (idx % cols == 0) {
-                row = LinearLayout(launcher).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { if (idx > 0) topMargin = (10 * d).toInt() }
+
+        fun bindCandidates(candidates: List<Pair<String, android.graphics.drawable.Drawable>>) {
+            grid.removeAllViews()
+            var row: LinearLayout? = null
+            candidates.forEachIndexed { idx, (spec, rawDrawable) ->
+                if (idx % cols == 0) {
+                    row = LinearLayout(launcher).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        weightSum = cols.toFloat()
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { if (idx > 0) topMargin = (10 * d).toInt() }
+                    }
+                    grid.addView(row)
                 }
-                grid.addView(row)
-            }
-            val selected = spec == currentSpec
-            val cell = FrameLayout(launcher).apply {
-                layoutParams = LinearLayout.LayoutParams(0, (60 * d).toInt(), 1f).apply {
-                    if (idx % cols != 0) marginStart = (8 * d).toInt()
+                val selected = spec == currentSpec
+                val labelName = spec.substringAfter('|').replace('_', ' ')
+                val cell = FrameLayout(launcher).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, (60 * d).toInt(), 1f).apply {
+                        if (idx % cols != 0) marginStart = (8 * d).toInt()
+                    }
+                    setBackgroundResource(if (selected) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
+                    contentDescription = labelName
+                    isFocusable = true
+                    Tactile.press(this, 0.94f)
+                    setOnClickListener {
+                        Tactile.confirm(it)
+                        val map = prefs.customAppIcons.toMutableMap()
+                        map[key] = spec
+                        prefs.customAppIcons = map
+                        NothingIconLogic.refreshAll(launcher)
+                        dialog.dismiss()
+                    }
                 }
-                setBackgroundResource(if (selected) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
-                Tactile.press(this, 0.94f)
-                setOnClickListener {
-                    Tactile.confirm(it)
-                    val map = prefs.customAppIcons.toMutableMap()
-                    map[key] = spec
-                    prefs.customAppIcons = map
-                    NothingIconLogic.refreshAll(launcher)
-                    dialog.dismiss()
+                val iv = ImageView(launcher).apply {
+                    layoutParams = FrameLayout.LayoutParams(previewPx, previewPx, Gravity.CENTER)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    val rendered = IconFactory.render(launcher.resources, rawDrawable, style, previewPx, shape = shape)
+                    setImageDrawable(rendered)
+                }
+                cell.addView(iv)
+                row?.addView(cell)
+            }
+            val rem = candidates.size % cols
+            if (rem != 0 && row != null) {
+                for (i in rem until cols) {
+                    row?.addView(View(launcher).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, (60 * d).toInt(), 1f).apply {
+                            marginStart = (8 * d).toInt()
+                        }
+                    })
                 }
             }
-            val iv = ImageView(launcher).apply {
-                layoutParams = FrameLayout.LayoutParams(previewPx, previewPx, Gravity.CENTER)
-                val rendered = IconFactory.render(launcher.resources, rawDrawable!!, style, previewPx, shape = shape)
-                setImageDrawable(rendered)
+        }
+
+        val builtins = ArrayList<Pair<String, android.graphics.drawable.Drawable>>()
+        IconPackManager.BUILTIN_SYMBOLS.forEach { (name, _) ->
+            IconPackManager.loadOverrideDrawable(launcher, "nt|$name")?.let {
+                builtins += ("nt|$name" to it)
             }
-            cell.addView(iv)
-            row?.addView(cell)
+        }
+        bindCandidates(builtins)
+
+        val activePack = prefs.iconPackPackage
+        if (activePack.isNotBlank()) {
+            val launcherRef = java.lang.ref.WeakReference(launcher)
+            val dialogRef = java.lang.ref.WeakReference(dialog)
+            val appCtx = launcher.applicationContext ?: launcher
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val packItems = ArrayList<Pair<String, android.graphics.drawable.Drawable>>()
+                IconPackManager.listPackDrawables(appCtx, activePack, limit = 64).forEach { name ->
+                    IconPackManager.loadPackDrawable(appCtx, activePack, name)?.let {
+                        packItems += ("$activePack|$name" to it)
+                    }
+                }
+                if (packItems.isEmpty()) return@execute
+                com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                    val host = launcherRef.get() ?: return@execute
+                    val dlg = dialogRef.get() ?: return@execute
+                    if (!host.isFinishing && !host.isDestroyed && dlg.isShowing) {
+                        bindCandidates(builtins + packItems)
+                    }
+                }
+            }
         }
 
         Sheets.showSafely(launcher, dialog)

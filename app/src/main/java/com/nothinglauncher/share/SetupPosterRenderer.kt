@@ -128,7 +128,7 @@ object SetupPosterRenderer {
             letterSpacing = 0.04f
             color = textSecondary
         }
-        canvas.drawText("Not a Thing · Studio 19", 122f, 101f, brandPaint)
+        canvas.drawText("Not a Thing · v27.5", 122f, 101f, brandPaint)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = groteskMed
@@ -242,8 +242,14 @@ object SetupPosterRenderer {
                 color = textPrimary
             }
         )
+        val presetLabel = when (payload.surfacePresetName) {
+            AccentTheme.SurfacePreset.PAPER.name -> context.getString(R.string.nt_theme_alabaster)
+            AccentTheme.SurfacePreset.CONTRAST.name -> context.getString(R.string.nt_theme_monolith)
+            AccentTheme.SurfacePreset.LIQUID.name -> context.getString(R.string.nt_theme_crystal)
+            else -> context.getString(R.string.nt_theme_obsidian)
+        }
         canvas.drawText(
-            "Obsidian · Quiet Luxury",
+            "$presetLabel · Warm Stationery",
             122f,
             1180f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -260,18 +266,33 @@ object SetupPosterRenderer {
             canvas.drawCircle(sx, 1228f, 13f, bezelRimPaint)
         }
 
-        // Right high-contrast circular dot-matrix QR
-        val qrUri = SetupCodec.toUri(code)
-        val matrix = QrMatrixEncoder.encode(qrUri)
+        // Right high-contrast circular dot-matrix QR encoded strictly from the validated payload.
+        val canonicalCode = SetupCodec.encodePayload(payload)
+        val qrUri = SetupCodec.toUri(canonicalCode)
         val qrBounds = RectF(742f, 1028f, 964f, 1250f)
-        QrMatrixEncoder.drawDotMatrixQr(
-            canvas = canvas,
-            matrix = matrix,
-            bounds = qrBounds,
-            darkColor = 0xFF141418.toInt(),
-            accentColor = AccentTheme.Palette.RED.colorHex,
-            cardBgColor = 0xFFF7F6F2.toInt()
-        )
+        val matrix = runCatching { QrMatrixEncoder.encode(qrUri) }.getOrNull()
+        if (matrix != null) {
+            QrMatrixEncoder.drawDotMatrixQr(
+                canvas = canvas,
+                matrix = matrix,
+                bounds = qrBounds,
+                darkColor = 0xFF141418.toInt(),
+                accentColor = accent,
+                cardBgColor = 0xFFF7F6F2.toInt()
+            )
+        } else {
+            val fallbackBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF7F6F2.toInt() }
+            canvas.drawRoundRect(qrBounds, 24f, 24f, fallbackBg)
+            canvas.drawRoundRect(qrBounds, 24f, 24f, bezelRimPaint)
+            val fallbackText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = groteskMed
+                textSize = 22f
+                textAlign = Paint.Align.CENTER
+                color = 0xFF141418.toInt()
+            }
+            canvas.drawText("LINK", qrBounds.centerX(), qrBounds.centerY() - 6f, fallbackText)
+            canvas.drawText("ONLY", qrBounds.centerX(), qrBounds.centerY() + 24f, fallbackText)
+        }
 
         return bmp
     }
@@ -279,18 +300,27 @@ object SetupPosterRenderer {
     fun exportToShareCacheUri(context: Context, bmp: Bitmap): Uri? = try {
         val dir = File(context.cacheDir, "posters").apply { mkdirs() }
         val file = File(dir, "not-a-thing-setup.png")
-        FileOutputStream(file).use { out ->
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+        val tmp = File(dir, "not-a-thing-setup.png.tmp")
+        val ok = FileOutputStream(tmp).use { out ->
+            val compressed = bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.flush()
+            compressed
         }
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        if (!ok || !tmp.renameTo(file)) {
+            tmp.delete()
+            null
+        } else {
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        }
     } catch (_: Throwable) {
         null
     }
 
     fun savePosterToPictures(context: Context, bmp: Bitmap): Uri? {
+        val resolver = context.contentResolver
+        var inserted: Uri? = null
         return try {
             val name = "NotAThing_Setup_${System.currentTimeMillis()}.png"
-            val resolver = context.contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, name)
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
@@ -300,8 +330,15 @@ object SetupPosterRenderer {
                 }
             }
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
-            resolver.openOutputStream(uri)?.use { out ->
-                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            inserted = uri
+            val wrote = resolver.openOutputStream(uri)?.use { out ->
+                val ok = bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.flush()
+                ok
+            } == true
+            if (!wrote) {
+                runCatching { resolver.delete(uri, null, null) }
+                return null
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 values.clear()
@@ -310,6 +347,7 @@ object SetupPosterRenderer {
             }
             uri
         } catch (_: Throwable) {
+            inserted?.let { runCatching { resolver.delete(it, null, null) } }
             null
         }
     }
@@ -319,8 +357,16 @@ object SetupPosterRenderer {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
             putExtra(Intent.EXTRA_TEXT, "Not a Thing setup · ${SetupCodec.toUri(setupCode)}")
+            clipData = android.content.ClipData.newUri(context.contentResolver, "Not a Thing setup", uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(Intent.createChooser(share, context.getString(R.string.nt_share_title)))
+        try {
+            val chooser = Intent.createChooser(share, context.getString(R.string.nt_share_title)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+        } catch (_: Throwable) {
+            android.widget.Toast.makeText(context, R.string.nt_cannot_open, android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 }

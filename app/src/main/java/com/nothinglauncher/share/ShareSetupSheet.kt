@@ -71,7 +71,8 @@ object ShareSetupSheet {
                         context,
                         context.getString(R.string.nt_share_scan_label),
                         "NT2:... or nothing://setup?c=...",
-                        ""
+                        "",
+                        maxLength = 4200
                     ) { pasted ->
                         SetupBackupManager.showSetupPreviewDialog(context, pasted, onApplied)
                     }
@@ -127,7 +128,6 @@ object ShareSetupSheet {
         }
         val btnSave = pill(R.string.nt_share_save_poster, false) {
             val saved = SetupPosterRenderer.savePosterToPictures(context, poster)
-                ?: SetupPosterRenderer.exportToShareCacheUri(context, poster)
             Toast.makeText(
                 context,
                 if (saved != null) R.string.nt_share_saved else R.string.nt_backup_failed,

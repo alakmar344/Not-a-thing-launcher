@@ -33,6 +33,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context
+        val appCtx = ctx.applicationContext ?: ctx
         val inflater = LayoutInflater.from(ctx)
         val accent = AccentTheme.accentColor(ctx)
         val gap = ctx.resources.getDimensionPixelSize(R.dimen.nt_tile_gap)
@@ -66,12 +67,11 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             .apply { marginStart = gap / 2 })
 
         fun bindCalendar() {
-            val freshAccent = AccentTheme.accentColor(ctx)
             AccentTheme.applyWidgetSurface(battery, ctx, "battery", defaultLight = false)
             AccentTheme.applyWidgetSurface(calendar, ctx, "calendar", defaultLight = false)
             val calColors = AccentTheme.surfaceColors(ctx, "calendar", defaultLight = false)
             val batColors = AccentTheme.surfaceColors(ctx, "battery", defaultLight = false)
-            batteryView.accentColor = freshAccent
+            batteryView.accentColor = AccentTheme.accentColorFor(ctx, batColors)
             batteryView.applySurfaceColors(batColors)
             AccentTheme.tintDot(calDot, ctx)
             val now = Calendar.getInstance()
@@ -98,18 +98,15 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        onShown = ::bindCalendar
-        val prefs = com.nothinglauncher.NothingPrefs.get(ctx)
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, intent: Intent) = bindCalendar()
+            override fun onReceive(c: Context, intent: Intent) {
+                if (row.isAttachedToWindow) bindCalendar()
+            }
         }
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         var receiverRegistered = false
         fun syncReceiver() {
-            val want = row.isAttachedToWindow &&
-                row.windowVisibility == View.VISIBLE &&
-                row.isShown &&
-                com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(row)
+            val want = com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(row)
             if (want && !receiverRegistered) {
                 val filter = IntentFilter().apply {
                     addAction(Intent.ACTION_DATE_CHANGED)
@@ -118,12 +115,12 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                     addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
                 }
                 androidx.core.content.ContextCompat.registerReceiver(
-                    ctx, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                    appCtx, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
                 )
                 receiverRegistered = true
                 bindCalendar()
             } else if (!want && receiverRegistered) {
-                try { ctx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
+                try { appCtx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
                 receiverRegistered = false
             }
         }
@@ -150,7 +147,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                 stateSub?.unsubscribe()
                 stateSub = null
                 if (receiverRegistered) {
-                    try { ctx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
+                    try { appCtx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
                     receiverRegistered = false
                 }
             }

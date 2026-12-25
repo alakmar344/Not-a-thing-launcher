@@ -180,11 +180,14 @@ object IconFactory {
 
     fun trimMemory(level: Int) {
         @Suppress("DEPRECATION")
+        val evictAll = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
         when {
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> iconCache.evictAll()
+            evictAll -> iconCache.evictAll()
             level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> iconCache.trimToSize((iconCache.maxSize() / 2).coerceAtLeast(1))
         }
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+        if (evictAll) {
             val s = scratchTL.get()
             if (s != null) {
                 s.scratchBitmap?.recycle()
@@ -201,6 +204,22 @@ object IconFactory {
 
     class Layers(val background: Drawable?, val foreground: Drawable?, val monochrome: Drawable?)
 
+    private fun isLightMode(resources: Resources): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES
+
+    private fun softwareSafe(drawable: Drawable): Drawable {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is BitmapDrawable) {
+            val bmp = drawable.bitmap
+            if (bmp != null && bmp.config == Bitmap.Config.HARDWARE) {
+                val copy = bmp.copy(Bitmap.Config.ARGB_8888, false)
+                if (copy != null) {
+                    return BitmapDrawable(copy).apply { bounds = drawable.copyBounds() }
+                }
+            }
+        }
+        return drawable
+    }
+
     fun getCached(
         resources: Resources,
         style: NothingPrefs.IconStyle,
@@ -208,7 +227,7 @@ object IconFactory {
         cacheKey: String,
         shape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
     ): BitmapDrawable? {
-        val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
+        val isLight = isLightMode(resources)
         val fullKey = "${cacheKey}_${style.name}_${shape.name}_${sizePx}_$isLight"
         val cached = iconCache.get(fullKey) ?: return null
         return if (!cached.isRecycled) BitmapDrawable(resources, cached) else null
@@ -222,7 +241,7 @@ object IconFactory {
         cacheKey: String? = null,
         shape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
     ): Drawable {
-        val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
+        val isLight = isLightMode(resources)
         val fullKey = if (cacheKey != null) "${cacheKey}_${style.name}_${shape.name}_${sizePx}_$isLight" else null
         if (fullKey != null) {
             val cached = iconCache.get(fullKey)
@@ -251,7 +270,7 @@ object IconFactory {
         sizePx: Int,
         shape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
     ): Drawable {
-        val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
+        val isLight = isLightMode(resources)
         return renderInternal(resources, layers.foreground ?: layers.background ?: ColorDrawable(0), layers, style, shape, sizePx, isLight)
     }
 
@@ -317,16 +336,21 @@ object IconFactory {
 
     private fun drawLayer(canvas: Canvas, layer: Drawable, size: Int, filterPaint: Paint? = null, s: ThreadScratch? = null) {
         val extra = size / 4
-        val d = layer.mutate()
-        d.setBounds(-extra, -extra, size + extra, size + extra)
-        if (filterPaint != null) {
-            val scratch = s ?: scratchTL.get()!!
-            val tmp = scratch.acquireBitmap(size)
-            d.draw(Canvas(tmp))
-            canvas.drawBitmap(tmp, 0f, 0f, filterPaint)
-            scratch.releaseTemp(tmp)
-        } else {
-            d.draw(canvas)
+        val d = softwareSafe(layer).mutate()
+        val prevBounds = d.copyBounds()
+        try {
+            d.setBounds(-extra, -extra, size + extra, size + extra)
+            if (filterPaint != null) {
+                val scratch = s ?: scratchTL.get()!!
+                val tmp = scratch.acquireBitmap(size)
+                d.draw(Canvas(tmp))
+                canvas.drawBitmap(tmp, 0f, 0f, filterPaint)
+                scratch.releaseTemp(tmp)
+            } else {
+                d.draw(canvas)
+            }
+        } finally {
+            d.bounds = prevBounds
         }
     }
 
@@ -449,9 +473,14 @@ object IconFactory {
         } else {
             val inner = (STENCIL_RES * 0.78f).toInt().coerceAtLeast(1)
             val off = (STENCIL_RES - inner) / 2
-            val d = source.mutate()
-            d.setBounds(off, off, off + inner, off + inner)
-            d.draw(pc)
+            val d = softwareSafe(source).mutate()
+            val prevBounds = d.copyBounds()
+            try {
+                d.setBounds(off, off, off + inner, off + inner)
+                d.draw(pc)
+            } finally {
+                d.bounds = prevBounds
+            }
         }
         val pixels = s.stencilPixels
         probe.getPixels(pixels, 0, STENCIL_RES, 0, 0, STENCIL_RES, STENCIL_RES)
@@ -529,7 +558,7 @@ object IconFactory {
 
         val glyphRgb = (if (isLight) GLYPH_COLOR_LIGHT else GLYPH_COLOR_DARK) and 0x00FFFFFF
         // Transparent shaped logo (no opaque background card): preserve crisp alpha silhouette.
-        if (borderTotal == 0 || borderOpaque < (borderTotal * 0.35f).toInt()) {
+        if (borderTotal == 0 || borderOpaque == 0 || borderOpaque < (borderTotal * 0.35f).toInt()) {
             for (i in 0 until total) {
                 val a = pixels[i] ushr 24
                 val outA = if (a > 0x20) ((a - 0x20) * 255 / (255 - 0x20)).coerceIn(0, 255) else 0
@@ -850,9 +879,14 @@ object IconFactory {
                 canvas.clipPath(s.shapePath(size, shape))
                 // Slightly crop outer 4% edge to clear OEM launcher pre-rounded fringes.
                 val pad = -(size * 0.04f).toInt()
-                val d = source.mutate()
-                d.setBounds(pad, pad, size - pad, size - pad)
-                d.draw(canvas)
+                val d = softwareSafe(source).mutate()
+                val prevBounds = d.copyBounds()
+                try {
+                    d.setBounds(pad, pad, size - pad, size - pad)
+                    d.draw(canvas)
+                } finally {
+                    d.bounds = prevBounds
+                }
                 canvas.restoreToCount(save)
             } else {
                 drawHousing(canvas, size, shape, isLight, s)
@@ -870,9 +904,14 @@ object IconFactory {
         val probe = s.sparseProbe
         probe.eraseColor(Color.TRANSPARENT)
         val tc = Canvas(probe)
-        val d = source.mutate()
-        d.setBounds(0, 0, SPARSE_PROBE, SPARSE_PROBE)
-        d.draw(tc)
+        val d = softwareSafe(source).mutate()
+        val prevBounds = d.copyBounds()
+        try {
+            d.setBounds(0, 0, SPARSE_PROBE, SPARSE_PROBE)
+            d.draw(tc)
+        } finally {
+            d.bounds = prevBounds
+        }
         val pixels = s.sparsePixels
         probe.getPixels(pixels, 0, SPARSE_PROBE, 0, 0, SPARSE_PROBE, SPARSE_PROBE)
         val minBand = SPARSE_PROBE / 5
@@ -886,7 +925,6 @@ object IconFactory {
                 if ((pixels[rowOff + x] ushr 24) > 0xD0) opaque++
             }
         }
-        d.setBounds(0, 0, size, size)
         return checked > 0 && opaque.toFloat() / checked > 0.84f
     }
 
@@ -910,11 +948,16 @@ object IconFactory {
         val offset = (size - inner) / 2
         val tmp = s.acquireBitmap(size)
         val tc = Canvas(tmp)
-        val d = source.mutate()
-        d.setBounds(offset, offset, offset + inner, offset + inner)
-        d.draw(tc)
-        canvas.drawBitmap(tmp, 0f, 0f, paint ?: s.paintLegacy)
-        s.releaseTemp(tmp)
+        val d = softwareSafe(source).mutate()
+        val prevBounds = d.copyBounds()
+        try {
+            d.setBounds(offset, offset, offset + inner, offset + inner)
+            d.draw(tc)
+            canvas.drawBitmap(tmp, 0f, 0f, paint ?: s.paintLegacy)
+        } finally {
+            d.bounds = prevBounds
+            s.releaseTemp(tmp)
+        }
     }
 
     private fun isSparse(layer: Drawable, size: Int, s: ThreadScratch): Boolean {
@@ -923,9 +966,14 @@ object IconFactory {
         tmp.eraseColor(Color.TRANSPARENT)
         val tc = Canvas(tmp)
         val extra = probe / 4
-        val d = layer.mutate()
-        d.setBounds(-extra, -extra, probe + extra, probe + extra)
-        d.draw(tc)
+        val d = softwareSafe(layer).mutate()
+        val prevBounds = d.copyBounds()
+        try {
+            d.setBounds(-extra, -extra, probe + extra, probe + extra)
+            d.draw(tc)
+        } finally {
+            d.bounds = prevBounds
+        }
         val pixels = s.sparsePixels
         tmp.getPixels(pixels, 0, probe, 0, 0, probe, probe)
         var inside = 0
@@ -943,7 +991,6 @@ object IconFactory {
                 if ((pixels[rowOff + x] ushr 24) > 0x80) opaque++
             }
         }
-        d.setBounds(-size / 4, -size / 4, size + size / 4, size + size / 4)
         return inside > 0 && opaque.toFloat() / inside < 0.50f
     }
 }

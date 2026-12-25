@@ -217,16 +217,18 @@ object DevicePostureManager {
             return ViewGroup.LayoutParams.MATCH_PARENT
         }
         val pol = policy(snap)
-        val dm = context.resources.displayMetrics
-        val maxPx = (pol.maxSheetWidthDp * dm.density).toInt()
-        val marginPx = (48f * dm.density).toInt()
-        return min(dm.widthPixels - marginPx, maxPx).coerceAtLeast(1)
+        val density = snap.density.coerceAtLeast(0.75f)
+        val maxPx = (pol.maxSheetWidthDp * density).toInt()
+        val marginPx = (48f * density).toInt()
+        val windowWidthPx = (snap.windowWidthDp * density).toInt()
+        return min(windowWidthPx - marginPx, maxPx).coerceAtLeast(1)
     }
 
     fun sheetMaxHeightPx(context: Context, snap: PostureSnapshot = snapshot(context)): Int {
         val pol = policy(snap)
-        val dm = context.resources.displayMetrics
-        return (dm.heightPixels * pol.maxSheetHeightFraction).toInt().coerceAtLeast((240f * dm.density).toInt())
+        val density = snap.density.coerceAtLeast(0.75f)
+        val windowHeightPx = (snap.windowHeightDp * density).toInt()
+        return (windowHeightPx * pol.maxSheetHeightFraction).toInt().coerceAtLeast((240f * density).toInt())
     }
 
     /**

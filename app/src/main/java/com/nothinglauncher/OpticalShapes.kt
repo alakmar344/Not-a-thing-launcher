@@ -28,7 +28,9 @@ object OpticalShapes {
     private val ARC_SWEEP_DEG = (90.0 * (1.0 - DEFAULT_SMOOTHING)).toFloat()
     private val ARC_START_FROM_TOP_DEG = -90f + (45f * DEFAULT_SMOOTHING)
 
-    private val tmpArc = RectF()
+    private val tmpArcTL = object : ThreadLocal<RectF>() {
+        override fun initialValue(): RectF = RectF()
+    }
 
     /**
      * Populates [out] with a closed clockwise G2-continuous squircle inside `[left, top, right, bottom]`.
@@ -41,13 +43,19 @@ object OpticalShapes {
         right: Float,
         bottom: Float,
         cornerRatio: Float = DEFAULT_CORNER_RATIO,
-        arcScratch: RectF = tmpArc
+        arcScratch: RectF? = null
     ) {
         out.reset()
         val w = right - left
         val h = bottom - top
         if (w <= 0f || h <= 0f) return
         val minSide = min(w, h)
+        if (minSide < 2f) {
+            out.addRect(left, top, right, bottom, Path.Direction.CW)
+            return
+        }
+        @Suppress("NAME_SHADOWING")
+        val arcScratch = arcScratch ?: tmpArcTL.get()!!
         val halfMin = minSide * 0.5f
 
         val r = (minSide * cornerRatio).coerceIn(1f, halfMin)

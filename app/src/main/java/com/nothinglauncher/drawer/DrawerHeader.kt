@@ -112,6 +112,7 @@ class DrawerHeader @JvmOverloads constructor(
             com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
             com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS,
             com.nothinglauncher.core.LauncherStateStore.Topic.ICONS,
+            com.nothinglauncher.core.LauncherStateStore.Topic.LABELS,
             com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
             com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
             com.nothinglauncher.core.LauncherStateStore.Topic.MODE
@@ -260,11 +261,13 @@ class DrawerHeader @JvmOverloads constructor(
         val packPkg = prefs.iconPackPackage
         val night = NothingIconLogic.isNight(context)
         val customLabels = prefs.customAppLabels
+        val customIcons = prefs.customAppIcons
         val sig = buildString(128) {
             append(style.ordinal).append('|').append(shape.ordinal).append('|').append(packPkg).append('|').append(night).append('|')
             for (cn in recent) {
                 val flat = cn.flattenToString()
-                append(flat).append('=').append(customLabels[flat] ?: "").append(';')
+                append(flat).append('=').append(customLabels[flat] ?: "")
+                    .append(':').append(customIcons[flat] ?: "").append(';')
             }
         }
         if (sig == lastRecentsSig && row.childCount > 0) {
@@ -302,19 +305,22 @@ class DrawerHeader @JvmOverloads constructor(
                 isClickable = true
                 isFocusable = true
             }
-            val cacheKey = "recent:$compFlat:${style.name}:${shape.name}:$packPkg:$night"
+            val overrideSpec = customIcons[compFlat].orEmpty()
+            val cacheKey = "recent:$compFlat:${style.name}:${shape.name}:$packPkg:$overrideSpec:$night"
             val cached = IconFactory.getCached(resources, style, iconPx, cacheKey, shape)
             val iv = ImageView(context)
             when {
                 cached != null -> iv.setImageDrawable(cached)
-                storeBmp != null && packPkg.isBlank() -> iv.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, storeBmp))
+                storeBmp != null && packPkg.isBlank() && overrideSpec.isBlank() ->
+                    iv.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, storeBmp))
                 else -> {
-                    if (storeBmp != null) {
+                    if (storeBmp != null && overrideSpec.isBlank()) {
                         iv.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, storeBmp))
                     }
                     val appCtx = context.applicationContext ?: context
                     com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
-                        val raw = (if (packPkg.isNotBlank()) IconPackManager.loadIconForComponent(appCtx, packPkg, cn) else null)
+                        val raw = (if (overrideSpec.isNotBlank()) IconPackManager.loadOverrideDrawable(appCtx, overrideSpec) else null)
+                            ?: (if (packPkg.isNotBlank()) IconPackManager.loadIconForComponent(appCtx, packPkg, cn) else null)
                             ?: try {
                                 la?.getActivityList(cn.packageName, myUser)
                                     ?.firstOrNull { it.componentName == cn }
@@ -339,6 +345,8 @@ class DrawerHeader @JvmOverloads constructor(
                 text = labelText
                 textSize = 11f
                 maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                maxWidth = (112 * d).toInt()
                 setTextColor(context.getColor(R.color.text_primary))
                 setPadding((6 * d).toInt(), 0, 0, 0)
             }
@@ -347,11 +355,17 @@ class DrawerHeader @JvmOverloads constructor(
             Tactile.press(pill, 0.96f)
             pill.setOnClickListener {
                 Tactile.tick(it)
-                prefs.recordAppLaunch(compFlat)
                 val intent = Intent(Intent.ACTION_MAIN)
                     .addCategory(Intent.CATEGORY_LAUNCHER)
                     .setComponent(cn)
-                Intents.start(context, intent, it)
+                val proceed = {
+                    if (Intents.start(context, intent, it)) {
+                        prefs.recordAppLaunch(compFlat)
+                    }
+                }
+                if (!com.nothinglauncher.core.LauncherBridge.maybeInterceptLaunch(context, cn.packageName, proceed)) {
+                    proceed()
+                }
             }
             row.addView(pill, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
                 marginEnd = (8 * d).toInt()

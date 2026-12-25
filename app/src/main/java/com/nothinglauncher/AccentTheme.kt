@@ -252,11 +252,16 @@ object AccentTheme {
         }
     }
 
+    fun accentColorFor(context: Context, sc: SurfaceColors): Int =
+        if (NothingPrefs.get(context).focusMode) sc.textSecondary else accentColor(context)
+
     fun rawAccentColor(context: Context): Int {
         val palette = NothingPrefs.get(context).accentPalette
+        val isNight = LiquidGlassDrawable.isNight(context)
         return when {
             palette == Palette.DYNAMIC -> resolveDynamicAccent(context)
-            palette == Palette.COBALT && LiquidGlassDrawable.isNight(context) -> 0xFF7E96C2.toInt()
+            palette == Palette.COBALT && isNight -> 0xFF7E96C2.toInt()
+            palette == Palette.RED && isNight -> 0xFFC96864.toInt()
             else -> palette.colorHex
         }
     }
@@ -331,6 +336,7 @@ object AccentTheme {
                 v.scaleX = if (sel) 1.09f else 1f
                 v.scaleY = if (sel) 1.09f else 1f
                 v.isSelected = sel
+                (v.parent as? View)?.isSelected = sel
             }
             if (labelView != null) {
                 val baseLabel = context.getString(active.labelRes)
@@ -348,21 +354,27 @@ object AccentTheme {
 
         entries.forEachIndexed { idx, palette ->
             val dot = View(context).apply {
+                isDuplicateParentStateEnabled = true
+            }
+            val dotLp = android.widget.FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER)
+            val touchSizePx = maxOf(sizePx, (34f * d).toInt())
+            val hit = android.widget.FrameLayout(context).apply {
                 contentDescription = context.getString(palette.labelRes)
                 isClickable = true
                 isFocusable = true
                 Tactile.press(this, 0.90f)
+                addView(dot, dotLp)
                 setOnClickListener {
                     prefs.accentPalette = palette
                     updateSelectionUi(palette)
                     onSelected(palette)
                 }
             }
-            val lp = LinearLayout.LayoutParams(sizePx, sizePx).apply {
-                if (idx > 0) marginStart = gapPx
+            val lp = LinearLayout.LayoutParams(touchSizePx, touchSizePx).apply {
+                if (idx > 0) marginStart = (gapPx - (touchSizePx - sizePx)).coerceAtLeast((2f * d).toInt())
             }
             views += dot
-            container.addView(dot, lp)
+            container.addView(hit, lp)
         }
         container.gravity = Gravity.CENTER_VERTICAL
         updateSelectionUi(prefs.accentPalette)
@@ -411,6 +423,37 @@ object AccentTheme {
                 if (cur != null && cur.matchesConfig(radius, isDark, LiquidGlassDrawable.Style.CARD)) return
                 view.background = LiquidGlassDrawable.forCard(context, isDark, radius)
             }
+        }
+    }
+
+    /**
+     * Styles a chip/button pill inside a widget using resolved [SurfaceColors] so PAPER surfaces
+     * in dark mode and DARK surfaces in light mode always preserve crisp WCAG contrast.
+     */
+    fun applySurfacePill(view: TextView, sc: SurfaceColors, active: Boolean) {
+        val d = view.resources.displayMetrics.density
+        val pillBg = GradientDrawable().apply {
+            cornerRadius = 999f * d
+            if (active) {
+                setColor(sc.textPrimary)
+            } else {
+                setColor(Color.TRANSPARENT)
+                val strokeColor = Color.argb(
+                    0x55,
+                    Color.red(sc.textPrimary),
+                    Color.green(sc.textPrimary),
+                    Color.blue(sc.textPrimary)
+                )
+                setStroke((0.9f * d).toInt().coerceAtLeast(1), strokeColor)
+            }
+        }
+        view.background = pillBg
+        if (active) {
+            // Invert relative to sc.textPrimary so active pill text stays high-contrast on any surface.
+            val bgLuminance = Color.luminance(sc.textPrimary)
+            view.setTextColor(if (bgLuminance > 0.5f) 0xFF151820.toInt() else 0xFFF7F6F2.toInt())
+        } else {
+            view.setTextColor(sc.textPrimary)
         }
     }
 

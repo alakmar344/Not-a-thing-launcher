@@ -125,6 +125,12 @@ class NothingSettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val lightBars = NothingIconLogic.isNight(this) != 1
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
+        applySettingsBackdrop()
         refreshAll()
     }
 
@@ -136,11 +142,21 @@ class NothingSettingsActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        dialog?.dismiss()
+        try { if (dialog?.isShowing == true) dialog?.dismiss() } catch (_: Throwable) {}
+        dialog = null
+        CustomizeSheet.dismissActive()
+        PipCompanionSheet.dismissActive()
+        com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { PipInteractions.unregister(it) }
         studioMascotRef?.let { PipInteractions.unregister(it) }
         studioMascotRef = null
         super.onDestroy()
+    }
+
+    private fun trackDialog(next: Dialog): Dialog {
+        try { if (dialog?.isShowing == true) dialog?.dismiss() } catch (_: Throwable) {}
+        dialog = next
+        return next
     }
 
     private fun syncHeaderMascot() {
@@ -172,11 +188,10 @@ class NothingSettingsActivity : AppCompatActivity() {
         fun accent() = AccentTheme.accentColor(this)
 
         fun pickChoice(titleRes: Int, labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
-            dialog?.dismiss()
-            dialog = Sheets.showChoice(this, getString(titleRes), labels, selected) { which ->
+            trackDialog(Sheets.showChoice(this, getString(titleRes), labels, selected) { which ->
                 onPick(which)
                 refreshAll()
-            }
+            })
         }
 
         fun gestureLabel(a: NothingPrefs.GestureAction): String = getString(
@@ -241,10 +256,10 @@ class NothingSettingsActivity : AppCompatActivity() {
                 listOf("3 × 3", "4 × 4", "5 × 5")
             }
             val current = grids.indexOf(currentGridName)
-            if (current >= 0 && grids.size > 1) {
+            if (grids.size > 1) {
                 SettingsUi.choiceRow(
                     card, getString(R.string.nt_setting_grid), null,
-                    gridLabels, current
+                    gridLabels, current.coerceAtLeast(0)
                 ) { InvariantDeviceProfile.INSTANCE.get(this).setCurrentGrid(grids[it]) }
             } else {
                 val displayGrid = currentGridName.takeIf { it.isNotBlank() }?.replace("_by_", " × ") ?: "Auto"
@@ -336,9 +351,11 @@ class NothingSettingsActivity : AppCompatActivity() {
                     com.nothinglauncher.mindful.MindfulPauseManager.impulsesSavedToday(prefs)
                 )
             }) {
-                com.nothinglauncher.mindful.MindfulPauseManager.showAppsPickerSheet(this) { refreshAll() }
+                trackDialog(
+                    com.nothinglauncher.mindful.MindfulPauseManager.showAppsPickerSheet(this) { refreshAll() }
+                )
             }
-            SettingsUi.infoRow(
+            val savedStatRow = SettingsUi.infoRow(
                 card,
                 getString(R.string.nt_mindful_saved_stat),
                 getString(
@@ -354,6 +371,11 @@ class NothingSettingsActivity : AppCompatActivity() {
                 )
                 autoSchedSw.setChecked(prefs.autoScheduleModes, animate = false, notify = false)
                 mindfulSw.setChecked(prefs.mindfulPauseEnabled, animate = false, notify = false)
+                savedStatRow.rowSubtitle.text = getString(
+                    R.string.nt_mindful_saved_fmt,
+                    com.nothinglauncher.mindful.MindfulPauseManager.impulsesSavedToday(prefs),
+                    prefs.mindfulTotalSaved
+                )
             }
         }
 
@@ -369,6 +391,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_mode), null, prefs.focusMode) {
                 prefs.focusMode = it
                 applySettingsBackdrop()
+                refreshAll()
             }
             SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), null, prefs.deskKeepAwake) {
                 prefs.deskKeepAwake = it
@@ -391,16 +414,18 @@ class NothingSettingsActivity : AppCompatActivity() {
                 }
             }
             dynamicRow(card, getString(R.string.nt_setting_habit_title), subProvider = { prefs.habitTitle }) {
-                Sheets.showTextInput(
-                    this,
-                    getString(R.string.habit_rename_title),
-                    getString(R.string.habit_rename_hint),
-                    prefs.habitTitle,
-                    maxLength = 20
-                ) { updated ->
-                    if (updated.isNotBlank()) prefs.habitTitle = updated.uppercase()
-                    refreshAll()
-                }
+                trackDialog(
+                    Sheets.showTextInput(
+                        this,
+                        getString(R.string.habit_rename_title),
+                        getString(R.string.habit_rename_hint),
+                        prefs.habitTitle,
+                        maxLength = 20
+                    ) { updated ->
+                        if (updated.isNotBlank()) prefs.habitTitle = updated.uppercase()
+                        refreshAll()
+                    }
+                )
             }
             SettingsUi.actionRow(card, getString(R.string.nt_setting_open_vault), null) {
                 HiddenVaultSheet.openWithAuth(this) { refreshAll() }
@@ -472,6 +497,14 @@ class NothingSettingsActivity : AppCompatActivity() {
                 )
             }) { Intents.openNotificationAccess(this) }
 
+            dynamicRow(card, getString(R.string.nt_cap_lock), trailingIcon = R.drawable.ic_chevron_right, subProvider = {
+                val status = getString(
+                    if (com.nothinglauncher.NothingLockAccessibilityService.isEnabled(this)) R.string.nt_status_active
+                    else R.string.nt_status_enable
+                )
+                "$status · ${getString(R.string.nt_cap_lock_sub)}"
+            }) { Intents.start(this, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+
             dynamicRow(card, getString(R.string.setting_weather_city), trailingIcon = R.drawable.ic_globe, subProvider = {
                 val city = prefs.weatherCity.trim()
                 if (city.isEmpty()) getString(R.string.setting_weather_auto)
@@ -510,16 +543,21 @@ class NothingSettingsActivity : AppCompatActivity() {
                 applySettingsBackdrop()
             }
 
-            val iconStyles = NothingPrefs.IconStyle.entries
+            val iconStyles = listOf(
+                NothingPrefs.IconStyle.COLOR,
+                NothingPrefs.IconStyle.MONO,
+                NothingPrefs.IconStyle.GLASS,
+                NothingPrefs.IconStyle.DOTS
+            )
             SettingsUi.choiceRow(
                 card,
                 getString(R.string.nt_setting_icon_style),
                 null,
                 listOf(
-                    getString(R.string.nt_chip_ink),
                     getString(R.string.nt_chip_pure),
-                    getString(R.string.nt_chip_matrix),
-                    getString(R.string.nt_chip_glass)
+                    getString(R.string.nt_chip_ink),
+                    getString(R.string.nt_chip_glass),
+                    getString(R.string.nt_chip_matrix)
                 ),
                 iconStyles.indexOf(NothingIconLogic.currentStyle(this)).coerceAtLeast(0)
             ) { idx ->
@@ -537,18 +575,41 @@ class NothingSettingsActivity : AppCompatActivity() {
                 NothingIconLogic.applyShape(this, iconShapes[idx])
             }
 
-            dynamicRow(card, getString(R.string.nt_setting_icon_pack), subProvider = {
+            var cachedPacks: List<IconPackManager.IconPack> = emptyList()
+            val iconPackRow = dynamicRow(card, getString(R.string.nt_setting_icon_pack), subProvider = {
                 val pkg = prefs.iconPackPackage
                 if (pkg.isBlank()) getString(R.string.nt_icon_pack_system)
-                else IconPackManager.listInstalledPacks(this).firstOrNull { it.packageName == pkg }?.label ?: pkg
+                else cachedPacks.firstOrNull { it.packageName == pkg }?.label ?: pkg
             }) {
-                val packs = IconPackManager.listInstalledPacks(this)
-                val labels = listOf(getString(R.string.nt_icon_pack_system)) + packs.map { it.label }
-                val idx = if (prefs.iconPackPackage.isBlank()) 0
-                else (packs.indexOfFirst { it.packageName == prefs.iconPackPackage } + 1).coerceAtLeast(0)
-                pickChoice(R.string.nt_setting_icon_pack, labels, idx) { picked ->
-                    prefs.iconPackPackage = if (picked == 0) "" else packs[picked - 1].packageName
-                    NothingIconLogic.refreshAll(this)
+                val weakAct = java.lang.ref.WeakReference(this)
+                com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                    val act = weakAct.get() ?: return@execute
+                    val packs = IconPackManager.listInstalledPacks(act.applicationContext ?: act)
+                    act.runOnUiThread {
+                        val live = weakAct.get() ?: return@runOnUiThread
+                        if (live.isFinishing || live.isDestroyed) return@runOnUiThread
+                        cachedPacks = packs
+                        val labels = listOf(live.getString(R.string.nt_icon_pack_system)) + packs.map { it.label }
+                        val idx = if (prefs.iconPackPackage.isBlank()) 0
+                        else (packs.indexOfFirst { it.packageName == prefs.iconPackPackage } + 1).coerceAtLeast(0)
+                        pickChoice(R.string.nt_setting_icon_pack, labels, idx) { picked ->
+                            prefs.iconPackPackage = if (picked == 0) "" else packs[picked - 1].packageName
+                            NothingIconLogic.refreshAll(live)
+                        }
+                    }
+                }
+            }
+            val weakActForPacks = java.lang.ref.WeakReference(this)
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val act = weakActForPacks.get() ?: return@execute
+                val packs = IconPackManager.listInstalledPacks(act.applicationContext ?: act)
+                act.runOnUiThread {
+                    val live = weakActForPacks.get() ?: return@runOnUiThread
+                    if (live.isFinishing || live.isDestroyed) return@runOnUiThread
+                    cachedPacks = packs
+                    val pkg = prefs.iconPackPackage
+                    iconPackRow.rowSubtitle.text = if (pkg.isBlank()) live.getString(R.string.nt_icon_pack_system)
+                    else packs.firstOrNull { it.packageName == pkg }?.label ?: pkg
                 }
             }
 
@@ -712,7 +773,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 startActivity(Intent(this, LauncherEntryActivity::class.java))
             }
             SettingsUi.actionRow(card, getString(R.string.nt_presets_title), null) {
-                SetupBackupManager.showPresetsSheet(this) { recreate() }
+                trackDialog(SetupBackupManager.showPresetsSheet(this) { recreate() })
             }
             SettingsUi.actionRow(card, getString(R.string.nt_backup_export), null, trailingIcon = R.drawable.ic_backup) {
                 SetupBackupManager.launchExport(this)
@@ -732,20 +793,24 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.actionRow(card, getString(R.string.nt_setting_advanced), null) {
                 Intents.start(this, Intent(this, com.android.launcher3.settings.SettingsActivity::class.java))
             }
-            val postureSnap = com.nothinglauncher.core.DevicePostureManager.snapshot(this)
-            val postureLabel = getString(
-                when (postureSnap.foldPosture) {
-                    com.nothinglauncher.core.DevicePostureManager.FoldPosture.TABLETOP -> R.string.nt_posture_tabletop
-                    com.nothinglauncher.core.DevicePostureManager.FoldPosture.BOOK -> R.string.nt_posture_book
-                    com.nothinglauncher.core.DevicePostureManager.FoldPosture.FLAT -> R.string.nt_posture_flat
-                }
-            )
-            SettingsUi.infoRow(
+            fun postureText(): String {
+                val postureSnap = com.nothinglauncher.core.DevicePostureManager.snapshot(this)
+                val postureLabel = getString(
+                    when (postureSnap.foldPosture) {
+                        com.nothinglauncher.core.DevicePostureManager.FoldPosture.TABLETOP -> R.string.nt_posture_tabletop
+                        com.nothinglauncher.core.DevicePostureManager.FoldPosture.BOOK -> R.string.nt_posture_book
+                        com.nothinglauncher.core.DevicePostureManager.FoldPosture.FLAT -> R.string.nt_posture_flat
+                    }
+                )
+                return getString(R.string.nt_posture_summary_fmt, postureLabel, postureSnap.windowWidthDp, postureSnap.windowHeightDp)
+            }
+            val postureRow = SettingsUi.infoRow(
                 card,
                 getString(R.string.nt_setting_device_posture),
-                getString(R.string.nt_posture_summary_fmt, postureLabel, postureSnap.windowWidthDp, postureSnap.windowHeightDp)
+                postureText()
             )
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "27" }))
+            statusRefreshers += { postureRow.rowSubtitle.text = postureText() }
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "27.5" }))
         }
         refreshAll()
     }

@@ -54,6 +54,19 @@ object FocusSoundEngine {
     var gain: Float = 0.70f
         private set
 
+    @Volatile
+    private var duckFactor: Float = 1.0f
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun notifyProfileListeners(profile: Profile) {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            listeners.forEach { it(profile) }
+        } else {
+            mainHandler.post { listeners.forEach { it(profile) } }
+        }
+    }
+
     fun setMasterGain(value: Float) {
         gain = value.coerceIn(0.25f, 1.0f)
     }
@@ -121,7 +134,7 @@ object FocusSoundEngine {
         }
         if (changed) {
             if (!fromTimer) onManualSwitch?.invoke()
-            listeners.forEach { it(profile) }
+            notifyProfileListeners(profile)
         }
     }
 
@@ -134,27 +147,26 @@ object FocusSoundEngine {
             shouldNotify = true
         }
         if (shouldNotify) {
-            listeners.forEach { it(Profile.OFF) }
+            notifyProfileListeners(Profile.OFF)
         }
     }
 
     private val focusChangeListener = android.media.AudioManager.OnAudioFocusChangeListener { focus ->
-        if (focus == android.media.AudioManager.AUDIOFOCUS_LOSS ||
-            focus == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
-        ) {
-            stop()
-        } else if (focus == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
-            gain = (gain * 0.45f).coerceAtLeast(0.25f)
+        when (focus) {
+            android.media.AudioManager.AUDIOFOCUS_LOSS,
+            android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> stop()
+            android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> duckFactor = 0.40f
+            android.media.AudioManager.AUDIOFOCUS_GAIN -> duckFactor = 1.0f
         }
     }
 
-    private fun attachAudioGuards() {
-        val ctx = audioCtx ?: return
+    private fun attachAudioGuards(): Boolean {
+        val ctx = audioCtx ?: return true
         if (noisyUnsub == null) {
             noisyUnsub = com.nothinglauncher.core.SystemEventHub.subscribeAudioNoisy(ctx) { stop() }
         }
-        try {
-            val am = ctx.getSystemService(android.media.AudioManager::class.java) ?: return
+        return try {
+            val am = ctx.getSystemService(android.media.AudioManager::class.java) ?: return true
             val req = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
                     AudioAttributes.Builder()
@@ -162,17 +174,23 @@ object FocusSoundEngine {
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                         .build()
                 )
-                .setOnAudioFocusChangeListener(focusChangeListener)
+                .setOnAudioFocusChangeListener(focusChangeListener, mainHandler)
                 .build()
             audioFocusReq = req
-            am.requestAudioFocus(req)
+            val res = am.requestAudioFocus(req)
+            if (res == android.media.AudioManager.AUDIOFOCUS_REQUEST_FAILED) {
+                releaseAudioGuards()
+                false
+            } else true
         } catch (_: Throwable) {
+            true
         }
     }
 
     private fun releaseAudioGuards() {
         noisyUnsub?.invoke()
         noisyUnsub = null
+        duckFactor = 1.0f
         val req = audioFocusReq
         audioFocusReq = null
         if (req != null) {
@@ -185,11 +203,15 @@ object FocusSoundEngine {
 
     private fun startInternal() {
         val existing = worker
-        if (playing && existing?.isAlive == true) return
-        if (existing != null && existing.isAlive) {
-            try { existing.join(120L) } catch (_: InterruptedException) {}
+        if (playing && existing?.isAlive == true) {
+            // Live profile transition: streamLoop detects profile change and resets SynthState cleanly.
+            return
         }
-        attachAudioGuards()
+        if (!attachAudioGuards()) {
+            current = Profile.OFF
+            playing = false
+            return
+        }
         val session = sessionGen.incrementAndGet()
         playing = true
         val t = Thread({ streamLoop(session) }, "nothing-focus-sound").apply {
@@ -210,6 +232,16 @@ object FocusSoundEngine {
         releaseAudioGuards()
         worker?.interrupt()
         worker = null
+    }
+
+    private fun abortSession(session: Long) {
+        val notified = synchronized(stateLock) {
+            if (session != sessionGen.get()) return
+            current = Profile.OFF
+            stopInternal()
+            true
+        }
+        if (notified) notifyProfileListeners(Profile.OFF)
     }
 
     private fun isSessionActive(session: Long): Boolean =
@@ -264,7 +296,7 @@ object FocusSoundEngine {
             // Headless / JVM environment fallback
             var tick = 0
             while (isSessionActive(session)) {
-                val base = (0.38f + 0.14f * sin(tick++ * 0.6)).toFloat() * gain
+                val base = (0.38f + 0.14f * sin(tick++ * 0.6)).toFloat() * gain * duckFactor
                 updateBandTelemetry(current, base.coerceIn(0.15f, 1f))
                 try { Thread.sleep(120L) } catch (_: InterruptedException) { break }
             }
@@ -294,13 +326,13 @@ object FocusSoundEngine {
                 .setSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE)
                 .build()
         } catch (_: Throwable) {
-            if (session == sessionGen.get()) liveLevel = 0f
+            abortSession(session)
             return
         }
 
         if (track.state != AudioTrack.STATE_INITIALIZED) {
             try { track.release() } catch (_: Throwable) {}
-            if (session == sessionGen.get()) liveLevel = 0f
+            abortSession(session)
             return
         }
 
@@ -308,18 +340,26 @@ object FocusSoundEngine {
             track.play()
         } catch (_: Throwable) {
             try { track.release() } catch (_: Throwable) {}
-            if (session == sessionGen.get()) liveLevel = 0f
+            abortSession(session)
             return
         }
 
-        val state = SynthState()
+        var state = SynthState()
         val buf = ShortArray(1024 * 2)
         val result = StreamFrameResult()
         var envelope = 0f
+        var lastProfile = current
+        var failed = false
         while (isSessionActive(session)) {
-            fillBuffer(current, state, buf, 1024, envelope, result)
+            val activeProfile = current
+            if (activeProfile != lastProfile) {
+                lastProfile = activeProfile
+                state = SynthState()
+                envelope = 0f
+            }
+            fillBuffer(activeProfile, state, buf, 1024, envelope, result)
             envelope = result.envelope
-            val g = gain
+            val g = gain * duckFactor
             if (g < 0.995f) {
                 for (k in 0 until buf.size) {
                     buf[k] = (buf[k] * g).toInt().toShort()
@@ -327,19 +367,23 @@ object FocusSoundEngine {
             }
             val peak = result.peak * g
             if (!isSessionActive(session)) break
-            updateBandTelemetry(current, (peak * 2.2f).coerceIn(0.15f, 1f))
+            updateBandTelemetry(activeProfile, (peak * 2.2f).coerceIn(0.15f, 1f))
             val written = try {
                 track.write(buf, 0, buf.size)
             } catch (_: Throwable) {
                 -1
             }
-            if (written < 0) break
+            if (written < 0) {
+                failed = true
+                break
+            }
         }
 
         clearTelemetry(session)
         try { track.pause() } catch (_: Throwable) {}
         try { track.flush() } catch (_: Throwable) {}
         try { track.release() } catch (_: Throwable) {}
+        if (failed) abortSession(session)
     }
 
     internal class SynthState {

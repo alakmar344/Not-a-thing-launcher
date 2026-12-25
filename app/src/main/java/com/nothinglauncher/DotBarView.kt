@@ -42,7 +42,8 @@ class DotBarView @JvmOverloads constructor(
 
     var progress01: Float = 0f
         set(value) {
-            val v = value.coerceIn(0f, 1f)
+            val safe = if (value.isFinite()) value else 0f
+            val v = safe.coerceIn(0f, 1f)
             if (v != field) {
                 field = v
                 invalidate()
@@ -51,7 +52,8 @@ class DotBarView @JvmOverloads constructor(
 
     var warningThreshold01: Float = 0.85f
         set(value) {
-            val v = value.coerceIn(0f, 1f)
+            val safe = if (value.isFinite()) value else 0.85f
+            val v = safe.coerceIn(0f, 1f)
             if (v != field) {
                 field = v
                 invalidate()

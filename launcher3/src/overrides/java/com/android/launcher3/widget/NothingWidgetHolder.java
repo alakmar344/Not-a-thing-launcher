@@ -108,6 +108,16 @@ public class NothingWidgetHolder extends LauncherWidgetHolder {
         if (!(view instanceof PendingAppWidgetHostView pv) || !pv.isDeferredWidget()) {
             return;
         }
+        if (pv.isAttachedToWindow()) {
+            if (isListening()) {
+                pv.post(() -> {
+                    if (pv.isAttachedToWindow() && pv.getTag() != null) {
+                        pv.reInflate();
+                    }
+                });
+            }
+            return;
+        }
         if (mDeferredGuarded.containsKey(pv)) {
             return;
         }

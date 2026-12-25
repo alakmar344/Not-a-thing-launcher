@@ -57,10 +57,12 @@ object TactileEngine {
         }
     }
 
-    private val lock = Any()
+    private val rateLock = Any()
+    private val audioLock = Any()
     private val pcmCache = EnumMap<Cue, ShortArray>(Cue::class.java)
-    private val trackCache = EnumMap<Cue, AudioTrack>(Cue::class.java)
+    private val trackCache = object : LinkedHashMap<Cue, AudioTrack>(8, 0.75f, true) {}
     private val lastPlayedMs = EnumMap<Cue, Long>(Cue::class.java)
+    private const val MAX_POOLED_TRACKS = 6
 
     /** Pure policy check separated for deterministic unit testing. */
     fun shouldPlayAudio(
@@ -89,16 +91,25 @@ object TactileEngine {
     fun play(context: Context?, cue: Cue, previewForce: Boolean = false) {
         val ctx = context?.applicationContext ?: return
         val prefs = NothingPrefs.get(ctx)
-        if (cue.name.startsWith("PIP_") && !prefs.showMascot && !previewForce) return
+        val isPip = cue.name.startsWith("PIP_")
+        if (!previewForce) {
+            if (prefs.ultraEcoMode) return
+            if (isPip && (!prefs.showMascot || !prefs.pipSoundChirps || prefs.focusMode || FocusModes.shouldMuteWhispers(prefs))) return
+            if (!isPip && (!prefs.tactileSound || (!cue.exemptFromFocusMute && (prefs.focusMode || FocusModes.shouldMuteWhispers(prefs))))) return
+        }
         val am = try {
             ctx.getSystemService(AudioManager::class.java)
         } catch (_: Throwable) {
             null
         }
         val ringer = am?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
-        val music = try {
-            am?.isMusicActive == true || com.nothinglauncher.MediaSessionRepository.state.isPlaying
-        } catch (_: Throwable) {
+        val music = if (isPip && !previewForce) {
+            try {
+                am?.isMusicActive == true || com.nothinglauncher.MediaSessionRepository.state.isPlaying
+            } catch (_: Throwable) {
+                false
+            }
+        } else {
             false
         }
         val allowed = if (previewForce) {
@@ -118,7 +129,7 @@ object TactileEngine {
         if (!allowed) return
 
         val now = SystemClock.uptimeMillis()
-        synchronized(lock) {
+        synchronized(rateLock) {
             val prev = lastPlayedMs[cue] ?: 0L
             if (now - prev < cue.minGapMs) return
             lastPlayedMs[cue] = now
@@ -161,20 +172,30 @@ object TactileEngine {
 
     /** Releases all pooled AudioTracks on memory trim or when tactile sound is disabled. */
     fun trimMemory() {
-        synchronized(lock) {
-            for (track in trackCache.values) {
-                try {
-                    track.stop()
-                    track.release()
-                } catch (_: Throwable) {
+        try {
+            worker.execute {
+                synchronized(audioLock) {
+                    for (track in trackCache.values) {
+                        try {
+                            track.stop()
+                            track.release()
+                        } catch (_: Throwable) {
+                        }
+                    }
+                    trackCache.clear()
                 }
             }
-            trackCache.clear()
+        } catch (_: Throwable) {
         }
     }
 
+    internal fun <K> pickLruEvictionKey(cache: LinkedHashMap<K, *>, maxEntries: Int): K? {
+        if (cache.size < maxEntries) return null
+        return cache.entries.firstOrNull()?.key
+    }
+
     private fun playInternal(cue: Cue) {
-        synchronized(lock) {
+        synchronized(audioLock) {
             try {
                 val minBytes = AudioTrack.getMinBufferSize(
                     SAMPLE_RATE,
@@ -210,20 +231,15 @@ object TactileEngine {
                     }
                     created.write(data, 0, data.size)
                     created.setVolume(cue.defaultVolume)
-                    // Keep pool tight on constrained devices: cap active static tracks at 6.
-                    if (trackCache.size >= 6) {
-                        val oldest = trackCache.entries.firstOrNull()
-                        if (oldest != null) {
-                            try { oldest.value.release() } catch (_: Throwable) {}
-                            trackCache.remove(oldest.key)
+                    // True LRU eviction: access-ordered LinkedHashMap keeps frequently used cues like TICK warm.
+                    pickLruEvictionKey(trackCache, MAX_POOLED_TRACKS)?.let { evictKey ->
+                        trackCache.remove(evictKey)?.let { evicted ->
+                            try { evicted.stop() } catch (_: Throwable) {}
+                            try { evicted.release() } catch (_: Throwable) {}
                         }
                     }
                     trackCache[cue] = created
                     created
-                }
-                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    track.pause()
-                    track.flush()
                 }
                 track.stop()
                 track.reloadStaticData()

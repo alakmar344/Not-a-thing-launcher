@@ -138,6 +138,7 @@ object MediaSessionRepository {
                 null
             }
         }
+        paused = false
         registerManagerListener(ctx)
         if (!hasNotificationAccess(ctx)) {
             update(State(permissionGranted = false))
@@ -146,6 +147,7 @@ object MediaSessionRepository {
         refresh()
     }
 
+    @Volatile private var paused = false
     @Volatile private var hiddenSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
 
     private fun ensureHiddenAppsObserver() {
@@ -153,8 +155,8 @@ object MediaSessionRepository {
         hiddenSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
             com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS
         ) {
-            if (started) {
-                main.post { if (started) refresh() }
+            if (started && !paused) {
+                main.post { if (started && !paused) refresh() }
             }
         }
     }
@@ -162,17 +164,23 @@ object MediaSessionRepository {
     fun stop() {
         val ctx = appContext
         started = false
+        paused = false
         hiddenSub?.unsubscribe()
         hiddenSub = null
         unregisterManagerListener()
         detachController()
-        lastArtKey = ""
-        lastHalftone = null
+        synchronized(stateLock) {
+            lastArtKey = ""
+            lastHalftone = null
+            lastArtBitmap = null
+            lastArtAccent = 0
+        }
         update(State(permissionGranted = ctx != null && hasNotificationAccess(ctx)))
     }
 
     /** Detaches active session callbacks while the host UI is stopped to eliminate background wakeups. */
     fun pause() {
+        paused = true
         unregisterManagerListener()
         detachController()
     }
@@ -180,6 +188,7 @@ object MediaSessionRepository {
     /** Re-attaches session callbacks when the host returns to foreground if previously started. */
     fun resume(context: Context) {
         if (listeners.isEmpty()) return
+        paused = false
         if (!started) {
             start(context)
         } else {
@@ -189,6 +198,7 @@ object MediaSessionRepository {
     }
 
     fun refresh() {
+        if (paused) return
         val ctx = appContext ?: return
         registerManagerListener(ctx)
         if (!hasNotificationAccess(ctx)) {
@@ -289,55 +299,80 @@ object MediaSessionRepository {
         val c = controller
         if (c == null || c.packageName in hiddenPkgs) {
             if (c != null) detachController()
-            lastArtKey = ""
-            lastHalftone = null
-            lastArtBitmap = null
-            lastArtAccent = 0
-            update(State(permissionGranted = hasNotificationAccess(ctx ?: return)))
+            synchronized(stateLock) {
+                lastArtKey = ""
+                lastHalftone = null
+                lastArtBitmap = null
+                lastArtAccent = 0
+            }
+            update(State(permissionGranted = ctx != null && hasNotificationAccess(ctx)))
             return
         }
-        val metadata = try { c.metadata } catch (_: Exception) { null }
-        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
-            ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-            ?: ""
-        val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
-            ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
-            ?: ""
-        val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0L) ?: 0L
-        val pos = try { c.playbackState?.position?.coerceAtLeast(0L) ?: 0L } catch (_: Exception) { 0L }
+        val metadata = try { c.metadata } catch (_: Throwable) { null }
+        val title = try {
+            metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+                ?: ""
+        } catch (_: Throwable) { "" }
+        val artist = try {
+            metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+                ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+                ?: ""
+        } catch (_: Throwable) { "" }
+        val duration = try { metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0L) ?: 0L } catch (_: Throwable) { 0L }
+        val pos = try { c.playbackState?.position?.coerceAtLeast(0L) ?: 0L } catch (_: Throwable) { 0L }
         val playing = isActivelyPlaying(c)
         val artKey = "${c.packageName}|$title|$artist"
 
-        val artBmp = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-            ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-        if (artKey != lastArtKey) {
-            lastArtKey = artKey
-            lastHalftone = null
-            lastArtBitmap = null
-            lastArtAccent = 0
-            if (artBmp != null && !artBmp.isRecycled) {
-                worker.execute {
-                    val matrix = try { MediaArtHalftone.quantize(artBmp) } catch (_: Throwable) { null }
-                    val thumb = try { Bitmap.createScaledBitmap(artBmp, 96, 96, true) } catch (_: Throwable) { null }
-                    val sampledColor = thumb?.let { extractVibrantColor(it) } ?: 0
-                    main.post {
-                        if (lastArtKey == artKey) {
-                            lastHalftone = matrix
-                            lastArtBitmap = thumb
-                            lastArtAccent = sampledColor
-                            current = current.copy(
-                                artHalftone = matrix,
-                                artBitmap = thumb,
-                                artAccentColor = sampledColor
-                            )
-                            listeners.forEach { it(current) }
-                        }
+        val artBmp = try {
+            metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        } catch (_: Throwable) { null }
+        val shouldDecodeArt = synchronized(stateLock) {
+            if (artKey != lastArtKey) {
+                lastArtKey = artKey
+                lastHalftone = null
+                lastArtBitmap = null
+                lastArtAccent = 0
+                true
+            } else false
+        }
+        if (shouldDecodeArt && artBmp != null && !artBmp.isRecycled) {
+            worker.execute {
+                val matrix = try { MediaArtHalftone.quantize(artBmp) } catch (_: Throwable) { null }
+                val thumb = try {
+                    if (artBmp.isRecycled) null
+                    else {
+                        val src = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                            artBmp.config == Bitmap.Config.HARDWARE
+                        ) {
+                            artBmp.copy(Bitmap.Config.ARGB_8888, false)
+                        } else artBmp
+                        src?.let { Bitmap.createScaledBitmap(it, 96, 96, true) }
                     }
+                } catch (_: Throwable) { null }
+                val sampledColor = try { thumb?.let { extractVibrantColor(it) } ?: 0 } catch (_: Throwable) { 0 }
+                main.post {
+                    val snapshot = synchronized(stateLock) {
+                        if (paused || !started || lastArtKey != artKey) return@post
+                        lastHalftone = matrix
+                        lastArtBitmap = thumb
+                        lastArtAccent = sampledColor
+                        current.copy(
+                            artHalftone = matrix,
+                            artBitmap = thumb,
+                            artAccentColor = sampledColor
+                        ).also { current = it }
+                    }
+                    listeners.forEach { it(snapshot) }
                 }
             }
         }
 
+        val (snapHalftone, snapBitmap, snapAccent) = synchronized(stateLock) {
+            Triple(lastHalftone, lastArtBitmap, lastArtAccent)
+        }
         update(
             State(
                 permissionGranted = true,
@@ -349,43 +384,58 @@ object MediaSessionRepository {
                 durationMs = duration,
                 positionMs = pos,
                 outputRoute = detectRoute(),
-                artHalftone = lastHalftone,
-                artBitmap = lastArtBitmap,
-                artAccentColor = lastArtAccent
+                artHalftone = snapHalftone,
+                artBitmap = snapBitmap,
+                artAccentColor = snapAccent
             )
         )
     }
 
     private fun extractVibrantColor(bmp: Bitmap): Int {
-        val hsv = FloatArray(3)
-        var best = 0
-        var bestScore = -1f
-        val step = 12
-        for (y in 8 until bmp.height step step) {
-            for (x in 8 until bmp.width step step) {
-                val p = bmp.getPixel(x, y)
-                if (Color.alpha(p) < 200) continue
-                Color.colorToHSV(p, hsv)
-                val sat = hsv[1]
-                val lum = hsv[2]
-                val score = sat * 1.6f + if (lum in 0.25f..0.85f) 0.4f else 0f
-                if (sat >= 0.22f && score > bestScore) {
-                    bestScore = score
-                    best = p
+        if (bmp.isRecycled) return 0
+        val readable = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            bmp.config == Bitmap.Config.HARDWARE
+        ) {
+            bmp.copy(Bitmap.Config.ARGB_8888, false) ?: return 0
+        } else bmp
+        try {
+            val hsv = FloatArray(3)
+            var best = 0
+            var bestScore = -1f
+            val step = 12
+            for (y in 8 until readable.height step step) {
+                for (x in 8 until readable.width step step) {
+                    val p = readable.getPixel(x, y)
+                    if (Color.alpha(p) < 200) continue
+                    Color.colorToHSV(p, hsv)
+                    val sat = hsv[1]
+                    val lum = hsv[2]
+                    val score = sat * 1.6f + if (lum in 0.25f..0.85f) 0.4f else 0f
+                    if (sat >= 0.22f && score > bestScore) {
+                        bestScore = score
+                        best = p
+                    }
                 }
             }
+            if (best == 0) return 0
+            Color.colorToHSV(best, hsv)
+            hsv[1] = hsv[1].coerceIn(0.4f, 0.8f)
+            hsv[2] = hsv[2].coerceIn(0.5f, 0.85f)
+            return Color.HSVToColor(0xFF, hsv)
+        } finally {
+            if (readable !== bmp) readable.recycle()
         }
-        if (best == 0) return 0
-        Color.colorToHSV(best, hsv)
-        hsv[1] = hsv[1].coerceIn(0.4f, 0.8f)
-        hsv[2] = hsv[2].coerceIn(0.5f, 0.85f)
-        return Color.HSVToColor(0xFF, hsv)
     }
 
     private fun update(state: State) {
-        if (state == current) return
-        current = state
-        main.post { listeners.forEach { it(state) } }
+        synchronized(stateLock) {
+            if (state == current) return
+            current = state
+        }
+        main.post {
+            val latest = synchronized(stateLock) { current }
+            listeners.forEach { it(latest) }
+        }
     }
 
     private fun isActivelyPlaying(c: MediaController): Boolean {
@@ -394,8 +444,19 @@ object MediaSessionRepository {
             state == PlaybackState.STATE_CONNECTING
     }
 
+    private fun activeVisibleController(): MediaController? {
+        val c = controller ?: return null
+        val hiddenPkgs = appContext?.let { NothingPrefs.get(it).hiddenPackages } ?: emptySet()
+        if (c.packageName in hiddenPkgs) {
+            detachController()
+            refresh()
+            return null
+        }
+        return c
+    }
+
     fun playPause() {
-        val c = controller ?: return
+        val c = activeVisibleController() ?: return
         try {
             if (isActivelyPlaying(c)) c.transportControls.pause() else c.transportControls.play()
         } catch (_: Exception) {
@@ -404,10 +465,12 @@ object MediaSessionRepository {
     }
 
     fun next() {
-        try { controller?.transportControls?.skipToNext() } catch (_: Exception) { refresh() }
+        val c = activeVisibleController() ?: return
+        try { c.transportControls.skipToNext() } catch (_: Exception) { refresh() }
     }
 
     fun previous() {
-        try { controller?.transportControls?.skipToPrevious() } catch (_: Exception) { refresh() }
+        val c = activeVisibleController() ?: return
+        try { c.transportControls.skipToPrevious() } catch (_: Exception) { refresh() }
     }
 }

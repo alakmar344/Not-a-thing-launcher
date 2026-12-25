@@ -41,27 +41,47 @@ object Sheets {
             }
         }
         // Keep tall sheets scroll-safe on short landscape phones, foldables, and split-screen windows.
+        var clampedForMaxH = -1
         content.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            if (v.height <= 0) return@addOnLayoutChangeListener
             val maxH = BigScreenUi.sheetWindowMaxHeightPx(v.context)
             val targetW = BigScreenUi.sheetWindowWidthPx(v.context)
             val w = dialog.window ?: return@addOnLayoutChangeListener
             val attrs = w.attributes
-            val needH = v.height > maxH && attrs.height != maxH
-            val needW = attrs.width != targetW
-            if (needH || needW) {
-                w.setLayout(
-                    targetW,
-                    if (v.height > maxH) maxH else WindowManager.LayoutParams.WRAP_CONTENT
-                )
+            val targetH = when {
+                v.height > maxH -> {
+                    clampedForMaxH = maxH
+                    maxH
+                }
+                clampedForMaxH != -1 && maxH != clampedForMaxH -> {
+                    // Window bounds changed (rotation / split-screen); allow one natural re-measure.
+                    clampedForMaxH = -1
+                    WindowManager.LayoutParams.WRAP_CONTENT
+                }
+                clampedForMaxH != -1 -> maxH
+                else -> WindowManager.LayoutParams.WRAP_CONTENT
             }
+            if (attrs.height != targetH || attrs.width != targetW) {
+                w.setLayout(targetW, targetH)
+            }
+        }
+        val baseL = content.paddingLeft
+        val baseT = content.paddingTop
+        val baseR = content.paddingRight
+        val baseB = content.paddingBottom
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.ime()
+            )
+            v.setPadding(baseL + bars.left, baseT, baseR + bars.right, baseB + bars.bottom)
+            insets
         }
         return dialog
     }
 
     fun applySheetSurface(context: Context, content: View) {
-        if (content.background != null) {
-            content.background = LiquidGlassDrawable.forSheet(context)
-        }
+        content.background = LiquidGlassDrawable.forSheet(context)
     }
 
     private const val BLUR_DP = 40f
@@ -101,7 +121,8 @@ object Sheets {
                 onReset()
             }
         }
-        b.noteInput.inputType = if (maxLength > 60) {
+        val multiLine = maxLength > 60
+        b.noteInput.inputType = if (multiLine) {
             android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -109,10 +130,13 @@ object Sheets {
             android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
         }
-        b.noteInput.isSingleLine = maxLength <= 60
-        if (maxLength > 60) {
+        b.noteInput.isSingleLine = !multiLine
+        if (multiLine) {
             b.noteInput.minLines = 2
             b.noteInput.maxLines = 4
+            b.noteInput.imeOptions = EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        } else {
+            b.noteInput.imeOptions = EditorInfo.IME_ACTION_DONE
         }
         b.noteInput.filters = arrayOf(android.text.InputFilter.LengthFilter(maxLength))
         b.noteInput.setText(initial)
@@ -124,7 +148,7 @@ object Sheets {
             dialog.dismiss()
             onSave(b.noteInput.text.toString().trim())
         }
-        setupTextInput(dialog, b.noteInput) { b.noteSave.performClick() }
+        setupTextInput(dialog, b.noteInput, allowDone = !multiLine) { b.noteSave.performClick() }
         showSafely(context, dialog)
         return dialog
     }
@@ -202,15 +226,27 @@ object Sheets {
                     (1 * d).toInt().coerceAtLeast(1)
                 ).apply { marginStart = (18 * d).toInt() })
             }
+            val isSel = idx == selected
             val row = android.widget.LinearLayout(context).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = (48 * d).toInt()
                 setBackgroundResource(R.drawable.fg_ripple_card)
                 setPadding((16 * d).toInt(), (13 * d).toInt(), (16 * d).toInt(), (13 * d).toInt())
                 isClickable = true
                 isFocusable = true
+                isSelected = isSel
+                androidx.core.view.ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.isCheckable = true
+                        info.isChecked = isSel
+                    }
+                })
             }
-            val isSel = idx == selected
             val tv = android.widget.TextView(context).apply {
                 text = label
                 textSize = 14.5f
@@ -238,6 +274,7 @@ object Sheets {
             setText(android.R.string.cancel)
             textSize = 14f
             gravity = Gravity.CENTER
+            minimumHeight = (48 * d).toInt()
             setTextColor(secondaryText)
             setBackgroundResource(R.drawable.bg_pill_outline)
             setPadding((14 * d).toInt(), (11 * d).toInt(), (14 * d).toInt(), (11 * d).toInt())
@@ -253,18 +290,21 @@ object Sheets {
         return dialog
     }
 
-    /** Opens the keyboard with the sheet and lets the IME "Done" key confirm it. */
-    private fun setupTextInput(dialog: Dialog, input: EditText, onDone: () -> Unit) {
+    /** Opens the keyboard with the sheet and lets the IME "Done" key confirm single-line fields. */
+    @Suppress("DEPRECATION")
+    private fun setupTextInput(dialog: Dialog, input: EditText, allowDone: Boolean, onDone: () -> Unit) {
         dialog.window?.setSoftInputMode(
             WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         )
         input.requestFocus()
-        input.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                onDone()
-                true
-            } else {
-                false
+        if (allowDone) {
+            input.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    onDone()
+                    true
+                } else {
+                    false
+                }
             }
         }
     }

@@ -61,7 +61,7 @@ object HardwareControlRepository {
         private set
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var backCameraId: String? = null
+    @Volatile private var backCameraId: String? = null
     private var torchRegistered = false
     private val torchListeners = CopyOnWriteArraySet<(Boolean) -> Unit>()
 
@@ -92,29 +92,43 @@ object HardwareControlRepository {
     private val torchLock = Any()
     private var torchAppCtx: Context? = null
 
+    private fun resolveBackCameraId(app: Context): String? {
+        backCameraId?.let { return it }
+        return try {
+            val cm = app.getSystemService(CameraManager::class.java) ?: return null
+            var found: String? = null
+            for (id in cm.cameraIdList) {
+                val chars = cm.getCameraCharacteristics(id)
+                val flash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                val facing = chars.get(CameraCharacteristics.LENS_FACING)
+                if (flash && (facing == CameraCharacteristics.LENS_FACING_BACK || found == null)) {
+                    found = id
+                    hasFlash = true
+                    if (facing == CameraCharacteristics.LENS_FACING_BACK) break
+                }
+            }
+            backCameraId = found
+            found
+        } catch (_: Throwable) {
+            hasFlash = false
+            null
+        }
+    }
+
     fun initTorch(context: Context) {
         val app = context.applicationContext ?: context
         synchronized(torchLock) {
             if (torchRegistered) return
-            try {
-                val cm = app.getSystemService(CameraManager::class.java) ?: return
-                for (id in cm.cameraIdList) {
-                    val chars = cm.getCameraCharacteristics(id)
-                    val flash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-                    val facing = chars.get(CameraCharacteristics.LENS_FACING)
-                    if (flash && (facing == CameraCharacteristics.LENS_FACING_BACK || backCameraId == null)) {
-                        backCameraId = id
-                        hasFlash = true
-                        if (facing == CameraCharacteristics.LENS_FACING_BACK) break
-                    }
-                }
-                if (hasFlash) {
+            val id = resolveBackCameraId(app)
+            if (id != null && hasFlash) {
+                try {
+                    val cm = app.getSystemService(CameraManager::class.java) ?: return
                     cm.registerTorchCallback(torchCallback, mainHandler)
                     torchAppCtx = app
                     torchRegistered = true
+                } catch (_: Throwable) {
+                    hasFlash = false
                 }
-            } catch (_: Throwable) {
-                hasFlash = false
             }
         }
     }
@@ -132,21 +146,51 @@ object HardwareControlRepository {
     }
 
     fun addTorchListener(context: Context, listener: (Boolean) -> Unit) {
-        initTorch(context.applicationContext ?: context)
-        torchListeners += listener
-        listener(torchOn)
+        val app = context.applicationContext ?: context
+        synchronized(torchLock) {
+            torchListeners += listener
+            if (!torchRegistered) {
+                val id = resolveBackCameraId(app)
+                if (id != null && hasFlash) {
+                    try {
+                        app.getSystemService(CameraManager::class.java)
+                            ?.registerTorchCallback(torchCallback, mainHandler)
+                        torchAppCtx = app
+                        torchRegistered = true
+                    } catch (_: Throwable) {
+                        hasFlash = false
+                    }
+                }
+            }
+        }
+        val state = torchOn
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            listener(state)
+        } else {
+            mainHandler.post { if (listener in torchListeners) listener(torchOn) }
+        }
     }
 
     fun removeTorchListener(listener: (Boolean) -> Unit) {
-        torchListeners -= listener
-        releaseTorchIfIdle()
+        synchronized(torchLock) {
+            torchListeners -= listener
+            if (torchRegistered && torchListeners.isEmpty()) {
+                torchRegistered = false
+                try {
+                    torchAppCtx?.getSystemService(CameraManager::class.java)
+                        ?.unregisterTorchCallback(torchCallback)
+                } catch (_: Throwable) {
+                }
+                torchAppCtx = null
+            }
+        }
     }
 
     fun toggleTorch(context: Context): Boolean {
-        initTorch(context.applicationContext ?: context)
-        val id = backCameraId ?: return false
+        val app = context.applicationContext ?: context
+        val id = synchronized(torchLock) { resolveBackCameraId(app) } ?: return false
         return try {
-            val cm = context.getSystemService(CameraManager::class.java) ?: return false
+            val cm = app.getSystemService(CameraManager::class.java) ?: return false
             val next = !torchOn
             cm.setTorchMode(id, next)
             torchOn = next

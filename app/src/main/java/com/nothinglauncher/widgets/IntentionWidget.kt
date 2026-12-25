@@ -41,7 +41,7 @@ class IntentionWidget(context: Context) : NothingWidget(context) {
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "intention", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "intention", defaultLight = false)
-            val accent = AccentTheme.accentColor(ctx)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
             AccentTheme.tintDot(accentDot, ctx)
 
             modePill.text = FocusModes.effectiveLabel(ctx, prefs)
@@ -80,18 +80,23 @@ class IntentionWidget(context: Context) : NothingWidget(context) {
         }
         val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
 
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
-                AccentTheme.addThemeListener(themeListener)
-                bind()
-            }
+        val wrapper = LifecycleFrameLayout(ctx) { visible ->
+            if (visible) bind()
+        }.apply {
+            addView(root)
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    prefs.addListener(prefListener)
+                    AccentTheme.addThemeListener(themeListener)
+                    bind()
+                }
 
-            override fun onViewDetachedFromWindow(v: View) {
-                prefs.removeListener(prefListener)
-                AccentTheme.removeThemeListener(themeListener)
-            }
-        })
+                override fun onViewDetachedFromWindow(v: View) {
+                    prefs.removeListener(prefListener)
+                    AccentTheme.removeThemeListener(themeListener)
+                }
+            })
+        }
         DayRolloverWatcher.attach(root) { bind() }
 
         modePill.setOnClickListener {
@@ -113,6 +118,6 @@ class IntentionWidget(context: Context) : NothingWidget(context) {
         }
 
         bind()
-        return root
+        return wrapper
     }
 }

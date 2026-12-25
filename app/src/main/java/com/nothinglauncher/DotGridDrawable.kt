@@ -227,20 +227,23 @@ class DotGridDrawable(
         if (vignette) canvas.drawRect(b, vignettePaint)
     }
 
+    private fun baseGridAlpha(): Int = if (dimDots) 76 else 132
+
     override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
         val changed = super.setVisible(visible, restart)
         if (!visible) {
-            rippleAnimator?.cancel()
-            rippleActive = false
-            rippleProgress = 0f
-            ripplePaint.shader = null
+            cancelAnimations()
         }
         return changed
     }
 
     override fun setAlpha(alpha: Int) {
         drawableAlpha = alpha.coerceIn(0, 255)
-        gridPaint.alpha = ((if (dimDots) 60 else 95) * drawableAlpha / 255f).roundToInt().coerceIn(0, 255)
+        gridPaint.alpha = (baseGridAlpha() * drawableAlpha / 255f).roundToInt().coerceIn(0, 255)
+        backgroundPaint.alpha = drawableAlpha
+        ambientWarmPaint.alpha = drawableAlpha
+        vignettePaint.alpha = drawableAlpha
+        ripplePaint.alpha = drawableAlpha
         updateLightMatrix()
         invalidateSelf()
     }
@@ -248,6 +251,10 @@ class DotGridDrawable(
     override fun setColorFilter(colorFilter: ColorFilter?) {
         gridPaint.colorFilter = colorFilter
         lightPaint.colorFilter = colorFilter
+        backgroundPaint.colorFilter = colorFilter
+        ambientWarmPaint.colorFilter = colorFilter
+        vignettePaint.colorFilter = colorFilter
+        ripplePaint.colorFilter = colorFilter
         invalidateSelf()
     }
 

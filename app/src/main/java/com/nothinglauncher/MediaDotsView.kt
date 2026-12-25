@@ -65,7 +65,14 @@ class MediaDotsView @JvmOverloads constructor(
 
     private val animator = object : Runnable {
         override fun run() {
-            if (!running) return
+            if (!running ||
+                !isPlaying ||
+                !com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this@MediaDotsView) ||
+                !com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+            ) {
+                running = false
+                return
+            }
             for (i in barLevels.indices) {
                 val delta = nextRandStep() * 0.16f
                 barLevels[i] = (barLevels[i] + delta).coerceIn(0.18f, 0.96f)

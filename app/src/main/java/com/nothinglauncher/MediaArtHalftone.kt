@@ -26,10 +26,27 @@ object MediaArtHalftone {
     /** Pure matrix computation (0 = off, 1 = monochrome lit, 2 = red accent highlight). */
     fun quantize(bitmap: Bitmap?): ByteArray? {
         if (bitmap == null || bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return null
-        val scaled = Bitmap.createScaledBitmap(bitmap, GRID, GRID, true)
+        val readable = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            bitmap.config == Bitmap.Config.HARDWARE
+        ) {
+            bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return null
+        } else {
+            bitmap
+        }
+        val scaled = try {
+            Bitmap.createScaledBitmap(readable, GRID, GRID, true)
+        } finally {
+            if (readable !== bitmap) {
+                // Keep readable alive until getPixels finishes if scaled === readable.
+            }
+        }
         val pixels = IntArray(GRID * GRID)
-        scaled.getPixels(pixels, 0, GRID, 0, 0, GRID, GRID)
-        if (scaled !== bitmap) scaled.recycle()
+        try {
+            scaled.getPixels(pixels, 0, GRID, 0, 0, GRID, GRID)
+        } finally {
+            if (scaled !== bitmap) scaled.recycle()
+            if (readable !== bitmap && readable !== scaled) readable.recycle()
+        }
 
         val out = ByteArray(GRID * GRID)
         for (y in 0 until GRID) {

@@ -46,10 +46,19 @@ class DrawerSearchBox @JvmOverloads constructor(
         PipInteractions.notifySearch(0, hasSmartMatch = false, emptyResults = false)
     }
 
+    private var lastDark: Boolean? = null
+
     override fun setInsets(insets: Rect) {
         (layoutParams as? ViewGroup.MarginLayoutParams)?.let {
             it.topMargin = 0
+            it.leftMargin = insets.left
+            it.rightMargin = insets.right
             layoutParams = it
+        }
+        val dark = com.nothinglauncher.LiquidGlassDrawable.isNight(context)
+        if (lastDark != dark) {
+            lastDark = dark
+            background = com.nothinglauncher.LiquidGlassDrawable.forPill(context, darkMode = dark)
         }
     }
 }

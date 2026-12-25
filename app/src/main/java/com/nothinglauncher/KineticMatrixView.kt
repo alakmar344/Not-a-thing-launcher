@@ -454,9 +454,18 @@ class KineticMatrixView @JvmOverloads constructor(
                     postDelayed(this, if (calmPower) 320L else 240L)
                 }
                 Mode.SNAKE -> {
+                    if (snakeGameOver) {
+                        running = false
+                        invalidate()
+                        return
+                    }
                     stepSnake()
                     invalidate()
-                    postDelayed(this, if (calmPower) 240L else 210L)
+                    if (!snakeGameOver) {
+                        postDelayed(this, if (calmPower) 240L else 210L)
+                    } else {
+                        running = false
+                    }
                 }
             }
         }
@@ -472,15 +481,20 @@ class KineticMatrixView @JvmOverloads constructor(
         }
     }
 
+    private var ecoSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
+
     private fun updateRunning() {
         val effectiveWindowVisible = reportedWindowVisible ?: (windowVisibility == VISIBLE)
+        val isMotionAllowed = VisualTier.motionAllowed(context)
         val shouldRun = !VisualTier.isTestOverrideActive() &&
             isAttachedToWindow &&
             effectiveWindowVisible &&
             visibility == VISIBLE &&
             isShown &&
-            com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this)
+            com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this) &&
+            !(mode == Mode.SNAKE && snakeGameOver)
         val wantSensor = shouldRun && mode == Mode.GRAVITY && accelSensor != null &&
+            isMotionAllowed &&
             !(gravitySleeping && com.nothinglauncher.perf.HomeSurfaceVisibility.isUltraEco(context))
         if (wantSensor && !sensorRegistered) {
             sensorRegistered = sensorManager?.registerListener(
@@ -504,6 +518,12 @@ class KineticMatrixView @JvmOverloads constructor(
         super.onAttachedToWindow()
         cachedDisplayRotation = currentDisplayRotation()
         com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+        ecoSub?.unsubscribe()
+        ecoSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+            com.nothinglauncher.core.LauncherStateStore.Topic.ECO
+        ) {
+            if (isAttachedToWindow) post { if (isAttachedToWindow) updateRunning() }
+        }
         updateRunning()
         post { if (isAttachedToWindow) updateRunning() }
     }
@@ -516,7 +536,10 @@ class KineticMatrixView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         running = false
         reportedWindowVisible = null
+        claimTouchFromHost(false)
         com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+        ecoSub?.unsubscribe()
+        ecoSub = null
         removeCallbacks(ticker)
         if (sensorRegistered) {
             sensorManager?.unregisterListener(this)

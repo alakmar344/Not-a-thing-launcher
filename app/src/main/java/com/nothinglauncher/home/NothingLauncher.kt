@@ -540,6 +540,7 @@ class NothingLauncher : Launcher() {
         HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
+        NothingShortcuts.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         restoreWidgetVisibilityTrackerForDestroy()
         super.onDestroy()
@@ -616,6 +617,9 @@ class NothingLauncher : Launcher() {
 
     internal fun onEssentialSpaceTransition(progress: Float) {
         spaceProgress = progress.coerceIn(0f, 1f)
+        if (spaceProgress > 0.05f) {
+            rootView?.setDisallowBackGesture(false)
+        }
         updateOpticalDepth()
     }
 
@@ -800,9 +804,10 @@ class NothingLauncher : Launcher() {
                             val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
                             val d = resources.displayMetrics.density
                             child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 30f * d)
-                            val fromDock = child.info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+                            val fromDock = child.info?.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
                             animateFolderBlur(true, fromHotseat = fromDock)
                             child.post {
+                                if (!child.isAttachedToWindow) return@post
                                 child.getLocationOnScreen(dragScreenLoc)
                                 pipStage?.onFolderOverlayChanged(
                                     open = true,
@@ -817,6 +822,7 @@ class NothingLauncher : Launcher() {
                             child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 24f * d)
                             animateFolderBlur(true, fromHotseat = false)
                             child.post {
+                                if (!child.isAttachedToWindow) return@post
                                 child.getLocationOnScreen(dragScreenLoc)
                                 pipStage?.onFolderOverlayChanged(
                                     open = true,
@@ -1015,7 +1021,7 @@ class NothingLauncher : Launcher() {
                 dragViewScaleOnDrop: Float,
                 options: com.android.launcher3.dragndrop.DragOptions?
             ): com.android.launcher3.dragndrop.DragView<com.android.launcher3.Launcher>? {
-                if (prefs.lockHomeLayout && (source === workspace || source === hotseat)) {
+                if (prefs.lockHomeLayout && (source === workspace || source === hotseat || source is com.android.launcher3.folder.Folder)) {
                     Tactile.tick(dragLayer)
                     android.widget.Toast.makeText(
                         this@NothingLauncher,
@@ -1117,7 +1123,9 @@ class NothingLauncher : Launcher() {
     override fun startActivitySafely(v: View?, intent: Intent?, item: ItemInfo?): RunnableList? {
         val targetComp = intent?.component ?: item?.targetComponent
         val targetPkg = targetComp?.packageName ?: intent?.`package`
-        if (targetPkg != null && com.nothinglauncher.mindful.MindfulPauseManager.shouldIntercept(this, targetPkg)) {
+        if (targetPkg != null &&
+            com.nothinglauncher.mindful.MindfulPauseManager.shouldIntercept(this, targetPkg, consumeBypass = hasBeenResumed())
+        ) {
             val appLabel = item?.title?.toString()?.takeIf { it.isNotBlank() } ?: run {
                 try {
                     packageManager.getApplicationLabel(packageManager.getApplicationInfo(targetPkg, 0)).toString()
@@ -1126,7 +1134,9 @@ class NothingLauncher : Launcher() {
                 }
             }
             com.nothinglauncher.mindful.MindfulPauseManager.showPauseSheet(this, appLabel, targetPkg) {
-                startActivitySafely(v, intent, item)
+                if (!isFinishing && !isDestroyed) {
+                    startActivitySafely(v, intent, item)
+                }
             }
             return null
         }
@@ -1195,15 +1205,17 @@ class NothingLauncher : Launcher() {
         private val slop = ViewConfiguration.get(this@NothingLauncher).scaledTouchSlop.toFloat()
         private var downX = 0f
         private var downY = 0f
+        private var sawDownWhileReady = false
         private var intercepted = false
         private var ignoringPip = false
         private var activeAction: NothingPrefs.GestureAction? = null
+        private var doubleTapArmed = false
 
         private val gestureDetector = GestureDetector(
             this@NothingLauncher,
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                    if (isHomeReady() && isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())) {
+                    if (sawDownWhileReady && isHomeReady() && isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())) {
                         dotGrid?.triggerRipple(e.rawX, e.rawY)
                         pipStage?.onEmptyCanvasTap(e.rawX, e.rawY)
                         PipInteractions.notifyLookAtScreen(PipInteractions.Scope.HOME, e.rawX, e.rawY, true)
@@ -1212,15 +1224,26 @@ class NothingLauncher : Launcher() {
                     return false
                 }
 
-                override fun onDoubleTap(e: MotionEvent): Boolean {
+                override fun onDoubleTapEvent(e: MotionEvent): Boolean {
                     val act = prefs.doubleTapAction
-                    if (act != NothingPrefs.GestureAction.NONE &&
-                        isHomeReady() &&
-                        isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())
-                    ) {
-                        Tactile.tick(dragLayer)
-                        executeGestureAction(act)
-                        return true
+                    if (act == NothingPrefs.GestureAction.NONE) return false
+                    when (e.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            doubleTapArmed = sawDownWhileReady &&
+                                isHomeReady() &&
+                                isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())
+                            return doubleTapArmed
+                        }
+                        MotionEvent.ACTION_UP -> {
+                            if (doubleTapArmed && isHomeReady() && isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())) {
+                                doubleTapArmed = false
+                                Tactile.tick(dragLayer)
+                                executeGestureAction(act)
+                                return true
+                            }
+                            doubleTapArmed = false
+                        }
+                        MotionEvent.ACTION_CANCEL -> doubleTapArmed = false
                     }
                     return false
                 }
@@ -1232,7 +1255,8 @@ class NothingLauncher : Launcher() {
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
                     val act = prefs.pinchAction
-                    if (act != NothingPrefs.GestureAction.NONE &&
+                    if (sawDownWhileReady &&
+                        act != NothingPrefs.GestureAction.NONE &&
                         isHomeReady() &&
                         detector.scaleFactor < 0.88f
                     ) {
@@ -1247,6 +1271,8 @@ class NothingLauncher : Launcher() {
 
         override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
             if (!isHomeReady()) {
+                sawDownWhileReady = false
+                doubleTapArmed = false
                 intercepted = false
                 ignoringPip = false
                 activeAction = null
@@ -1255,20 +1281,27 @@ class NothingLauncher : Launcher() {
             val action = ev.actionMasked
             if (action == MotionEvent.ACTION_DOWN) {
                 ignoringPip = isPointOverPipStage(ev)
+                sawDownWhileReady = !ignoringPip
             }
             if (ignoringPip) {
                 intercepted = false
                 activeAction = null
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                     ignoringPip = false
+                    sawDownWhileReady = false
                 }
                 return false
             }
             if (gestureDetector.onTouchEvent(ev)) {
                 intercepted = true
                 activeAction = null
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    intercepted = false
+                    sawDownWhileReady = false
+                }
                 return true
             }
+            if (!sawDownWhileReady) return false
             scaleDetector.onTouchEvent(ev)
             when (action) {
                 MotionEvent.ACTION_DOWN -> {
@@ -1294,6 +1327,7 @@ class NothingLauncher : Launcher() {
                     }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    sawDownWhileReady = false
                     if (intercepted) {
                         val pending = activeAction
                         intercepted = false
@@ -1315,6 +1349,8 @@ class NothingLauncher : Launcher() {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val pending = activeAction
                     intercepted = false
+                    sawDownWhileReady = false
+                    doubleTapArmed = false
                     activeAction = null
                     if (ev.actionMasked == MotionEvent.ACTION_UP && pending != null) {
                         Tactile.tick(dragLayer)
@@ -1336,11 +1372,14 @@ class NothingLauncher : Launcher() {
             val hs = hotseat
             if (hs != null && hitContains(hs, rawX, rawY)) return false
             val ws = workspace ?: return false
-            val page = ws.getChildAt(ws.currentPage) as? ViewGroup ?: return false
-            for (c in 0 until page.childCount) {
-                val shortcuts = page.getChildAt(c) as? ViewGroup ?: continue
-                for (i in 0 until shortcuts.childCount) {
-                    if (hitContains(shortcuts.getChildAt(i), rawX, rawY)) return false
+            val indices = ws.visiblePageIndices
+            for (pageIndex in indices) {
+                val page = ws.getChildAt(pageIndex) as? ViewGroup ?: continue
+                for (c in 0 until page.childCount) {
+                    val shortcuts = page.getChildAt(c) as? ViewGroup ?: continue
+                    for (i in 0 until shortcuts.childCount) {
+                        if (hitContains(shortcuts.getChildAt(i), rawX, rawY)) return false
+                    }
                 }
             }
             return true
@@ -1348,12 +1387,15 @@ class NothingLauncher : Launcher() {
 
         private fun isOverVerticallyScrollableWidget(rawX: Int, rawY: Int): Boolean {
             val ws = workspace ?: return false
-            val page = ws.getChildAt(ws.currentPage) as? ViewGroup ?: return false
-            for (c in 0 until page.childCount) {
-                val shortcuts = page.getChildAt(c) as? ViewGroup ?: continue
-                for (i in 0 until shortcuts.childCount) {
-                    val child = shortcuts.getChildAt(i)
-                    if (hitContains(child, rawX, rawY) && canScrollUpRecursive(child)) return true
+            val indices = ws.visiblePageIndices
+            for (pageIndex in indices) {
+                val page = ws.getChildAt(pageIndex) as? ViewGroup ?: continue
+                for (c in 0 until page.childCount) {
+                    val shortcuts = page.getChildAt(c) as? ViewGroup ?: continue
+                    for (i in 0 until shortcuts.childCount) {
+                        val child = shortcuts.getChildAt(i)
+                        if (hitContains(child, rawX, rawY) && canScrollUpRecursive(child)) return true
+                    }
                 }
             }
             return false

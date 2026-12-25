@@ -61,7 +61,7 @@ object CommandEngine {
         override fun initialValue(): DecimalFormat = DecimalFormat("#,##0.####")
     }
 
-    private fun fmtNum(v: Double): String = NUM_FMT_TL.get()!!.format(v)
+    private fun fmtNum(v: Double): String = NUM_FMT_TL.get()!!.format(if (v == 0.0) 0.0 else v)
 
     fun evaluate(context: Context, rawQuery: String): List<CommandResult> {
         val q = rawQuery.trim()
@@ -526,6 +526,7 @@ object CommandEngine {
     private val RADIX_RE = Regex("""^\s*(0x[0-9a-fA-F]+|0b[01]+|-?\d+)\s+(?:to|in)\s+(hex|dec|decimal|bin|binary|oct|octal)\s*$""", RegexOption.IGNORE_CASE)
     private val SPLIT_RE = Regex("""^split\s+(\d+(?:\.\d+)?)\s+(?:by|/)\s+(\d+)\s*$""", RegexOption.IGNORE_CASE)
     private val TIP_RE = Regex("""^tip\s+(\d+(?:\.\d+)?)\s*%\s+(?:on|of)\s+(\d+(?:\.\d+)?)\s*$""", RegexOption.IGNORE_CASE)
+    private val PASS_CMD_RE = Regex("""^pass(?:word)?(?:\s+(\d+))?$""", RegexOption.IGNORE_CASE)
     private val DAYS_UNTIL_RE = Regex("""^(?:days\s+until|until|since)\s+(\d{4})-(\d{2})-(\d{2})$""", RegexOption.IGNORE_CASE)
     private val DATE_OFFSET_RE = Regex("""^today\s*([+\-])\s*(\d{1,4})\s*([dw]?)$""", RegexOption.IGNORE_CASE)
 
@@ -540,7 +541,8 @@ object CommandEngine {
         "TIMER", "FOCUS" -> "Focus"
         "NOTE" -> "Note"
         "RNG" -> "Roll"
-        "CLR", "COLOR" -> "Color"
+        "KEY" -> "Key"
+        "CLR", "COLOR", "HEX" -> "Color"
         "WEB" -> "Web"
         "CALL" -> "Call"
         "HUD" -> "StandBy"
@@ -552,9 +554,9 @@ object CommandEngine {
             return try { Color.parseColor("#${m.groupValues[1]}") } catch (_: Throwable) { null }
         }
         RGB_COLOR_RE.matchEntire(q.trim())?.let { m ->
-            val r = m.groupValues[1].toIntOrNull()?.coerceIn(0, 255) ?: return null
-            val g = m.groupValues[2].toIntOrNull()?.coerceIn(0, 255) ?: return null
-            val b = m.groupValues[3].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            val r = m.groupValues[1].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+            val g = m.groupValues[2].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+            val b = m.groupValues[3].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
             return Color.rgb(r, g, b)
         }
         return null
@@ -568,9 +570,9 @@ object CommandEngine {
             return Triple("#$raw", "$rgb · Tap to copy", rgb)
         }
         RGB_COLOR_RE.matchEntire(q.trim())?.let { m ->
-            val r = m.groupValues[1].toIntOrNull()?.coerceIn(0, 255) ?: return null
-            val g = m.groupValues[2].toIntOrNull()?.coerceIn(0, 255) ?: return null
-            val b = m.groupValues[3].toIntOrNull()?.coerceIn(0, 255) ?: return null
+            val r = m.groupValues[1].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+            val g = m.groupValues[2].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
+            val b = m.groupValues[3].toIntOrNull()?.takeIf { it in 0..255 } ?: return null
             val hex = String.format(Locale.US, "#%02X%02X%02X", r, g, b)
             return Triple(hex, "RGB($r, $g, $b) · Tap to copy", hex)
         }
@@ -589,8 +591,8 @@ object CommandEngine {
             val side = if (secureRng.nextBoolean()) "HEADS" else "TAILS"
             return List4("RNG", side, "Coin flip · Tap to copy", side)
         }
-        if (low.startsWith("pass")) {
-            val len = low.removePrefix("pass").trim().toIntOrNull()?.coerceIn(8, 32) ?: 16
+        PASS_CMD_RE.matchEntire(low)?.let { m ->
+            val len = m.groupValues[1].toIntOrNull()?.coerceIn(8, 32) ?: 16
             val upper = "ABCDEFGHJKLMNPQRSTUVWXYZ"
             val lower = "abcdefghijkmnopqrstuvwxyz"
             val digits = "23456789"
@@ -667,24 +669,19 @@ object CommandEngine {
             val y = m.groupValues[1].toIntOrNull() ?: return null
             val mo = m.groupValues[2].toIntOrNull() ?: return null
             val d = m.groupValues[3].toIntOrNull() ?: return null
-            if (mo in 1..12 && d in 1..31) {
-                val nowCal = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, 12); set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-                }
-                val targetCal = Calendar.getInstance().apply {
-                    set(y, mo - 1, d, 12, 0, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-                val diffDays = TimeUnit.MILLISECONDS.toDays(targetCal.timeInMillis - nowCal.timeInMillis)
-                val title = when {
-                    diffDays == 0L -> "Today"
-                    diffDays > 0L -> "$diffDays day${if (diffDays == 1L) "" else "s"} left"
-                    else -> "${abs(diffDays)} day${if (abs(diffDays) == 1L) "" else "s"} ago"
-                }
-                val dateStr = String.format(Locale.US, "%04d-%02d-%02d", y, mo, d)
-                return List4("DATE", title, "$dateStr · Tap to copy", title)
+            val targetDate = try {
+                java.time.LocalDate.of(y, mo, d)
+            } catch (_: java.time.DateTimeException) {
+                return null
             }
+            val diffDays = java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), targetDate)
+            val title = when {
+                diffDays == 0L -> "Today"
+                diffDays > 0L -> "$diffDays day${if (diffDays == 1L) "" else "s"} left"
+                else -> "${abs(diffDays)} day${if (abs(diffDays) == 1L) "" else "s"} ago"
+            }
+            val dateStr = String.format(Locale.US, "%04d-%02d-%02d", y, mo, d)
+            return List4("DATE", title, "$dateStr · Tap to copy", title)
         }
         DATE_OFFSET_RE.matchEntire(low)?.let { m ->
             val sign = if (m.groupValues[1] == "-") -1 else 1
@@ -780,7 +777,7 @@ object CommandEngine {
     )
     private val DATA_MB = mapOf("kb" to 1.0 / 1024.0, "mb" to 1.0, "gb" to 1024.0, "tb" to 1024.0 * 1024.0)
     private val SPEED_MPS = mapOf(
-        "mps" to 1.0, "ms" to 1.0, "kmh" to (1.0 / 3.6), "kph" to (1.0 / 3.6),
+        "mps" to 1.0, "kmh" to (1.0 / 3.6), "kph" to (1.0 / 3.6),
         "mph" to 0.44704, "kt" to 0.514444, "kts" to 0.514444, "knots" to 0.514444
     )
     private val VOLUME_ML = mapOf(
@@ -794,7 +791,7 @@ object CommandEngine {
         "j" to 1.0, "kj" to 1000.0, "cal" to 4.184, "kcal" to 4184.0, "wh" to 3600.0, "kwh" to 3_600_000.0
     )
     private val TIME_SEC = mapOf(
-        "s" to 1.0, "sec" to 1.0, "min" to 60.0, "mins" to 60.0,
+        "ms" to 0.001, "s" to 1.0, "sec" to 1.0, "min" to 60.0, "mins" to 60.0,
         "h" to 3600.0, "hr" to 3600.0, "hrs" to 3600.0, "d" to 86400.0, "day" to 86400.0, "days" to 86400.0
     )
 
@@ -859,54 +856,89 @@ object CommandEngine {
 
     private class ExprParser(private val s: String) {
         private var pos = 0
+        private var depth = 0
         private var lastTermWasPercent = false
+
+        private fun enter() {
+            if (++depth > 64) throw IllegalArgumentException("Expression too deep")
+        }
+
+        private fun exit() {
+            depth--
+        }
 
         fun atEnd() = pos >= s.length
 
         fun parse(): Double = parseAddSub()
 
         private fun parseAddSub(): Double {
-            var v = parseMulDiv()
-            while (pos < s.length && (s[pos] == '+' || s[pos] == '-')) {
-                val op = s[pos++]
-                lastTermWasPercent = false
-                val r = parseMulDiv()
-                v = if (lastTermWasPercent) {
-                    if (op == '+') v * (1.0 + r) else v * (1.0 - r)
-                } else {
-                    if (op == '+') v + r else v - r
+            enter()
+            try {
+                var v = parseMulDiv()
+                var leftWasPercent = lastTermWasPercent
+                while (pos < s.length && (s[pos] == '+' || s[pos] == '-')) {
+                    val op = s[pos++]
+                    lastTermWasPercent = false
+                    val r = parseMulDiv()
+                    val rightWasPercent = lastTermWasPercent
+                    v = if (rightWasPercent && !leftWasPercent) {
+                        if (op == '+') v * (1.0 + r) else v * (1.0 - r)
+                    } else {
+                        if (op == '+') v + r else v - r
+                    }
+                    leftWasPercent = leftWasPercent && rightWasPercent
+                    lastTermWasPercent = leftWasPercent
                 }
+                return v
+            } finally {
+                exit()
             }
-            return v
         }
 
         private fun parseMulDiv(): Double {
-            var v = parsePow()
-            while (pos < s.length && (s[pos] == '*' || s[pos] == '/')) {
-                val op = s[pos++]
-                val r = parsePow()
-                lastTermWasPercent = false
-                if (op == '/' && r == 0.0) return Double.NaN
-                v = if (op == '*') v * r else v / r
+            enter()
+            try {
+                var v = parsePow()
+                while (pos < s.length && (s[pos] == '*' || s[pos] == '/')) {
+                    val op = s[pos++]
+                    val r = parsePow()
+                    lastTermWasPercent = false
+                    if (op == '/' && r == 0.0) return Double.NaN
+                    v = if (op == '*') v * r else v / r
+                }
+                return v
+            } finally {
+                exit()
             }
-            return v
         }
 
         private fun parsePow(): Double {
-            var v = parseUnary()
-            if (pos < s.length && s[pos] == '^') {
-                pos++
-                val exp = parsePow()
-                lastTermWasPercent = false
-                v = v.pow(exp)
+            enter()
+            try {
+                var v = parseUnary()
+                if (pos < s.length && s[pos] == '^') {
+                    pos++
+                    val exp = parsePow()
+                    lastTermWasPercent = false
+                    v = v.pow(exp)
+                }
+                return v
+            } finally {
+                exit()
             }
-            return v
         }
 
-        private fun parseUnary(): Double = when {
-            pos < s.length && s[pos] == '-' -> { pos++; -parseUnary().also { lastTermWasPercent = false } }
-            pos < s.length && s[pos] == '+' -> { pos++; parseUnary() }
-            else -> parseAtom()
+        private fun parseUnary(): Double {
+            enter()
+            try {
+                return when {
+                    pos < s.length && s[pos] == '-' -> { pos++; -parseUnary().also { lastTermWasPercent = false } }
+                    pos < s.length && s[pos] == '+' -> { pos++; parseUnary() }
+                    else -> parseAtom()
+                }
+            } finally {
+                exit()
+            }
         }
 
         private fun parseAtom(): Double {
@@ -916,7 +948,7 @@ object CommandEngine {
                 if (pos >= s.length || s[pos] != ')') throw IllegalArgumentException("Unclosed (")
                 pos++
                 lastTermWasPercent = false
-                return if (pos < s.length && s[pos] == '%') { pos++; v / 100.0 } else v
+                return if (pos < s.length && s[pos] == '%') { pos++; lastTermWasPercent = true; v / 100.0 } else v
             }
             if (pos < s.length && s[pos].isLetter()) {
                 val fnStart = pos
@@ -1007,9 +1039,9 @@ object CommandEngine {
         if (qLen >= 2) {
             var camelPos = 0
             var camelFailed = false
-            for (i in 0 until appTitle.length) {
+            for (i in ts until te) {
                 val c = appTitle[i]
-                if (i == 0 || c.isUpperCase()) {
+                if (i == ts || c.isUpperCase()) {
                     if (camelPos < qLen) {
                         if (lowerChar(c) == lowerChar(rawQuery[qs + camelPos])) {
                             camelPos++

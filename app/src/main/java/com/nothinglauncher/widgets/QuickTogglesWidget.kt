@@ -27,9 +27,11 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
     override val spanY = 1
     override val minSpanX = 4
     override val minSpanY = 1
+    override val autoPressTiles = false
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context
+        val appCtx = ctx.applicationContext ?: ctx
         val prefs = NothingPrefs.get(ctx)
         val root = LayoutInflater.from(ctx).inflate(R.layout.widget_quick_toggles, host, false)
 
@@ -41,12 +43,14 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
         listOf(torchBtn, focusBtn, caffeineBtn, soundBtn).forEach { Tactile.press(it, 0.94f) }
 
         fun bind() {
-            val accent = AccentTheme.accentColor(ctx)
-
             fun style(btn: View, iconId: Int, labelId: Int, active: Boolean) {
                 val sc = AccentTheme.applySurfaceTile(btn, ctx, "toggles", active, defaultLight = false)
-                btn.findViewById<ImageView>(iconId).setColorFilter(if (active) accent else sc.textPrimary)
+                val accent = AccentTheme.accentColorFor(ctx, sc)
+                btn.findViewById<ImageView>(iconId).setColorFilter(
+                    if (active && !prefs.focusMode) accent else sc.textPrimary
+                )
                 btn.findViewById<TextView>(labelId).setTextColor(if (active) sc.textPrimary else sc.textSecondary)
+                btn.isSelected = active
             }
 
             style(torchBtn, R.id.wtTorchIcon, R.id.wtTorchLabel, HardwareControlRepository.torchOn)
@@ -63,31 +67,60 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
             )
         }
 
+        val ringerReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: android.content.Intent?) {
+                if (root.isAttachedToWindow) bind()
+            }
+        }
+        var ringerRegistered = false
         val torchListener: (Boolean) -> Unit = { if (root.isAttachedToWindow) bind() }
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
 
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                HardwareControlRepository.addTorchListener(ctx, torchListener)
-                stateSub?.unsubscribe()
-                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
-                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.DESK,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE
-                ) {
-                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
-                }
+        val wrapper = LifecycleFrameLayout(ctx) { visible ->
+            if (visible && !ringerRegistered) {
+                try {
+                    androidx.core.content.ContextCompat.registerReceiver(
+                        appCtx,
+                        ringerReceiver,
+                        android.content.IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION),
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                    )
+                    ringerRegistered = true
+                } catch (_: Throwable) {}
                 bind()
+            } else if (!visible && ringerRegistered) {
+                try { appCtx.unregisterReceiver(ringerReceiver) } catch (_: Throwable) {}
+                ringerRegistered = false
             }
+        }.apply {
+            addView(root)
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    HardwareControlRepository.addTorchListener(ctx, torchListener)
+                    stateSub?.unsubscribe()
+                    stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                        com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.DESK,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE
+                    ) {
+                        if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                    }
+                    bind()
+                }
 
-            override fun onViewDetachedFromWindow(v: View) {
-                HardwareControlRepository.removeTorchListener(torchListener)
-                stateSub?.unsubscribe()
-                stateSub = null
-            }
-        })
+                override fun onViewDetachedFromWindow(v: View) {
+                    HardwareControlRepository.removeTorchListener(torchListener)
+                    stateSub?.unsubscribe()
+                    stateSub = null
+                    if (ringerRegistered) {
+                        try { appCtx.unregisterReceiver(ringerReceiver) } catch (_: Throwable) {}
+                        ringerRegistered = false
+                    }
+                }
+            })
+        }
 
         torchBtn.setOnClickListener {
             Tactile.confirm(it)
@@ -114,6 +147,6 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
         }
 
         bind()
-        return root
+        return wrapper
     }
 }

@@ -152,7 +152,7 @@
                     android:layout_width="0dp"
                     android:layout_height="84dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_tile_light"
+                    android:background="@drawable/bg_card_paper_fixed"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="@drawable/fg_ripple_tile_light"
@@ -264,7 +264,7 @@
                     android:layout_width="0dp"
                     android:layout_height="84dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_tile_dark"
+                    android:background="@drawable/bg_card_liquid_fixed"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="@drawable/fg_ripple_tile"
@@ -536,7 +536,7 @@
                     android:textSize="11.5sp" />
 
                 <TextView
-                    android:id="@+id/chipBgBlack"
+                    android:id="@+id/chipBgSilk"
                     android:layout_width="0dp"
                     android:layout_height="30dp"
                     android:layout_weight="1"
@@ -564,6 +564,23 @@
                     android:foreground="@drawable/fg_ripple_pill"
                     android:gravity="center"
                     android:text="@string/nt_chip_grid"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+
+                <Space android:layout_width="6dp" android:layout_height="1dp" />
+
+                <TextView
+                    android:id="@+id/chipBgBlack"
+                    android:layout_width="0dp"
+                    android:layout_height="30dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:text="@string/bg_black"
                     android:textColor="@color/text_secondary"
                     android:textSize="11.5sp" />
 

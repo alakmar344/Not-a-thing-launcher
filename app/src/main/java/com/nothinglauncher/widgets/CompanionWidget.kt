@@ -120,28 +120,67 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             return effectiveMood to status
         }
 
+        val appCtx = ctx.applicationContext ?: ctx
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var focusTicking = false
+        var clearWhisperRunnable: Runnable? = null
+
+        fun cancelWhisper() {
+            clearWhisperRunnable?.let { root.removeCallbacks(it) }
+            clearWhisperRunnable = null
+        }
+
         fun resolveQuickAction(): Pair<QuickAction, String> {
             val timer = FocusTimerRepository.snapshot(ctx)
             val habitDone = HabitMatrixWidget.isDoneToday(prefs)
             val nextTask = pendingTaskEntry
             return when {
-                timer.running -> QuickAction.TOGGLE_TIMER to "Pause"
+                timer.running -> QuickAction.TOGGLE_TIMER to ctx.getString(R.string.nt_pip_pause_chip)
                 !habitDone -> QuickAction.LOG_HABIT to ctx.getString(R.string.nt_companion_action_log)
-                nextTask != null -> QuickAction.COMPLETE_TASK to "✓ Task"
+                nextTask != null -> QuickAction.COMPLETE_TASK to ctx.getString(R.string.nt_pip_done_chip)
                 FocusSoundEngine.isPlaying() ->
                     QuickAction.CYCLE_SOUND to ctx.getString(FocusSoundEngine.current.labelRes)
                 else -> QuickAction.TOGGLE_TIMER to "${timer.durationMinutes.coerceAtLeast(5)}m"
             }
         }
 
-        fun bind() {
+        lateinit var bind: () -> Unit
+        val focusTicker = object : Runnable {
+            override fun run() {
+                if (!focusTicking) return
+                val timer = FocusTimerRepository.snapshot(ctx)
+                if (root.isAttachedToWindow &&
+                    HomeSurfaceVisibility.isActive(root) &&
+                    timer.running
+                ) {
+                    bind()
+                    handler.postDelayed(this, FocusTimerRepository.nextTickDelayMs(ctx))
+                } else {
+                    focusTicking = false
+                }
+            }
+        }
+        fun syncFocusTicker() {
+            val want = root.isAttachedToWindow &&
+                HomeSurfaceVisibility.isActive(root) &&
+                FocusTimerRepository.snapshot(ctx).running
+            if (want && !focusTicking) {
+                focusTicking = true
+                handler.postDelayed(focusTicker, FocusTimerRepository.nextTickDelayMs(ctx))
+            } else if (!want && focusTicking) {
+                focusTicking = false
+                handler.removeCallbacks(focusTicker)
+            }
+        }
+
+        bind = {
             AccentTheme.applyWidgetSurface(root, ctx, "companion", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "companion", defaultLight = false)
             titleTv.text = prefs.pipName
             titleTv.setTextColor(sc.textPrimary)
             statusTv.setTextColor(sc.textSecondary)
             moodPill.setTextColor(sc.textSecondary)
-            actionPill?.setTextColor(AccentTheme.accentColor(ctx))
+            actionPill?.setTextColor(AccentTheme.accentColorFor(ctx, sc))
 
             mascot.visibility = if (prefs.showMascot) View.VISIBLE else View.GONE
             val (resolvedMood, status) = resolveMoodAndStatus()
@@ -156,6 +195,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             val (qa, qaLabel) = resolveQuickAction()
             activeQuickAction = qa
             actionPill?.text = qaLabel
+            syncFocusTicker()
         }
 
         val batteryReceiver = object : BroadcastReceiver() {
@@ -166,14 +206,11 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
         }
         var batteryRegistered = false
         fun syncBatteryReceiver() {
-            val want = root.isAttachedToWindow &&
-                root.windowVisibility == View.VISIBLE &&
-                root.isShown &&
-                HomeSurfaceVisibility.isHostVisible(root)
+            val want = HomeSurfaceVisibility.isActive(root)
             if (want && !batteryRegistered) {
                 try {
                     val sticky = ContextCompat.registerReceiver(
-                        ctx,
+                        appCtx,
                         batteryReceiver,
                         IntentFilter(Intent.ACTION_BATTERY_CHANGED),
                         ContextCompat.RECEIVER_NOT_EXPORTED
@@ -182,7 +219,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                     batteryRegistered = true
                 } catch (_: Throwable) {}
             } else if (!want && batteryRegistered) {
-                try { ctx.unregisterReceiver(batteryReceiver) } catch (_: Throwable) {}
+                try { appCtx.unregisterReceiver(batteryReceiver) } catch (_: Throwable) {}
                 batteryRegistered = false
             }
         }
@@ -215,6 +252,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
         val soundListener: (FocusSoundEngine.Profile) -> Unit = { if (root.isAttachedToWindow) bind() }
         val visibilityListener = {
             syncBatteryReceiver()
+            syncFocusTicker()
             if (root.isAttachedToWindow) bind()
         }
 
@@ -233,6 +271,9 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                cancelWhisper()
+                focusTicking = false
+                handler.removeCallbacks(focusTicker)
                 PipInteractions.unregister(mascot)
                 HomeSurfaceVisibility.removeListener(visibilityListener)
                 prefs.removeListener(prefListener)
@@ -242,7 +283,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                 WeatherRepository.removeListener(weatherListener)
                 FocusSoundEngine.removeListener(soundListener)
                 if (batteryRegistered) {
-                    try { ctx.unregisterReceiver(batteryReceiver) } catch (_: Throwable) {}
+                    try { appCtx.unregisterReceiver(batteryReceiver) } catch (_: Throwable) {}
                     batteryRegistered = false
                 }
             }
@@ -260,6 +301,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             MascotView.Mood.SLEEPY
         )
         val reactAndCycle = {
+            cancelWhisper()
             reactionWhisper = null
             val current = mascot.mood
             val nextIdx = (cycleMoods.indexOf(current) + 1) % cycleMoods.size
@@ -274,14 +316,18 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
                 MascotView.Reaction.DOUBLE_TAP_LOVE -> ctx.getString(R.string.nt_pip_whisper_love)
                 else -> null
             }
+            cancelWhisper()
             if (reactionWhisper != null) {
                 statusTv.text = reactionWhisper
-                root.postDelayed({
+                val runnable = Runnable {
+                    clearWhisperRunnable = null
                     if (root.isAttachedToWindow) {
                         reactionWhisper = null
                         bind()
                     }
-                }, 1500L)
+                }
+                clearWhisperRunnable = runnable
+                root.postDelayed(runnable, 1500L)
             }
         }
         mascot.onMascotTap = {

@@ -87,8 +87,7 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
         fun updateTicker(forceVisible: Boolean = visibleInWindow) {
             visibleInWindow = forceVisible
             val shouldTick = visibleInWindow &&
-                wrapper.isAttachedToWindow &&
-                wrapper.isShown &&
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(wrapper) &&
                 FocusTimerRepository.snapshot(ctx).running
             if (shouldTick && !runningLoop) {
                 runningLoop = true
@@ -131,11 +130,12 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
                     FocusTimerRepository.addListener(repoListener)
                     prefs.addListener(prefListener)
                     bind()
-                    updateTicker(windowVisibility == View.VISIBLE && isShown)
+                    updateTicker(com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this@apply))
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
                     updateTicker(false)
+                    handler.removeCallbacks(ticker)
                     FocusTimerRepository.removeListener(repoListener)
                     prefs.removeListener(prefListener)
                 }

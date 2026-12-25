@@ -29,50 +29,71 @@ class NothingPrefs private constructor(context: Context) {
 
     private val memFallback = ConcurrentHashMap<String, Any>()
     private val memListeners = java.util.concurrent.CopyOnWriteArraySet<SharedPreferences.OnSharedPreferenceChangeListener>()
-    private var batchDepth = 0
-    private var batchEditor: SharedPreferences.Editor? = null
-    private val batchKeys = LinkedHashSet<String>()
+    private class BatchState(val editor: SharedPreferences.Editor?) {
+        var depth: Int = 0
+        val keys = LinkedHashSet<String>()
+        val rollback = LinkedHashMap<String, Any?>()
+    }
+
+    private val batchStateTL = ThreadLocal<BatchState>()
+
+    private fun clearAllParsedCaches() {
+        cacheHiddenPkgs = null
+        cacheCustomLabels = null
+        cacheCustomIcons = null
+        cacheRecentComps = null
+        cacheFolderApps = null
+        cacheHabitDates = null
+        cacheWidgetSurfaces = null
+        cacheBentoPages = null
+        cacheMindfulPkgs = null
+    }
 
     /** Groups multiple preference writes into a single SharedPreferences apply() and single state notification. */
     fun editBatch(block: NothingPrefs.() -> Unit) {
-        val outer = batchDepth == 0
-        if (outer) {
-            batchEditor = sp?.edit()
-            batchKeys.clear()
-        }
-        batchDepth++
+        val existing = batchStateTL.get()
+        val outer = existing == null
+        val state = existing ?: BatchState(sp?.edit()).also { batchStateTL.set(it) }
+        state.depth++
         var succeeded = false
         try {
             block()
             succeeded = true
         } finally {
-            batchDepth--
+            state.depth--
             if (outer) {
-                val ed = batchEditor
-                val keys = ArrayList(batchKeys)
-                batchEditor = null
-                batchKeys.clear()
+                batchStateTL.remove()
+                val keys = ArrayList(state.keys)
                 if (succeeded) {
-                    ed?.apply()
+                    state.editor?.apply()
                     if (keys.isNotEmpty()) {
                         if (!hasRealSp) {
                             keys.forEach { k -> memListeners.forEach { it.onSharedPreferenceChanged(null, k) } }
                         }
                         com.nothinglauncher.core.LauncherStateStore.notifyKeysChanged(keys)
                     }
+                } else {
+                    for ((k, prev) in state.rollback) {
+                        if (prev == null) memFallback.remove(k) else memFallback[k] = prev
+                    }
+                    clearAllParsedCaches()
                 }
             }
         }
     }
 
     private fun put(key: String, value: Any?, write: SharedPreferences.Editor.() -> Unit) {
-        memFallback[key] = value ?: NULL
-        val activeBatch = batchEditor
-        if (activeBatch != null && batchDepth > 0) {
-            activeBatch.write()
-            batchKeys.add(key)
+        val activeBatch = batchStateTL.get()
+        if (activeBatch != null && activeBatch.depth > 0) {
+            if (!activeBatch.rollback.containsKey(key)) {
+                activeBatch.rollback[key] = memFallback[key]
+            }
+            memFallback[key] = value ?: NULL
+            activeBatch.editor?.write()
+            activeBatch.keys.add(key)
             return
         }
+        memFallback[key] = value ?: NULL
         sp?.edit()?.apply {
             write()
             // Asynchronous disk flush avoids main-thread fsync stalls; memFallback stays immediately consistent.
@@ -385,6 +406,8 @@ class NothingPrefs private constructor(context: Context) {
             val encoded = encodeStringSet(snapshot)
             cacheHabitDates = ParsedCache(encoded, snapshot)
             putStr(K_HABIT_DATES, encoded)
+            val streak = com.nothinglauncher.widgets.HabitMatrixWidget.computeStreak(snapshot)
+            if (streak > habitBestStreak) habitBestStreak = streak
         }
 
     var hiddenPackages: Set<String>
@@ -408,6 +431,13 @@ class NothingPrefs private constructor(context: Context) {
                 if (filteredFolder != quickFolderApps) quickFolderApps = filteredFolder
                 if (maxAppComponent.isNotBlank() && maxAppComponent.substringBefore('/') in snapshot) {
                     maxAppComponent = ""
+                }
+                val rawMindful = parseStringSet(getStr(K_MINDFUL_PACKAGES))
+                val filteredMindful = rawMindful.filter { it !in snapshot }.toSet()
+                if (filteredMindful != rawMindful) {
+                    val mindfulEncoded = encodeStringSet(filteredMindful)
+                    cacheMindfulPkgs = ParsedCache(mindfulEncoded, filteredMindful)
+                    putStr(K_MINDFUL_PACKAGES, mindfulEncoded)
                 }
             }
         }
@@ -656,14 +686,18 @@ class NothingPrefs private constructor(context: Context) {
     var mindfulPackages: Set<String>
         get() {
             val raw = getStr(K_MINDFUL_PACKAGES)
+            val hidden = hiddenPackages
             val hit = cacheMindfulPkgs
-            if (hit != null && hit.raw == raw) return hit.value
+            if (hit != null && hit.raw == raw) {
+                return if (hidden.isEmpty()) hit.value else hit.value.filterNot { it in hidden }.toSet()
+            }
             val parsed = parseStringSet(raw)
             cacheMindfulPkgs = ParsedCache(raw, parsed)
-            return parsed
+            return if (hidden.isEmpty()) parsed else parsed.filterNot { it in hidden }.toSet()
         }
         set(value) {
-            val snapshot = value.filter { PACKAGE_REGEX.matches(it) }.toSet()
+            val hidden = hiddenPackages
+            val snapshot = value.filter { PACKAGE_REGEX.matches(it) && it !in hidden }.toSet()
             val encoded = encodeStringSet(snapshot)
             cacheMindfulPkgs = ParsedCache(encoded, snapshot)
             putStr(K_MINDFUL_PACKAGES, encoded)
@@ -792,7 +826,7 @@ class NothingPrefs private constructor(context: Context) {
         put("mindfulPauseEnabled", mindfulPauseEnabled)
         put("mindfulPauseSeconds", mindfulPauseSeconds)
         put("mindfulStrengthenInModes", mindfulStrengthenInModes)
-        put("mindfulPackages", JSONArray(mindfulPackages.toList()))
+        put("mindfulPackages", JSONArray(mindfulPackages.filter { it !in hidden }.sorted()))
         put("mindfulTotalSaved", mindfulTotalSaved)
         if (vaultPassphrase != null && vaultPassphrase.isNotEmpty()) {
             val hiddenLabels = customAppLabels.filterKeys { it.substringBefore('/') in hidden }
@@ -816,19 +850,22 @@ class NothingPrefs private constructor(context: Context) {
 
     /**
      * Validates schema and decrypts any `"encryptedVault"` payload BEFORE mutating any preference,
-     * failing closed on invalid JSON, bad schema version, or missing/wrong passphrase.
+     * failing closed on invalid JSON, bad schema version, deeply nested JSON, or missing/wrong passphrase.
      */
     fun importBackup(
         raw: String,
         vaultPassphrase: CharArray? = null,
         allowLegacyPlaintextVault: Boolean = false
     ): ImportStatus {
-        if (raw.length > MAX_IMPORT_JSON_CHARS) return ImportStatus.INVALID_FORMAT
+        if (raw.length > MAX_IMPORT_JSON_CHARS || !isSafeJsonDepth(raw)) return ImportStatus.INVALID_FORMAT
         return try {
             val o = JSONObject(raw)
-            val schemaVersion = o.optInt("version", -1)
+            val schemaVersion = o.opt("version") as? Int ?: return ImportStatus.INVALID_FORMAT
             if (schemaVersion !in 1..1000) return ImportStatus.INVALID_FORMAT
 
+            if (o.has("encryptedVault") && o.optJSONObject("encryptedVault") == null) {
+                return ImportStatus.INVALID_FORMAT
+            }
             val encryptedVault = o.optJSONObject("encryptedVault")
             val decryptedVault = if (encryptedVault != null) {
                 val pass = vaultPassphrase
@@ -1075,7 +1112,7 @@ class NothingPrefs private constructor(context: Context) {
                 }
             }
             ImportStatus.SUCCESS
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             ImportStatus.INVALID_FORMAT
         }
     }
@@ -1116,6 +1153,34 @@ class NothingPrefs private constructor(context: Context) {
     enum class GestureAction { NONE, NOTIFICATIONS, SEARCH, ESSENTIAL_SPACE, DESK_HUD, LOCK_SCREEN, CUSTOMIZE, VAULT }
 
     companion object {
+        internal fun isSafeJsonDepth(raw: String, maxDepth: Int = 16): Boolean {
+            var depth = 0
+            var inString = false
+            var escaped = false
+            for (i in 0 until raw.length) {
+                val ch = raw[i]
+                if (inString) {
+                    if (escaped) {
+                        escaped = false
+                    } else if (ch == '\\') {
+                        escaped = true
+                    } else if (ch == '"') {
+                        inString = false
+                    }
+                    continue
+                }
+                when (ch) {
+                    '"' -> inString = true
+                    '{', '[' -> {
+                        depth++
+                        if (depth > maxDepth) return false
+                    }
+                    '}', ']' -> if (depth > 0) depth--
+                }
+            }
+            return true
+        }
+
         internal const val K_DESK_KEEP_AWAKE = "v14_desk_keep_awake"
         internal const val K_DESK_BURN_IN_SHIFT = "v14_desk_burn_in_shift"
         internal const val K_DESK_MODE = "v14_desk_mode"

@@ -61,9 +61,9 @@ class ClockWidget(context: Context) : NothingWidget(context) {
         clock.powerOnEnabled = fx.clockPowerOn
 
         fun refreshAccentAndFace() {
-            val accent = AccentTheme.accentColor(ctx)
             AccentTheme.applyWidgetSurface(root, ctx, "clock", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "clock", defaultLight = false)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
             AccentTheme.tintDot(liveDot, ctx)
             clockLabel.setTextColor(sc.textSecondary)
             meridiem.setTextColor(sc.textPrimary)
@@ -97,7 +97,37 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             clockLabel.visibility = if (mode == 0) View.INVISIBLE else View.VISIBLE
         }
 
-        fun bindDate(cal: Calendar) {
+        val wordHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        var wordTicking = false
+        lateinit var bindDate: (Calendar) -> Unit
+        val wordTicker = object : Runnable {
+            override fun run() {
+                if (!wordTicking) return
+                if (root.isAttachedToWindow && prefs.clockFaceMode == 2 &&
+                    com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(root)
+                ) {
+                    bindDate(Calendar.getInstance())
+                    val now = System.currentTimeMillis()
+                    wordHandler.postDelayed(this, (60_000L - now % 60_000L).coerceAtLeast(1_000L))
+                } else {
+                    wordTicking = false
+                }
+            }
+        }
+        fun syncWordTicker() {
+            val want = root.isAttachedToWindow && prefs.clockFaceMode == 2 &&
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(root)
+            if (want && !wordTicking) {
+                wordTicking = true
+                val now = System.currentTimeMillis()
+                wordHandler.postDelayed(wordTicker, (60_000L - now % 60_000L).coerceAtLeast(1_000L))
+            } else if (!want && wordTicking) {
+                wordTicking = false
+                wordHandler.removeCallbacks(wordTicker)
+            }
+        }
+
+        bindDate = { cal: Calendar ->
             refreshAccentAndFace()
             val mode = prefs.clockFaceMode
             when (mode) {
@@ -152,6 +182,7 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                     date.text = fmt.format(worldCal.time)
                 }
             }
+            syncWordTicker()
         }
 
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -167,19 +198,25 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                 "v13_world_zone" -> bindDate(Calendar.getInstance())
             }
         }
+        val visibilityListener = { syncWordTicker() }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
+                com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
                 bindDate(Calendar.getInstance())
                 prefs.addListener(listener)
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+                wordTicking = false
+                wordHandler.removeCallbacks(wordTicker)
                 prefs.removeListener(listener)
             }
         })
 
-        editorial?.onMinuteChanged = ::bindDate
-        clock.onMinuteChanged = ::bindDate
+        editorial?.onMinuteChanged = bindDate
+        clock.onMinuteChanged = bindDate
+        analog.onMinuteChanged = bindDate
         bindDate(Calendar.getInstance())
         editorial?.tick()
         clock.tick()

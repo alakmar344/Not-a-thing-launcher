@@ -67,7 +67,10 @@ object MindfulPauseManager {
     fun isPauseShowing(): Boolean = activePauseDialog?.isShowing == true
 
     fun dismissActive() {
-        activePauseDialog?.dismiss()
+        try {
+            if (activePauseDialog?.isShowing == true) activePauseDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
         activePauseDialog = null
     }
 
@@ -91,11 +94,12 @@ object MindfulPauseManager {
         return false
     }
 
-    fun shouldIntercept(context: Context, packageName: String?): Boolean {
+    fun shouldIntercept(context: Context, packageName: String?, consumeBypass: Boolean = true): Boolean {
         if (packageName.isNullOrBlank() || packageName == context.packageName) return false
         val prefs = NothingPrefs.get(context)
         if (!prefs.mindfulPauseEnabled) return false
         if (packageName !in prefs.mindfulPackages) return false
+        if (!consumeBypass) return true
         return !consumeBypassIfValid(packageName)
     }
 
@@ -223,6 +227,8 @@ object MindfulPauseManager {
         val stepMs = if (animateRing) FRAME_STEP_MS else 500L
 
         val tickRunnable = object : Runnable {
+            var lastRemSec = -1
+            var lastCueRes = -1
             override fun run() {
                 if (dismissed || !dialog.isShowing) return
                 val elapsed = (SystemClock.uptimeMillis() - startUptime).coerceAtLeast(0L)
@@ -236,9 +242,16 @@ object MindfulPauseManager {
                 }
                 val remSec = ceil(((waitMs - elapsed).coerceAtLeast(0L)) / 1000.0).toInt()
                 if (progress < 1f) {
-                    breathRing.centerLabel = remSec.toString()
-                    cueTv.setText(if (progress < 0.52f) R.string.nt_mindful_inhale else R.string.nt_mindful_exhale)
-                    openBtn.text = context.getString(R.string.nt_mindful_breathe_wait, remSec)
+                    val cueRes = if (progress < 0.52f) R.string.nt_mindful_inhale else R.string.nt_mindful_exhale
+                    if (remSec != lastRemSec) {
+                        lastRemSec = remSec
+                        breathRing.centerLabel = remSec.toString()
+                        openBtn.text = context.getString(R.string.nt_mindful_breathe_wait, remSec)
+                    }
+                    if (cueRes != lastCueRes) {
+                        lastCueRes = cueRes
+                        cueTv.setText(cueRes)
+                    }
                     handler.postDelayed(this, stepMs)
                 } else {
                     unlocked = true
@@ -286,7 +299,7 @@ object MindfulPauseManager {
     }
 
     /** Sleek Living Modes + Daily Intention quick-switch sheet. */
-    fun showModeSheet(context: Context, onChanged: () -> Unit = {}) {
+    fun showModeSheet(context: Context, onChanged: () -> Unit = {}): Dialog {
         val prefs = NothingPrefs.get(context)
         val d = context.resources.displayMetrics.density
         fun dp(v: Int): Int = (v * d + 0.5f).toInt()
@@ -354,6 +367,7 @@ object MindfulPauseManager {
         }
 
         Sheets.showSafely(context, dialog)
+        return dialog
     }
 
     fun showIntentionEditor(context: Context, onChanged: () -> Unit = {}) {
@@ -373,7 +387,7 @@ object MindfulPauseManager {
     }
 
     /** Fast async picker for choosing which apps trigger Mindful Pause. */
-    fun showAppsPickerSheet(context: Context, onChanged: () -> Unit = {}) {
+    fun showAppsPickerSheet(context: Context, onChanged: () -> Unit = {}): Dialog {
         val prefs = NothingPrefs.get(context)
         val d = context.resources.displayMetrics.density
         fun dp(v: Int): Int = (v * d + 0.5f).toInt()
@@ -401,6 +415,10 @@ object MindfulPauseManager {
             setTextColor(context.getColor(R.color.text_primary))
             setBackgroundResource(R.drawable.bg_pill_outline)
             setPadding(dp(10), dp(6), dp(10), dp(6))
+            minHeight = dp(36)
+            gravity = Gravity.CENTER
+            isEnabled = false
+            alpha = 0.5f
             Tactile.press(this)
         }
         header.addView(socialBtn)
@@ -445,14 +463,20 @@ object MindfulPauseManager {
                 val row = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(48)
+                    isFocusable = true
+                    isClickable = true
                     setPadding(dp(6), dp(8), dp(6), dp(8))
                     addView(TextView(context).apply {
                         text = label
                         textSize = 14f
                         setTextColor(context.getColor(R.color.text_primary))
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
                         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     })
                     val sw = NothingSwitch(context).apply {
+                        contentDescription = label
                         setChecked(isChecked, animate = false, notify = false)
                         onCheckedChange = { checked ->
                             val cur = prefs.mindfulPackages
@@ -462,6 +486,16 @@ object MindfulPauseManager {
                     }
                     addView(sw)
                     setOnClickListener { sw.performClick() }
+                    androidx.core.view.ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                        override fun onInitializeAccessibilityNodeInfo(
+                            host: View,
+                            info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                        ) {
+                            super.onInitializeAccessibilityNodeInfo(host, info)
+                            info.isCheckable = true
+                            info.isChecked = sw.isChecked
+                        }
+                    })
                 }
                 list.addView(row)
             }
@@ -476,7 +510,7 @@ object MindfulPauseManager {
                 renderList(searchBox.text?.toString().orEmpty())
                 onChanged()
             } else {
-                Toast.makeText(context, R.string.nt_mindful_add_social, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, R.string.nt_mindful_no_social_found, Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -488,9 +522,11 @@ object MindfulPauseManager {
             }
         })
 
-        // Load launchable apps off the main thread so opening the picker is instant.
+        // Load launchable apps off the main thread using WeakReferences so opening never leaks an Activity.
         val appCtx = context.applicationContext ?: context
         val selfPkg = context.packageName
+        val contextRef = java.lang.ref.WeakReference(context)
+        val dialogRef = java.lang.ref.WeakReference(dialog)
         Executors.MODEL_EXECUTOR.execute {
             val pm = appCtx.packageManager
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -512,15 +548,20 @@ object MindfulPauseManager {
             }
             val loaded = map.entries.map { it.key to it.value }
             Executors.MAIN_EXECUTOR.execute {
-                val hostAlive = context !is android.app.Activity ||
-                    (!context.isFinishing && !context.isDestroyed)
-                if (hostAlive && dialog.isShowing) {
+                val host = contextRef.get() ?: return@execute
+                val dlg = dialogRef.get() ?: return@execute
+                val hostAlive = host !is android.app.Activity ||
+                    (!host.isFinishing && !host.isDestroyed)
+                if (hostAlive && dlg.isShowing) {
                     allApps = loaded
+                    socialBtn.isEnabled = true
+                    socialBtn.alpha = 1f
                     renderList(searchBox.text?.toString().orEmpty())
                 }
             }
         }
 
         Sheets.showSafely(context, dialog)
+        return dialog
     }
 }

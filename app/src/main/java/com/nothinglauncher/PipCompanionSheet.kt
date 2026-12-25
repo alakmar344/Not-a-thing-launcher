@@ -40,7 +40,10 @@ object PipCompanionSheet {
     fun isShowing(): Boolean = currentDialog?.isShowing == true
 
     fun dismissActive() {
-        currentDialog?.dismiss()
+        try {
+            if (currentDialog?.isShowing == true) currentDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
         currentDialog = null
     }
 
@@ -192,7 +195,7 @@ object PipCompanionSheet {
                     gravity = Gravity.CENTER_VERTICAL
                     isClickable = true
                     isFocusable = true
-                    setBackgroundResource(if (entry.checked) R.drawable.bg_pill_outline else R.drawable.bg_pill_outline)
+                    setBackgroundResource(R.drawable.bg_pill_outline)
                     setPadding(dpPx(10), dpPx(7), dpPx(10), dpPx(7))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -318,8 +321,9 @@ object PipCompanionSheet {
             // Tap behavior + stage size chips
             tapRow.removeAllViews()
             val tapModes = listOf(
-                NothingPrefs.PipTapAction.WHISPER to R.string.nt_setting_pip_whispers,
+                NothingPrefs.PipTapAction.WHISPER to R.string.nt_pip_tap_whisper,
                 NothingPrefs.PipTapAction.HUB to R.string.nt_pip_tap_hub,
+                NothingPrefs.PipTapAction.FOCUS to R.string.nt_pip_tap_focus,
                 NothingPrefs.PipTapAction.CHECKLIST to R.string.nt_pip_tap_checklist,
                 NothingPrefs.PipTapAction.HABIT to R.string.nt_pip_tap_habit
             )
@@ -697,7 +701,9 @@ object PipCompanionSheet {
                         dialog.dismiss()
                         launcher.stateManager.goToState(LauncherState.ALL_APPS, true)
                         launcher.appsView?.postDelayed({
+                            if (activity.isFinishing || activity.isDestroyed) return@postDelayed
                             val edit = launcher.appsView?.searchUiManager?.editText ?: return@postDelayed
+                            if (!edit.isAttachedToWindow) return@postDelayed
                             edit.setText(cmd)
                             edit.setSelection(cmd.length)
                             edit.requestFocus()
@@ -722,8 +728,8 @@ object PipCompanionSheet {
             tipsRow.addView(chip, lp)
         }
 
-        val timerListener: () -> Unit = { if (dialog.isShowing) root.post { bind() } }
-        val soundListener: (FocusSoundEngine.Profile) -> Unit = { if (dialog.isShowing) root.post { bind() } }
+        val timerListener: () -> Unit = { if (dialog.isShowing) root.post { if (dialog.isShowing) bind() } }
+        val soundListener: (FocusSoundEngine.Profile) -> Unit = { if (dialog.isShowing) root.post { if (dialog.isShowing) bind() } }
         val stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
             com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
             com.nothinglauncher.core.LauncherStateStore.Topic.HABITS,

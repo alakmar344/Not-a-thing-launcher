@@ -40,6 +40,7 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
     override val spanY = 2
     override val minSpanX = 4
     override val minSpanY = 2
+    override val autoPressTiles = false
 
     @SuppressLint("ClickableViewAccessibility")
     override fun createView(host: AppWidgetHostView): View {
@@ -55,6 +56,10 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
         val yearCanvas = root.findViewById<YearDotsCanvasView>(R.id.bentoYearCanvas)
         val battery = root.findViewById<BatteryDotsView>(R.id.bentoBattery)
         val dotsRail = root.findViewById<LinearLayout>(R.id.bentoIndicatorRail)
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var focusTicking = false
+        var minuteTicking = false
+        var surfaceVisible = false
 
         fun pages(): List<String> = prefs.bentoStackPages.ifEmpty { NothingPrefs.DEFAULT_BENTO_PAGES }
 
@@ -65,27 +70,83 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
 
         fun updateIndicatorRail(activeIdx: Int, count: Int, accent: Int, offColor: Int) {
             val d = ctx.resources.displayMetrics.density
-            dotsRail.removeAllViews()
-            for (i in 0 until count) {
-                val active = i == activeIdx
+            while (dotsRail.childCount > count) dotsRail.removeViewAt(dotsRail.childCount - 1)
+            while (dotsRail.childCount < count) {
+                val idx = dotsRail.childCount
                 val dot = View(ctx).apply {
-                    background = GradientDrawable().apply {
-                        cornerRadius = 4f * d
-                        setColor(if (active) accent else offColor)
-                    }
+                    background = GradientDrawable().apply { cornerRadius = 4f * d }
                     layoutParams = LinearLayout.LayoutParams(
                         (4 * d).toInt().coerceAtLeast(3),
-                        (if (active) 14 * d else 5 * d).toInt().coerceAtLeast(3)
-                    ).apply { if (i > 0) topMargin = (5 * d).toInt() }
+                        (5 * d).toInt().coerceAtLeast(3)
+                    ).apply { if (idx > 0) topMargin = (5 * d).toInt() }
                 }
                 dotsRail.addView(dot)
             }
+            for (i in 0 until count) {
+                val active = i == activeIdx
+                val dot = dotsRail.getChildAt(i)
+                (dot.background as? GradientDrawable)?.setColor(if (active) accent else offColor)
+                val lp = dot.layoutParams as LinearLayout.LayoutParams
+                val targetH = (if (active) 14 * d else 5 * d).toInt().coerceAtLeast(3)
+                if (lp.height != targetH) {
+                    lp.height = targetH
+                    dot.layoutParams = lp
+                }
+            }
         }
 
-        fun bind(animateDir: Int = 0) {
+        lateinit var bind: (Int) -> Unit
+        val focusTicker = object : Runnable {
+            override fun run() {
+                if (!focusTicking) return
+                val snap = FocusTimerRepository.snapshot(ctx)
+                if (root.isAttachedToWindow && surfaceVisible && currentPageKey() == "FOCUS" && snap.running) {
+                    bind(0)
+                    handler.postDelayed(this, FocusTimerRepository.nextTickDelayMs(ctx))
+                } else {
+                    focusTicking = false
+                }
+            }
+        }
+        val minuteTicker = object : Runnable {
+            override fun run() {
+                if (!minuteTicking) return
+                if (root.isAttachedToWindow && surfaceVisible && currentPageKey() == "CLOCK") {
+                    bind(0)
+                    val now = System.currentTimeMillis()
+                    handler.postDelayed(this, (60_000L - now % 60_000L).coerceAtLeast(1_000L))
+                } else {
+                    minuteTicking = false
+                }
+            }
+        }
+
+        fun syncTickers() {
+            val page = currentPageKey()
+            val wantFocus = surfaceVisible && root.isAttachedToWindow && page == "FOCUS" &&
+                FocusTimerRepository.snapshot(ctx).running
+            if (wantFocus && !focusTicking) {
+                focusTicking = true
+                handler.post(focusTicker)
+            } else if (!wantFocus && focusTicking) {
+                focusTicking = false
+                handler.removeCallbacks(focusTicker)
+            }
+            val wantMinute = surfaceVisible && root.isAttachedToWindow && page == "CLOCK"
+            if (wantMinute && !minuteTicking) {
+                minuteTicking = true
+                val now = System.currentTimeMillis()
+                handler.postDelayed(minuteTicker, (60_000L - now % 60_000L).coerceAtLeast(1_000L))
+            } else if (!wantMinute && minuteTicking) {
+                minuteTicking = false
+                handler.removeCallbacks(minuteTicker)
+            }
+        }
+
+        bind = { animateDir: Int ->
             AccentTheme.applyWidgetSurface(root, ctx, "bento_stack", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "bento_stack", defaultLight = false)
-            val accent = AccentTheme.accentColor(ctx)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
             val pageList = pages()
             val idx = prefs.bentoStackPage.coerceIn(0, pageList.lastIndex)
             val pageKey = pageList[idx]
@@ -110,23 +171,55 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
 
             when (pageKey) {
                 "CLOCK" -> {
-                    kicker.setText(R.string.local_time)
-                    headline.visibility = View.GONE
-                    if (prefs.clockFaceMode == 4) {
-                        clock.visibility = View.VISIBLE
-                        clock.tick()
-                    } else if (editorialClock != null) {
-                        editorialClock.visibility = View.VISIBLE
-                        editorialClock.tick()
-                    } else {
-                        clock.visibility = View.VISIBLE
-                        clock.tick()
+                    val mode = prefs.clockFaceMode
+                    val tz = if (mode == 3) java.util.TimeZone.getTimeZone(prefs.worldClockZoneId) else java.util.TimeZone.getDefault()
+                    val now = Calendar.getInstance(tz)
+                    when (mode) {
+                        1 -> {
+                            kicker.setText(R.string.clock_mode_analog)
+                            val fmt = if (DateFormat.is24HourFormat(ctx)) "HH:mm" else "h:mm a"
+                            headline.text = java.text.SimpleDateFormat(fmt, Locale.getDefault()).apply { timeZone = tz }.format(now.time)
+                        }
+                        2 -> {
+                            kicker.setText(R.string.clock_mode_word)
+                            val (l1, l2) = com.nothinglauncher.WordClockFormatter.format(now)
+                            headline.text = "$l1 $l2"
+                        }
+                        3 -> {
+                            kicker.text = tz.id.substringAfterLast('/').replace('_', ' ').uppercase(Locale.US)
+                            headline.visibility = View.GONE
+                            clock.timeZone = tz
+                            clock.blinkColon = prefs.showSeconds
+                            clock.visibility = View.VISIBLE
+                            clock.tick()
+                        }
+                        4 -> {
+                            kicker.setText(R.string.clock_mode_matrix)
+                            headline.visibility = View.GONE
+                            clock.timeZone = null
+                            clock.blinkColon = prefs.showSeconds
+                            clock.visibility = View.VISIBLE
+                            clock.tick()
+                        }
+                        else -> {
+                            kicker.setText(R.string.local_time)
+                            headline.visibility = View.GONE
+                            if (editorialClock != null) {
+                                editorialClock.blinkColon = prefs.showSeconds
+                                editorialClock.visibility = View.VISIBLE
+                                editorialClock.tick()
+                            } else {
+                                clock.timeZone = null
+                                clock.visibility = View.VISIBLE
+                                clock.tick()
+                            }
+                        }
                     }
-                    val now = Calendar.getInstance()
-                    sub.text = DateFormat.format(
+                    val dateFmt = java.text.SimpleDateFormat(
                         DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMd"),
-                        now
-                    )
+                        Locale.getDefault()
+                    ).apply { timeZone = tz }
+                    sub.text = dateFmt.format(now.time)
                 }
                 "WEATHER" -> {
                     val w = WeatherRepository.cached(prefs)
@@ -139,7 +232,7 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                     kicker.setText(R.string.battery)
                     headline.visibility = View.GONE
                     battery.visibility = View.VISIBLE
-                    sub.text = if (battery.charging) "Charging" else "Battery level"
+                    sub.setText(if (battery.charging) R.string.charging else R.string.battery_widget)
                 }
                 "FOCUS" -> {
                     val snap = FocusTimerRepository.snapshot(ctx)
@@ -171,9 +264,11 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                     .setInterpolator(DecelerateInterpolator())
                     .start()
             } else {
+                stage.animate().cancel()
                 stage.alpha = 1f
                 stage.translationY = 0f
             }
+            syncTickers()
         }
 
         fun stepPage(delta: Int) {
@@ -182,6 +277,10 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
             prefs.bentoStackPage = next
             Tactile.tick(root)
             bind(if (delta >= 0) 1 else -1)
+        }
+
+        battery.onStateChanged = { _, _ ->
+            if (root.isAttachedToWindow && currentPageKey() == "BATTERY") bind(0)
         }
 
         val slop = ViewConfiguration.get(ctx).scaledTouchSlop.toFloat()
@@ -205,12 +304,19 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                         stepPage(if (dy < 0f) 1 else -1)
                         true
                     } else {
-                        false
+                        swiped
                     }
                 }
                 MotionEvent.ACTION_UP -> {
                     v.parent?.requestDisallowInterceptTouchEvent(false)
-                    if (!swiped) false else true
+                    val handled = swiped
+                    swiped = false
+                    handled
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                    swiped = false
+                    false
                 }
                 else -> false
             }
@@ -221,13 +327,13 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                 "CLOCK" -> Intents.openAlarms(it.context, it)
                 "WEATHER" -> {
                     Tactile.tick(it)
-                    WeatherRepository.refresh(ctx, prefs, force = true) { if (root.isAttachedToWindow) bind() }
+                    WeatherRepository.refresh(ctx, prefs, force = true) { if (root.isAttachedToWindow) bind(0) }
                 }
                 "BATTERY" -> Intents.openBatterySettings(it.context, it)
                 "FOCUS" -> {
                     Tactile.confirm(it)
                     FocusTimerRepository.toggleStartPause(ctx)
-                    bind()
+                    bind(0)
                 }
                 else -> stepPage(1)
             }
@@ -242,34 +348,57 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                 NothingPrefs.K_HOME_MODE,
                 NothingPrefs.K_AUTO_SCHEDULE_MODES,
                 NothingPrefs.K_ULTRA_ECO,
+                NothingPrefs.K_BENTO_PAGE,
                 "show_seconds",
                 "v13_clock_face",
-                "v17_bento_pages" -> if (root.isAttachedToWindow) bind()
+                "v13_world_zone",
+                "v17_bento_pages" -> if (root.isAttachedToWindow) bind(0)
             }
         }
-        val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
-        val weatherListener: (WeatherRepository.Weather?) -> Unit = { if (root.isAttachedToWindow) bind() }
-        val timerListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
+        val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind(0) }
+        val weatherListener: (WeatherRepository.Weather?) -> Unit = { if (root.isAttachedToWindow) bind(0) }
+        val timerListener: () -> Unit = { if (root.isAttachedToWindow) bind(0) }
 
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                prefs.addListener(prefListener)
-                AccentTheme.addThemeListener(themeListener)
-                WeatherRepository.addListener(prefs, weatherListener)
-                FocusTimerRepository.addListener(timerListener)
-                bind()
+        val wrapper = LifecycleFrameLayout(ctx) { visible ->
+            surfaceVisible = visible
+            if (visible) {
+                if (currentPageKey() == "WEATHER") {
+                    WeatherRepository.refresh(ctx, prefs, force = false) { if (root.isAttachedToWindow) bind(0) }
+                }
+                bind(0)
+            } else {
+                syncTickers()
             }
+        }.apply {
+            addView(root)
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    prefs.addListener(prefListener)
+                    AccentTheme.addThemeListener(themeListener)
+                    WeatherRepository.addListener(prefs, weatherListener)
+                    FocusTimerRepository.addListener(timerListener)
+                    WeatherRepository.refresh(ctx, prefs, force = false) { if (root.isAttachedToWindow) bind(0) }
+                    bind(0)
+                }
 
-            override fun onViewDetachedFromWindow(v: View) {
-                prefs.removeListener(prefListener)
-                AccentTheme.removeThemeListener(themeListener)
-                WeatherRepository.removeListener(weatherListener)
-                FocusTimerRepository.removeListener(timerListener)
-            }
-        })
+                override fun onViewDetachedFromWindow(v: View) {
+                    surfaceVisible = false
+                    focusTicking = false
+                    minuteTicking = false
+                    handler.removeCallbacks(focusTicker)
+                    handler.removeCallbacks(minuteTicker)
+                    stage.animate().cancel()
+                    prefs.removeListener(prefListener)
+                    AccentTheme.removeThemeListener(themeListener)
+                    WeatherRepository.removeListener(weatherListener)
+                    FocusTimerRepository.removeListener(timerListener)
+                }
+            })
+        }
+        com.nothinglauncher.DayRolloverWatcher.attach(root) { bind(0) }
 
-        bind()
-        return root
+        bind(0)
+        return wrapper
     }
 
     companion object {

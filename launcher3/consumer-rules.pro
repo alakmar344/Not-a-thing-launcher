@@ -8,5 +8,5 @@
 # referenced), and every in-process widget silently fails to load. Keep the class, its name, and
 # exactly that constructor; everything else in it can still be shrunk/optimized.
 -keep class * implements com.android.systemui.plugins.CustomWidgetPlugin {
-    <init>(android.content.Context);
+    public <init>(android.content.Context);
 }
