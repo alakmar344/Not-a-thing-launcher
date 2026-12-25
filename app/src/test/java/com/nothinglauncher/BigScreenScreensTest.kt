@@ -279,7 +279,17 @@ class FoldableCoverScreensTest {
 
     @Test
     fun shortLandscapeCustomize() {
-        val root = LayoutInflater.from(paparazzi.context).inflate(R.layout.sheet_customize, null)
+        val ctx = paparazzi.context
+        val root = LayoutInflater.from(ctx).inflate(R.layout.sheet_customize, null)
+        fun bindTile(id: Int, iconRes: Int, labelRes: Int) {
+            val tile = root.findViewById<View>(id) ?: return
+            tile.findViewById<android.widget.ImageView>(R.id.tileIcon)?.setImageResource(iconRes)
+            tile.findViewById<TextView>(R.id.tileLabel)?.setText(labelRes)
+        }
+        bindTile(R.id.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper)
+        bindTile(R.id.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets)
+        bindTile(R.id.tileShare, R.drawable.ic_share, R.string.nt_tile_share)
+        bindTile(R.id.tileSettings, R.drawable.ic_tune, R.string.nt_tile_preferences)
         paparazzi.snapshot(root)
     }
 }
