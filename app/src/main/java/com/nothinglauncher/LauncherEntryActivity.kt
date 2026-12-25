@@ -121,26 +121,36 @@ class LauncherEntryActivity : AppCompatActivity() {
         bindAccentStrip()
         refreshStatus()
         refreshMiniPreview()
-        SetupBackupManager.handleIncomingSetupUri(this, intent?.data) {
-            appliedPresetIndex = detectActivePresetIndex()
-            applyEntryBackdrop()
-            buildPresets()
-            bindAccentStrip()
-            refreshStatus()
-            refreshMiniPreview()
+        if (savedInstanceState == null && intent?.action == Intent.ACTION_VIEW) {
+            if (SetupBackupManager.handleIncomingSetupUri(this, intent.data) {
+                    appliedPresetIndex = detectActivePresetIndex()
+                    applyEntryBackdrop()
+                    buildPresets()
+                    bindAccentStrip()
+                    refreshStatus()
+                    refreshMiniPreview()
+                }
+            ) {
+                intent.data = null
+            }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        SetupBackupManager.handleIncomingSetupUri(this, intent.data) {
-            appliedPresetIndex = detectActivePresetIndex()
-            applyEntryBackdrop()
-            buildPresets()
-            bindAccentStrip()
-            refreshStatus()
-            refreshMiniPreview()
+        if (intent.action == Intent.ACTION_VIEW) {
+            if (SetupBackupManager.handleIncomingSetupUri(this, intent.data) {
+                    appliedPresetIndex = detectActivePresetIndex()
+                    applyEntryBackdrop()
+                    buildPresets()
+                    bindAccentStrip()
+                    refreshStatus()
+                    refreshMiniPreview()
+                }
+            ) {
+                intent.data = null
+            }
         }
     }
 
@@ -178,10 +188,16 @@ class LauncherEntryActivity : AppCompatActivity() {
 
     private fun applyEntryBackdrop() {
         val scroll = findViewById<View>(R.id.entryScroll) ?: return
-        if (NothingPrefs.get(this).background == NothingPrefs.Background.BLACK) {
+        val bg = NothingPrefs.get(this).background
+        if (bg == NothingPrefs.Background.BLACK) {
             scroll.setBackgroundColor(getColor(R.color.nothing_bg))
         } else {
             scroll.background = DotGridDrawable.forTier(this)
+        }
+        val lightBars = !LiquidGlassDrawable.isNight(this) && bg != NothingPrefs.Background.BLACK
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
         }
     }
 
@@ -508,14 +524,18 @@ class LauncherEntryActivity : AppCompatActivity() {
                     )
                 })
                 setBackgroundResource(R.drawable.fg_ripple_card)
-                isClickable = !cap.granted
-                isFocusable = !cap.granted
-                if (!cap.granted) Tactile.press(this, 0.985f)
-                setOnClickListener {
-                    if (!cap.granted) {
+                if (!cap.granted) {
+                    isClickable = true
+                    isFocusable = true
+                    Tactile.press(this, 0.985f)
+                    setOnClickListener {
                         Tactile.tick(it)
                         cap.onGrant()
                     }
+                } else {
+                    setOnClickListener(null)
+                    isClickable = false
+                    isFocusable = false
                 }
             }
             container.addView(row)

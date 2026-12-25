@@ -1,8 +1,8 @@
 package com.nothinglauncher
 
 import android.content.Context
-import java.text.SimpleDateFormat
-import java.util.Date
+import android.os.Handler
+import android.os.Looper
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 
@@ -26,6 +26,7 @@ object FocusTimerRepository {
 
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private val sessionLock = Any()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var autoSoundStartedByTimer = false
@@ -80,7 +81,13 @@ object FocusTimerRepository {
 
     fun addListener(listener: () -> Unit) { listeners += listener }
     fun removeListener(listener: () -> Unit) { listeners -= listener }
-    private fun notifyListeners() { listeners.forEach { it() } }
+    private fun notifyListeners() {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            listeners.forEach { it() }
+        } else {
+            mainHandler.post { listeners.forEach { it() } }
+        }
+    }
 
     fun snapshot(context: Context, nowMs: Long = System.currentTimeMillis()): State {
         val p = NothingPrefs.get(context)
@@ -99,12 +106,12 @@ object FocusTimerRepository {
             return State(true, p.timerRunning, text, progress, false, 0, sessions, focusMins)
         }
 
-        val duration = p.timerDurationMs
+        val duration = p.timerDurationMs.coerceAtLeast(60_000L)
         val rem: Long
         var justCompleted = false
         synchronized(sessionLock) {
             rem = if (p.timerRunning) {
-                (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
+                (p.timerEndAtMs - nowMs).coerceIn(0L, duration)
             } else {
                 p.timerRemainingMs.coerceIn(0L, duration)
             }
@@ -119,8 +126,15 @@ object FocusTimerRepository {
         }
         if (justCompleted) {
             com.nothinglauncher.core.TactileEngine.play(context, com.nothinglauncher.core.TactileEngine.Cue.FOCUS_BELL)
-            PipInteractions.notifyCelebrate()
-            notifyListeners()
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                PipInteractions.notifyCelebrate()
+                listeners.forEach { it() }
+            } else {
+                mainHandler.post {
+                    PipInteractions.notifyCelebrate()
+                    listeners.forEach { it() }
+                }
+            }
         }
         val totalSec = ((rem + 999L) / 1000L).toInt()
         val mins = totalSec / 60
@@ -181,7 +195,7 @@ object FocusTimerRepository {
                 }
             } else {
                 if (p.timerRunning) {
-                    p.timerRemainingMs = (p.timerEndAtMs - nowMs).coerceAtLeast(0L)
+                    p.timerRemainingMs = (p.timerEndAtMs - nowMs).coerceIn(0L, p.timerDurationMs.coerceAtLeast(60_000L))
                     p.timerRunning = false
                     stopAutoSoundIfOwned()
                 } else {
@@ -214,12 +228,14 @@ object FocusTimerRepository {
     }
 
     private fun applyPresetMinutes(p: NothingPrefs, minutes: Int) {
-        p.timerStopwatchMode = false
-        p.timerRunning = false
-        stopAutoSoundIfOwned()
-        p.timerDurationMs = minutes.coerceIn(1, 180) * 60_000L
-        p.timerRemainingMs = p.timerDurationMs
-        p.timerEndAtMs = 0L
+        synchronized(sessionLock) {
+            p.timerStopwatchMode = false
+            p.timerRunning = false
+            stopAutoSoundIfOwned()
+            p.timerDurationMs = minutes.coerceIn(1, 180) * 60_000L
+            p.timerRemainingMs = p.timerDurationMs
+            p.timerEndAtMs = 0L
+        }
         notifyListeners()
     }
 
@@ -246,11 +262,13 @@ object FocusTimerRepository {
 
     fun toggleMode(context: Context) {
         val p = NothingPrefs.get(context)
-        p.timerRunning = false
-        stopAutoSoundIfOwned()
-        p.timerStopwatchMode = !p.timerStopwatchMode
-        if (!p.timerStopwatchMode && p.timerRemainingMs <= 0L) {
-            p.timerRemainingMs = p.timerDurationMs
+        synchronized(sessionLock) {
+            p.timerRunning = false
+            stopAutoSoundIfOwned()
+            p.timerStopwatchMode = !p.timerStopwatchMode
+            if (!p.timerStopwatchMode && p.timerRemainingMs <= 0L) {
+                p.timerRemainingMs = p.timerDurationMs
+            }
         }
         notifyListeners()
     }

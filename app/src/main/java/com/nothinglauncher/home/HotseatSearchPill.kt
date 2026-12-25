@@ -37,8 +37,8 @@ class HotseatSearchPill @JvmOverloads constructor(
 
     private var glassBg: LiquidGlassDrawable? = null
     private var lastGlassNight: Boolean? = null
-    private val timerListener: () -> Unit = { if (isAttachedToWindow) refreshAccent() }
-    private val soundListener: (FocusSoundEngine.Profile) -> Unit = { if (isAttachedToWindow) refreshAccent() }
+    private val timerListener: () -> Unit = { post { if (isAttachedToWindow) refreshAccent() } }
+    private val soundListener: (FocusSoundEngine.Profile) -> Unit = { post { if (isAttachedToWindow) refreshAccent() } }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -124,8 +124,10 @@ class HotseatSearchPill @JvmOverloads constructor(
                 mascot.syncFromPrefs(context)
                 val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                 val isLate = prefs.nightDimDots && (hour >= 22 || hour < 6)
+                val effMode = com.nothinglauncher.mindful.FocusModes.resolveEffectiveMode(prefs)
                 mascot.mood = when {
-                    prefs.focusMode || timerRunning -> MascotView.Mood.FOCUS
+                    effMode == com.nothinglauncher.mindful.FocusModes.HomeMode.DEEP_WORK ||
+                        prefs.focusMode || timerRunning -> MascotView.Mood.FOCUS
                     FocusSoundEngine.isPlaying() -> MascotView.Mood.JAMMING
                     isLate -> MascotView.Mood.SLEEPY
                     HabitMatrixWidget.isDoneToday(prefs) -> MascotView.Mood.HAPPY
@@ -176,20 +178,24 @@ class HotseatSearchPill @JvmOverloads constructor(
     }
 
     private fun openDrawer(search: Boolean) {
-        val launcher = Launcher.getLauncher(context)
+        val launcher = try {
+            Launcher.getLauncher(context)
+        } catch (_: RuntimeException) {
+            return
+        }
         launcher.stateManager.goToState(LauncherState.ALL_APPS)
         if (search) {
             val edit = launcher.appsView.searchUiManager.editText ?: return
-            // With ALL_APPS_GONE_VISIBILITY enabled, EditText may still be GONE on the call frame.
+            // With ALL_APPS_GONE_VISIBILITY enabled, EditText may still be GONE during transition (~500ms).
             var attempts = 0
             val focusWhenReady = object : Runnable {
                 override fun run() {
-                    if (launcher.isInState(LauncherState.NORMAL)) return
+                    if (!edit.isAttachedToWindow || launcher.isInState(LauncherState.NORMAL)) return
                     if (edit.isShown) {
                         edit.requestFocus()
                         edit.showKeyboard()
-                    } else if (attempts++ < 6) {
-                        edit.postOnAnimation(this)
+                    } else if (attempts++ < 15) {
+                        edit.postDelayed(this, 32L)
                     }
                 }
             }

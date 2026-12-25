@@ -134,7 +134,10 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
 
     private val animator = object : Runnable {
         override fun run() {
-            if (!running) return
+            if (!running || !VisualTier.motionAllowed(context)) {
+                running = false
+                return
+            }
             val step = if (isAudioActive) 0.16f else if (timerRunning) 0.08f else 0.045f
             phase = (phase + step) % (Math.PI.toFloat() * 200f)
             if (rippleActive) {
@@ -167,6 +170,10 @@ class GlyphMatrixCanvasView @JvmOverloads constructor(
         if (event.actionMasked == MotionEvent.ACTION_DOWN && width > 0 && height > 0) {
             Tactile.tick(this)
             triggerRipple(event.x / width.toFloat(), event.y / height.toFloat())
+            return true
+        }
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            performClick()
             return true
         }
         return super.onTouchEvent(event)

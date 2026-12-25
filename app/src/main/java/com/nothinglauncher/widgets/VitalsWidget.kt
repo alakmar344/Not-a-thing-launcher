@@ -30,6 +30,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context
+        val appCtx = ctx.applicationContext ?: ctx
         val root = LayoutInflater.from(ctx).inflate(R.layout.widget_vitals, host, false)
         val dot = root.findViewById<View>(R.id.vitalsDot)
         val label = root.findViewById<TextView>(R.id.vitalsLabel)
@@ -44,7 +45,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
             val sc = AccentTheme.surfaceColors(ctx, "vitals", defaultLight = false)
             label.setTextColor(sc.textSecondary)
             footer.setTextColor(sc.textSecondary)
-            ring.accentColor = AccentTheme.accentColor(ctx)
+            ring.accentColor = AccentTheme.accentColorFor(ctx, sc)
             ring.applySurfaceColors(sc)
             AccentTheme.tintDot(dot, ctx)
             when (mode) {
@@ -98,45 +99,72 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        root.setOnClickListener {
+        val cycleClick = View.OnClickListener {
             Tactile.tick(it)
-            if (mode == 3 && !HardwareControlRepository.hasUsageAccess(ctx)) {
-                Intents.start(ctx, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), it)
-                return@setOnClickListener
-            }
             mode = (mode + 1) % 4
             bind()
         }
         footer.setOnClickListener {
             Tactile.tick(it)
             val intent = when (mode) {
+                1 -> Intent(Settings.ACTION_MANAGE_ALL_APPLICATIONS_SETTINGS)
                 2 -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY)
                 3 -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                 else -> Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
             }
             Intents.start(ctx, intent, it)
         }
+        val batReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                if (root.isAttachedToWindow && mode == 2) bind()
+            }
+        }
+        var batRegistered = false
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                stateSub?.unsubscribe()
-                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
-                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
-                ) {
-                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
-                }
+        val wrapper = LifecycleFrameLayout(ctx) { visible ->
+            if (visible && !batRegistered) {
+                try {
+                    androidx.core.content.ContextCompat.registerReceiver(
+                        appCtx,
+                        batReceiver,
+                        android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                    )
+                    batRegistered = true
+                } catch (_: Throwable) {}
                 bind()
+            } else if (!visible && batRegistered) {
+                try { appCtx.unregisterReceiver(batReceiver) } catch (_: Throwable) {}
+                batRegistered = false
             }
+        }.apply {
+            addView(root)
+            setOnClickListener(cycleClick)
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    stateSub?.unsubscribe()
+                    stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                        com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                    ) {
+                        if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                    }
+                    bind()
+                }
 
-            override fun onViewDetachedFromWindow(v: View) {
-                stateSub?.unsubscribe()
-                stateSub = null
-            }
-        })
+                override fun onViewDetachedFromWindow(v: View) {
+                    stateSub?.unsubscribe()
+                    stateSub = null
+                    if (batRegistered) {
+                        try { appCtx.unregisterReceiver(batReceiver) } catch (_: Throwable) {}
+                        batRegistered = false
+                    }
+                }
+            })
+        }
         bind()
-        return root
+        return wrapper
     }
 }

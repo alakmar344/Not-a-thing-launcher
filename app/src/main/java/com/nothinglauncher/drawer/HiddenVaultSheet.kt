@@ -119,7 +119,7 @@ object HiddenVaultSheet {
                     m.mood = if (hidden.isEmpty()) MascotView.Mood.CURIOUS else MascotView.Mood.GUARDIAN
                 }
             }
-            count.text = "${hidden.size} HIDDEN"
+            count.text = context.getString(R.string.nt_vault_count_fmt, hidden.size)
             empty.isVisible = hidden.isEmpty()
             scroll?.layoutParams = scroll?.layoutParams?.apply {
                 height = if (hidden.size > 5) (340 * d).toInt()
@@ -127,27 +127,13 @@ object HiddenVaultSheet {
             }
             if (hidden.isEmpty()) return
 
-            val la = context.getSystemService(LauncherApps::class.java)
             val card = SettingsUi.card(list)
+            val rowsByPkg = LinkedHashMap<String, TextView>(hidden.size)
             for (pkg in hidden) {
-                val activityInfo = try {
-                    la?.getActivityList(pkg, Process.myUserHandle())?.firstOrNull()
-                } catch (_: Throwable) {
-                    null
-                }
-                val compKey = activityInfo?.componentName?.flattenToString()
-                val label = (compKey?.let { prefs.customAppLabels[it] })
-                    ?: activityInfo?.label?.toString()
-                    ?: try {
-                        context.packageManager.getApplicationLabel(
-                            context.packageManager.getApplicationInfo(pkg, 0)
-                        ).toString()
-                    } catch (_: Throwable) {
-                        pkg
-                    }
+                val initialLabel = pkg.substringAfterLast('.').ifBlank { pkg }
                 val rowBinding = SettingsUi.actionRow(
                     card,
-                    label,
+                    initialLabel,
                     context.getString(R.string.vault_tap_actions),
                     trailingIcon = R.drawable.ic_play
                 ) {
@@ -155,6 +141,7 @@ object HiddenVaultSheet {
                     dialog.dismiss()
                     Intents.openApp(context, pkg)
                 }
+                rowsByPkg[pkg] = rowBinding.rowTitle
                 rowBinding.root.setOnLongClickListener {
                     Tactile.confirm(it)
                     prefs.hiddenPackages = prefs.hiddenPackages - pkg
@@ -165,10 +152,12 @@ object HiddenVaultSheet {
                 // Explicit 1-tap unhide chip alongside launch so users don't have to discover long-press.
                 val unhideChip = TextView(context).apply {
                     text = context.getString(R.string.vault_unhide)
-                    textSize = 10f
+                    textSize = 11f
+                    gravity = android.view.Gravity.CENTER
+                    minHeight = (44 * d).toInt()
                     setTextColor(context.getColor(R.color.text_primary))
                     setBackgroundResource(R.drawable.bg_pill_outline)
-                    setPadding((10 * d).toInt(), (5 * d).toInt(), (10 * d).toInt(), (5 * d).toInt())
+                    setPadding((12 * d).toInt(), (8 * d).toInt(), (12 * d).toInt(), (8 * d).toInt())
                     isClickable = true
                     isFocusable = true
                     Tactile.press(this, 0.95f)
@@ -191,6 +180,38 @@ object HiddenVaultSheet {
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         ).apply { marginEnd = (8 * d).toInt() }
                     )
+                }
+            }
+
+            val appCtx = context.applicationContext ?: context
+            val dialogRef = WeakReference(dialog)
+            val labelsSnapshot = prefs.customAppLabels
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val la = appCtx.getSystemService(LauncherApps::class.java)
+                val resolvedLabels = HashMap<String, String>(hidden.size)
+                for (pkg in hidden) {
+                    val activityInfo = try {
+                        la?.getActivityList(pkg, Process.myUserHandle())?.firstOrNull()
+                    } catch (_: Throwable) {
+                        null
+                    }
+                    val compKey = activityInfo?.componentName?.flattenToString()
+                    resolvedLabels[pkg] = (compKey?.let { labelsSnapshot[it] })
+                        ?: activityInfo?.label?.toString()
+                        ?: try {
+                            appCtx.packageManager.getApplicationLabel(
+                                appCtx.packageManager.getApplicationInfo(pkg, 0)
+                            ).toString()
+                        } catch (_: Throwable) {
+                            pkg
+                        }
+                }
+                com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                    val dlg = dialogRef.get() ?: return@execute
+                    if (!dlg.isShowing) return@execute
+                    resolvedLabels.forEach { (pkg, label) ->
+                        rowsByPkg[pkg]?.text = label
+                    }
                 }
             }
         }

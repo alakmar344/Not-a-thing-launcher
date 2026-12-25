@@ -568,7 +568,8 @@ class MascotView @JvmOverloads constructor(
             }
 
             // Re-check visibility/alpha inside the runnable so occluded or faded hosts drop straight to 0 fps.
-            if (!HomeSurfaceVisibility.isActive(this@MascotView) || alpha <= 0.01f) {
+            val parentAlpha = (parent as? View)?.alpha ?: 1f
+            if (!HomeSurfaceVisibility.isActive(this@MascotView) || alpha <= 0.01f || parentAlpha <= 0.01f) {
                 running = false
                 blinking = false
                 blinkFactor = 0f
@@ -774,7 +775,8 @@ class MascotView @JvmOverloads constructor(
                     if (downOnAntenna && onAntennaTap != null) {
                         reactAntennaPoke()
                         onAntennaTap?.invoke()
-                    } else if (downOnAntenna && event.y < h * 0.28f && tapComboCount == 0) {
+                    } else if (downOnAntenna && event.y < h * 0.28f && (tapComboCount == 0 || SystemClock.uptimeMillis() - lastTapMs > 700L)) {
+                        tapComboCount = 0
                         reactAntennaPoke()
                         onMascotTap?.invoke()
                     } else {
@@ -944,8 +946,10 @@ class MascotView @JvmOverloads constructor(
         Reaction.CHEEK_BLUSH -> 1350L
     }
 
+    private fun canEmitCue(): Boolean = interactive && isAttachedToWindow && isShown
+
     fun reactTap() {
-        if (interactive) {
+        if (canEmitCue()) {
             Tactile.tick(this)
             PipChirpEngine.play(context, PipChirpEngine.Chirp.HAPPY)
         }
@@ -955,7 +959,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactDoubleTap() {
-        if (interactive) {
+        if (canEmitCue()) {
             Tactile.confirm(this)
             PipChirpEngine.play(context, PipChirpEngine.Chirp.LOVE)
         }
@@ -964,13 +968,13 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactLongPress() {
-        if (interactive) Tactile.confirm(this)
+        if (canEmitCue()) Tactile.confirm(this)
         triggerReaction(Reaction.SMART_AHA)
         playBounce(startVal = 0.8f, startVel = -2.6f, wobbleTarget = 0f)
     }
 
     fun reactPet() {
-        if (interactive) {
+        if (canEmitCue()) {
             Tactile.tick(this)
             PipChirpEngine.play(context, PipChirpEngine.Chirp.LOVE)
         }
@@ -979,7 +983,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactAntennaPoke() {
-        if (interactive) {
+        if (canEmitCue()) {
             Tactile.confirm(this)
             PipChirpEngine.play(context, PipChirpEngine.Chirp.PING)
         }
@@ -989,7 +993,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactFlip() {
-        if (interactive) {
+        if (canEmitCue()) {
             Tactile.confirm(this)
             PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
         }
@@ -1011,7 +1015,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactDance() {
-        if (interactive) {
+        if (canEmitCue()) {
             Tactile.confirm(this)
             PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
         }
@@ -1599,11 +1603,12 @@ class MascotView @JvmOverloads constructor(
         )
     }
 
+    private val blushHsv = FloatArray(3)
+
     private fun resolveBlushColor(): Int {
-        val hsv = FloatArray(3)
-        Color.colorToHSV(accentColor, hsv)
+        Color.colorToHSV(accentColor, blushHsv)
         val warmRose = 0xFFFF889E.toInt()
-        if (hsv[1] < 0.20f) return warmRose
+        if (blushHsv[1] < 0.20f) return warmRose
         val r = ((Color.red(accentColor) * 0.45f) + (Color.red(warmRose) * 0.55f)).toInt()
         val g = ((Color.green(accentColor) * 0.35f) + (Color.green(warmRose) * 0.65f)).toInt()
         val b = ((Color.blue(accentColor) * 0.35f) + (Color.blue(warmRose) * 0.65f)).toInt()
@@ -1963,8 +1968,8 @@ class MascotView @JvmOverloads constructor(
         if (size >= 34f * density && (em == Mood.LOVE || em == Mood.EXCITED || em == Mood.HELPING)) {
             val spY = bodyH * 0.415f
             val dotR = (size * 0.017f).coerceIn(1.0f * density, 2.0f * density)
-            cheekPaint.alpha = 185
-            canvas.drawCircle(0f, spY, dotR, cheekPaint)
+            detailAccentPaint.alpha = 185
+            canvas.drawCircle(0f, spY, dotR, detailAccentPaint)
         }
 
         // 4. Recessed Dark Obsidian OLED Visor + Glass Glare

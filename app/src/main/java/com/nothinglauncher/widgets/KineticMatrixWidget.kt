@@ -23,6 +23,7 @@ class KineticMatrixWidget(context: Context) : NothingWidget(context) {
     override val spanY = 2
     override val minSpanX = 2
     override val minSpanY = 2
+    override val autoPressTiles = false
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context
@@ -35,9 +36,9 @@ class KineticMatrixWidget(context: Context) : NothingWidget(context) {
 
         fun bind() {
             val mode = KineticMatrixView.Mode.fromPref(prefs.kineticMode)
-            val accent = AccentTheme.accentColor(ctx)
             AccentTheme.applyWidgetSurface(root, ctx, "kinetic", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "kinetic", defaultLight = false)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
             AccentTheme.tintDot(dot, ctx)
             hint.setTextColor(sc.textSecondary)
             modePill.setTextColor(sc.textPrimary)

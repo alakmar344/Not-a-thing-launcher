@@ -43,6 +43,11 @@ DISALLOWED_UNDESUGARED_METHODS = {
     ('Ljava/util/Map;', 'of'),
     ('Ljava/util/Map;', 'ofEntries'),
     ('Ljava/util/Map;', 'copyOf'),
+    ('Ljava/util/Optional;', 'isEmpty'),
+    ('Ljava/util/Objects;', 'requireNonNullElse'),
+    ('Ljava/util/Objects;', 'requireNonNullElseGet'),
+    ('Ljava/nio/file/Files;', 'readString'),
+    ('Ljava/nio/file/Files;', 'writeString'),
 }
 
 
@@ -58,7 +63,9 @@ def _uleb(d, o):
 
 
 def parse_dex(d):
-    """Returns {class_name: {'super': name, 'ifaces': [names], 'ctors': {proto}, 'abstract': bool}}."""
+    """Returns {class_name: {'super': name, 'ifaces': [names], 'ctors': {proto}, 'public_ctors': {proto}, 'abstract': bool}}."""
+    if len(d) < 0x70 or d[:4] != b'dex\n':
+        raise ValueError('Invalid DEX header magic or truncated DEX data')
     u4 = lambda o: struct.unpack_from('<I', d, o)[0]
     u2 = lambda o: struct.unpack_from('<H', d, o)[0]
     n_str, o_str = u4(0x38), u4(0x3C)
@@ -99,6 +106,7 @@ def parse_dex(d):
         sup = desc_to_name(typ(sup_idx)) if sup_idx != 0xFFFFFFFF else None
         ifaces = [desc_to_name(t) for t in type_list(u4(base + 12))]
         ctors = set()
+        public_ctors = set()
         fields = set()
         data = u4(base + 24)
         if data:
@@ -124,14 +132,24 @@ def parse_dex(d):
             midx = 0
             for _ in range(dm):
                 diff, o = _uleb(d, o)
-                _acc, o = _uleb(d, o)
+                acc, o = _uleb(d, o)
                 _code, o = _uleb(d, o)
                 midx += diff
-                mbase = o_met + 8 * midx
-                if string(u4(mbase + 4)) == '<init>':
-                    ctors.add(proto_sig(u2(mbase + 2)))
-        out[name] = {'super': sup, 'ifaces': ifaces, 'ctors': ctors, 'fields': fields,
-                     'abstract': bool(flags & 0x400) or bool(flags & 0x200)}
+                if midx < n_met:
+                    mbase = o_met + 8 * midx
+                    if string(u4(mbase + 4)) == '<init>':
+                        sig = proto_sig(u2(mbase + 2))
+                        ctors.add(sig)
+                        if acc & 0x0001:  # ACC_PUBLIC
+                            public_ctors.add(sig)
+        out[name] = {
+            'super': sup,
+            'ifaces': ifaces,
+            'ctors': ctors,
+            'public_ctors': public_ctors,
+            'fields': fields,
+            'abstract': bool(flags & 0x400) or bool(flags & 0x200),
+        }
     undesugared = []
     for midx in range(n_met):
         mbase = o_met + 8 * midx
@@ -169,7 +187,8 @@ def main():
         with zipfile.ZipFile(a.apk) as z:
             blobs += [z.read(n) for n in z.namelist() if re.fullmatch(r'classes\d*\.dex', n)]
     for p in a.dex:
-        blobs.append(open(p, 'rb').read())
+        with open(p, 'rb') as f:
+            blobs.append(f.read())
     if not blobs:
         sys.exit('no dex input')
     classes, undesugared = {}, []
@@ -183,7 +202,7 @@ def main():
     for sig in sorted(set(undesugared)):
         errors.append(f'undesugared API call in release dex (breaks < Android 11/14): {sig}')
 
-    def need(name, ctor, supertype, why):
+    def need(name, ctor, supertype, why, require_public=False):
         nonlocal checked
         checked += 1
         c = classes.get(name)
@@ -192,6 +211,8 @@ def main():
             return
         if ctor not in c['ctors']:
             errors.append(f'{name}: constructor {ctor} stripped ({why}); has {sorted(c["ctors"]) or "none"}')
+        elif require_public and ctor not in c['public_ctors']:
+            errors.append(f'{name}: constructor {ctor} is not ACC_PUBLIC ({why})')
         if supertype and not is_subtype(classes, name, supertype):
             errors.append(f'{name}: no longer a {supertype} ({why})')
 
@@ -231,7 +252,7 @@ def main():
                     errors.append(f'{widget_name}: duplicate entry in R.array.custom_widget_providers')
                     continue
                 seen_widgets.add(widget_name)
-                need(widget_name, CTX_CTOR, CWP, 'R.array.custom_widget_providers')
+                need(widget_name, CTX_CTOR, CWP, 'R.array.custom_widget_providers', require_public=True)
         if widget_count == 0:
             checked += 1
             errors.append('R.array.custom_widget_providers is empty')

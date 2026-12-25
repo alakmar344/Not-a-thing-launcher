@@ -75,7 +75,9 @@ class VaultAuthActivity : Activity() {
         if (requestCode != REQ_CONFIRM) return
         completed = true
         if (resultCode == RESULT_OK) {
-            DeviceAuthGate.completeAuthToken(token)
+            if (!DeviceAuthGate.completeAuthToken(token)) {
+                Toast.makeText(this, R.string.vault_auth_required, Toast.LENGTH_SHORT).show()
+            }
         } else {
             DeviceAuthGate.cancelAuthToken(token)
             Toast.makeText(this, R.string.vault_auth_required, Toast.LENGTH_SHORT).show()

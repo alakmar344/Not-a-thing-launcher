@@ -112,8 +112,8 @@ class V17PolishAndShareTest {
         shadowOf(lm).setLastKnownLocation(LocationManager.NETWORK_PROVIDER, loc)
         val resolved = WeatherRepository.resolveCoarseLocation(context)
         assertNotNull(resolved)
-        assertEquals(51.5074, resolved!!.first, 0.001)
-        assertEquals(-0.1278, resolved.second, 0.001)
+        assertEquals(51.51, resolved!!.first, 0.0001)
+        assertEquals(-0.13, resolved.second, 0.0001)
     }
 
     @Test

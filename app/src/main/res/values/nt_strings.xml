@@ -120,8 +120,8 @@
     <string name="timer_start">Start</string>
     <string name="timer_pause">Pause</string>
     <string name="timer_reset">Reset</string>
-    <string name="timer_tap" translatable="false"></string>
-    <string name="timer_running" translatable="false"></string>
+    <string name="timer_tap">Tap</string>
+    <string name="timer_running">Active</string>
     <string name="timer_done">Done</string>
     <string name="habit_done">✓</string>
     <string name="habit_log">+</string>
@@ -138,7 +138,7 @@
     <string name="steps_label">Steps</string>
     <string name="compass_tap_steps">Steps</string>
     <string name="compass_tap_heading">Compass</string>
-    <string name="copied_fmt">Copied: %s</string>
+    <string name="copied_fmt">Copied: %1$s</string>
     <string name="drawer_mode_grid">Grid</string>
     <string name="drawer_mode_list">List</string>
     <string name="vault_title">Hidden Vault</string>
@@ -296,13 +296,13 @@
     <string name="nt_kinetic_snake">Snake</string>
     <string name="nt_kinetic_hint_gravity">Gravity</string>
     <string name="nt_kinetic_hint_life">Life</string>
-    <string name="nt_kinetic_hint_snake">Score %d</string>
-    <string name="nt_kinetic_hint_snake_over">Game over · %d</string>
+    <string name="nt_kinetic_hint_snake">Score %1$d</string>
+    <string name="nt_kinetic_hint_snake_over">Game over · %1$d</string>
     <string name="nt_digest_title">Notifications</string>
     <string name="nt_digest_empty" translatable="false"></string>
     <string name="nt_digest_grant">Enable notification access</string>
     <string name="nt_digest_grant_sub" translatable="false"></string>
-    <string name="nt_digest_shielded">Focus · %d silenced</string>
+    <string name="nt_digest_shielded">Focus · %1$d silenced</string>
     <string name="nt_sound_off">Sound: Off</string>
     <string name="nt_sound_brown">Brown</string>
     <string name="nt_sound_rain">Rain</string>
@@ -518,7 +518,7 @@
     <string name="nt_pip_greet_evening">Evening wind-down</string>
     <string name="nt_pip_greet_night">Up late tonight</string>
     <string name="nt_pip_whisper_charging">Plugged in · %1$d%%</string>
-    <string name="nt_pip_whisper_charged">100%% charged!</string>
+    <string name="nt_pip_whisper_charged">100% charged!</string>
     <string name="nt_pip_whisper_low_battery">Low power · %1$d%%</string>
     <string name="nt_pip_whisper_media">♪ %1$s</string>
     <string name="nt_pip_whisper_notif">New priority ping</string>
@@ -653,4 +653,12 @@
     <string name="nt_posture_book">Book hinge</string>
     <string name="nt_setting_render_tier">Render tier</string>
     <string name="nt_setting_render_tier_auto">Adapts glow, motion &amp; blur automatically (%1$s)</string>
+
+    <!-- v27.5 Bug Hunt, Accessibility & Polish -->
+    <string name="media_play_cd">Play media</string>
+    <string name="media_pause_cd">Pause media</string>
+    <string name="nt_mindful_no_social_found">No common social apps detected — select apps manually</string>
+    <string name="nt_pip_tap_whisper">Share a quick whisper</string>
+    <string name="nt_pip_tap_focus">Toggle focus timer</string>
+    <string name="nt_vault_count_fmt">%1$d hidden</string>
 </resources>

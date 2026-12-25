@@ -58,7 +58,7 @@ class WeatherDotsView @JvmOverloads constructor(
         letterSpacing = 0.01f
         typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { textPaint.typeface }
         textAlign = Paint.Align.RIGHT
-        alpha = 0x99
+        alpha = 0xC8
     }
     private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_primary)
@@ -83,7 +83,7 @@ class WeatherDotsView @JvmOverloads constructor(
         titlePaint.color = sc.textPrimary
         textPaint.color = sc.textSecondary
         sparkAxisPaint.color = sc.textSecondary
-        sparkAxisPaint.alpha = 0x99
+        sparkAxisPaint.alpha = 0xC8
         invalidate()
     }
 
@@ -187,7 +187,7 @@ class WeatherDotsView @JvmOverloads constructor(
     fun bind(weather: WeatherRepository.Weather?) {
         lastWeather = weather
         if (weather == null) {
-            if (city.isBlank()) city = context.getString(R.string.weather_local)
+            city = context.getString(R.string.weather_local)
             temperature = "--\u00B0"
             condition = context.getString(R.string.weather_unavailable)
             highLow = context.getString(R.string.weather_tap_refresh)
@@ -242,18 +242,25 @@ class WeatherDotsView @JvmOverloads constructor(
 
     private var fitCityKey: String? = null
     private var fitCityMaxW = -1f
-    private var cachedCityFit = 0
+    private var cachedCityText = ""
     private var fitCondKey: String? = null
     private var fitCondMaxW = -1f
-    private var cachedCondFit = 0
+    private var cachedCondText = ""
     private var fitHlKey: String? = null
     private var fitHlMaxW = -1f
-    private var cachedHlFit = 0
+    private var cachedHlText = ""
+
+    private fun ellipsizeToWidth(src: String, paint: Paint, maxW: Float): String {
+        if (src.isEmpty() || maxW <= 0f) return ""
+        val fit = paint.breakText(src, true, maxW, null)
+        return if (fit < src.length && fit > 1) src.substring(0, fit - 1).trimEnd() + "\u2026" else src.substring(0, fit)
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
         val compact = width < height * 1.45f
+        val showSpark = hourlyTemps.size >= 4 && (!compact || height >= 160f * density)
         val padX = (if (compact) 12f else 14f) * density
         val padY = (if (compact) 14f else 16f) * density
 
@@ -261,11 +268,11 @@ class WeatherDotsView @JvmOverloads constructor(
         val cityX = padX
         val maxCityW = (if (compact) width - padX - 28f * density - cityX else width - padX - cityX).coerceAtLeast(0f)
         if (fitCityKey != cityUpper || fitCityMaxW != maxCityW) {
-            cachedCityFit = titlePaint.breakText(cityUpper, true, maxCityW, null)
+            cachedCityText = ellipsizeToWidth(cityUpper, titlePaint, maxCityW)
             fitCityKey = cityUpper
             fitCityMaxW = maxCityW
         }
-        canvas.drawText(cityUpper, 0, cachedCityFit, cityX, padY + 3.5f * density, titlePaint)
+        canvas.drawText(cachedCityText, cityX, padY + 3.5f * density, titlePaint)
 
         // 2. Crisp Plus Jakarta Sans Light hero temperature
         tempPaint.textSize = (if (compact) 32f else 42f) * density
@@ -288,27 +295,33 @@ class WeatherDotsView @JvmOverloads constructor(
             drawConditionIcon(canvas, iconCx, iconCy)
         }
 
-        // 4. Footer: condition + high/low + optional 12h dot sparkline on wide tiles
+        // 4. Footer: condition + high/low + optional 12h dot sparkline on wide or tall tiles
         val footerY = height - 13f * density
-        val leftMaxW = (if (!compact && hourlyTemps.size >= 4) width * 0.48f else (width - padX * 2f)).coerceAtLeast(0f)
+        val leftMaxW = (if (showSpark && !compact) width * 0.48f else (width - padX * 2f)).coerceAtLeast(0f)
+        val condY = if (showSpark && compact) footerY - 50f * density else footerY - 14f * density
+        val hlY = if (showSpark && compact) footerY - 36f * density else footerY
         if (fitCondKey != conditionUpper || fitCondMaxW != leftMaxW) {
-            cachedCondFit = titlePaint.breakText(conditionUpper, true, leftMaxW, null)
+            cachedCondText = ellipsizeToWidth(conditionUpper, titlePaint, leftMaxW)
             fitCondKey = conditionUpper
             fitCondMaxW = leftMaxW
         }
-        canvas.drawText(conditionUpper, 0, cachedCondFit, padX, footerY - 14f * density, titlePaint)
+        canvas.drawText(cachedCondText, padX, condY, titlePaint)
         val shownFooter = displayFooter.ifBlank { highLow }
         if (shownFooter.isNotBlank()) {
             if (fitHlKey != shownFooter || fitHlMaxW != leftMaxW) {
-                cachedHlFit = textPaint.breakText(shownFooter, true, leftMaxW, null)
+                cachedHlText = ellipsizeToWidth(shownFooter, textPaint, leftMaxW)
                 fitHlKey = shownFooter
                 fitHlMaxW = leftMaxW
             }
-            canvas.drawText(shownFooter, 0, cachedHlFit, padX, footerY, textPaint)
+            canvas.drawText(cachedHlText, padX, hlY, textPaint)
         }
 
-        if (!compact && hourlyTemps.size >= 4) {
-            drawSparkline(canvas, width * 0.54f, footerY - 24f * density, width - padX, footerY - 2f * density)
+        if (showSpark) {
+            if (compact) {
+                drawSparkline(canvas, padX, footerY - 26f * density, width - padX, footerY - 2f * density)
+            } else {
+                drawSparkline(canvas, width * 0.54f, footerY - 24f * density, width - padX, footerY - 2f * density)
+            }
         }
     }
 

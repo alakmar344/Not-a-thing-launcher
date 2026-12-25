@@ -58,10 +58,15 @@ class SecondsTickerView @JvmOverloads constructor(
 
     private val ticker = object : Runnable {
         override fun run() {
+            if (!running || !com.nothinglauncher.perf.VisualTier.motionAllowed(context)) {
+                running = false
+                return
+            }
+            cal.timeZone = java.util.TimeZone.getDefault()
             cal.timeInMillis = System.currentTimeMillis()
             val s = cal.get(Calendar.SECOND)
             if (s != second) { second = s; invalidate() }
-            if (running) postDelayed(this, 1000L - System.currentTimeMillis() % 1000L)
+            if (running) postDelayed(this, (1000L - System.currentTimeMillis() % 1000L).coerceAtLeast(100L))
         }
     }
 
@@ -96,7 +101,9 @@ class SecondsTickerView @JvmOverloads constructor(
     }
 
     private fun updateRunning() {
-        val shouldRun = previewSecond == null && com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this)
+        val shouldRun = previewSecond == null &&
+            com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this) &&
+            com.nothinglauncher.perf.VisualTier.motionAllowed(context)
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(ticker)

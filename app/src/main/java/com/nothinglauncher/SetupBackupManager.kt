@@ -27,14 +27,25 @@ object SetupBackupManager {
     const val REQ_EXPORT_BACKUP = 1301
     const val REQ_IMPORT_BACKUP = 1302
 
-    private const val EXPORT_FILENAME = "not-a-thing-v18-setup.json"
+    private const val EXPORT_FILENAME = "not-a-thing-v27.5-setup.json"
     private const val OP_EXPORT = "backup_export"
     private const val OP_IMPORT = "backup_import"
+
+    private val ioExecutor by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+            Thread(r, "nt-backup-io").apply { isDaemon = true }
+        }
+    }
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     private data class PendingExportSpec(
         val includeVault: Boolean,
         val passphrase: CharArray?
-    )
+    ) : DeviceAuthGate.DisposablePayload {
+        override fun dispose() {
+            passphrase?.let { Arrays.fill(it, '\u0000') }
+        }
+    }
 
     internal data class BackupInspection(
         val schemaVersion: Int,
@@ -58,87 +69,97 @@ object SetupBackupManager {
 
     fun applyPreset(context: Context, preset: Preset) {
         val p = NothingPrefs.get(context)
-        when (preset) {
-            Preset.TELEMETRY -> {
-                p.background = NothingPrefs.Background.DOTS
-                p.accentPalette = AccentTheme.Palette.RED
-                p.showSeconds = true
-                p.hideHomeLabels = false
-                p.showSearchPill = true
-                p.drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
-                p.showDrawerRecents = true
-                p.tactileSound = true
-                p.nightDimDots = false
-                p.focusMode = false
-                p.iconShape = NothingPrefs.IconShape.SQUIRCLE
-                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.DARK)
-                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.COLOR)
-            }
-            Preset.MONOLITH -> {
-                p.background = NothingPrefs.Background.BLACK
-                p.accentPalette = AccentTheme.Palette.MONO
-                p.showSeconds = false
-                p.hideHomeLabels = true
-                p.showSearchPill = false
-                p.drawerLayoutMode = NothingPrefs.DrawerLayoutMode.LIST
-                p.showDrawerRecents = false
-                p.tactileSound = false
-                p.nightDimDots = true
-                p.focusMode = true
-                p.iconShape = NothingPrefs.IconShape.CIRCLE
-                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.CONTRAST)
-                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.DOTS)
-            }
-            Preset.COMMAND -> {
-                p.background = NothingPrefs.Background.DOTS
-                p.accentPalette = AccentTheme.Palette.PHOSPHOR
-                p.showSeconds = true
-                p.hideHomeLabels = false
-                p.showSearchPill = true
-                p.drawerLayoutMode = NothingPrefs.DrawerLayoutMode.LIST
-                p.showDrawerRecents = true
-                p.tactileSound = true
-                p.nightDimDots = false
-                p.focusMode = false
-                p.iconShape = NothingPrefs.IconShape.SQUIRCLE
-                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.PAPER)
-                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.MONO)
-            }
-            Preset.STUDIO -> {
-                p.background = NothingPrefs.Background.WALLPAPER
-                p.accentPalette = AccentTheme.Palette.DYNAMIC
-                p.showSeconds = true
-                p.hideHomeLabels = false
-                p.showSearchPill = true
-                p.drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
-                p.showDrawerRecents = true
-                p.tactileSound = true
-                p.nightDimDots = false
-                p.focusMode = false
-                p.iconShape = NothingPrefs.IconShape.SQUIRCLE
-                AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.LIQUID)
-                NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.GLASS)
+        p.editBatch {
+            when (preset) {
+                Preset.TELEMETRY -> {
+                    background = NothingPrefs.Background.DOTS
+                    accentPalette = AccentTheme.Palette.RED
+                    showSeconds = true
+                    hideHomeLabels = false
+                    showSearchPill = true
+                    drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
+                    showDrawerRecents = true
+                    tactileSound = true
+                    nightDimDots = false
+                    focusMode = false
+                    iconShape = NothingPrefs.IconShape.SQUIRCLE
+                    AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.DARK)
+                    NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.COLOR)
+                }
+                Preset.MONOLITH -> {
+                    background = NothingPrefs.Background.BLACK
+                    accentPalette = AccentTheme.Palette.MONO
+                    showSeconds = false
+                    hideHomeLabels = true
+                    showSearchPill = false
+                    drawerLayoutMode = NothingPrefs.DrawerLayoutMode.LIST
+                    showDrawerRecents = false
+                    tactileSound = false
+                    nightDimDots = true
+                    focusMode = true
+                    iconShape = NothingPrefs.IconShape.CIRCLE
+                    AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.CONTRAST)
+                    NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.DOTS)
+                }
+                Preset.COMMAND -> {
+                    background = NothingPrefs.Background.DOTS
+                    accentPalette = AccentTheme.Palette.PHOSPHOR
+                    showSeconds = true
+                    hideHomeLabels = false
+                    showSearchPill = true
+                    drawerLayoutMode = NothingPrefs.DrawerLayoutMode.LIST
+                    showDrawerRecents = true
+                    tactileSound = true
+                    nightDimDots = false
+                    focusMode = false
+                    iconShape = NothingPrefs.IconShape.SQUIRCLE
+                    AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.PAPER)
+                    NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.MONO)
+                }
+                Preset.STUDIO -> {
+                    background = NothingPrefs.Background.WALLPAPER
+                    accentPalette = AccentTheme.Palette.DYNAMIC
+                    showSeconds = true
+                    hideHomeLabels = false
+                    showSearchPill = true
+                    drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
+                    showDrawerRecents = true
+                    tactileSound = true
+                    nightDimDots = false
+                    focusMode = false
+                    iconShape = NothingPrefs.IconShape.SQUIRCLE
+                    AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.LIQUID)
+                    NothingIconLogic.applyStyle(context, NothingPrefs.IconStyle.GLASS)
+                }
             }
         }
     }
 
     fun launchExport(activity: Activity) {
-        com.nothinglauncher.security.DeviceAuthGate.authenticate(
+        val actRef = java.lang.ref.WeakReference(activity)
+        val open: () -> Unit = {
+            actRef.get()?.takeIf { !it.isFinishing && !it.isDestroyed }?.let { showExportOptionsDialog(it) }
+        }
+        DeviceAuthGate.authenticate(
             context = activity,
             title = activity.getString(R.string.nt_export_lock_title),
             subtitle = activity.getString(R.string.nt_export_lock_sub),
-            onSuccess = { showExportOptionsDialog(activity) },
-            onUnsecured = { showExportOptionsDialog(activity) }
+            onSuccess = open,
+            onUnsecured = open
         )
     }
 
     fun launchImport(activity: Activity) {
-        com.nothinglauncher.security.DeviceAuthGate.authenticate(
+        val actRef = java.lang.ref.WeakReference(activity)
+        val open: () -> Unit = {
+            actRef.get()?.takeIf { !it.isFinishing && !it.isDestroyed }?.let { startLockedImportPicker(it) }
+        }
+        DeviceAuthGate.authenticate(
             context = activity,
             title = activity.getString(R.string.nt_import_lock_title),
             subtitle = activity.getString(R.string.nt_import_lock_sub),
-            onSuccess = { startLockedImportPicker(activity) },
-            onUnsecured = { startLockedImportPicker(activity) }
+            onSuccess = open,
+            onUnsecured = open
         )
     }
 
@@ -166,16 +187,11 @@ object SetupBackupManager {
         }
         return when (requestCode) {
             REQ_EXPORT_BACKUP -> {
-                val ok = handleLockedExportResult(activity, uri)
-                Toast.makeText(
-                    activity,
-                    if (ok) R.string.nt_backup_exported else R.string.nt_backup_failed,
-                    Toast.LENGTH_SHORT
-                ).show()
+                handleLockedExportResultAsync(activity, uri)
                 true
             }
             REQ_IMPORT_BACKUP -> {
-                handleLockedImportResult(activity, uri, onRestored)
+                handleLockedImportResultAsync(activity, uri, onRestored)
                 true
             }
             else -> false
@@ -185,12 +201,22 @@ object SetupBackupManager {
     private fun clearPendingExport() {
         val tok = activeExportToken.also { activeExportToken = null }
         val payload = DeviceAuthGate.revokeActionGrant(tok) as? PendingExportSpec
-        payload?.passphrase?.let { Arrays.fill(it, '\u0000') }
+        payload?.dispose()
     }
 
     private fun clearPendingImport() {
         val tok = activeImportToken.also { activeImportToken = null }
         DeviceAuthGate.revokeActionGrant(tok)
+    }
+
+    private fun hardenPassphraseField(editText: EditText) {
+        editText.inputType = InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_VARIATION_PASSWORD or
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        editText.imeOptions = editText.imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            editText.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        }
     }
 
     private fun showExportOptionsDialog(activity: Activity) {
@@ -216,6 +242,7 @@ object SetupBackupManager {
         })
 
         var includeVault = false
+        var handedOffToPicker = false
         val dialog = Sheets.create(activity, container)
         DeviceAuthGate.applySecureWindow(dialog)
 
@@ -256,7 +283,7 @@ object SetupBackupManager {
         }
         fun passField(hintRes: Int) = EditText(activity).apply {
             setHint(hintRes)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            hardenPassphraseField(this)
             setBackgroundResource(R.drawable.bg_tile_dark)
             setTextColor(activity.getColor(R.color.text_primary))
             setHintTextColor(activity.getColor(R.color.text_tertiary))
@@ -269,7 +296,7 @@ object SetupBackupManager {
         val etPass = passField(R.string.nt_export_passphrase_hint)
         val etConfirm = passField(R.string.nt_export_passphrase_confirm)
         val errorView = TextView(activity).apply {
-            setTextColor(0xFFD71921.toInt())
+            setTextColor(activity.getColor(R.color.nothing_red))
             textSize = 12f
             visibility = View.GONE
         }
@@ -277,6 +304,12 @@ object SetupBackupManager {
         passBox.addView(etConfirm)
         passBox.addView(errorView)
         container.addView(passBox)
+
+        dialog.setOnDismissListener {
+            etPass.text?.clear()
+            etConfirm.text?.clear()
+            if (!handedOffToPicker) clearPendingExport()
+        }
 
         fun syncSelection() {
             optSetup.setBackgroundResource(if (!includeVault) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
@@ -309,12 +342,7 @@ object SetupBackupManager {
             setTextColor(activity.getColor(R.color.text_secondary))
             setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
             Tactile.press(this)
-            setOnClickListener {
-                etPass.text?.clear()
-                etConfirm.text?.clear()
-                clearPendingExport()
-                dialog.dismiss()
-            }
+            setOnClickListener { dialog.dismiss() }
         }
         val btnContinue = TextView(activity).apply {
             setText(R.string.nt_export_continue)
@@ -347,6 +375,7 @@ object SetupBackupManager {
                 }
                 clearPendingExport()
                 activeExportToken = DeviceAuthGate.mintActionGrant(OP_EXPORT, spec)
+                handedOffToPicker = true
                 dialog.dismiss()
 
                 val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -389,44 +418,66 @@ object SetupBackupManager {
         }
     }
 
-    private fun handleLockedExportResult(activity: Activity, uri: Uri): Boolean {
+    private fun handleLockedExportResultAsync(activity: Activity, uri: Uri) {
         val tok = activeExportToken.also { activeExportToken = null }
         val (granted, payload) = DeviceAuthGate.consumeActionGrant(tok, OP_EXPORT)
         val spec = payload as? PendingExportSpec
         if (!granted || spec == null) {
-            spec?.passphrase?.let { Arrays.fill(it, '\u0000') }
-            return false
+            spec?.dispose()
+            Toast.makeText(activity, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
+            return
         }
-        val pass = spec.passphrase
-        return try {
-            writeBackupToUri(activity, uri, if (spec.includeVault) pass else null)
-        } finally {
-            if (pass != null) Arrays.fill(pass, '\u0000')
+        val appCtx = activity.applicationContext ?: activity
+        val actRef = java.lang.ref.WeakReference(activity)
+        ioExecutor.execute {
+            val ok = try {
+                writeBackupToUri(appCtx, uri, if (spec.includeVault) spec.passphrase else null)
+            } finally {
+                spec.dispose()
+            }
+            mainHandler.post {
+                val target = actRef.get()
+                val toastCtx = if (target != null && !target.isFinishing && !target.isDestroyed) target else appCtx
+                Toast.makeText(
+                    toastCtx,
+                    if (ok) R.string.nt_backup_exported else R.string.nt_backup_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 
-    private fun handleLockedImportResult(activity: Activity, uri: Uri, onRestored: () -> Unit) {
+    private fun handleLockedImportResultAsync(activity: Activity, uri: Uri, onRestored: () -> Unit) {
         val tok = activeImportToken.also { activeImportToken = null }
         val (granted, _) = DeviceAuthGate.consumeActionGrant(tok, OP_IMPORT)
         if (!granted) {
             Toast.makeText(activity, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
             return
         }
-        val raw = readBoundedBackupText(activity, uri)
-        val inspection = raw?.let { inspectBackup(it) }
-        if (raw == null || inspection == null) {
-            Toast.makeText(activity, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
-            return
+        val appCtx = activity.applicationContext ?: activity
+        val actRef = java.lang.ref.WeakReference(activity)
+        ioExecutor.execute {
+            val raw = readBoundedBackupText(appCtx, uri)
+            val inspection = raw?.let { inspectBackup(it) }
+            mainHandler.post {
+                val act = actRef.get() ?: return@post
+                if (act.isFinishing || act.isDestroyed) return@post
+                if (raw == null || inspection == null) {
+                    Toast.makeText(act, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
+                } else {
+                    showAcceptDataDialog(act, raw, inspection, onRestored)
+                }
+            }
         }
-        showAcceptDataDialog(activity, raw, inspection, onRestored)
     }
 
     internal fun inspectBackup(raw: String): BackupInspection? {
-        if (raw.length > MAX_BACKUP_BYTES) return null
+        if (raw.length > MAX_BACKUP_BYTES || !NothingPrefs.isSafeJsonDepth(raw)) return null
         return try {
             val o = JSONObject(raw)
-            val version = o.optInt("version", -1)
+            val version = o.opt("version") as? Int ?: return null
             if (version !in 1..1000) return null
+            if (o.has("encryptedVault") && o.optJSONObject("encryptedVault") == null) return null
             val hasEncVault = o.optJSONObject("encryptedVault") != null
             val legacyCount = o.optJSONArray("hiddenPackages")?.length() ?: 0
             BackupInspection(
@@ -434,7 +485,7 @@ object SetupBackupManager {
                 hasEncryptedVault = hasEncVault,
                 hasLegacyPlaintextHidden = !hasEncVault && legacyCount > 0
             )
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }
@@ -483,14 +534,14 @@ object SetupBackupManager {
         if (inspection.hasEncryptedVault) {
             etPass = EditText(activity).apply {
                 setHint(R.string.nt_import_passphrase_hint)
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                hardenPassphraseField(this)
                 setBackgroundResource(R.drawable.bg_tile_dark)
                 setTextColor(activity.getColor(R.color.text_primary))
                 setHintTextColor(activity.getColor(R.color.text_tertiary))
                 setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
             }.also { container.addView(it) }
             errorView = TextView(activity).apply {
-                setTextColor(0xFFD71921.toInt())
+                setTextColor(activity.getColor(R.color.nothing_red))
                 textSize = 12f
                 visibility = View.GONE
                 setPadding(0, (6 * d).toInt(), 0, 0)
@@ -499,6 +550,7 @@ object SetupBackupManager {
 
         val dialog = Sheets.create(activity, container)
         DeviceAuthGate.applySecureWindow(dialog)
+        dialog.setOnDismissListener { etPass?.text?.clear() }
 
         val actions = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -515,11 +567,9 @@ object SetupBackupManager {
             setTextColor(activity.getColor(R.color.text_secondary))
             setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
             Tactile.press(this)
-            setOnClickListener {
-                etPass?.text?.clear()
-                dialog.dismiss()
-            }
+            setOnClickListener { dialog.dismiss() }
         }
+        var importing = false
         val btnAccept = TextView(activity).apply {
             setText(R.string.nt_import_confirm_accept)
             textSize = 14f
@@ -529,36 +579,48 @@ object SetupBackupManager {
             setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
             Tactile.press(this)
             setOnClickListener {
-                val prefs = NothingPrefs.get(activity)
-                val status = if (inspection.hasEncryptedVault) {
+                if (importing) return@setOnClickListener
+                val pass = if (inspection.hasEncryptedVault) {
                     val editable = etPass?.text
-                    val pass = if (editable != null) CharArray(editable.length) { editable[it] } else CharArray(0)
-                    try {
-                        prefs.importBackup(raw, pass, allowLegacyPlaintextVault = false)
+                    if (editable != null) CharArray(editable.length) { editable[it] } else CharArray(0)
+                } else null
+                importing = true
+                isEnabled = false
+                alpha = 0.6f
+                errorView?.visibility = View.GONE
+                val appCtx = activity.applicationContext ?: activity
+                val actRef = java.lang.ref.WeakReference(activity)
+                ioExecutor.execute {
+                    val status = try {
+                        NothingPrefs.get(appCtx).importBackup(raw, pass, allowLegacyPlaintextVault = false)
                     } finally {
-                        Arrays.fill(pass, '\u0000')
+                        pass?.let { Arrays.fill(it, '\u0000') }
                     }
-                } else {
-                    prefs.importBackup(raw, null, allowLegacyPlaintextVault = false)
-                }
-
-                when (status) {
-                    NothingPrefs.ImportStatus.SUCCESS -> {
-                        etPass?.text?.clear()
-                        dialog.dismiss()
-                        NothingIconLogic.applyStyle(activity, prefs.iconStyle)
-                        Toast.makeText(activity, R.string.nt_backup_imported, Toast.LENGTH_SHORT).show()
-                        onRestored()
-                    }
-                    NothingPrefs.ImportStatus.PASSPHRASE_REQUIRED,
-                    NothingPrefs.ImportStatus.WRONG_PASSPHRASE -> {
-                        errorView?.setText(R.string.nt_import_wrong_passphrase)
-                        errorView?.visibility = View.VISIBLE
-                    }
-                    NothingPrefs.ImportStatus.INVALID_FORMAT -> {
-                        etPass?.text?.clear()
-                        dialog.dismiss()
-                        Toast.makeText(activity, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
+                    mainHandler.post {
+                        importing = false
+                        val act = actRef.get()
+                        if (act == null || act.isFinishing || act.isDestroyed) return@post
+                        isEnabled = true
+                        alpha = 1f
+                        when (status) {
+                            NothingPrefs.ImportStatus.SUCCESS -> {
+                                etPass?.text?.clear()
+                                dialog.dismiss()
+                                NothingIconLogic.applyStyle(act, NothingPrefs.get(act).iconStyle)
+                                Toast.makeText(act, R.string.nt_backup_imported, Toast.LENGTH_SHORT).show()
+                                onRestored()
+                            }
+                            NothingPrefs.ImportStatus.PASSPHRASE_REQUIRED,
+                            NothingPrefs.ImportStatus.WRONG_PASSPHRASE -> {
+                                errorView?.setText(R.string.nt_import_wrong_passphrase)
+                                errorView?.visibility = View.VISIBLE
+                            }
+                            NothingPrefs.ImportStatus.INVALID_FORMAT -> {
+                                etPass?.text?.clear()
+                                dialog.dismiss()
+                                Toast.makeText(act, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
                 }
             }
@@ -575,10 +637,16 @@ object SetupBackupManager {
     fun writeBackupToUri(context: Context, uri: Uri, passphrase: CharArray? = null): Boolean {
         return try {
             val json = NothingPrefs.get(context).exportToJson(passphrase)
-            context.contentResolver.openOutputStream(uri)?.use { out ->
+            val stream = try {
+                context.contentResolver.openOutputStream(uri, "wt")
+            } catch (_: IllegalArgumentException) {
+                context.contentResolver.openOutputStream(uri)
+            }
+            stream?.use { out ->
                 out.write(json.toByteArray(Charsets.UTF_8))
+                out.flush()
             } != null
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             false
         }
     }
@@ -607,7 +675,7 @@ object SetupBackupManager {
                 out.toByteArray()
             } ?: return null
             String(bytes, Charsets.UTF_8)
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }
@@ -623,7 +691,7 @@ object SetupBackupManager {
         return NothingPrefs.get(context).importFromJson(text, passphrase, allowLegacyPlaintextVault)
     }
 
-    fun showPresetsSheet(activity: Activity, onApplied: () -> Unit) {
+    fun showPresetsSheet(activity: Activity, onApplied: () -> Unit): android.app.Dialog {
         val d = activity.resources.displayMetrics.density
         val pad = (20 * d).toInt()
         val container = LinearLayout(activity).apply {
@@ -674,11 +742,16 @@ object SetupBackupManager {
             container.addView(card)
         }
         Sheets.showSafely(activity, sheet)
+        return sheet
     }
 
     /** Handles `nothing://setup?c=...` deep links safely by showing a visual preview before applying aesthetics. */
     fun handleIncomingSetupUri(activity: Activity, uri: Uri?, onApplied: () -> Unit = {}): Boolean {
-        if (uri == null || uri.scheme?.lowercase() != "nothing" || uri.host?.lowercase() != "setup") {
+        if (uri == null ||
+            uri.scheme?.lowercase(java.util.Locale.ROOT) != "nothing" ||
+            uri.host?.lowercase(java.util.Locale.ROOT) != "setup" ||
+            (!uri.path.isNullOrEmpty() && uri.path != "/")
+        ) {
             return false
         }
         return showSetupPreviewDialog(activity, uri.toString(), onApplied)
@@ -699,6 +772,13 @@ object SetupBackupManager {
         }
         val sheet = Sheets.create(context, container)
 
+        container.addView(View(context).apply {
+            setBackgroundResource(R.drawable.bg_drag_handle)
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * d).toInt()
+            }
+        })
         container.addView(TextView(context).apply {
             setText(R.string.nt_share_apply_title)
             textSize = 18f
@@ -711,8 +791,24 @@ object SetupBackupManager {
             setPadding(0, (6 * d).toInt(), 0, (12 * d).toInt())
         })
         val currentSummary = com.nothinglauncher.share.SetupCodec.fromPrefs(context).recipeSummary(context)
+        val details = buildString {
+            append("Current: ").append(currentSummary)
+            append("\nNew: ").append(payload.recipeSummary(context))
+            if (payload.iconPackPackage.isNotBlank()) {
+                append("\nIcon pack: ").append(payload.iconPackPackage)
+            }
+            val flags = ArrayList<String>(4)
+            if (payload.lockHomeLayout) flags += "Locks layout"
+            if (payload.hideHomeLabels) flags += "Hides labels"
+            if (payload.focusAutoSound) flags += "Auto focus sound"
+            if (!payload.showMascot) flags += "Hides Pip"
+            if (flags.isNotEmpty()) {
+                append("\nChanges: ").append(flags.joinToString(" · "))
+            }
+            append("\n\nHidden Vault and private notes stay untouched.")
+        }
         container.addView(TextView(context).apply {
-            text = "Current: $currentSummary\nNew: ${payload.recipeSummary(context)}\n\nHidden Vault and private notes stay untouched."
+            text = details
             textSize = 12.5f
             setTextColor(context.getColor(R.color.text_secondary))
             setBackgroundResource(R.drawable.bg_tile_dark)

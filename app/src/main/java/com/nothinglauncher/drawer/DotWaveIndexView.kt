@@ -57,30 +57,55 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val bubbleRect = RectF()
     private val bubblePath = Path()
 
+    private val edgeStripPx: Float get() = 32f * density
+
+    private val isRtlView: Boolean
+        get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val h = (height - paddingTop - paddingBottom).toFloat()
         if (h <= 0f) return false
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+            MotionEvent.ACTION_DOWN -> {
+                val onEdge = if (isRtlView) {
+                    event.x <= paddingLeft + edgeStripPx
+                } else {
+                    event.x >= width - paddingRight - edgeStripPx
+                }
+                if (!onEdge) return false
                 touching = true
                 touchY = event.y
                 parent?.requestDisallowInterceptTouchEvent(true)
                 val normY = (((event.y - paddingTop) / h) - 0.5f) * 2f
-                PipInteractions.notifyScrub(PipInteractions.Scope.DRAWER, 0.85f, normY)
+                PipInteractions.notifyScrub(PipInteractions.Scope.DRAWER, if (isRtlView) -0.85f else 0.85f, normY)
+                val idx = indexForY(event.y, paddingTop.toFloat(), h, LETTERS.size)
+                activeIndex = idx
+                lastEmittedIndex = idx
+                Tactile.tick(this)
+                onLetterSelected?.invoke(LETTERS[idx])
+                onScrubStateChanged?.invoke(LETTERS[idx])
+                invalidate()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!touching) return false
+                touchY = event.y
+                parent?.requestDisallowInterceptTouchEvent(true)
+                val normY = (((event.y - paddingTop) / h) - 0.5f) * 2f
+                PipInteractions.notifyScrub(PipInteractions.Scope.DRAWER, if (isRtlView) -0.85f else 0.85f, normY)
                 val idx = indexForY(event.y, paddingTop.toFloat(), h, LETTERS.size)
                 activeIndex = idx
                 if (idx != lastEmittedIndex) {
                     lastEmittedIndex = idx
                     Tactile.tick(this)
                     onLetterSelected?.invoke(LETTERS[idx])
-                    onScrubStateChanged?.invoke(LETTERS[idx])
-                } else {
-                    onScrubStateChanged?.invoke(LETTERS[idx])
                 }
+                onScrubStateChanged?.invoke(LETTERS[idx])
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (!touching) return false
                 touching = false
                 touchY = -1f
                 lastEmittedIndex = -1
@@ -109,14 +134,15 @@ class DotWaveIndexView @JvmOverloads constructor(
         val availH = (height - paddingTop - paddingBottom).toFloat()
         if (availH <= 0f || width <= 0) return
 
+        val rtl = isRtlView
         val step = availH / count
         val accent = AccentTheme.accentColor(context)
         val dimColor = ContextCompat.getColor(context, R.color.text_tertiary)
         val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
         val isNight = LiquidGlassDrawable.isNight(context)
 
-        val baseX = width - paddingRight - 13f * density
-        val maxWaveDx = 22f * density
+        val baseX = if (rtl) paddingLeft + 13f * density else width - paddingRight - 13f * density
+        val maxWaveDx = 20f * density
         val waveRadius = step * 3.8f
 
         val textBaselineOffset = -(labelPaint.ascent() + labelPaint.descent()) * 0.5f
@@ -132,7 +158,7 @@ class DotWaveIndexView @JvmOverloads constructor(
                     waveShift = cosine * cosine * maxWaveDx
                 }
             }
-            val cx = baseX - waveShift
+            val cx = if (rtl) baseX + waveShift else baseX - waveShift
             val isActive = i == activeIndex
             if (isActive && touching) {
                 dotPaint.color = accent
@@ -152,8 +178,12 @@ class DotWaveIndexView @JvmOverloads constructor(
         }
 
         if (touching && activeIndex in LETTERS.indices) {
-            val bubbleSize = 48f * density
-            val bx = (width - paddingRight - 72f * density).coerceAtLeast(2f * density)
+            val bubbleSize = 46f * density
+            val bx = if (rtl) {
+                (paddingLeft + 48f * density).coerceAtMost((width - bubbleSize - 2f * density).coerceAtLeast(0f))
+            } else {
+                (width - paddingRight - 48f * density - bubbleSize).coerceAtLeast(2f * density)
+            }
             val by = (touchY - bubbleSize * 0.5f).coerceIn(
                 paddingTop.toFloat(),
                 (height - paddingBottom - bubbleSize).coerceAtLeast(paddingTop.toFloat())

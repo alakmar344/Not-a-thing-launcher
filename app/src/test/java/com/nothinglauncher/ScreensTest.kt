@@ -261,7 +261,7 @@ abstract class ScreensTest(private val night: Boolean) {
         listOf(
             Triple(R.id.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper),
             Triple(R.id.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets),
-            Triple(R.id.tileShare, R.drawable.ic_backup, R.string.nt_tile_share),
+            Triple(R.id.tileShare, R.drawable.ic_share, R.string.nt_tile_share),
             Triple(R.id.tileSettings, R.drawable.ic_tune, R.string.nt_tile_preferences)
         ).forEach { (id, icon, lbl) ->
             val tile = sheet.findViewById<View>(id)

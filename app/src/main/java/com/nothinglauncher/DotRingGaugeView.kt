@@ -48,7 +48,11 @@ class DotRingGaugeView @JvmOverloads constructor(
     }
 
     var progress01: Float = 0f
-        set(value) { val v = value.coerceIn(0f, 1f); if (v != field) { field = v; invalidate() } }
+        set(value) {
+            val safe = if (value.isFinite()) value else 0f
+            val v = safe.coerceIn(0f, 1f)
+            if (v != field) { field = v; invalidate() }
+        }
 
     var centerText: String = "00"
         set(value) { if (value != field) { field = value; invalidate() } }
@@ -58,7 +62,10 @@ class DotRingGaugeView @JvmOverloads constructor(
 
     /** Non-null azimuth angle (0..360 deg, 0=North) switches the ring into a compass dial. */
     var compassDegrees: Float? = null
-        set(value) { if (value != field) { field = value; invalidate() } }
+        set(value) {
+            val safe = value?.takeIf { it.isFinite() }
+            if (safe != field) { field = safe; invalidate() }
+        }
 
     var highlightActive: Boolean = false
         set(value) { if (value != field) { field = value; invalidate() } }

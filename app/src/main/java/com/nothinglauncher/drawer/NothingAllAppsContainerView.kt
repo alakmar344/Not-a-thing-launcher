@@ -235,6 +235,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         updateDotWaveVisibility()
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ensureObserverAttached()
+    }
+
     override fun onDetachedFromWindow() {
         removeCallbacks(categorySyncObserver.schedule)
         observedMainAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
@@ -242,6 +247,16 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         observedWorkAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
         observedWorkAdapter = null
         super.onDetachedFromWindow()
+    }
+
+    override fun setSearchResults(results: ArrayList<BaseAllAppsAdapter.AdapterItem>?) {
+        super.setSearchResults(results)
+        updateDotWaveVisibility()
+    }
+
+    override fun setSearchResults(results: ArrayList<BaseAllAppsAdapter.AdapterItem>?, searchResultCode: Int) {
+        super.setSearchResults(results, searchResultCode)
+        updateDotWaveVisibility()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration?) {
@@ -256,7 +271,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val d = resources.displayMetrics.density
         val headerId = com.nothinglauncher.R.id.all_apps_header
         val lp = RelativeLayout.LayoutParams(
-            (72 * d).toInt(),
+            (98 * d).toInt(),
             RelativeLayout.LayoutParams.MATCH_PARENT
         ).apply {
             addRule(RelativeLayout.ALIGN_PARENT_END)
@@ -353,15 +368,32 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val prefs = NothingPrefs.get(context)
         val hidden = prefs.hiddenPackages
         mainAppsList?.updateItemFilter(Predicate { info ->
-            mPersonalMatcher.test(info) &&
-                (info?.targetPackage == null || !hidden.contains(info.targetPackage))
+            val pkg = info?.targetComponent?.packageName ?: info?.targetPackage
+            mPersonalMatcher.test(info) && (pkg == null || !hidden.contains(pkg))
         })
         val workUserMatcher = mWorkManager.userMatcher
         workAppsList?.updateItemFilter(Predicate { info ->
-            info != null && workUserMatcher.test(info.user) &&
-                (info.targetPackage == null || !hidden.contains(info.targetPackage))
+            val pkg = info?.targetComponent?.packageName ?: info?.targetPackage
+            info != null && workUserMatcher.test(info.user) && (pkg == null || !hidden.contains(pkg))
         })
         applyCategoriesIfNeeded()
+    }
+
+    private fun safeNotifyAdapter(adapter: AllAppsGridAdapter?, rv: RecyclerView?) {
+        if (adapter == null) return
+        if (rv != null && rv.isComputingLayout) {
+            rv.post {
+                if (isAttachedToWindow) {
+                    applyingCategories = true
+                    adapter.notifyDataSetChanged()
+                    applyingCategories = false
+                }
+            }
+        } else {
+            applyingCategories = true
+            adapter.notifyDataSetChanged()
+            applyingCategories = false
+        }
     }
 
     fun refreshDrawerLayoutMode() {
@@ -378,10 +410,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         if (prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
             applyCategoriesIfNeeded(forceRebuild = true)
         } else {
-            applyingCategories = true
-            mainAdapter?.notifyDataSetChanged()
-            workAdapter?.notifyDataSetChanged()
-            applyingCategories = false
+            safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
+            safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
         }
         updateDotWaveVisibility()
     }
@@ -390,13 +420,14 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         removeCallbacks(categorySyncObserver.schedule)
         if (isSearching) return
         if (prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
-        applyCategoriesToList(mainAppsList, mainAdapter, forceRebuild)
-        applyCategoriesToList(workAppsList, workAdapter, forceRebuild)
+        applyCategoriesToList(mainAppsList, mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view), forceRebuild)
+        applyCategoriesToList(workAppsList, workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work), forceRebuild)
     }
 
     private fun applyCategoriesToList(
         list: AlphabeticalAppsList?,
         adapter: AllAppsGridAdapter?,
+        rv: RecyclerView?,
         forceRebuild: Boolean
     ) {
         if (list == null || adapter == null) return
@@ -417,7 +448,12 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             grouped.getOrPut(bucket) { ArrayList() }.add(info)
             totalApps++
         }
-        if (totalApps == 0) return
+        if (totalApps == 0) {
+            items.clear()
+            list.fastScrollerSections.clear()
+            safeNotifyAdapter(adapter, rv)
+            return
+        }
 
         val rebuilt = ArrayList<BaseAllAppsAdapter.AdapterItem>(totalApps + grouped.size)
         val sections = ArrayList<AlphabeticalAppsList.FastScrollSectionInfo>(grouped.size)
@@ -459,7 +495,6 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             }
         }
 
-        applyingCategories = true
         items.clear()
         items.addAll(rebuilt)
         list.fastScrollerSections.clear()
@@ -468,8 +503,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             invalidateSpanIndexCache()
             invalidateSpanGroupIndexCache()
         }
-        adapter.notifyDataSetChanged()
-        applyingCategories = false
+        safeNotifyAdapter(adapter, rv)
     }
 
     fun toggleCategory(key: String) {

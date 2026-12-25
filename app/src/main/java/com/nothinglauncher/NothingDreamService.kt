@@ -1,6 +1,7 @@
 package com.nothinglauncher
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import java.util.Calendar
 import java.util.Locale
@@ -77,6 +80,7 @@ class NothingDreamService : DreamService() {
     private val tick = object : Runnable {
         override fun run() {
             if (!attached) return
+            tickCal.timeZone = TimeZone.getDefault()
             tickCal.timeInMillis = System.currentTimeMillis()
             val now = tickCal
             bindClock(now)
@@ -114,7 +118,17 @@ class NothingDreamService : DreamService() {
 
         val themed = ContextThemeWrapper(this, R.style.NtTheme_Backdrop_Dark)
         val root = LayoutInflater.from(themed).inflate(R.layout.dream_nothing_standby, null)
+        val baseL = root.paddingLeft
+        val baseT = root.paddingTop
+        val baseR = root.paddingRight
+        val baseB = root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(baseL + bars.left, baseT + bars.top, baseR + bars.right, baseB + bars.bottom)
+            insets
+        }
         setContentView(root)
+        ViewCompat.requestApplyInsets(root)
 
         dreamCanvasView = root.findViewById(R.id.dreamCanvas)
         dreamAccentDotView = root.findViewById(R.id.dreamAccentDot)
@@ -139,6 +153,7 @@ class NothingDreamService : DreamService() {
                 2 -> 3
                 else -> 4
             }
+            tickCal.timeZone = TimeZone.getDefault()
             tickCal.timeInMillis = System.currentTimeMillis()
             bindClock(tickCal)
         }
@@ -183,6 +198,7 @@ class NothingDreamService : DreamService() {
     override fun onDetachedFromWindow() {
         attached = false
         handler.removeCallbacks(tick)
+        dreamCanvasView?.animate()?.cancel()
         if (receiverRegistered) {
             receiverRegistered = false
             try { unregisterReceiver(telemetryReceiver) } catch (_: Throwable) {}
@@ -197,6 +213,7 @@ class NothingDreamService : DreamService() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         if (attached) {
+            tickCal.timeZone = TimeZone.getDefault()
             tickCal.timeInMillis = System.currentTimeMillis()
             bindClock(tickCal)
             bindTelemetry()
@@ -288,8 +305,12 @@ class NothingDreamService : DreamService() {
         val status = resolved?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
         lastDreamCharging = charging
-        val pct = if (level >= 0) (level * 100) / scale else 100
-        batTv.text = if (charging) "⚡ $pct%" else "$pct%"
+        val pct = if (level >= 0) (level * 100) / scale else -1
+        batTv.text = when {
+            pct < 0 -> "--%"
+            charging -> "⚡ $pct%"
+            else -> "$pct%"
+        }
         dreamMascotView?.let { m ->
             if (prefs.showMascot) {
                 m.mood = when {
@@ -301,18 +322,25 @@ class NothingDreamService : DreamService() {
         }
     }
 
+    private fun isDeviceLockedNow(): Boolean = try {
+        getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true
+    } catch (_: Throwable) {
+        false
+    }
+
     private fun bindTelemetry() {
         if (dreamBatteryPillView == null) return
         bindBattery(null)
 
+        val locked = isDeviceLockedNow()
         val weather = cachedWeather ?: WeatherRepository.cached(prefs).also { cachedWeather = it }
         val alarm = (getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
         val alarmStr = alarm?.let {
             val pat = if (DateFormat.is24HourFormat(this)) "HH:mm" else "h:mm a"
-            "ALARM ${DateFormat.format(pat, it.triggerTime)}"
+            getString(R.string.nt_desk_alarm_fmt, DateFormat.format(pat, it.triggerTime)).uppercase(Locale.getDefault())
         }
         val media = MediaSessionRepository.state
-        val mediaStr = if (media.permissionGranted && media.hasSession && media.isPlaying && media.title.isNotBlank()) {
+        val mediaStr = if (!locked && media.permissionGranted && media.hasSession && media.isPlaying && media.title.isNotBlank()) {
             "♫ ${media.title}"
         } else null
         val wStr = weather?.let { "${it.temperature}° ${it.city.uppercase(Locale.getDefault())}" }
@@ -324,7 +352,7 @@ class NothingDreamService : DreamService() {
         dreamDigestTextView?.text = when {
             !digest.permissionGranted -> getString(R.string.nt_desk_title)
             digest.totalCount == 0 -> getString(R.string.nt_digest_empty)
-            prefs.focusMode -> getString(R.string.nt_digest_shielded, digest.totalCount)
+            locked || prefs.focusMode -> getString(R.string.nt_digest_shielded, digest.totalCount)
             else -> digest.entries.firstOrNull()?.let {
                 "${it.appLabel.uppercase(Locale.getDefault())}: ${it.title}"
             } ?: getString(R.string.nt_digest_empty)

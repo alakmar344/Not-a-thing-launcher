@@ -47,3 +47,9 @@ and [`../FEATURES.md`](../FEATURES.md) instead.
 | `FEATURES.v27.md` | Feature catalog snapshot as of v27 |
 | `RELEASING.v27.md` | Release & signing guide snapshot as of v27 |
 | `SCREENSHOTS.v27.md` | Screenshot catalog snapshot as of v27 |
+| `README.v27_1_1.md` | Root README snapshot as of v27.1.1 |
+| `ARCHITECTURE.v27_1_1.md` | Architecture snapshot as of v27.1.1 |
+| `DESIGN_SYSTEM.v27_1_1.md` | Design system snapshot as of v27.1.1 |
+| `FEATURES.v27_1_1.md` | Feature catalog snapshot as of v27.1.1 |
+| `RELEASING.v27_1_1.md` | Release & signing guide snapshot as of v27.1.1 |
+| `SCREENSHOTS.v27_1_1.md` | Screenshot catalog snapshot as of v27.1.1 |

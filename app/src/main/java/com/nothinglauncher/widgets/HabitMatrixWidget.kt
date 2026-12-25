@@ -60,33 +60,28 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
 
         fun bind() {
             val today = todayKey()
-            val accent = AccentTheme.accentColor(ctx)
             AccentTheme.applyWidgetSurface(root, ctx, "habit", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "habit", defaultLight = false)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
             AccentTheme.tintDot(dot, ctx)
             grid.accentColor = accent
             grid.applySurfaceColors(sc)
             title.setTextColor(sc.textPrimary)
+            AccentTheme.applySurfacePill(streakTv, sc, active = false)
             streakTv.setTextColor(sc.textSecondary)
-            streakTv.setBackgroundResource(R.drawable.bg_pill_outline)
             title.text = formattedHabitTitle(prefs)
             val dates = prefs.habitDates
             val streak = computeStreak(dates)
-            val best = maxOf(prefs.habitBestStreak, streak)
-            if (best > prefs.habitBestStreak) prefs.habitBestStreak = best
             streakTv.text = "${streak}d"
             val doneToday = dates.contains(today)
             toggleBtn.setText(if (doneToday) R.string.habit_done else R.string.habit_log)
-            toggleBtn.setBackgroundResource(if (doneToday) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
-            toggleBtn.setTextColor(
-                if (doneToday) ctx.getColor(R.color.pill_active_text) else sc.textPrimary
-            )
+            AccentTheme.applySurfacePill(toggleBtn, sc, active = doneToday)
             grid.refreshForCurrentDay(dates)
         }
 
         fun pulseGrid(added: Boolean) {
             if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
-            if (added && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            if (added && com.nothinglauncher.perf.VisualTier.motionAllowed(ctx)) {
                 grid.animate().cancel()
                 grid.scaleX = 0.96f
                 grid.scaleY = 0.96f
@@ -217,8 +212,9 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
 
         @JvmOverloads
         fun computeStreak(dates: Set<String>, nowMs: Long = System.currentTimeMillis()): Int {
-            val fmt = DATE_FMT_TL.get()!!
-            val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+            val tz = java.util.TimeZone.getDefault()
+            val fmt = DATE_FMT_TL.get()!!.apply { timeZone = tz }
+            val cal = Calendar.getInstance(tz).apply { timeInMillis = nowMs }
             var streak = 0
             if (!dates.contains(fmt.format(cal.time))) {
                 cal.add(Calendar.DAY_OF_YEAR, -1)
@@ -247,8 +243,11 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             if (dateKey == todayKey(nowMs)) return "Today"
             if (dateKey == dateKeyDaysAgo(1, nowMs)) return "Yesterday"
             return try {
-                val d = DATE_FMT_TL.get()!!.parse(dateKey) ?: return dateKey
-                SHORT_LABEL_FMT_TL.get()!!.format(d)
+                val tz = java.util.TimeZone.getDefault()
+                val parseFmt = DATE_FMT_TL.get()!!.apply { timeZone = tz }
+                val outFmt = SHORT_LABEL_FMT_TL.get()!!.apply { timeZone = tz }
+                val d = parseFmt.parse(dateKey) ?: return dateKey
+                outFmt.format(d)
             } catch (_: Throwable) {
                 dateKey
             }
@@ -484,7 +483,20 @@ class HabitPegboardView @JvmOverloads constructor(
     private var downIndex = -1
     private var pendingCellIndex = -1
 
+    private var longPressFired = false
+    private val longPressTimeoutMs = ViewConfiguration.getLongPressTimeout().toLong()
+    private val longPressRunnable = Runnable {
+        if (downIndex >= 0 && (parent as? View)?.performLongClick() == true) {
+            longPressFired = true
+            downIndex = -1
+            pendingCellIndex = -1
+        }
+    }
+
     private fun ensureMask() {
+        val tz = java.util.TimeZone.getDefault()
+        cal.timeZone = tz
+        dateFmt.timeZone = tz
         cal.timeInMillis = System.currentTimeMillis()
         val key = dateFmt.format(cal.time)
         if (key == cachedDayKey) return
@@ -521,9 +533,22 @@ class HabitPegboardView @JvmOverloads constructor(
                 downY = event.y
                 downIndex = cellIndexAt(event.x, event.y)
                 pendingCellIndex = -1
+                longPressFired = false
+                removeCallbacks(longPressRunnable)
+                postDelayed(longPressRunnable, longPressTimeoutMs)
                 return true
             }
+            MotionEvent.ACTION_MOVE -> {
+                if (hypot(event.x - downX, event.y - downY) > touchSlop) {
+                    removeCallbacks(longPressRunnable)
+                }
+            }
             MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPressRunnable)
+                if (longPressFired) {
+                    longPressFired = false
+                    return true
+                }
                 val upIndex = cellIndexAt(event.x, event.y)
                 val moved = hypot(event.x - downX, event.y - downY)
                 if (moved <= touchSlop * 1.5f && upIndex in 0 until TOTAL_DAYS && upIndex == downIndex) {
@@ -535,6 +560,8 @@ class HabitPegboardView @JvmOverloads constructor(
                 pendingCellIndex = -1
             }
             MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressRunnable)
+                longPressFired = false
                 downIndex = -1
                 pendingCellIndex = -1
             }

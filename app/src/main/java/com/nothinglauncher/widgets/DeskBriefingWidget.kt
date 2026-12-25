@@ -47,13 +47,56 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
         val launchBtn = root.findViewById<TextView>(R.id.deskWidgetLaunch)
         val timerBtn = root.findViewById<TextView>(R.id.deskWidgetTimerBtn)
 
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        var timerTicking = false
+        var cachedEvStr: String? = null
+        var calendarQueryGen = 0
+
         fun bindTimerPill() {
             val st = FocusTimerRepository.snapshot(ctx)
-            timerBtn.text = if (st.running) "▶ ${st.display}" else "${st.display}"
+            val sc = AccentTheme.surfaceColors(ctx, "desk", defaultLight = false)
+            timerBtn.text = if (st.running) "▶ ${st.display}" else st.display
             timerBtn.setTextColor(
-                if (st.running) AccentTheme.accentColor(ctx)
-                else AccentTheme.surfaceColors(ctx, "desk", defaultLight = false).textSecondary
+                if (st.running) AccentTheme.accentColorFor(ctx, sc) else sc.textSecondary
             )
+        }
+
+        val timerTicker = object : Runnable {
+            override fun run() {
+                if (!timerTicking) return
+                val st = FocusTimerRepository.snapshot(ctx)
+                if (root.isAttachedToWindow &&
+                    com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(root) &&
+                    st.running
+                ) {
+                    bindTimerPill()
+                    handler.postDelayed(this, FocusTimerRepository.nextTickDelayMs(ctx))
+                } else {
+                    timerTicking = false
+                }
+            }
+        }
+        fun syncTimerTicker() {
+            val want = root.isAttachedToWindow &&
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(root) &&
+                FocusTimerRepository.snapshot(ctx).running
+            if (want && !timerTicking) {
+                timerTicking = true
+                handler.postDelayed(timerTicker, FocusTimerRepository.nextTickDelayMs(ctx))
+            } else if (!want && timerTicking) {
+                timerTicking = false
+                handler.removeCallbacks(timerTicker)
+            }
+        }
+
+        fun updateSubLine() {
+            val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
+            val alarmStr = alarm?.let {
+                val p = if (DateFormat.is24HourFormat(ctx)) "EEE HH:mm" else "EEE h:mm a"
+                ctx.getString(R.string.nt_desk_alarm_fmt, DateFormat.format(p, it.triggerTime))
+            }
+            sub.text = listOfNotNull(cachedEvStr, alarmStr).joinToString(" · ")
+                .ifEmpty { ctx.getString(R.string.nt_desk_subtitle) }
         }
 
         fun bind() {
@@ -91,53 +134,70 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
             weatherTv.text = if (w != null) "${w.temperature}\u00B0 ${w.city}" else ""
             weatherTv.setTextColor(sc.textPrimary)
 
-            val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
-            val alarmStr = alarm?.let {
-                val p = if (DateFormat.is24HourFormat(ctx)) "EEE HH:mm" else "EEE h:mm a"
-                ctx.getString(R.string.nt_desk_alarm_fmt, DateFormat.format(p, it.triggerTime))
+            updateSubLine()
+            val gen = ++calendarQueryGen
+            val appCtx = ctx.applicationContext ?: ctx
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val ev = HardwareControlRepository.queryNextCalendarEvent(appCtx)
+                val evStr = ev?.let { "${it.timeLabel} · ${it.title}" }
+                root.post {
+                    if (root.isAttachedToWindow && gen == calendarQueryGen) {
+                        cachedEvStr = evStr
+                        updateSubLine()
+                    }
+                }
             }
-            val ev = HardwareControlRepository.queryNextCalendarEvent(ctx)
-            val evStr = ev?.let { "${it.timeLabel} · ${it.title}" }
-            sub.text = listOfNotNull(evStr, alarmStr).joinToString(" · ")
-                .ifEmpty { ctx.getString(R.string.nt_desk_subtitle) }
             bindTimerPill()
+            syncTimerTicker()
         }
 
         val weatherListener: (WeatherRepository.Weather?) -> Unit = {
             if (root.isAttachedToWindow) bind()
         }
         val timerListener: () -> Unit = {
-            if (root.isAttachedToWindow) bindTimerPill()
+            if (root.isAttachedToWindow) {
+                bindTimerPill()
+                syncTimerTicker()
+            }
         }
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                mascot?.let { PipInteractions.register(it, PipInteractions.Scope.WIDGET) }
-                WeatherRepository.addListener(prefs, weatherListener)
-                FocusTimerRepository.addListener(timerListener)
-                stateSub?.unsubscribe()
-                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
-                    com.nothinglauncher.core.LauncherStateStore.Topic.WEATHER,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.TIMER,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE
-                ) {
-                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+        val wrapper = LifecycleFrameLayout(ctx) { visible ->
+            if (visible) bind() else syncTimerTicker()
+        }.apply {
+            addView(root)
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    mascot?.let { PipInteractions.register(it, PipInteractions.Scope.WIDGET) }
+                    WeatherRepository.addListener(prefs, weatherListener)
+                    FocusTimerRepository.addListener(timerListener)
+                    stateSub?.unsubscribe()
+                    stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                        com.nothinglauncher.core.LauncherStateStore.Topic.WEATHER,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.TIMER,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE
+                    ) {
+                        if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                    }
+                    bind()
                 }
-                bind()
-            }
 
-            override fun onViewDetachedFromWindow(v: View) {
-                mascot?.let { PipInteractions.unregister(it) }
-                WeatherRepository.removeListener(weatherListener)
-                FocusTimerRepository.removeListener(timerListener)
-                stateSub?.unsubscribe()
-                stateSub = null
-            }
-        })
+                override fun onViewDetachedFromWindow(v: View) {
+                    calendarQueryGen++
+                    timerTicking = false
+                    handler.removeCallbacks(timerTicker)
+                    mascot?.let { PipInteractions.unregister(it) }
+                    WeatherRepository.removeListener(weatherListener)
+                    FocusTimerRepository.removeListener(timerListener)
+                    stateSub?.unsubscribe()
+                    stateSub = null
+                }
+            })
+        }
+        com.nothinglauncher.DayRolloverWatcher.attach(root) { bind() }
 
         val openDesk = View.OnClickListener {
             Tactile.confirm(it)
@@ -149,8 +209,9 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
             Tactile.tick(it)
             FocusTimerRepository.toggleStartPause(ctx)
             bindTimerPill()
+            syncTimerTicker()
         }
         bind()
-        return root
+        return wrapper
     }
 }

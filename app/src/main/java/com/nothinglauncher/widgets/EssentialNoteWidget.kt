@@ -32,26 +32,49 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
         val ctx = host.context
         val prefs = NothingPrefs.get(ctx)
         val root = LayoutInflater.from(ctx).inflate(R.layout.widget_essential_note, host, false)
+        val appCtx = ctx.applicationContext ?: ctx
         val dot = root.findViewById<View>(R.id.noteWidgetDot)
+        val title = root.findViewById<TextView?>(R.id.noteWidgetTitle)
         val body = root.findViewById<TextView>(R.id.noteWidgetBody)
         val memoChip = root.findViewById<View>(R.id.noteWidgetMemoChip)
         val memoIcon = root.findViewById<ImageView>(R.id.noteWidgetMemoIcon)
         val memoText = root.findViewById<TextView>(R.id.noteWidgetMemoText)
+        var latestMemo: VoiceMemoRepository.Memo? = null
+        var memoQueryGen = 0
+
+        fun applyMemoChip(latest: VoiceMemoRepository.Memo?) {
+            latestMemo = latest
+            memoChip.isVisible = latest != null
+            if (latest != null) {
+                val playing = VoiceMemoRepository.activePlayingPath == latest.file.absolutePath
+                memoIcon.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+                memoIcon.contentDescription = ctx.getString(
+                    if (playing) R.string.media_pause_cd else R.string.media_play_cd
+                )
+                memoText.text = latest.label
+            }
+        }
 
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "note", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "note", defaultLight = false)
             AccentTheme.tintDot(dot, ctx)
+            title?.setTextColor(sc.textSecondary)
             val txt = prefs.essentialNote
             body.text = if (txt.isBlank()) ctx.getString(R.string.note_empty_hint) else txt
             body.setTextColor(if (txt.isBlank()) sc.textSecondary else sc.textPrimary)
+            memoText.setTextColor(sc.textPrimary)
+            memoIcon.setColorFilter(sc.textPrimary)
 
-            val latest = VoiceMemoRepository.listMemos(ctx).firstOrNull()
-            memoChip.isVisible = latest != null
-            if (latest != null) {
-                val playing = VoiceMemoRepository.activePlayingPath == latest.file.absolutePath
-                memoIcon.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
-                memoText.text = latest.label
+            applyMemoChip(latestMemo)
+            val gen = ++memoQueryGen
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val latest = VoiceMemoRepository.listMemos(appCtx).firstOrNull()
+                root.post {
+                    if (root.isAttachedToWindow && gen == memoQueryGen) {
+                        applyMemoChip(latest)
+                    }
+                }
             }
         }
 
@@ -75,6 +98,7 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                memoQueryGen++
                 stateSub?.unsubscribe()
                 stateSub = null
                 VoiceMemoRepository.removeListener(memoListener)
@@ -96,7 +120,7 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
         }
 
         memoChip.setOnClickListener {
-            val latest = VoiceMemoRepository.listMemos(ctx).firstOrNull() ?: return@setOnClickListener
+            val latest = latestMemo ?: VoiceMemoRepository.listMemos(appCtx).firstOrNull() ?: return@setOnClickListener
             Tactile.confirm(it)
             VoiceMemoRepository.togglePlayback(latest)
             bind()

@@ -24,10 +24,10 @@ import java.util.concurrent.CopyOnWriteArraySet
 object HomeSurfaceVisibility {
 
     private class HostState(
-        var workspaceRef: WeakReference<ViewGroup?>,
-        var started: Boolean = true,
-        var workspaceVisible: Boolean = true,
-        var activePage: Int = -1
+        @Volatile var workspaceRef: WeakReference<ViewGroup?>,
+        @Volatile var started: Boolean = true,
+        @Volatile var workspaceVisible: Boolean = true,
+        @Volatile var activePage: Int = -1
     )
 
     private val hosts = WeakHashMap<View, HostState>()

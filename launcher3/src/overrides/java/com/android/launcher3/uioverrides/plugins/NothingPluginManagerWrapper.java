@@ -85,14 +85,19 @@ public class NothingPluginManagerWrapper extends PluginManagerWrapper {
         if (pluginClass != CustomWidgetPlugin.class) return;
         PluginListener<CustomWidgetPlugin> widgetListener =
                 (PluginListener<CustomWidgetPlugin>) listener;
-        mListeners.addIfAbsent(widgetListener);
+        synchronized (mConnectedByListener) {
+            if (!mConnectedByListener.containsKey(widgetListener)) {
+                mListeners.add(widgetListener);
+                mConnectedByListener.put(widgetListener, new HashSet<>());
+            }
+        }
         connectPendingPlugins(widgetListener);
     }
 
     @Override
     @AnyThread
     public void removePluginListener(PluginListener<? extends Plugin> listener) {
-        mListeners.remove(listener);
+        mListeners.removeIf(l -> l == listener);
         synchronized (mConnectedByListener) {
             mConnectedByListener.remove(listener);
         }
@@ -119,21 +124,30 @@ public class NothingPluginManagerWrapper extends PluginManagerWrapper {
 
     private void connectPendingPlugins(
             PluginListener<CustomWidgetPlugin> listener, List<CustomWidgetPlugin> plugins) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper())
+                    .post(() -> connectPendingPluginsOnMain(listener, plugins));
+            return;
+        }
+        connectPendingPluginsOnMain(listener, plugins);
+    }
+
+    private void connectPendingPluginsOnMain(
+            PluginListener<CustomWidgetPlugin> listener, List<CustomWidgetPlugin> plugins) {
         for (CustomWidgetPlugin plugin : plugins) {
             String className = plugin.getClass().getName();
             synchronized (mConnectedByListener) {
-                Set<String> connected = mConnectedByListener.computeIfAbsent(
-                        listener, k -> new HashSet<>());
-                if (connected.contains(className)) continue;
+                Set<String> connected = mConnectedByListener.get(listener);
+                if (connected == null) return; // Removed concurrently.
+                if (!connected.add(className)) continue; // Already connected or in flight.
             }
             try {
                 listener.onPluginConnected(plugin, mContext);
-                synchronized (mConnectedByListener) {
-                    Set<String> connected = mConnectedByListener.computeIfAbsent(
-                            listener, k -> new HashSet<>());
-                    connected.add(className);
-                }
             } catch (RuntimeException e) {
+                synchronized (mConnectedByListener) {
+                    Set<String> connected = mConnectedByListener.get(listener);
+                    if (connected != null) connected.remove(className);
+                }
                 Log.e(TAG, "Failed to connect custom widget " + className, e);
             }
         }

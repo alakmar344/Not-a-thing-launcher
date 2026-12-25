@@ -263,7 +263,8 @@ object LauncherStateStore {
             if (match) {
                 try {
                     entry.onChange(topics)
-                } catch (_: Throwable) {
+                } catch (t: Throwable) {
+                    if (t is VirtualMachineError) throw t
                 }
             }
         }

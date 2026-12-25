@@ -487,6 +487,14 @@
                                 android:textColor="@color/text_primary" />
                         </LinearLayout>
 
+                        <LinearLayout
+                            android:id="@+id/spaceChecklistContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="vertical"
+                            android:visibility="gone" />
+
                         <TextView
                             android:id="@+id/spaceNoteBody"
                             style="@style/Text.Body"
@@ -548,6 +556,7 @@
 
                     <!-- Focus Timer Card -->
                     <LinearLayout
+                        android:id="@+id/spaceTimerCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"

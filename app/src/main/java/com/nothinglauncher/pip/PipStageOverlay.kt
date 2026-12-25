@@ -143,7 +143,7 @@ class PipStageOverlay @JvmOverloads constructor(
             }
             NothingPrefs.K_HABIT_DATES -> {
                 val count = prefs.habitDates.size
-                if (lastHabitCount >= 0 && count > lastHabitCount && hostStarted) {
+                if (lastHabitCount >= 0 && count > lastHabitCount && hostStarted && isStageEnabled()) {
                     mascot.reactCelebrate()
                     val streak = HabitMatrixWidget.computeStreak(prefs.habitDates).coerceAtLeast(1)
                     showWhisper(context.getString(R.string.nt_pip_whisper_streak, streak))
@@ -347,6 +347,8 @@ class PipStageOverlay @JvmOverloads constructor(
         val visible = isStageEnabled()
         visibility = if (visible) View.VISIBLE else View.GONE
         if (!visible) {
+            snapAnimX?.cancel()
+            snapAnimY?.cancel()
             hideWhisper()
             syncTelemetryAttachment()
             return
@@ -668,6 +670,7 @@ class PipStageOverlay @JvmOverloads constructor(
         var longPressFired = false
         var downOnAntenna = false
         var lastTapUpMs = 0L
+        var activePointerId = MotionEvent.INVALID_POINTER_ID
         var tracker: VelocityTracker? = null
 
         val holdRunnable = Runnable {
@@ -679,11 +682,22 @@ class PipStageOverlay @JvmOverloads constructor(
             }
         }
 
+        mascot.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) {
+                v.removeCallbacks(holdRunnable)
+                tracker?.recycle()
+                tracker = null
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+            }
+        })
+
         mascot.setOnTouchListener { v, ev ->
             val mascotW = v.width.coerceAtLeast(1).toFloat()
             val mascotH = v.height.coerceAtLeast(1).toFloat()
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    activePointerId = ev.getPointerId(0)
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                     mascot.wakeFromDoze()
                     snapAnimX?.cancel()
@@ -711,6 +725,7 @@ class PipStageOverlay @JvmOverloads constructor(
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    if (ev.findPointerIndex(activePointerId) < 0) return@setOnTouchListener true
                     tracker?.addMovement(ev)
                     val totalDx = ev.rawX - downRawX
                     val totalDy = ev.rawY - downRawY
@@ -773,7 +788,16 @@ class PipStageOverlay @JvmOverloads constructor(
                     }
                     true
                 }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    val upIdx = ev.actionIndex
+                    if (ev.getPointerId(upIdx) == activePointerId) {
+                        val newIdx = if (upIdx == 0) 1 else 0
+                        activePointerId = ev.getPointerId(newIdx)
+                    }
+                    true
+                }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    activePointerId = MotionEvent.INVALID_POINTER_ID
                     v.parent?.requestDisallowInterceptTouchEvent(false)
                     mascot.removeCallbacks(holdRunnable)
                     mascot.isPressed = false
@@ -988,7 +1012,7 @@ class PipStageOverlay @JvmOverloads constructor(
         if (w <= 0f || h <= 0f) return
         whisperCard.measure(
             MeasureSpec.makeMeasureSpec((w * 0.72f).toInt().coerceAtLeast(120), MeasureSpec.AT_MOST),
-            MeasureSpec.makeMeasureSpec((48f * density).toInt(), MeasureSpec.AT_MOST)
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         )
         val bw = whisperCard.measuredWidth.toFloat()
         val bh = whisperCard.measuredHeight.toFloat()
@@ -1159,7 +1183,8 @@ class PipStageOverlay @JvmOverloads constructor(
         forceInteractive: Boolean = false,
         onAction: (() -> Unit)? = null
     ) {
-        if (!prefs.pipWhispersEnabled || prefs.focusMode || com.nothinglauncher.mindful.FocusModes.shouldMuteWhispers(prefs)) return
+        if (prefs.focusMode || com.nothinglauncher.mindful.FocusModes.shouldMuteWhispers(prefs)) return
+        if (!forceInteractive && !prefs.pipWhispersEnabled) return
         val now = SystemClock.uptimeMillis()
         if (!forceInteractive && lastWhisperMs > 0L && now - lastWhisperMs < 950L) return
         lastWhisperMs = now

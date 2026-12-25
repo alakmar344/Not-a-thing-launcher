@@ -92,7 +92,10 @@ class EssentialSpaceOverlay(
     private var tickerRunning = false
     private val tickRunnable = object : Runnable {
         override fun run() {
-            if (!tickerRunning || progress <= 0f) return
+            if (!tickerRunning || progress <= 0f) {
+                tickerRunning = false
+                return
+            }
             refreshDynamicCounters()
             if (shouldKeepTicking()) {
                 handler.postDelayed(this, if (VoiceMemoRepository.isRecording) 500L else 1000L)
@@ -122,6 +125,7 @@ class EssentialSpaceOverlay(
     private val digestListener: (NotificationDigestRepository.Snapshot) -> Unit = { bindDigest(it) }
     private val soundscapeListener: (FocusSoundEngine.Profile) -> Unit = { bindSoundscape() }
     private var listenersRegistered = false
+    private var applyInsetRect: ((Rect) -> Unit)? = null
 
     val isShown: Boolean get() = progress > 0.01f
 
@@ -204,7 +208,7 @@ class EssentialSpaceOverlay(
     override fun onActivityPaused() {
         stopTickers()
         unregisterListeners()
-        VoiceMemoRepository.releaseAll()
+        VoiceMemoRepository.stopPlayback()
     }
 
     override fun onActivityDestroyed() {
@@ -284,10 +288,10 @@ class EssentialSpaceOverlay(
         // overlay progress, so the -1 overlay must sit as a sibling above DragLayer (in LauncherRootView).
         val host: ViewGroup = (dragLayer?.parent as? ViewGroup) ?: launcher.rootView ?: dragLayer
         val slop = ViewConfiguration.get(launcher).scaledTouchSlop
-        var applyInsetRect: ((Rect) -> Unit)? = null
         val wrapper = object : FrameLayout(launcher), Insettable {
             private var downX = 0f
             private var downY = 0f
+            private var activePointerId = MotionEvent.INVALID_POINTER_ID
             private var dragging = false
             private var tracker: VelocityTracker? = null
 
@@ -295,9 +299,17 @@ class EssentialSpaceOverlay(
                 applyInsetRect?.invoke(insets)
             }
 
+            override fun onDetachedFromWindow() {
+                tracker?.recycle()
+                tracker = null
+                activePointerId = MotionEvent.INVALID_POINTER_ID
+                super.onDetachedFromWindow()
+            }
+
             override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
+                        activePointerId = ev.getPointerId(0)
                         downX = ev.rawX
                         downY = ev.rawY
                         dragging = false
@@ -306,6 +318,8 @@ class EssentialSpaceOverlay(
                     }
                     MotionEvent.ACTION_MOVE -> {
                         if (dragging) return true
+                        val idx = ev.findPointerIndex(activePointerId)
+                        if (idx < 0) return super.onInterceptTouchEvent(ev)
                         tracker?.addMovement(ev)
                         val dx = ev.rawX - downX
                         val dy = ev.rawY - downY
@@ -316,7 +330,15 @@ class EssentialSpaceOverlay(
                             return true
                         }
                     }
+                    MotionEvent.ACTION_POINTER_UP -> {
+                        val upIdx = ev.actionIndex
+                        if (ev.getPointerId(upIdx) == activePointerId) {
+                            val newIdx = if (upIdx == 0) 1 else 0
+                            activePointerId = ev.getPointerId(newIdx)
+                        }
+                    }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        activePointerId = MotionEvent.INVALID_POINTER_ID
                         if (!dragging) {
                             tracker?.recycle()
                             tracker = null
@@ -329,6 +351,7 @@ class EssentialSpaceOverlay(
             override fun onTouchEvent(ev: MotionEvent): Boolean {
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
+                        activePointerId = ev.getPointerId(0)
                         downX = ev.rawX
                         downY = ev.rawY
                         dragging = false
@@ -337,6 +360,8 @@ class EssentialSpaceOverlay(
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
+                        val idx = ev.findPointerIndex(activePointerId)
+                        if (idx < 0) return true
                         tracker?.addMovement(ev)
                         val dx = ev.rawX - downX
                         val dy = ev.rawY - downY
@@ -361,6 +386,7 @@ class EssentialSpaceOverlay(
                         tracker?.recycle()
                         tracker = null
                         dragging = false
+                        activePointerId = MotionEvent.INVALID_POINTER_ID
                         if (wasDragging) {
                             val keepOpen = shouldSettleOpen(progress, vx)
                             animateTo(if (keepOpen) 1f else 0f)
@@ -372,6 +398,7 @@ class EssentialSpaceOverlay(
             }
         }
         val content = LayoutInflater.from(launcher).inflate(R.layout.essential_space_overlay, wrapper, false)
+        mountedWideLayout = launcher.resources.configuration.screenWidthDp >= 600
         wrapper.addView(
             content,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -390,18 +417,7 @@ class EssentialSpaceOverlay(
             mascot.onMascotTap = { PipCompanionSheet.show(launcher) }
             mascot.onMascotLongPress = { PipCompanionSheet.show(launcher) }
         }
-        wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)
-            ?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                val dy = scrollY - oldScrollY
-                if (dy != 0) {
-                    PipInteractions.notifyScroll(
-                        PipInteractions.Scope.SPACE,
-                        dx = 0f,
-                        dy = dy.toFloat(),
-                        fast = abs(dy) > 90
-                    )
-                }
-            }
+        attachScrollListener(wrapper)
         com.nothinglauncher.BigScreenUi.applyMaxWidth(wrapper.findViewById(R.id.essentialColumn), 980)
         val hostLp: ViewGroup.LayoutParams = if (host is InsettableFrameLayout) {
             InsettableFrameLayout.LayoutParams(
@@ -417,6 +433,21 @@ class EssentialSpaceOverlay(
         host.addView(wrapper, hostLp)
         rootView = wrapper
         return wrapper
+    }
+
+    private fun attachScrollListener(wrapper: View) {
+        wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)
+            ?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                val dy = scrollY - oldScrollY
+                if (dy != 0) {
+                    PipInteractions.notifyScroll(
+                        PipInteractions.Scope.SPACE,
+                        dx = 0f,
+                        dy = dy.toFloat(),
+                        fast = abs(dy) > 90
+                    )
+                }
+            }
     }
 
     private fun setupInsets(view: View): (Rect) -> Unit {
@@ -735,6 +766,7 @@ class EssentialSpaceOverlay(
     private fun bindBriefing() {
         val view = rootView ?: return
         val prefs = NothingPrefs.get(launcher)
+        cal.timeZone = java.util.TimeZone.getDefault()
         cal.timeInMillis = System.currentTimeMillis()
         val hour = cal.get(Calendar.HOUR_OF_DAY)
         val greeting = when {
@@ -818,6 +850,7 @@ class EssentialSpaceOverlay(
             checklistContainer?.visibility = View.GONE
             checklistContainer?.removeAllViews()
             tv.visibility = View.VISIBLE
+            tv.textSize = 14f
             tv.text = if (rawNote.isBlank()) launcher.getString(R.string.note_empty_hint) else rawNote
             tv.setTextColor(launcher.getColor(if (rawNote.isBlank()) R.color.text_secondary else R.color.text_primary))
             return
@@ -903,6 +936,7 @@ class EssentialSpaceOverlay(
         if (latest != null) {
             val playing = VoiceMemoRepository.activePlayingPath == latest.file.absolutePath
             playBtn.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+            playBtn.contentDescription = launcher.getString(if (playing) R.string.media_pause_cd else R.string.media_play_cd)
             memoLabel.text = latest.label
         }
     }
@@ -1023,6 +1057,7 @@ class EssentialSpaceOverlay(
 
         val playPause = view.findViewById<ImageView?>(R.id.spaceMediaPlayPause)
         playPause?.setImageResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+        playPause?.contentDescription = launcher.getString(if (state.isPlaying) R.string.media_pause_cd else R.string.media_play_cd)
         val prev = view.findViewById<View?>(R.id.spaceMediaPrev)
         val next = view.findViewById<View?>(R.id.spaceMediaNext)
         listOfNotNull(playPause, prev, next).forEach {
@@ -1059,7 +1094,9 @@ class EssentialSpaceOverlay(
             for (i in 0 until snap.entries.size) {
                 val e = snap.entries[i]
                 append(e.key).append(':').append(e.postTime).append(':').append(e.countInPkg)
-                    .append(':').append(e.title).append(';')
+                    .append(':').append(e.isPriority)
+                    .append(':').append(e.title)
+                    .append(':').append(e.text).append(';')
             }
         }
         if (sig == lastDigestSig && container.childCount > 0) return
@@ -1187,8 +1224,13 @@ class EssentialSpaceOverlay(
                     if (pi != null) {
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                             val opts = android.app.ActivityOptions.makeBasic().apply {
-                                pendingIntentBackgroundActivityStartMode =
+                                @Suppress("DEPRECATION")
+                                val mode = if (android.os.Build.VERSION.SDK_INT >= 36) {
+                                    android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                                } else {
                                     android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                                }
+                                pendingIntentBackgroundActivityStartMode = mode
                             }
                             pi.send(launcher, 0, null, null, null, null, opts.toBundle())
                         } else {
@@ -1224,13 +1266,16 @@ class EssentialSpaceOverlay(
             )
             mountedWideLayout = wantWide
             applyBackdropSurface(wrapper)
-            setupInsets(wrapper)
+            applyInsetRect = setupInsets(wrapper)
+            ViewCompat.requestApplyInsets(wrapper)
             setupButtons(wrapper)
+            attachScrollListener(wrapper)
             wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
                 PipInteractions.register(mascot, PipInteractions.Scope.SPACE)
                 mascot.onMascotTap = { PipCompanionSheet.show(launcher) }
                 mascot.onMascotLongPress = { PipCompanionSheet.show(launcher) }
             }
+            lastDigestSig = null
             if (isShown) bindAll()
             val scroll = wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)
             scroll?.post { scroll.scrollTo(0, prevScroll) }

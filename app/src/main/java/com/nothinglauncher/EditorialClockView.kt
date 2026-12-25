@@ -115,6 +115,9 @@ class EditorialClockView @JvmOverloads constructor(
 
     fun tick() {
         val c = cal
+        if (timeZone == null) {
+            c.timeZone = TimeZone.getDefault()
+        }
         val preview = previewTime
         if (preview != null) {
             c.timeInMillis = System.currentTimeMillis()
@@ -136,7 +139,8 @@ class EditorialClockView @JvmOverloads constructor(
             contentDescription = "$hourStr:$minStr"
             invalidate()
         }
-        val nextColon = !blinkColon || preview != null || c.get(Calendar.SECOND) % 2 == 0
+        val canBlink = blinkColon && com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+        val nextColon = !canBlink || preview != null || c.get(Calendar.SECOND) % 2 == 0
         if (nextColon != colonVisible) {
             colonVisible = nextColon
             invalidate()

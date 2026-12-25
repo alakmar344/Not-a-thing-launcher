@@ -221,13 +221,22 @@ object SystemEventHub {
     }
 
     fun readBatterySticky(context: Context): BatterySnapshot? {
-        lastBattery?.let { if (batteryCtx != null) return it }
+        synchronized(lock) {
+            lastBattery?.let { if (batteryCtx != null) return it }
+        }
+        val app = context.applicationContext ?: context
         return try {
-            val intent = context.applicationContext.registerReceiver(
+            val intent = app.registerReceiver(
                 null,
                 IntentFilter(Intent.ACTION_BATTERY_CHANGED)
             )
-            parseBattery(context, intent)?.also { lastBattery = it }
+            parseBattery(app, intent)?.also { snap ->
+                synchronized(lock) {
+                    if (batteryCtx == null || lastBattery == null) {
+                        lastBattery = snap
+                    }
+                }
+            }
         } catch (_: Throwable) {
             lastBattery
         }

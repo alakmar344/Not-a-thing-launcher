@@ -63,8 +63,8 @@
             android:layout_weight="1"
             app:dmDotColor="@color/dot_on"
             app:dmDotScale="0.33"
-            app:dmGravity="start"
-            app:dmMaxPitchDp="7.2dp" />
+            app:dmGravity="center"
+            app:dmMaxPitchDp="8.4dp" />
 
         <TextView
             android:id="@+id/calWeekday"

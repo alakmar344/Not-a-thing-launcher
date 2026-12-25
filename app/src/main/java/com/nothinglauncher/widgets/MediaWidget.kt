@@ -68,10 +68,12 @@ class MediaWidget(context: Context) : NothingWidget(context) {
         var lastAuraDrawable: GradientDrawable? = null
 
         fun apply(state: MediaSessionRepository.State) {
-            val accent = AccentTheme.accentColor(ctx)
+            // Unwrap any prior aura LayerDrawable so AccentTheme can reuse the underlying LiquidGlassDrawable cleanly.
+            (root.background as? LayerDrawable)?.getDrawable(0)?.let { root.background = it }
             AccentTheme.applyWidgetSurface(root, ctx, "media", defaultLight = false)
-            val baseSurfaceBg = (root.background as? LayerDrawable)?.getDrawable(0) ?: root.background
+            val baseSurfaceBg = root.background
             val sc = AccentTheme.surfaceColors(ctx, "media", defaultLight = false)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
             AccentTheme.tintDot(dot, ctx)
             label.setTextColor(sc.textSecondary)
             route.setTextColor(sc.textSecondary)
@@ -122,7 +124,8 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 artView.isVisible = false
             }
             if (canControl && state.artAccentColor != 0 && useHalftone) {
-                val glowAlpha = if (com.nothinglauncher.LiquidGlassDrawable.isNight(ctx)) 0x22 else 0x16
+                val isDarkSurface = Color.luminance(sc.textPrimary) > 0.5f
+                val glowAlpha = if (isDarkSurface) 0x22 else 0x16
                 val wash = Color.argb(glowAlpha, Color.red(state.artAccentColor), Color.green(state.artAccentColor), Color.blue(state.artAccentColor))
                 val aura = if (lastAuraKey == wash && lastAuraDrawable != null) {
                     lastAuraDrawable!!
@@ -136,19 +139,14 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                     }
                 }
                 if (baseSurfaceBg != null) {
-                    val cur = root.background as? LayerDrawable
-                    if (cur == null || cur.getDrawable(0) !== baseSurfaceBg || cur.getDrawable(1) !== aura) {
-                        root.background = LayerDrawable(arrayOf(baseSurfaceBg, aura))
-                    }
+                    root.background = LayerDrawable(arrayOf(baseSurfaceBg, aura))
                 }
-            } else if (root.background is LayerDrawable && baseSurfaceBg != null) {
-                root.background = baseSurfaceBg
             }
             visualizer.isPlaying = canControl && state.isPlaying
             visualizer.isVisible = canControl || !useHalftone
             playPause.setImageResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
             playPause.contentDescription = ctx.getString(
-                if (state.isPlaying) R.string.media_pause else R.string.media_play
+                if (state.isPlaying) R.string.media_pause_cd else R.string.media_play_cd
             )
             listOf(playPause, next, prev).forEach {
                 it.isEnabled = canControl
@@ -166,6 +164,7 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 NothingPrefs.K_FOCUS_MODE,
                 NothingPrefs.K_WIDGET_SURFACES,
                 NothingPrefs.K_HOME_MODE,
+                NothingPrefs.K_AUTO_SCHEDULE_MODES,
                 NothingPrefs.K_ULTRA_ECO,
                 "v13_icon_style" -> if (root.isAttachedToWindow) apply(MediaSessionRepository.state)
             }

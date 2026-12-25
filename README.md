@@ -5,7 +5,7 @@
 
 **A calm, Warm Executive Stationery Android home screen built on unmodified AOSP Launcher3 (`android-16.0.0_r4`)** — smooth porcelain & charcoal slate surfaces, subtle dot-matrix time/telemetry, progressive customization placed cleanly at the end, zero trackers, and **0 fps at rest**.
 
-**Version 27.1.1** · Android 8.0 – 17 (`minSdk 26`, `compileSdk 37`, `targetSdk 37`) · AGP `9.4.1` · Gradle `9.9.4`
+**Version 27.5** · Android 8.0 – 17 (`minSdk 26`, `compileSdk 37`, `targetSdk 37`) · AGP `9.4.1` · Gradle `9.9.4`
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeColor.png" width="24%" alt="Light Home" />
@@ -14,13 +14,12 @@
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_settings.png" width="24%" alt="Preferences" />
 </p>
 
-## Highlights in v27.1.1
+## Highlights in v27.5
 
-- **Widget Loading Fix (`NothingWidgetHolder`):** Fixed custom widgets turning blank or displaying `"Can't load widget"` after reboot or fresh install by preventing AOSP 16's `recycleExistingView()` from discarding in-process `NothingWidget` views, preserving tags on deferred real widgets, and recovering automatically after empty `AppWidgetManager` provider windows on early boot.
-- **Refined G2 Continuous Squircle Icons (`OpticalShapes`):** Replaced the boxy superellipse polyline and double-thick sticker borders with analytic G2-continuous cubic Bézier squircles, matte ceramic fills, and a single hairline rim matching Warm Executive Stationery cards across icons, folders, drawer scrubber bubbles, and share posters.
-- **Startup Crash Fix (`WidgetVisibilityTracker`, v27.1):** Probes API 36.1+ `AppWidgetHostView.startVisibilityTracking()` / `stopVisibilityTracking()` directly and unregisters the tracker's listeners without reflection.
-- **Upgraded Android Foundation:** Vendored AOSP refreshed to **`android-16.0.0_r4`** (`msdllib`, native `NothingIconThemeFactory` Dagger binding, Dagger `2.61` + KSP `2.3.16`); `compileSdk` and `targetSdk` **37**; Gradle `9.9.4`, AGP `9.4.1`, Robolectric `4.18.1`, Paparazzi `2.0.0-alpha05.1`.
-- **Warm Executive Stationery Aesthetic:** Warm porcelain light (`#F6F5F1` / `#FFFFFF`) and deep charcoal slate dark (`#101216` / `#181B22`), muted **Slate Indigo** default accent (`#4A5E82` / `#7E96C2`), hairline-free tonal cards, floating segmented capsule controls, unified dark StandBy battery tile, and `Plus Jakarta Sans` everywhere.
+- **Deep Security & Privacy Hardening:** Enforced `usesCleartextTraffic="false"`, removed `noHistory` from `VaultAuthActivity` so biometric prompts survive cleanly, upgraded encrypted Vault backups to **210,000 PBKDF2 iterations** with strict base64/JSON/nesting-depth checks and zeroized plaintext buffers, tightened backup exclusion rules, filtered hidden apps from Mindful lists/exports/Dream lock screen, restricted share codes to `nothing://setup` links with deflate/inflate bounds, and enforced exact `ComponentName` matching in `NothingLockAccessibilityService`.
+- **Stability, Performance & Lifecycle Audit:** Eliminated `HARDWARE` bitmap crashes in `IconFactory` and `MediaArtHalftone`, made `NothingPrefs.editBatch` transactional with thread-local rollback, moved calendar/icon-pack/voice-memo lookups off the main thread, replaced infinite battery animators with visibility-gated `postDelayed` loops, gated accelerometer/step/torch/ringer listeners strictly on screen visibility and Ultra Eco, and hardened `tools/verify_release_reflection.py` with DEX magic/bounds and `ACC_PUBLIC` constructor verification.
+- **Elevated UI, UX & Widget Craft:** Fixed conflicting parent press-scaling on `BentoStackWidget`, `QuickTogglesWidget`, and `KineticMatrixWidget`; added full 5-mode clock support, midnight rollover, indicator reuse, and live tickers to `BentoStackWidget` and Word Clock; unified surface-aware pills/accents across all Obsidian/Alabaster/Glass cards; fixed compact battery overlap, foldable weather sparkline, tablet calendar centering, `w600dp` Space parity (`spaceChecklistContainer`/`spaceTimerCard`), Silk canvas availability, aligned icon style order (`Pure · Ink · Glass · Matrix`), scrollable Mindful/Habit sheets, liquid-glass sheet surfaces, warm terracotta preview vectors, and literal `100%%` whisper copy.
+- **Interactive Product Website (`docs/`):** Zero-dependency **Warm Executive Stationery** launch site featuring light/dark switching, live accent swatches, interactive 10:09 phone mockup & Pip mood cycling, Mindful Pause breathing demo, Command Search sandbox, real v27.5 Paparazzi gallery with lightbox, trust ledger, comparison table, and certificate SHA-256 verification.
 
 ## Install & Build
 
@@ -38,11 +37,12 @@ Requires **JDK 21+** and Android SDK (`platforms;android-37.0`, `build-tools;37.
 
 | Doc | Scope |
 | :--- | :--- |
+| [`docs/index.html`](docs/index.html) | Zero-dependency Warm Executive Stationery product site (GitHub Pages `/docs`) |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Android 16 `r4` stack, seams, core engine, adaptive posture, battery, privacy & R8 |
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Warm Executive Stationery tokens, Slate Indigo accent, Silk canvas, icons & Pip |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | 17 widgets, Drawer, Search, Vault, `-1` Today Space, StandBy & Mindful Flow |
-| [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Current v27.1.1 phone, tablet & foldable visual goldens |
-| [`docs/RELEASING.md`](docs/RELEASING.md) | CI pipeline, signing, testing & known limitations |
+| [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Current v27.5 phone, tablet & foldable visual goldens |
+| [`docs/RELEASING.md`](docs/RELEASING.md) | CI pipeline, signing, testing, GitHub Pages setup & known limitations |
 | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Setup, hard rules & extension recipes |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Forward direction (v28+) |
 | [`CHANGELOG.md`](CHANGELOG.md) · [`docs/archive/`](docs/archive/README.md) | Release history & archived prior-version docs |

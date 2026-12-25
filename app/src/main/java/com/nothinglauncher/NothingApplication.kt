@@ -47,7 +47,7 @@ class NothingApplication : LauncherApplication() {
         val releaseLow = level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
-        val releaseDeep = level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
+        val releaseDeep = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
         LauncherBridge.trimCaches(level, releaseLow, releaseDeep)

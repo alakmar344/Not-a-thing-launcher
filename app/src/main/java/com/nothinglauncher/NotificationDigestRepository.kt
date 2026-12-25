@@ -67,7 +67,10 @@ object NotificationDigestRepository {
     @Volatile
     private var repoSubscription: SafeCloseable? = null
 
+    private val snapshotGen = java.util.concurrent.atomic.AtomicLong(0L)
+
     private fun refreshFromRepository(ctx: Context) {
+        val gen = snapshotGen.incrementAndGet()
         if (!hasAccess(ctx)) {
             detachOnRevoke()
             return
@@ -77,8 +80,13 @@ object NotificationDigestRepository {
         } catch (_: Throwable) {
             emptyMap()
         }
-        latestSnapshot = summarizeDotMap(ctx, repoMap)
-        notifyListeners()
+        val snap = summarizeDotMap(ctx, repoMap)
+        val committed = synchronized(stateLock) {
+            if (gen != snapshotGen.get() || listeners.isEmpty()) return
+            latestSnapshot = snap
+            snap
+        }
+        notifyListeners(committed)
     }
 
     private fun summarizeDotMap(
@@ -129,29 +137,48 @@ object NotificationDigestRepository {
     }
 
     private fun attachRepoIfNeeded(ctx: Context) {
-        if (attachedToAosp) return
         val appCtx = ctx.applicationContext ?: ctx
-        attachedContext = appCtx
-        attachedToAosp = true
+        val shouldAttach = synchronized(stateLock) {
+            attachedContext = appCtx
+            if (attachedToAosp) false else {
+                attachedToAosp = true
+                true
+            }
+        }
+        if (!shouldAttach) return
+        val gen = snapshotGen.incrementAndGet()
         try {
             val repo = LauncherComponentProvider.get(appCtx).notificationRepository
-            repoSubscription = repo.updateStream.forEach(Executors.MAIN_EXECUTOR) {
+            val sub = repo.updateStream.forEach(Executors.MAIN_EXECUTOR) {
                 scheduleRefresh()
             }
-            latestSnapshot = summarizeDotMap(appCtx, repo.packageUserToDotInfos)
+            val snap = summarizeDotMap(appCtx, repo.packageUserToDotInfos)
+            synchronized(stateLock) {
+                if (!attachedToAosp || listeners.isEmpty()) {
+                    try { sub.close() } catch (_: Throwable) {}
+                    return
+                }
+                repoSubscription = sub
+                if (gen == snapshotGen.get()) latestSnapshot = snap
+            }
         } catch (_: Throwable) {
-            attachedToAosp = false
-            repoSubscription = null
+            synchronized(stateLock) {
+                attachedToAosp = false
+                repoSubscription = null
+            }
         }
     }
 
     private fun detachRepo() {
-        attachedToAosp = false
+        val sub = synchronized(stateLock) {
+            attachedToAosp = false
+            snapshotGen.incrementAndGet()
+            repoSubscription.also { repoSubscription = null }
+        }
         mainHandler.removeCallbacks(resyncRunnable)
         try {
-            repoSubscription?.close()
+            sub?.close()
         } catch (_: Throwable) {}
-        repoSubscription = null
     }
 
     private val resyncRunnable = Runnable {
@@ -161,11 +188,12 @@ object NotificationDigestRepository {
     }
 
     private fun detachOnRevoke() {
+        detachRepo()
+        val empty = Snapshot(false, 0, 0, emptyList())
         synchronized(stateLock) {
-            detachRepo()
-            latestSnapshot = Snapshot(false, 0, 0, emptyList())
+            latestSnapshot = empty
         }
-        notifyListeners()
+        notifyListeners(empty)
     }
 
     fun hasAccess(context: Context): Boolean =
@@ -174,51 +202,67 @@ object NotificationDigestRepository {
     fun current(context: Context): Snapshot {
         val granted = hasAccess(context)
         if (!granted) {
-            synchronized(stateLock) {
-                detachRepo()
-                latestSnapshot = Snapshot(false, 0, 0, emptyList())
-            }
-            return Snapshot(false, 0, 0, emptyList())
+            detachRepo()
+            val empty = Snapshot(false, 0, 0, emptyList())
+            synchronized(stateLock) { latestSnapshot = empty }
+            return empty
         }
-        synchronized(stateLock) {
-            if (!attachedToAosp && listeners.isNotEmpty()) {
-                attachRepoIfNeeded(context)
-            }
+        if (!attachedToAosp && listeners.isNotEmpty()) {
+            attachRepoIfNeeded(context)
         }
-        return latestSnapshot.copy(permissionGranted = true)
+        val hiddenPkgs = NothingPrefs.get(context).hiddenPackages
+        val rawSnap = synchronized(stateLock) { latestSnapshot.copy(permissionGranted = true) }
+        if (hiddenPkgs.isEmpty() || rawSnap.entries.none { it.packageName in hiddenPkgs }) {
+            return rawSnap
+        }
+        val filtered = rawSnap.entries.filter { it.packageName !in hiddenPkgs }
+        val removedCount = rawSnap.entries.filter { it.packageName in hiddenPkgs }.sumOf { it.countInPkg }
+        return rawSnap.copy(
+            totalCount = (rawSnap.totalCount - removedCount).coerceAtLeast(0),
+            entries = filtered
+        )
     }
 
     @Volatile private var hiddenSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
 
     fun addListener(context: Context, listener: (Snapshot) -> Unit): Snapshot {
+        val appCtx = context.applicationContext ?: context
         synchronized(stateLock) {
-            attachedContext = context.applicationContext ?: context
+            attachedContext = appCtx
             listeners += listener
             if (hiddenSub == null) {
                 hiddenSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
                     com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS
                 ) {
-                    if (listeners.isNotEmpty()) scheduleRefresh()
+                    appLabelCache.clear()
+                    if (listeners.isNotEmpty()) {
+                        mainHandler.removeCallbacks(resyncRunnable)
+                        mainHandler.post(resyncRunnable)
+                    }
                 }
             }
-            if (hasAccess(context) && !attachedToAosp) {
-                attachRepoIfNeeded(context)
-            } else if (!hasAccess(context)) {
+            if (!hasAccess(appCtx)) {
                 latestSnapshot = Snapshot(false, 0, 0, emptyList())
             }
         }
-        return current(context)
+        if (hasAccess(appCtx) && !attachedToAosp) {
+            attachRepoIfNeeded(appCtx)
+        }
+        return current(appCtx)
     }
 
     fun removeListener(listener: (Snapshot) -> Unit) {
         listeners -= listener
-        synchronized(stateLock) {
+        val shouldDetach = synchronized(stateLock) {
             if (listeners.isEmpty()) {
                 hiddenSub?.unsubscribe()
                 hiddenSub = null
-                detachRepo()
-            }
+                attachedContext = null
+                latestSnapshot = Snapshot(false, 0, 0, emptyList())
+                true
+            } else false
         }
+        if (shouldDetach) detachRepo()
     }
 
     private fun scheduleRefresh() {
@@ -227,9 +271,8 @@ object NotificationDigestRepository {
         mainHandler.postDelayed(resyncRunnable, 900L)
     }
 
-    private fun notifyListeners() {
+    private fun notifyListeners(snap: Snapshot) {
         mainHandler.post {
-            val snap = latestSnapshot
             listeners.forEach { it(snap) }
         }
     }

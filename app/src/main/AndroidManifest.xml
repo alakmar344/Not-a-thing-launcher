@@ -49,6 +49,7 @@
     <application
         android:name="com.nothinglauncher.NothingApplication"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:fullBackupContent="@xml/nt_backup_rules"
         android:dataExtractionRules="@xml/nt_data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
@@ -165,7 +166,6 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service

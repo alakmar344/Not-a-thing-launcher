@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Build
 import android.os.Looper
 import android.util.AttributeSet
 import android.view.View
@@ -31,7 +32,9 @@ class NothingSwitch @JvmOverloads constructor(
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFF5F4F0.toInt()
-        setShadowLayer(1.6f * density, 0f, 0.6f * density, 0x16000000)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            setShadowLayer(1.6f * density, 0f, 0.6f * density, 0x16000000)
+        }
     }
     private val rect = RectF()
     private var offColor = ContextCompat.getColor(context, R.color.hairline_strong)
@@ -44,12 +47,14 @@ class NothingSwitch @JvmOverloads constructor(
         onColor = AccentTheme.accentColor(context)
         offColor = ContextCompat.getColor(context, R.color.hairline_strong)
         thumbPaint.color = 0xFFFFFFFF.toInt()
-        thumbPaint.setShadowLayer(
-            if (isNight) 1.6f * density else 2.0f * density,
-            0f,
-            0.8f * density,
-            if (isNight) 0x33000000 else 0x26000000
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            thumbPaint.setShadowLayer(
+                if (isNight) 1.6f * density else 2.0f * density,
+                0f,
+                0.8f * density,
+                if (isNight) 0x33000000 else 0x26000000
+            )
+        }
         invalidate()
     }
 
@@ -77,7 +82,8 @@ class NothingSwitch @JvmOverloads constructor(
     }
 
     fun setChecked(checked: Boolean, animate: Boolean = false, notify: Boolean = false) {
-        if (checked == isChecked && springAnim == null) {
+        val changed = checked != isChecked
+        if (!changed && springAnim == null) {
             progress = if (checked) 1f else 0f
             invalidate()
             return
@@ -99,7 +105,7 @@ class NothingSwitch @JvmOverloads constructor(
             progress = target
             invalidate()
         }
-        if (notify) onCheckedChange?.invoke(checked)
+        if (changed && notify) onCheckedChange?.invoke(checked)
     }
 
     override fun onAttachedToWindow() {
@@ -123,6 +129,7 @@ class NothingSwitch @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (width <= 0 || height <= 0) return
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
         val r = rect.height() / 2f
         val p = progress.coerceIn(0f, 1f)

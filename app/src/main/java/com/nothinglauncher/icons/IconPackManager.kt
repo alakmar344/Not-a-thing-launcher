@@ -109,7 +109,9 @@ object IconPackManager {
                 ?: context.packageManager.getResourcesForApplication(packPackage).also {
                     if (packResCache.size < 16) packResCache[packPackage] = it
                 }
-            val map = componentMapCache.getOrPut(packPackage) { parseAppFilter(packRes, packPackage) }
+            val map = componentMapCache[packPackage] ?: parseAppFilter(packRes, packPackage).also {
+                if (it.isNotEmpty() && componentMapCache.size < 16) componentMapCache[packPackage] = it
+            }
             map.values.asSequence().filter { it.isNotBlank() }.distinct().sorted().take(limit).toList()
         } catch (_: Throwable) {
             emptyList()
@@ -123,7 +125,9 @@ object IconPackManager {
                 ?: context.packageManager.getResourcesForApplication(packPackage).also {
                     if (packResCache.size < 16) packResCache[packPackage] = it
                 }
-            val map = componentMapCache.getOrPut(packPackage) { parseAppFilter(packRes, packPackage) }
+            val map = componentMapCache[packPackage] ?: parseAppFilter(packRes, packPackage).also {
+                if (it.isNotEmpty() && componentMapCache.size < 16) componentMapCache[packPackage] = it
+            }
             val key = "ComponentInfo{${component.packageName}/${component.className}}"
             val drawableName = map[key]
                 ?: map["ComponentInfo{${component.packageName}/${component.shortClassName}}"]

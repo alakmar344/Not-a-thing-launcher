@@ -20,7 +20,19 @@ object DayRolloverWatcher {
     fun dayKeyDaysAgo(daysAgo: Int, nowMs: Long = System.currentTimeMillis()): String =
         SystemEventHub.dayKeyDaysAgo(daysAgo, nowMs, TimeZone.getDefault())
 
+    class Handle internal constructor(
+        val sync: () -> Unit,
+        private val detachFn: () -> Unit
+    ) {
+        fun detach() = detachFn()
+    }
+
     fun attach(view: View, onRollover: () -> Unit): () -> Unit {
+        val handle = attachHandle(view, onRollover)
+        return { handle.detach() }
+    }
+
+    fun attachHandle(view: View, onRollover: () -> Unit): Handle {
         val ctx = view.context.applicationContext ?: view.context
         var lastDay = currentDayKey()
         var unsubscribeHub: (() -> Unit)? = null
@@ -50,15 +62,20 @@ object DayRolloverWatcher {
         }
 
         val visibilityListener = { syncRegistration() }
+        val layoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            syncRegistration()
+        }
         val attachListener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+                v.addOnLayoutChangeListener(layoutListener)
                 syncRegistration()
                 checkRollover(force = false)
             }
 
             override fun onViewDetachedFromWindow(v: View) {
                 com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+                v.removeOnLayoutChangeListener(layoutListener)
                 unsubscribeHub?.invoke()
                 unsubscribeHub = null
             }
@@ -66,14 +83,19 @@ object DayRolloverWatcher {
         view.addOnAttachStateChangeListener(attachListener)
         if (view.isAttachedToWindow) {
             com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(visibilityListener)
+            view.addOnLayoutChangeListener(layoutListener)
             syncRegistration()
         }
 
-        return {
-            view.removeOnAttachStateChangeListener(attachListener)
-            com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
-            unsubscribeHub?.invoke()
-            unsubscribeHub = null
-        }
+        return Handle(
+            sync = { syncRegistration() },
+            detachFn = {
+                view.removeOnAttachStateChangeListener(attachListener)
+                view.removeOnLayoutChangeListener(layoutListener)
+                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
+                unsubscribeHub?.invoke()
+                unsubscribeHub = null
+            }
+        )
     }
 }

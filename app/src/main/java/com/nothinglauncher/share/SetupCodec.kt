@@ -22,7 +22,10 @@ object SetupCodec {
     private const val PREFIX = "NT2:"
     private const val MAGIC = 0x4E54
     private const val FORMAT_VERSION = 2
-    private const val MAX_DECOMPRESSED_BYTES = 8192
+    private const val MAX_DECOMPRESSED_BYTES = 1024
+    private const val MAX_RAW_INPUT_LEN = 4352
+    private const val MAX_INFLATE_ITERS = 16
+    private val PACKAGE_REGEX = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
 
     data class SetupPayload(
         val background: NothingPrefs.Background,
@@ -50,9 +53,9 @@ object SetupCodec {
     ) {
         fun recipeSummary(context: Context): String {
             val lookName = when (surfacePresetName) {
-                AccentTheme.SurfacePreset.PAPER.name -> context.getString(com.nothinglauncher.R.string.nt_theme_paper)
+                AccentTheme.SurfacePreset.PAPER.name -> context.getString(com.nothinglauncher.R.string.nt_theme_alabaster)
                 AccentTheme.SurfacePreset.CONTRAST.name -> context.getString(com.nothinglauncher.R.string.nt_theme_monolith)
-                AccentTheme.SurfacePreset.LIQUID.name -> context.getString(com.nothinglauncher.R.string.nt_theme_liquid)
+                AccentTheme.SurfacePreset.LIQUID.name -> context.getString(com.nothinglauncher.R.string.nt_theme_crystal)
                 else -> context.getString(com.nothinglauncher.R.string.nt_theme_obsidian)
             }
             val iconName = when (iconStyle) {
@@ -152,16 +155,20 @@ object SetupCodec {
 
         val input = raw.toByteArray()
         val deflater = Deflater(Deflater.BEST_COMPRESSION, true)
-        deflater.setInput(input)
-        deflater.finish()
         val compOut = ByteArrayOutputStream()
-        val buf = ByteArray(256)
-        while (!deflater.finished()) {
-            val n = deflater.deflate(buf)
-            if (n <= 0) break
-            compOut.write(buf, 0, n)
+        try {
+            deflater.setInput(input)
+            deflater.finish()
+            val buf = ByteArray(256)
+            var iters = 0
+            while (!deflater.finished() && iters++ < MAX_INFLATE_ITERS) {
+                val n = deflater.deflate(buf)
+                if (n <= 0) break
+                compOut.write(buf, 0, n)
+            }
+        } finally {
+            deflater.end()
         }
-        deflater.end()
 
         val b64 = Base64.encodeToString(
             compOut.toByteArray(),
@@ -176,13 +183,17 @@ object SetupCodec {
     }
 
     fun extractCode(rawInput: String?): String? {
-        if (rawInput.isNullOrBlank()) return null
+        if (rawInput.isNullOrBlank() || rawInput.length > MAX_RAW_INPUT_LEN) return null
         val trimmed = rawInput.trim()
         if (trimmed.startsWith("nothing://", ignoreCase = true)) {
-            val c = runCatching { Uri.parse(trimmed).getQueryParameter("c") }.getOrNull()
-            return c?.trim()?.takeIf { it.startsWith(PREFIX) }
+            val uri = runCatching { Uri.parse(trimmed) }.getOrNull() ?: return null
+            if (!uri.scheme.equals("nothing", ignoreCase = true)) return null
+            if (!uri.host.equals("setup", ignoreCase = true)) return null
+            if (!uri.path.isNullOrEmpty() && uri.path != "/") return null
+            val c = uri.getQueryParameter("c")
+            return c?.trim()?.takeIf { it.startsWith(PREFIX) && it.length <= MAX_RAW_INPUT_LEN }
         }
-        if (trimmed.startsWith(PREFIX)) return trimmed
+        if (trimmed.startsWith(PREFIX) && trimmed.length <= MAX_RAW_INPUT_LEN) return trimmed
         return null
     }
 
@@ -194,23 +205,25 @@ object SetupCodec {
             val compressed = Base64.decode(b64, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
             val inflater = Inflater(true)
             val decompressed = ByteArrayOutputStream()
-            val outBuf = ByteArray(256)
-            inflater.setInput(compressed)
-            var total = 0
-            while (!inflater.finished()) {
-                val n = inflater.inflate(outBuf)
-                if (n <= 0) {
-                    if (inflater.needsInput() || inflater.needsDictionary()) break
-                } else {
-                    total += n
-                    if (total > MAX_DECOMPRESSED_BYTES) {
-                        inflater.end()
+            try {
+                val outBuf = ByteArray(256)
+                inflater.setInput(compressed)
+                var total = 0
+                var iters = 0
+                while (!inflater.finished()) {
+                    if (++iters > MAX_INFLATE_ITERS) return null
+                    val n = inflater.inflate(outBuf)
+                    if (n <= 0) {
+                        if (inflater.needsInput() || inflater.needsDictionary() || inflater.remaining == 0) break
                         return null
                     }
+                    total += n
+                    if (total > MAX_DECOMPRESSED_BYTES) return null
                     decompressed.write(outBuf, 0, n)
                 }
+            } finally {
+                inflater.end()
             }
-            inflater.end()
 
             DataInputStream(decompressed.toByteArray().inputStream()).use { inp ->
                 val magic = inp.readUnsignedShort()
@@ -235,7 +248,8 @@ object SetupCodec {
                 val presetIdx = inp.readUnsignedByte()
                 val preset = AccentTheme.SurfacePreset.entries.getOrNull(presetIdx)
                     ?: AccentTheme.SurfacePreset.DEFAULT
-                val packPkg = inp.readUTF().take(120)
+                val rawPackPkg = inp.readUTF().trim().take(120)
+                val packPkg = if (rawPackPkg.isEmpty() || PACKAGE_REGEX.matches(rawPackPkg)) rawPackPkg else ""
                 val surfCount = inp.readUnsignedByte().coerceAtMost(32)
                 val surfaces = LinkedHashMap<String, AccentTheme.WidgetSurface>()
                 val keys = AccentTheme.WIDGET_SURFACE_KEYS
@@ -292,31 +306,36 @@ object SetupCodec {
      */
     fun applyTo(context: Context, payload: SetupPayload) {
         val prefs = NothingPrefs.get(context)
-        prefs.background = payload.background
-        prefs.accentPalette = payload.accentPalette
-        prefs.iconStyle = payload.iconStyle
-        prefs.drawerLayoutMode = payload.drawerLayoutMode
-        prefs.showSeconds = payload.showSeconds
-        prefs.hideHomeLabels = payload.hideHomeLabels
-        prefs.showSearchPill = payload.showSearchPill
-        prefs.lockHomeLayout = payload.lockHomeLayout
-        prefs.focusAutoSound = payload.focusAutoSound
-        prefs.showDrawerRecents = payload.showDrawerRecents
-        prefs.nightDimDots = payload.nightDimDots
-        prefs.clockFaceMode = payload.clockFaceMode
-        prefs.visualQuality = payload.visualQuality
-        prefs.bentoStackPage = payload.bentoStackPage
-        prefs.iconPackPackage = payload.iconPackPackage
-        prefs.iconShape = payload.iconShape
-        prefs.showMascot = payload.showMascot
-        prefs.pipFinish = payload.pipFinish
-        prefs.pipFlair = payload.pipFlair
-        prefs.pipStageSize = payload.pipStageSize
-        prefs.clearAllWidgetSurfaces()
-        AccentTheme.SurfacePreset.entries.firstOrNull { it.name == payload.surfacePresetName }?.let {
-            AccentTheme.applySurfacePreset(context, it)
+        val safePack = payload.iconPackPackage.trim().let {
+            if (it.isEmpty() || PACKAGE_REGEX.matches(it)) it else ""
         }
-        payload.explicitSurfaces.forEach { (k, s) -> prefs.setWidgetSurface(k, s) }
+        prefs.editBatch {
+            background = payload.background
+            accentPalette = payload.accentPalette
+            iconStyle = payload.iconStyle
+            drawerLayoutMode = payload.drawerLayoutMode
+            showSeconds = payload.showSeconds
+            hideHomeLabels = payload.hideHomeLabels
+            showSearchPill = payload.showSearchPill
+            lockHomeLayout = payload.lockHomeLayout
+            focusAutoSound = payload.focusAutoSound
+            showDrawerRecents = payload.showDrawerRecents
+            nightDimDots = payload.nightDimDots
+            clockFaceMode = payload.clockFaceMode
+            visualQuality = payload.visualQuality
+            bentoStackPage = payload.bentoStackPage
+            iconPackPackage = safePack
+            iconShape = payload.iconShape
+            showMascot = payload.showMascot
+            pipFinish = payload.pipFinish
+            pipFlair = payload.pipFlair
+            pipStageSize = payload.pipStageSize
+            clearAllWidgetSurfaces()
+            AccentTheme.SurfacePreset.entries.firstOrNull { it.name == payload.surfacePresetName }?.let {
+                AccentTheme.applySurfacePreset(context, it)
+            }
+            payload.explicitSurfaces.forEach { (k, s) -> setWidgetSurface(k, s) }
+        }
         AccentTheme.notifyThemeChanged()
     }
 }

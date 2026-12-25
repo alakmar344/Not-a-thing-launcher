@@ -44,17 +44,23 @@ object CustomizeSheet {
     fun isShowing(): Boolean = currentDialog?.isShowing == true
 
     fun dismissActive() {
-        currentDialog?.dismiss()
+        try {
+            if (currentDialog?.isShowing == true) currentDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
         currentDialog = null
     }
 
     private fun track(dialog: Dialog, launcher: Launcher? = null, onDismiss: (() -> Unit)? = null) {
+        dismissActive()
         currentDialog = dialog
         (launcher as? NothingLauncher)?.setCustomizeSheetOpen(true)
         dialog.setOnDismissListener {
             onDismiss?.invoke()
-            (launcher as? NothingLauncher)?.setCustomizeSheetOpen(false)
-            if (currentDialog === dialog) currentDialog = null
+            if (currentDialog === dialog) {
+                (launcher as? NothingLauncher)?.setCustomizeSheetOpen(false)
+                currentDialog = null
+            }
         }
     }
 
@@ -78,7 +84,7 @@ object CustomizeSheet {
         tile(b.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets) {
             WidgetsFullSheet.show(launcher, true)
         }
-        tile(b.tileShare, R.drawable.ic_backup, R.string.nt_tile_share) {
+        tile(b.tileShare, R.drawable.ic_share, R.string.nt_tile_share) {
             com.nothinglauncher.share.ShareSetupSheet.show(launcher)
         }
         tile(b.tileSettings, R.drawable.ic_tune, R.string.nt_tile_preferences) {
@@ -92,7 +98,7 @@ object CustomizeSheet {
 
         fun applyThemeCardAppearance() {
             val d = launcher.resources.displayMetrics.density
-            val radius = launcher.resources.getDimension(R.dimen.tile_radius) * 0.72f
+            val radius = 18f * d
             val activePreset = AccentTheme.activeSurfacePreset(launcher)
             val accent = AccentTheme.accentColor(launcher)
 
@@ -147,8 +153,9 @@ object CustomizeSheet {
             styleChip(b.chipShapeCircle, shape == NothingPrefs.IconShape.CIRCLE)
 
             val bg = prefs.background
+            styleChip(b.chipBgSilk, bg == NothingPrefs.Background.SILK)
             styleChip(b.chipBgDots, bg == NothingPrefs.Background.DOTS)
-            styleChip(b.chipBgBlack, bg == NothingPrefs.Background.SILK || bg == NothingPrefs.Background.BLACK)
+            styleChip(b.chipBgBlack, bg == NothingPrefs.Background.BLACK)
             styleChip(b.chipBgWall, bg == NothingPrefs.Background.WALLPAPER)
 
             applyThemeCardAppearance()
@@ -173,7 +180,7 @@ object CustomizeSheet {
                 AccentTheme.notifyThemeChanged()
                 (launcher as? NothingLauncher)?.refreshBackdropPublic()
                 syncStudioChips()
-                b.customizeMascot.reactTap()
+                if (prefs.showMascot) b.customizeMascot.reactTap()
             }
         }
         wireThemeCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK)
@@ -187,13 +194,15 @@ object CustomizeSheet {
                 Tactile.tick(it)
                 NothingIconLogic.applyStyle(launcher, style)
                 syncStudioChips()
-                b.customizeMascot.lookX = when (style) {
-                    NothingPrefs.IconStyle.MONO -> -0.6f
-                    NothingPrefs.IconStyle.DOTS -> -0.2f
-                    NothingPrefs.IconStyle.GLASS -> 0.2f
-                    NothingPrefs.IconStyle.COLOR -> 0.6f
+                if (prefs.showMascot) {
+                    b.customizeMascot.lookX = when (style) {
+                        NothingPrefs.IconStyle.COLOR -> -0.6f
+                        NothingPrefs.IconStyle.MONO -> -0.2f
+                        NothingPrefs.IconStyle.GLASS -> 0.2f
+                        NothingPrefs.IconStyle.DOTS -> 0.6f
+                    }
+                    b.customizeMascot.reactTap()
                 }
-                b.customizeMascot.reactTap()
             }
         }
         wireIconChip(b.chipIconMono, NothingPrefs.IconStyle.MONO)
@@ -207,8 +216,10 @@ object CustomizeSheet {
                 Tactile.tick(it)
                 NothingIconLogic.applyShape(launcher, shape)
                 syncStudioChips()
-                b.customizeMascot.lookX = if (shape == NothingPrefs.IconShape.CIRCLE) 0.5f else -0.5f
-                b.customizeMascot.reactFlip()
+                if (prefs.showMascot) {
+                    b.customizeMascot.lookX = if (shape == NothingPrefs.IconShape.CIRCLE) 0.5f else -0.5f
+                    b.customizeMascot.reactFlip()
+                }
             }
         }
         wireShapeChip(b.chipShapeSquircle, NothingPrefs.IconShape.SQUIRCLE)
@@ -231,8 +242,9 @@ object CustomizeSheet {
                 }
             }
         }
+        wireBgChip(b.chipBgSilk, NothingPrefs.Background.SILK)
         wireBgChip(b.chipBgDots, NothingPrefs.Background.DOTS)
-        wireBgChip(b.chipBgBlack, NothingPrefs.Background.SILK)
+        wireBgChip(b.chipBgBlack, NothingPrefs.Background.BLACK)
         wireBgChip(b.chipBgWall, NothingPrefs.Background.WALLPAPER)
 
         Tactile.press(b.chipMode)
@@ -272,7 +284,7 @@ object CustomizeSheet {
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()
             applyThemeCardAppearance()
             syncStudioChips()
-            b.customizeMascot.reactCelebrate()
+            if (prefs.showMascot) b.customizeMascot.reactCelebrate()
         }
 
         Sheets.showSafely(launcher, dialog)
@@ -287,6 +299,7 @@ object CustomizeSheet {
         val list = root.findViewById<LinearLayout>(R.id.styleList)
         SettingsUi.card(list).also { card ->
             val entries = listOf(
+                NothingPrefs.Background.SILK,
                 NothingPrefs.Background.DOTS,
                 NothingPrefs.Background.BLACK,
                 NothingPrefs.Background.WALLPAPER
@@ -297,6 +310,7 @@ object CustomizeSheet {
                 launcher.getString(R.string.setting_background),
                 launcher.getString(R.string.setting_background_sub),
                 listOf(
+                    launcher.getString(R.string.nt_chip_silk),
                     launcher.getString(R.string.bg_dots),
                     launcher.getString(R.string.bg_black),
                     launcher.getString(R.string.bg_wallpaper)
@@ -341,6 +355,13 @@ object CustomizeSheet {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, (12 * d).toInt(), pad, pad)
         }
+        container.addView(View(context).apply {
+            setBackgroundResource(R.drawable.bg_drag_handle)
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (12 * d).toInt()
+            }
+        })
         val title = TextView(context).apply {
             text = context.getString(R.string.nt_setting_widget_surfaces)
             textSize = 18f
@@ -373,10 +394,14 @@ object CustomizeSheet {
         presetScroll.addView(presetRow)
         container.addView(presetScroll)
 
+        val maxListH = minOf(
+            (350 * d).toInt(),
+            (com.nothinglauncher.BigScreenUi.sheetWindowMaxHeightPx(context) * 0.62f).toInt().coerceAtLeast((180 * d).toInt())
+        )
         val scroll = androidx.core.widget.NestedScrollView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (350 * d).toInt()
+                maxListH
             ).apply { topMargin = (10 * d).toInt() }
         }
         val inner = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -386,6 +411,17 @@ object CustomizeSheet {
         val surfaces = AccentTheme.WidgetSurface.entries
         val surfaceLabels = surfaces.map { context.getString(it.labelRes) }
         val card = SettingsUi.card(inner)
+        val presetChips = ArrayList<Pair<AccentTheme.SurfacePreset, TextView>>()
+
+        fun syncPresetChips() {
+            val activePreset = AccentTheme.activeSurfacePreset(context)
+            presetChips.forEach { (preset, chip) ->
+                val sel = preset == activePreset
+                chip.setBackgroundResource(if (sel) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+                chip.setTextColor(context.getColor(if (sel) R.color.pill_active_text else R.color.text_primary))
+            }
+        }
+
         fun rebuildSurfaceRows() {
             card.removeAllViews()
             AccentTheme.WIDGET_SURFACE_KEYS.forEach { (key, labelRes) ->
@@ -397,18 +433,20 @@ object CustomizeSheet {
                     surfaces.indexOf(prefs.widgetSurface(key)).coerceAtLeast(0)
                 ) { idx ->
                     prefs.setWidgetSurface(key, surfaces[idx])
+                    syncPresetChips()
                     AccentTheme.notifyThemeChanged()
                     onChanged()
                 }
             }
+            syncPresetChips()
         }
         AccentTheme.SurfacePreset.entries.forEachIndexed { idx, preset ->
             val chip = TextView(context).apply {
                 setText(preset.labelRes)
                 textSize = 11.5f
-                setTextColor(context.getColor(R.color.text_primary))
-                setBackgroundResource(R.drawable.bg_pill_outline)
-                setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                minHeight = (34 * d).toInt()
+                gravity = android.view.Gravity.CENTER
                 Tactile.press(this)
                 setOnClickListener {
                     Tactile.tick(it)
@@ -418,6 +456,7 @@ object CustomizeSheet {
                     onChanged()
                 }
             }
+            presetChips += preset to chip
             presetRow.addView(chip, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -425,7 +464,7 @@ object CustomizeSheet {
         }
         rebuildSurfaceRows()
         val dialog = Sheets.create(context, container)
-        track(dialog)
+        track(dialog, context as? Launcher)
         Sheets.showSafely(context, dialog)
     }
 }

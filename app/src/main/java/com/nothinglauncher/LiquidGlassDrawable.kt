@@ -58,6 +58,8 @@ class LiquidGlassDrawable(
     private val sheetRimPath = Path()
     private val cornerRadii = FloatArray(8)
 
+    private var lastL = Int.MIN_VALUE
+    private var lastT = Int.MIN_VALUE
     private var lastW = -1
     private var lastH = -1
     private var effectiveRadius = cornerRadiusPx
@@ -65,14 +67,26 @@ class LiquidGlassDrawable(
     private var hotspotShaderRadius = -1f
     private val hotspotMatrix = Matrix()
 
-    internal fun matchesConfig(radiusPx: Float, darkMode: Boolean, style: Style): Boolean =
-        this.darkMode == darkMode && this.style == style && kotlin.math.abs(this.cornerRadiusPx - radiusPx) < 0.5f
+    internal fun matchesConfig(
+        radiusPx: Float,
+        darkMode: Boolean,
+        style: Style,
+        accentStrokeColor: Int = 0,
+        squircle: Boolean = false
+    ): Boolean =
+        this.darkMode == darkMode &&
+            this.style == style &&
+            this.accentStrokeColor == accentStrokeColor &&
+            this.squircle == squircle &&
+            kotlin.math.abs(this.cornerRadiusPx - radiusPx) < 0.5f
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         val w = bounds.width()
         val h = bounds.height()
         if (w <= 0 || h <= 0) {
+            lastL = bounds.left
+            lastT = bounds.top
             lastW = w
             lastH = h
             shapePath.reset()
@@ -126,7 +140,9 @@ class LiquidGlassDrawable(
         val sheenH = (h * 0.28f).coerceIn(8f, maxOf(effectiveRadius * 1.1f, h * 0.28f))
         sheenRect.set(l, t, r, (t + sheenH).coerceAtMost(b))
 
-        if (w != lastW || h != lastH) {
+        if (bounds.left != lastL || bounds.top != lastT || w != lastW || h != lastH) {
+            lastL = bounds.left
+            lastT = bounds.top
             lastW = w
             lastH = h
             rebuildShaders(l, t, r, b, sheenRect.bottom)
@@ -221,6 +237,14 @@ class LiquidGlassDrawable(
             canvas.drawPath(sheetRimPath, rimPaint)
         } else if (squircle) {
             canvas.drawPath(rimPath, rimPaint)
+            if (accentStrokeColor != 0) {
+                val selW = (rimWidthPx * 2.4f).coerceAtLeast(1.8f)
+                selectionPaint.strokeWidth = selW
+                selectionPaint.color = (accentStrokeColor and 0x00FFFFFF) or 0xD8000000.toInt()
+                selectionPaint.strokeCap = Paint.Cap.ROUND
+                selectionPaint.strokeJoin = Paint.Join.ROUND
+                canvas.drawPath(rimPath, selectionPaint)
+            }
         } else {
             val rimRadius = (effectiveRadius - rimWidthPx * 0.5f).coerceAtLeast(0f)
             canvas.drawRoundRect(rimRect, rimRadius, rimRadius, rimPaint)

@@ -107,7 +107,9 @@ object SettingsUi {
         private val d = resources.displayMetrics.density
         private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ContextCompat.getColor(context, R.color.segmented_thumb_bg)
-            setShadowLayer(2f * d, 0f, 1f * d, 0x12141820)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                setShadowLayer(2f * d, 0f, 1f * d, 0x12141820)
+            }
         }
         private val pillRect = RectF()
         private var thumbPos = 0f
@@ -205,6 +207,9 @@ object SettingsUi {
                 typeface = grotesk
                 textSize = 12.5f
                 gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                minimumHeight = (38 * d).toInt()
                 isClickable = true
                 isFocusable = true
                 contentDescription = "$title: $label"
@@ -215,7 +220,7 @@ object SettingsUi {
                 }
             }
             views += tv
-            labelRow.addView(tv, LinearLayout.LayoutParams(0, (34 * d).toInt(), 1f))
+            labelRow.addView(tv, LinearLayout.LayoutParams(0, (38 * d).toInt(), 1f))
         }
         container.addView(labelRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         paint(initialSel, animateThumb = false)
@@ -308,7 +313,10 @@ object SettingsUi {
         }
         b.rowTrailing.addView(icon, FrameLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
         if (destructive) b.rowTitle.setTextColor(ContextCompat.getColor(ctx, R.color.nothing_red))
-        b.root.setOnClickListener { onClick() }
+        b.root.setOnClickListener {
+            Tactile.tick(it)
+            onClick()
+        }
         return b
     }
 

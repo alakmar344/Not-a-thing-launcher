@@ -45,6 +45,7 @@ object Tactile {
     fun press(view: View, pressedScale: Float = 0.965f) {
         val bounds = Rect()
         view.setOnTouchListener { v, e ->
+            if (!v.isEnabled) return@setOnTouchListener false
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> if (VisualTier.motionAllowed(v.context)) {
                     spring(v, DynamicAnimation.SCALE_X, pressedScale, 720f, SpringForce.DAMPING_RATIO_NO_BOUNCY)
@@ -53,7 +54,7 @@ object Tactile {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     if (e.actionMasked == MotionEvent.ACTION_UP) {
                         bounds.set(0, 0, v.width, v.height)
-                        if (bounds.contains(e.x.toInt(), e.y.toInt())) {
+                        if (v.isClickable && bounds.contains(e.x.toInt(), e.y.toInt())) {
                             lastPressTickMs = android.os.SystemClock.uptimeMillis()
                             TactileEngine.hapticTick(v)
                         }

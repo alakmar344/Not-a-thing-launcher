@@ -14,11 +14,11 @@ import android.widget.Toast
 object Intents {
 
     fun start(context: Context, intent: Intent, source: View? = null): Boolean = try {
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val options = source?.let {
+        val copy = Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val options = source?.takeIf { it.isAttachedToWindow && it.width > 0 && it.height > 0 }?.let {
             android.app.ActivityOptions.makeClipRevealAnimation(it, 0, 0, it.width, it.height).toBundle()
         }
-        context.startActivity(intent, options)
+        context.startActivity(copy, options)
         true
     } catch (_: ActivityNotFoundException) {
         false
@@ -64,7 +64,11 @@ object Intents {
     )
 
     fun openApp(context: Context, packageName: String, source: View? = null) {
-        val launch = context.packageManager.getLaunchIntentForPackage(packageName) ?: return
+        val launch = context.packageManager.getLaunchIntentForPackage(packageName)
+        if (launch == null) {
+            Toast.makeText(context, R.string.nt_cannot_open, Toast.LENGTH_SHORT).show()
+            return
+        }
         val proceed = { startOrToast(context, source, launch) }
         if (!com.nothinglauncher.core.LauncherBridge.maybeInterceptLaunch(context, packageName, proceed)) {
             proceed()

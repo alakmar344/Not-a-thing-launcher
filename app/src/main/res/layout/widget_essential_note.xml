@@ -23,6 +23,7 @@
             android:visibility="gone" />
 
         <TextView
+            android:id="@+id/noteWidgetTitle"
             style="@style/Text.Label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

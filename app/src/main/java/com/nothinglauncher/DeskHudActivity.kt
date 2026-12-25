@@ -102,6 +102,7 @@ class DeskHudActivity : AppCompatActivity() {
     private val tickRunnable = object : Runnable {
         override fun run() {
             if (!running) return
+            tickCal.timeZone = TimeZone.getDefault()
             tickCal.timeInMillis = System.currentTimeMillis()
             val now = tickCal
             bindTimer()
@@ -121,9 +122,11 @@ class DeskHudActivity : AppCompatActivity() {
                 deskCanvas.translationY = 0f
             }
             val nowMs = System.currentTimeMillis()
+            val deskMode = Mode.fromPref(prefs.deskMode)
             val showSec = prefs.showSeconds &&
                 (prefs.clockFaceMode == 0 || prefs.clockFaceMode == 4) &&
-                Mode.fromPref(prefs.deskMode) != Mode.GLYPH
+                deskMode != Mode.GLYPH &&
+                deskMode != Mode.FOCUS
             val delayMs = when {
                 FocusTimerRepository.snapshot(this@DeskHudActivity).running ->
                     FocusTimerRepository.nextTickDelayMs(this@DeskHudActivity, nowMs)
@@ -237,9 +240,13 @@ class DeskHudActivity : AppCompatActivity() {
         val wantWide = newConfig.screenWidthDp >= 600
         if (wantWide != mountedWideLayout) {
             findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
+            deskCanvas.animate().cancel()
             mountedWideLayout = wantWide
             setContentView(R.layout.activity_desk_hud)
             bindViewsAndWire()
+        } else {
+            deskRoot.background = DotGridDrawable.forTier(this)
+            ViewCompat.requestApplyInsets(deskRoot)
         }
         applyPostureAdjustments(com.nothinglauncher.core.DevicePostureManager.snapshot(this))
     }
@@ -268,11 +275,12 @@ class DeskHudActivity : AppCompatActivity() {
                     colSpacer.layoutParams = lp
                 }
             }
-            if (snap.foldPosture == com.nothinglauncher.core.DevicePostureManager.FoldPosture.TABLETOP) {
-                cockpit.setPadding(0, hingeGap / 2, 0, 0)
+            val topPad = if (snap.foldPosture == com.nothinglauncher.core.DevicePostureManager.FoldPosture.TABLETOP) {
+                hingeGap / 2
             } else {
-                cockpit.setPadding(0, 0, 0, 0)
+                0
             }
+            cockpit.setPadding(cockpit.paddingLeft, topPad, cockpit.paddingRight, cockpit.paddingBottom)
         }
         if (mountedWideLayout) {
             findViewById<View?>(R.id.deskNextBanner)?.isVisible = !pol.compactWideHeader
@@ -301,6 +309,7 @@ class DeskHudActivity : AppCompatActivity() {
     override fun onStop() {
         running = false
         handler.removeCallbacks(tickRunnable)
+        deskCanvas.animate().cancel()
         postureUnsub?.invoke()
         postureUnsub = null
         MediaSessionRepository.removeListener(mediaListener)
@@ -313,18 +322,20 @@ class DeskHudActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        deskCanvas.animate().cancel()
         findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
         super.onDestroy()
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
         val current = Mode.fromPref(prefs.deskMode)
+        val hasFocusOnInteractive = currentFocus?.let { it.isClickable && it.isFocusable } == true
         return when (keyCode) {
             KeyEvent.KEYCODE_1 -> { selectDeskMode(Mode.COCKPIT); true }
             KeyEvent.KEYCODE_2 -> { selectDeskMode(Mode.CLOCK); true }
             KeyEvent.KEYCODE_3 -> { selectDeskMode(Mode.FOCUS); true }
             KeyEvent.KEYCODE_4 -> { selectDeskMode(Mode.GLYPH); true }
-            KeyEvent.KEYCODE_M, KeyEvent.KEYCODE_TAB -> {
+            KeyEvent.KEYCODE_M -> {
                 val next = Mode.entries[(current.ordinal + 1) % Mode.entries.size]
                 selectDeskMode(next)
                 true
@@ -351,6 +362,7 @@ class DeskHudActivity : AppCompatActivity() {
                 true
             }
             KeyEvent.KEYCODE_SPACE -> {
+                if (hasFocusOnInteractive) return super.onKeyUp(keyCode, event)
                 val media = MediaSessionRepository.state
                 if (current == Mode.FOCUS || !(media.permissionGranted && media.hasSession)) {
                     FocusTimerRepository.toggleStartPause(this)
@@ -923,6 +935,7 @@ class DeskHudActivity : AppCompatActivity() {
 
         val playPause = findViewById<ImageView>(R.id.deskMediaPlayPause)
         playPause.setImageResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+        playPause.contentDescription = getString(if (state.isPlaying) R.string.media_pause_cd else R.string.media_play_cd)
         val prev = findViewById<View>(R.id.deskMediaPrev)
         val next = findViewById<View>(R.id.deskMediaNext)
         listOf(playPause, prev, next).forEach {
