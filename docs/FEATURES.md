@@ -1,4 +1,4 @@
-# Features (v27.1.1)
+# Features (v27.5)
 
 Every feature ships offline-first on top of unmodified AOSP Launcher3 (`android-16.0.0_r4`), with zero analytics, zero ads, and zero background polling at rest.
 
@@ -7,8 +7,8 @@ Every feature ships offline-first on top of unmodified AOSP Launcher3 (`android-
 ## 1. Calm Home & Progressive Customization
 
 - **Editorial Time & Telemetry:** Quiet `10:09` editorial clock, subtle dot-matrix battery dial and calendar signature, floating translucent dock, and Search Pill with mini Pip (`PipPresenceMode.PILL` default).
-- **Appearance Sheet (long-press Home → Appearance):** Leads with **Theme** (`Obsidian`, `Alabaster`, `Monolith`, `Crystal`) and four primary actions (**Wallpaper**, **Widgets**, **Share**, **Preferences**); places detailed **Customize** controls (`Icons`, `Shape`, `Canvas` with `Silk` first, `Accent` defaulting to `Slate Indigo`, and `Surfaces`) neatly at the end.
-- **Preferences (`NothingSettingsActivity`):** Essentials lead (`Home`, `Modes & Mindful Flow`, `StandBy / Privacy`, `Battery & Zero-Idle`, `Permissions & Capabilities`), followed at the end by `Customization`, `Gestures & Layout Details`, `Presets & Backup`, and `System`.
+- **Appearance Sheet (long-press Home → Appearance):** Leads with **Theme** (`Obsidian`, `Alabaster`, `Monolith`, `Crystal`) and four primary actions (**Wallpaper**, **Widgets**, **Share**, **Preferences**); places detailed **Customize** controls (`Icons`: `Pure · Ink · Glass · Matrix`, `Shape`, `Canvas`: `Silk · Grid · Black · Photo`, `Accent` defaulting to `Slate Indigo`, and `Surfaces`) neatly at the end.
+- **Preferences (`NothingSettingsActivity`):** Essentials lead (`Home`, `Modes & Mindful Flow`, `StandBy / Privacy`, `Battery & Zero-Idle`, `Permissions & Capabilities` including live Lock Screen Accessibility status), followed at the end by `Customization` (matching icon style order + async icon pack loading), `Gestures & Layout Details`, `Presets & Backup`, and `System`.
 - **Keyboard Shortcuts:** `Ctrl+K`/`Meta+K` (Search), `Ctrl+D` (StandBy Desk HUD), `Ctrl+Shift+C` (Appearance), `Escape` (dismiss).
 
 ---

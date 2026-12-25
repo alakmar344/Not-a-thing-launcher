@@ -1,6 +1,6 @@
-# Design System — Warm Executive Stationery (v27.1.1)
+# Design System — Warm Executive Stationery (v27.5)
 
-**Not a Thing Launcher v27.1.1** trades heavy borders and dark-terminal styling for **Warm Executive Stationery**: warm porcelain paper in light mode, deep charcoal slate in dark mode, muted **Slate Indigo** default accents, hairline-free tonal cards, crisp `Plus Jakarta Sans` typography, and a quiet dot-matrix signature for time and telemetry.
+**Not a Thing Launcher v27.5** trades heavy borders and dark-terminal styling for **Warm Executive Stationery**: warm porcelain paper in light mode, deep charcoal slate in dark mode, muted **Slate Indigo** default accents, hairline-free tonal cards, crisp `Plus Jakarta Sans` typography, and a quiet dot-matrix signature for time and telemetry.
 
 ---
 
