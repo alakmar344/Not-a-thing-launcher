@@ -48,7 +48,7 @@ android {
         // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
         versionCode resolvedVersionCode
-        versionName "28.0"
+        versionName "28.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.
@@ -239,6 +239,10 @@ def verifyReleaseReflection = tasks.register('verifyReleaseReflection') {
             throw new GradleException("verifyReleaseReflection: expected one release APK in $apkDir, found ${apks*.name}")
         }
         def valuesFile = layout.buildDirectory.file('intermediates/incremental/release/mergeReleaseResources/merged.dir/values/values.xml').get().asFile
+        if (!valuesFile.exists()) {
+            def altValues = layout.buildDirectory.file('intermediates/merged-not-compiled-resources/release/values/values.xml').get().asFile
+            if (altValues.exists()) valuesFile = altValues
+        }
         if (!valuesFile.exists()) {
             throw new GradleException("verifyReleaseReflection: merged release values.xml not found at $valuesFile")
         }

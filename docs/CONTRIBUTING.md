@@ -3,7 +3,7 @@
 ## 1. Environment
 
 - **JDK 21** (CI baseline; compiles Java 17 bytecode).
-- **Android SDK** with `platforms;android-37.0`, `build-tools;37.0.0` (`compileSdk 37`, `minSdk 26`, `targetSdk 37`).
+- **Android SDK** with `platforms;android-37.0`, `build-tools;37.0.0` (`compileSdk 37`, `minSdk 31`, `targetSdk 37`).
 - **Python 3** (runs `tools/verify_release_reflection.py` at the end of `assembleRelease`).
 
 ```bash
