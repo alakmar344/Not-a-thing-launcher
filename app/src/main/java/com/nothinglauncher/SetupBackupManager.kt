@@ -3,6 +3,8 @@ package com.nothinglauncher
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.text.InputType
@@ -20,16 +22,34 @@ import java.io.ByteArrayOutputStream
 import java.util.Arrays
 
 /**
- * Backup/restore (`.nothing.json`) and curated one-tap v13 aesthetic + functional presets.
+ * Backup/restore (`.nothing.json`) and curated one-tap aesthetic + functional presets.
  */
 object SetupBackupManager {
 
     const val REQ_EXPORT_BACKUP = 1301
     const val REQ_IMPORT_BACKUP = 1302
 
-    private const val EXPORT_FILENAME = "not-a-thing-v27.6-setup.json"
+    private const val FALLBACK_VERSION = "28.0"
     private const val OP_EXPORT = "backup_export"
     private const val OP_IMPORT = "backup_import"
+
+    private fun exportFilename(context: Context): String {
+        val ver = try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            info.versionName?.takeIf { it.isNotBlank() } ?: FALLBACK_VERSION
+        } catch (_: Exception) {
+            FALLBACK_VERSION
+        }
+        return "not-a-thing-v$ver-setup.json"
+    }
 
     private val ioExecutor by lazy {
         java.util.concurrent.Executors.newSingleThreadExecutor { r ->
@@ -381,7 +401,7 @@ object SetupBackupManager {
                 val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "application/json"
-                    putExtra(Intent.EXTRA_TITLE, EXPORT_FILENAME)
+                    putExtra(Intent.EXTRA_TITLE, exportFilename(activity))
                 }
                 try {
                     @Suppress("DEPRECATION")

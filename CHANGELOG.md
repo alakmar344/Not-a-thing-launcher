@@ -6,6 +6,11 @@ dates.
 
 ## [Unreleased]
 
+### Changed
+- **Product Website Updated to v28.0 (`docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/site-assets/`):** Refreshed the launch site from `v27.5` to `v28.0` Matte Obsidian & Warm Gallery Paper tokens, added an interactive `Home` / `Drawer` / `Search` / `Smart` preview switcher (`Frameless` default + `Boxed` hero with opt-in Pip), added **What's New in v28.0** and the **17 Native Widgets** directory, refreshed all 9 existing Paparazzi PNGs, and added 6 new v28.0 renders (15 total).
+- **Dynamic Version Labels & Repo-Wide Stale Cleanup (`SetupBackupManager`, `SetupPosterRenderer`, `NothingSettingsActivity`, `README.md`, `docs/`, `gradle/libs.versions.toml`, `baseline-prof.txt`, `nt_ported.xml`):** Replaced hardcoded `v27.6` strings in backup export filenames and setup share posters with dynamic `PackageManager` `versionName` lookups (`"28.0"` fallback), bumped the Settings fallback label to `"28.0"`, fixed the broken live-site link in `README.md`, updated `docs/RELEASING.md` (`224` tests, `v28.0` heading), and updated stale version/palette comments across the repo.
+- **Agent & Contributing Policy (`AGENTS.md`, `docs/CONTRIBUTING.md`):** Removed the prohibition on editing `.github/workflows/` and added an explicit rule requiring `docs/` website updates whenever code changes.
+
 ## [28.0] — Tesler's Law Redesign: Bottom-Anchored Drawer, Smart Clusters & Frameless Home Hero (2026-12-26)
 
 ### Changed

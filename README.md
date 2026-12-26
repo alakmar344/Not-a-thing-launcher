@@ -3,8 +3,8 @@
 [![Build and Release APK](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml/badge.svg)](https://github.com/alakmar344/Not-a-thing-launcher/actions/workflows/build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/alakmar344/Not-a-thing-launcher?label=Latest%20Release&color=4A5E82)](https://github.com/alakmar344/Not-a-thing-launcher/releases/latest)
 
-**A calm, Warm Executive Stationery Android home screen built on unmodified AOSP Launcher3 (`android-16.0.0_r4`)** — smooth porcelain & charcoal slate surfaces, subtle dot-matrix time/telemetry, progressive customization placed cleanly at the end, zero trackers, and **0 fps at rest**.
-*(https://not-a-thing-launcher-docs.vercel.app)
+**A calm, Matte Obsidian & Warm Gallery Paper Android home screen built on unmodified AOSP Launcher3 (`android-16.0.0_r4`)** — `#07080A` obsidian & `#F4F3EE` gallery paper surfaces, subtle dot-matrix time/telemetry, progressive customization placed cleanly at the end, zero trackers, and **0 fps at rest**.
+Live site: [not-a-thing-launcher-docs.vercel.app](https://not-a-thing-launcher-docs.vercel.app)
 **Version 28.0** · Android 8.0 – 17 (`minSdk 26`, `compileSdk 37`, `targetSdk 37`) · AGP `9.4.1` · Gradle `9.9.4`
 
 <p>
@@ -36,7 +36,7 @@ Requires **JDK 21+** and Android SDK (`platforms;android-37.0`, `build-tools;37.
 
 | Doc | Scope |
 | :--- | :--- |
-| [`docs/index.html`](docs/index.html) | Zero-dependency Warm Executive Stationery product site (GitHub Pages `/docs`) |
+| [`docs/index.html`](docs/index.html) | Zero-dependency Matte Obsidian & Warm Gallery Paper product site (GitHub Pages `/docs`) |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Android 16 `r4` stack, seams, core engine, adaptive posture, battery, privacy & R8 |
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Matte obsidian / warm paper tokens, Slate Indigo accent, Silk canvas, icons & Pip |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Frameless Hero, 17 widgets, bottom-anchored Drawer, Smart Clusters, Vault & Mindful Flow |

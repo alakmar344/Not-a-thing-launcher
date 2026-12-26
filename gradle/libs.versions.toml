@@ -1,6 +1,6 @@
 # Centralized Gradle Version Catalog for Not a Thing Launcher (:app, :launcher3, :iconloader, :animationlib).
 #
-# SDK / toolchain pins (v27):
+# SDK / toolchain pins (v28.0):
 # - third_party/aosp/** is refreshed to android-16.0.0_r4 (the latest AOSP tag with standalone
 #   non-Quickstep Launcher3; android-17.0.0_r2 removed src_no_quickstep and merged Quickstep/Compose).
 # - compileSdk and targetSdk are 37 (Android 17) with minSdk 26 (Android 8.0).
