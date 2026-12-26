@@ -3,13 +3,13 @@
 # SDK / toolchain pins (v28.0):
 # - third_party/aosp/** is refreshed to android-16.0.0_r4 (the latest AOSP tag with standalone
 #   non-Quickstep Launcher3; android-17.0.0_r2 removed src_no_quickstep and merged Quickstep/Compose).
-# - compileSdk and targetSdk are 37 (Android 17) with minSdk 26 (Android 8.0).
+# - compileSdk and targetSdk are 37 (Android 17) with minSdk 31 (Android 12).
 # - AGP 9.4.1 + Gradle 9.9.4 + built-in Kotlin (2.2, reads up to 2.3 metadata) + KSP 2.3.16 + Dagger 2.61 + Paparazzi 2.0.0-alpha05.1 on JDK 21.
 # - protobuf-javalite / protoc stay on 3.25.9 (CVE-2024-7254 patched) for AOSP LauncherAtom ABI parity.
 
 [versions]
 compileSdk = "37"
-minSdk = "26"
+minSdk = "31"
 targetSdk = "37"
 
 agp = "9.4.1"

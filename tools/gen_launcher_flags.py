@@ -20,8 +20,13 @@ OUT = os.path.join(ROOT, "launcher3/src/config/java/com/android/launcher3/Flags.
 ENABLED = {
     "enable_twoline_toggle",
     "enable_cursor_hover_states",
-    # Required by AOSP 16 LoaderTask.sendFirstScreenActiveInstallsBroadcast (non-null Kotlin param).
-    "enable_support_for_archiving",
+}
+
+# Flags gated on runtime Android API level because upstream Launcher3 accesses API 35+
+# fields/methods (`ActivityInfo.isArchived`, `ApplicationInfo.isArchived`,
+# `PackageInstaller.SessionInfo.isUnarchival()`) whenever the flag returns true.
+RUNTIME_API_GUARDS = {
+    "enable_support_for_archiving": "android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM",
 }
 
 
@@ -47,7 +52,7 @@ def main():
         lines.append(f'    public static final String FLAG_{f.upper()} = "com.android.launcher3.{f}";')
     lines.append("")
     for f in flags:
-        value = "true" if f in ENABLED else "false"
+        value = RUNTIME_API_GUARDS.get(f, "true" if f in ENABLED else "false")
         lines.append(f"    public static boolean {camel(f)}() {{ return {value}; }}")
     lines.append("}")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

@@ -127,7 +127,7 @@ public final class Flags {
     public static boolean enableTaskbarIconContainer() { return false; }
     public static boolean enableTabletTwoPanePickerV2() { return false; }
     public static boolean enableTwoPaneLauncherSettings() { return false; }
-    public static boolean enableSupportForArchiving() { return true; }
+    public static boolean enableSupportForArchiving() { return android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM; }
     public static boolean enableLauncherBrMetricsFixed() { return false; }
     public static boolean enableRebootUnlockAnimation() { return false; }
     public static boolean enableUnfoldStateAnimation() { return false; }

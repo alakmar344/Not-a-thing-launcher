@@ -14,10 +14,14 @@ android {
         main {
             def mainSrcDirs = [
                 "$src/src",
+                'src/overrides/java',
                 rootProject.file('launcher3/src/config/java'),
             ]
+            def upstreamBitmapRenderer = new File(src, 'src/com/android/launcher3/icons/BitmapRenderer.java').canonicalPath
             java.srcDirs = mainSrcDirs
             kotlin.srcDirs = mainSrcDirs
+            java.exclude { el -> el.file.canonicalPath == upstreamBitmapRenderer }
+            kotlin.exclude { el -> el.file.canonicalPath == upstreamBitmapRenderer }
             res.srcDirs = ["$src/res"]
             manifest.srcFile 'AndroidManifest.xml'
         }
