@@ -1,6 +1,6 @@
 # Roadmap
 
-Concise forward direction after **v27.5** (Android 16 `r4` Launcher3 + SDK/targetSdk 37 + Warm Executive Stationery + comprehensive security/stability/UX audit + GitHub Pages product website).
+Concise forward direction after **v27.6** (Android 16 `r4` Launcher3 + SDK/targetSdk 37 + unified Home/Drawer icon theming + redesigned Bento App Drawer + elevated default widgets).
 
 ## Near Term (v28)
 - **Clean up remaining Android 16 deprecation warnings:** Migrate remaining `LauncherAppState` calls to direct Dagger helpers.

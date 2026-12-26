@@ -6,6 +6,18 @@ dates.
 
 ## [Unreleased]
 
+## [27.6] — Uniform Drawer Icons, App Drawer Redesign & Flagship Home Widgets (2026-12-26)
+
+### Fixed
+- **App Drawer Icons Staying Color When Home Uses Ink/Glass/Matrix (`NothingBubbleTextView`, `all_apps_icon*.xml`):** AOSP 16 `BubbleTextView.shouldUseTheme()` returned `true` only for workspace, folder, and taskbar displays, leaving App Drawer grid, prediction-row, and search-result icons on unthemed full-color bitmaps. Added `NothingBubbleTextView` overriding `shouldUseTheme() = true` and overlaid `all_apps_icon.xml`, `all_apps_icon_twoline.xml`, and `all_apps_prediction_row_icon.xml` (zero edits to `third_party/aosp/**`).
+- **Mixed Circle and Squircle Shapes in App Drawer (`NothingSearchAdapterProvider`, `DrawerHeader`, `IconFactory`):** Replaced raw `info.bitmap.icon` reads in List mode and Recents with `NothingIconLogic.drawableForInfo()` (`FLAG_THEMED`), added `IconFactory.unwrapSyntheticAdaptive()` so `BaseIconFactory.wrapToAdaptiveIcon()` legacy wrappers render cleanly without white borders or double-shrinking, added optical rims to `renderFallback()`, and bumped the theme cache key prefix to `v2-` so in-place upgrades rebuild stale cached drawer icons automatically.
+- **Duplicate Weekday Label on Calendar Widget (`BatteryCalendarWidget`):** Replaced the redundant `"Fri"` pill next to `"Friday"` with an ISO week indicator (`W52`).
+
+### Changed
+- **Complete App Drawer Redesign (`nt_drawer_header.xml`, `DrawerHeader`, `DrawerSearchBox`, `item_drawer_*.xml`, `NothingAllAppsContainerView`, `DotWaveIndexView`):** Added a subtle modal sheet grabber cue, bold `Apps` masthead with tabular count badge, paired `38dp` optical-disc `Vault` and `Preferences` buttons, a visible 3-way segmented mode bar (`Grid · List · Groups`), an elevated `50dp` search capsule with leading `ic_search_sm` glyph and accent focus ring, uniform themed Recents slots inside a calm shelf, spacious `60dp` List rows with accent section anchors and quiet inset dividers, rounded tonal Bento category card wells (`CategoryCardDecoration`), vertical fading scroll edges, balanced mode-specific gutters, and a quiet vertical hairline groove for `DotWaveIndexView` at rest.
+- **Flagship Default Widgets & Surface Depth (`nt_ported.xml`, `values-night/nt_v12.xml`, `bg_tile_dark.xml`, `EditorialClockView`, `ClockWidget`, `BatteryDotsView`, `WeatherDotsView`, `widget_*.xml`, `search_container_hotseat.xml`):** Refined light porcelain (`#F3F2ED` canvas / `#FFFFFF` cards) and dark slate (`#0D0F13` canvas / `#171B23` cards) contrast with harmonized `26dp` tile and `28dp` dock radii; upgraded `ClockWidget` with a top editorial date masthead, accent micro-dot, bolder `plus_jakarta_medium` numerals, and contextual next-alarm footer; upgraded `BatteryCalendarWidget` with a matching `Battery` eyebrow header, precision inner ring, fuller 36-dot dial, and scaled `%` suffix; and aligned padding/type weights across Media, Weather, Focus Timer, Habit Grid, and Hotseat Search Pill.
+- **Verification & Goldens (`V27_6DrawerAndIconsTest`, `V14FeaturesTest`, `V27IconThemeFactoryTest`, `ScreensTest`):** Added targeted regression tests for drawer `FLAG_THEMED` parity, synthetic legacy wrapper unwrapping, List/Recents themed drawable resolution, segmented mode switching, and widget eyebrow/week-badge contracts; added `drawerMono` and `drawerGroups` Paparazzi snapshots and regenerated goldens.
+
 ## [27.5] — Deep Bug Hunt, Security Hardening, UI/UX Elevation & Product Website (2026-12-25)
 
 ### Security & Privacy

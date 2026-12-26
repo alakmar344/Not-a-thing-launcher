@@ -269,20 +269,22 @@ class V14FeaturesTest {
 
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val header = LayoutInflater.from(themed).inflate(R.layout.nt_drawer_header, null)
-        val chip = header.findViewById<TextView>(R.id.drawerModeChip)
-        assertEquals("Grid", chip.text.toString())
+        val gridTab = header.findViewById<TextView>(R.id.drawerModeGrid)
+        val listTab = header.findViewById<TextView>(R.id.drawerModeList)
+        val groupsTab = header.findViewById<TextView>(R.id.drawerModeGroups)
+        assertTrue(gridTab.isSelected)
 
-        chip.performClick()
+        listTab.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.LIST, prefs.drawerLayoutMode)
-        assertEquals("List", chip.text.toString())
+        assertTrue(listTab.isSelected)
 
-        chip.performClick()
+        groupsTab.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.CATEGORIES, prefs.drawerLayoutMode)
-        assertEquals("Groups", chip.text.toString())
+        assertTrue(groupsTab.isSelected)
 
-        chip.performClick()
+        gridTab.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.GRID, prefs.drawerLayoutMode)
-        assertEquals("Grid", chip.text.toString())
+        assertTrue(gridTab.isSelected)
     }
 
     @Test

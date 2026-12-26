@@ -84,7 +84,7 @@ class V27IconThemeFactoryTest {
         assertNotEquals(monoSquircle.themeId, glassSquircle.themeId)
         assertNotEquals(glassSquircle.themeId, glassCircle.themeId)
         assertNotEquals(glassCircle.themeId, withPack.themeId)
-        assertTrue(glassSquircle.themeId.startsWith("glass-squircle-"))
+        assertTrue(glassSquircle.themeId.startsWith("v2-glass-squircle-"))
     }
 
     @Test
