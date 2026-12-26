@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.nothinglauncher.icons.NothingBubbleTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:launcher="http://schemas.android.com/apk/res-auto"
+    style="@style/BaseIcon.AllApps"
+    android:id="@+id/icon"
+    android:fontFamily="@font/plus_jakarta_medium"
+    android:letterSpacing="-0.005"
+    android:lines="2"
+    android:singleLine="false"
+    android:textColor="@color/text_primary"
+    launcher:iconDisplay="all_apps"
+    launcher:centerVertically="true" />

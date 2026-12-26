@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.graphics.NothingIconThemeBridge
@@ -15,6 +16,7 @@ import com.android.launcher3.icons.BaseIconFactory.IconOptions
 import com.android.launcher3.icons.BitmapInfo
 import com.android.launcher3.icons.LauncherIcons
 import com.android.launcher3.icons.SourceHint
+import com.android.launcher3.icons.ThemedBitmap
 import com.android.launcher3.icons.cache.LauncherActivityCachingLogic
 import com.nothinglauncher.IconFactory
 import com.nothinglauncher.NothingPrefs
@@ -124,13 +126,33 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
             val shape = prefs.iconShape.name.lowercase()
             val night = if (isNight(context) == 1) "dark" else "light"
             val pack = prefs.iconPackPackage
+            // v2 prefix invalidates pre-v27.6 SQLite-cached bitmaps rendered from wrapped legacy icons.
             val id = if (pack.isBlank()) {
-                "$style-$shape-$night"
+                "v2-$style-$shape-$night"
             } else {
-                "$style-$shape-$night-p${pack.hashCode().toUInt().toString(16)}"
+                "v2-$style-$shape-$night-p${pack.hashCode().toUInt().toString(16)}"
             }
             return ThemePreference.ThemeValue(NothingIconThemeBridge.FACTORY_ID, id)
         }
+
+        /** True when [info] carries a rendered Nothing theme bitmap ready for display. */
+        fun hasThemedBitmap(info: BitmapInfo?): Boolean =
+            info != null &&
+                !info.isLowRes &&
+                info.themedBitmap != null &&
+                info.themedBitmap !== ThemedBitmap.NOT_SUPPORTED
+
+        /**
+         * Returns the themed [Drawable] for [info] (`Ink`/`Glass`/`Matrix`/`Pure` + active shape)
+         * so non-[com.android.launcher3.BubbleTextView] surfaces (List mode, Recents strip) match
+         * Home Screen and App Drawer Grid icons identically.
+         */
+        fun drawableForInfo(context: Context, info: BitmapInfo): Drawable =
+            if (hasThemedBitmap(info)) {
+                info.newIcon(context, BitmapInfo.FLAG_THEMED)
+            } else {
+                BitmapDrawable(context.resources, info.icon)
+            }
 
         internal fun syncThemePreference(context: Context) {
             val appCtx = context.applicationContext ?: context
