@@ -277,7 +277,7 @@
     <string name="nt_desk_glyph_hint" translatable="false"></string>
     <string name="nt_note_edit">Edit</string>
     <string name="nt_accent_row_label">Accent</string>
-    <string name="drawer_mode_cats">Groups</string>
+    <string name="drawer_mode_cats">Smart</string>
     <string name="nt_cat_comm">Communication</string>
     <string name="nt_cat_media">Media</string>
     <string name="nt_cat_prod">Productivity</string>
@@ -662,4 +662,20 @@
     <string name="nt_pip_tap_whisper">Share a quick whisper</string>
     <string name="nt_pip_tap_focus">Toggle focus timer</string>
     <string name="nt_vault_count_fmt">%1$d hidden</string>
+
+    <!-- v28.0 Tesler's Law Redesign: Drawer, Smart Clusters & Frameless Home Hero -->
+    <string name="nt_drawer_mode_smart">Smart</string>
+    <string name="nt_drawer_layout_label">Layout</string>
+    <string name="nt_drawer_launcher_settings">Launcher Settings</string>
+    <string name="nt_drawer_menu_cd">Drawer menu</string>
+    <string name="nt_drawer_clear_search_cd">Clear search</string>
+    <string name="nt_drawer_app_count_fmt">%1$d apps</string>
+    <string name="nt_drawer_app_count_one">1 app</string>
+    <string name="nt_drawer_search_open_hint">Open</string>
+    <string name="nt_hero_alarm_fmt">Alarm %1$s</string>
+    <string name="nt_hero_focus_fmt">Focus %1$s</string>
+    <string name="nt_hero_battery_fmt">%1$d%%</string>
+    <string name="nt_hero_charging_fmt">⚡ %1$d%%</string>
+    <string name="nt_setting_clock_frameless">Frameless Home Hero</string>
+    <string name="nt_setting_clock_frameless_sub">Bare editorial clock &amp; telemetry directly on canvas</string>
 </resources>

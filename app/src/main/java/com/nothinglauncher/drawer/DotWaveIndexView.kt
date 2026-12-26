@@ -21,9 +21,10 @@ import kotlin.math.abs
 import kotlin.math.cos
 
 /**
- * Refined right-edge A–Z Dot-Wave thumb scrubber:
- * rests as a calm hairline groove with deliberate rhythm ticks and a crisp active accent marker;
- * fans out into legible Plus Jakarta Sans letters with a G2-squircle magnified loupe on drag.
+ * v28.0 right-edge A–Z scrubber:
+ * - At rest: renders only a whisper-faint vertical edge hairline (no idle badge or heavy track).
+ * - While actively dragging: fans out into legible Plus Jakarta Sans letters with a cosine wave
+ *   and a G2-squircle magnified loupe.
  */
 class DotWaveIndexView @JvmOverloads constructor(
     context: Context,
@@ -44,8 +45,9 @@ class DotWaveIndexView @JvmOverloads constructor(
         textSize = 10f * density
         typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
     }
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val hairlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
+        strokeWidth = (1f * density).coerceAtLeast(1f)
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bubbleBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -58,7 +60,6 @@ class DotWaveIndexView @JvmOverloads constructor(
         textSize = 18f * density
         typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
     }
-    private val trackRect = RectF()
     private val bubbleRect = RectF()
     private val bubblePath = Path()
 
@@ -129,9 +130,12 @@ class DotWaveIndexView @JvmOverloads constructor(
         val idx = LETTERS.indexOf(norm)
         if (idx >= 0 && idx != activeIndex) {
             activeIndex = idx
-            invalidate()
+            if (touching) invalidate()
         }
     }
+
+    @VisibleForTesting
+    internal fun isScrubbingForTests(): Boolean = touching
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -141,35 +145,33 @@ class DotWaveIndexView @JvmOverloads constructor(
 
         val rtl = isRtlView
         val step = availH / count
+        val isNight = LiquidGlassDrawable.isNight(context)
+        val baseX = if (rtl) paddingLeft + 7f * density else width - paddingRight - 7f * density
+
+        // Rest state: only a whisper-faint vertical edge hairline — zero idle badge or tick clutter.
+        if (!touching) {
+            val hairlineColor = ContextCompat.getColor(context, R.color.hairline_strong)
+            hairlinePaint.color = hairlineColor
+            hairlinePaint.alpha = if (isNight) 58 else 64
+            val yTop = paddingTop + step * 1.2f
+            val yBot = height - paddingBottom - step * 1.2f
+            if (yBot > yTop) {
+                canvas.drawLine(baseX, yTop, baseX, yBot, hairlinePaint)
+            }
+            return
+        }
+
         val accent = AccentTheme.accentColor(context)
-        val trackColor = ContextCompat.getColor(context, R.color.hairline_strong)
         val dimColor = ContextCompat.getColor(context, R.color.text_tertiary)
         val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
-        val isNight = LiquidGlassDrawable.isNight(context)
-
-        val baseX = if (rtl) paddingLeft + 11f * density else width - paddingRight - 11f * density
-        val maxWaveDx = 20f * density
+        val maxWaveDx = 22f * density
         val waveRadius = step * 3.8f
         val textBaselineOffset = -(labelPaint.ascent() + labelPaint.descent()) * 0.5f
-
-        // Quiet architectural groove pill anchoring the resting index markers
-        if (!touching) {
-            val halfTrackW = 1.6f * density
-            trackRect.set(
-                baseX - halfTrackW,
-                paddingTop + step * 0.4f,
-                baseX + halfTrackW,
-                height - paddingBottom - step * 0.4f
-            )
-            trackPaint.color = trackColor
-            trackPaint.alpha = if (isNight) 68 else 78
-            canvas.drawRoundRect(trackRect, halfTrackW, halfTrackW, trackPaint)
-        }
 
         for (i in 0 until count) {
             val cy = paddingTop + (i + 0.5f) * step
             var waveShift = 0f
-            if (touching && touchY >= 0f) {
+            if (touchY >= 0f) {
                 val dist = abs(cy - touchY)
                 if (dist < waveRadius) {
                     val norm = (dist / waveRadius) * (Math.PI.toFloat() * 0.5f)
@@ -180,38 +182,29 @@ class DotWaveIndexView @JvmOverloads constructor(
             val cx = if (rtl) baseX + waveShift else baseX - waveShift
             val isActive = i == activeIndex
             when {
-                isActive && touching -> {
-                    dotPaint.color = accent
-                    canvas.drawCircle(cx, cy, 4.4f * density, dotPaint)
-                }
                 isActive -> {
                     dotPaint.color = accent
-                    canvas.drawCircle(cx, cy, 3.6f * density, dotPaint)
+                    canvas.drawCircle(cx, cy, 4.2f * density, dotPaint)
                 }
-                touching && waveShift > maxWaveDx * 0.25f -> {
+                waveShift > maxWaveDx * 0.22f -> {
                     labelPaint.color = primaryColor
                     labelPaint.alpha = 235
                     canvas.drawText(LETTERS[i], cx, cy + textBaselineOffset, labelPaint)
                 }
-                touching -> {
+                else -> {
                     dotPaint.color = dimColor
-                    dotPaint.alpha = if (i % 3 == 0) 140 else 65
-                    canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.5f * density else 1.0f * density, dotPaint)
-                }
-                i % 3 == 0 -> {
-                    dotPaint.color = dimColor
-                    dotPaint.alpha = 110
-                    canvas.drawCircle(cx, cy, 1.35f * density, dotPaint)
+                    dotPaint.alpha = if (i % 3 == 0) 130 else 58
+                    canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.4f * density else 0.9f * density, dotPaint)
                 }
             }
         }
 
-        if (touching && activeIndex in LETTERS.indices) {
+        if (activeIndex in LETTERS.indices) {
             val bubbleSize = 48f * density
             val bx = if (rtl) {
-                (paddingLeft + 48f * density).coerceAtMost((width - bubbleSize - 2f * density).coerceAtLeast(0f))
+                (paddingLeft + 46f * density).coerceAtMost((width - bubbleSize - 2f * density).coerceAtLeast(0f))
             } else {
-                (width - paddingRight - 48f * density - bubbleSize).coerceAtLeast(2f * density)
+                (width - paddingRight - 46f * density - bubbleSize).coerceAtLeast(2f * density)
             }
             val by = (touchY - bubbleSize * 0.5f).coerceIn(
                 paddingTop.toFloat(),
@@ -219,8 +212,8 @@ class DotWaveIndexView @JvmOverloads constructor(
             )
             bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
             OpticalShapes.buildSquirclePath(bubblePath, bubbleRect.left, bubbleRect.top, bubbleRect.right, bubbleRect.bottom)
-            bubbleBgPaint.color = if (isNight) 0xF2222633.toInt() else 0xF9FAF9F6.toInt()
-            bubbleRimPaint.color = if (isNight) 0x3CFFFFFF else 0x26000000
+            bubbleBgPaint.color = if (isNight) 0xF21B1F27.toInt() else 0xF9FAF9F6.toInt()
+            bubbleRimPaint.color = if (isNight) 0x30FFFFFF else 0x22000000
             canvas.drawPath(bubblePath, bubbleBgPaint)
             canvas.drawPath(bubblePath, bubbleRimPaint)
             bubbleTextPaint.color = accent

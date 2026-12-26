@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copy of Launcher3's all_apps_content.xml (all ids kept) plus the v10 drawer header. -->
+<!-- v28.0 App Drawer content overlay: grabber at top, full-height app canvas, search anchored at bottom in NothingAllAppsContainerView. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Not a Thing: v14 drawer header above the stock search box (wrap_content so recents strip is visible). -->
     <include
         android:id="@+id/nt_drawer_header"
         layout="@layout/nt_drawer_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
-
 
     <include
         layout="@layout/all_apps_bottom_sheet_background"
@@ -26,16 +24,15 @@
         android:id="@+id/all_apps_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_below="@id/nt_drawer_header"
         android:clipToPadding="false"
-        android:layout_below="@id/search_container_all_apps"
-        android:paddingTop="@dimen/all_apps_header_top_padding"
-        android:paddingBottom="@dimen/all_apps_header_bottom_padding"
-        android:orientation="vertical" >
+        android:orientation="vertical"
+        android:paddingTop="0dp"
+        android:paddingBottom="0dp">
 
         <include layout="@layout/floating_header_content" />
 
         <include layout="@layout/all_apps_personal_work_tabs" />
-
     </com.android.launcher3.allapps.FloatingHeaderView>
 
     <include layout="@layout/all_apps_fast_scroller" />
