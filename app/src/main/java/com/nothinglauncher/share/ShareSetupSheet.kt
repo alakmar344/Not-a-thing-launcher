@@ -41,6 +41,19 @@ object ShareSetupSheet {
         }
         root.addView(handle)
 
+        val body = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val scroll = androidx.core.widget.NestedScrollView(context).apply {
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
+            addView(body)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -79,7 +92,7 @@ object ShareSetupSheet {
                 }
             })
         }
-        root.addView(header)
+        body.addView(header)
 
         val preview = ImageView(context).apply {
             setImageBitmap(poster)
@@ -93,7 +106,7 @@ object ShareSetupSheet {
                 bottomMargin = (16 * d).toInt()
             }
         }
-        root.addView(preview)
+        body.addView(preview)
 
         val actions = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -149,7 +162,7 @@ object ShareSetupSheet {
             layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), 1)
         })
         actions.addView(btnCopy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.95f))
-        root.addView(actions)
+        body.addView(actions)
 
         Sheets.showSafely(context, dialog)
     }

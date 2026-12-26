@@ -99,6 +99,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
             Intents.start(ctx, launch, v)
         }
 
+        val labelCache = java.util.concurrent.ConcurrentHashMap<String, CharSequence>()
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "folder", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "folder", defaultLight = false)
@@ -110,25 +111,34 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                 .mapNotNull { ComponentName.unflattenFromString(it) }
                 .filter { !hidden.contains(it.packageName) }
             val style = NothingIconLogic.currentStyle(ctx)
+            val shape = NothingIconLogic.currentShape(ctx)
             val night = NothingIconLogic.isNight(ctx)
             val la = try { ctx.getSystemService(LauncherApps::class.java) } catch (_: Throwable) { null }
 
-            fun resolveRawIcon(cn: ComponentName, info: LauncherActivityInfo?): android.graphics.drawable.Drawable? {
+            fun resolveRawIcon(
+                iconCtx: Context,
+                cn: ComponentName,
+                info: LauncherActivityInfo?,
+                customSpec: String
+            ): android.graphics.drawable.Drawable? {
+                if (customSpec.isNotBlank()) {
+                    com.nothinglauncher.icons.IconPackManager.loadOverrideDrawable(iconCtx, customSpec)?.let { return it }
+                }
                 val packPkg = prefs.iconPackPackage
                 if (packPkg.isNotBlank()) {
-                    com.nothinglauncher.icons.IconPackManager.loadIconForComponent(ctx, packPkg, cn)?.let { return it }
+                    com.nothinglauncher.icons.IconPackManager.loadIconForComponent(iconCtx, packPkg, cn)?.let { return it }
                 }
-                return info?.getBadgedIcon(0) ?: try { ctx.packageManager.getActivityIcon(cn) } catch (_: Throwable) { null }
+                return info?.getBadgedIcon(0) ?: try { iconCtx.packageManager.getActivityIcon(cn) } catch (_: Throwable) { null }
             }
 
-            val labelCache = HashMap<String, CharSequence>()
             fun bindIconAsync(iv: ImageView, cn: ComponentName, iconSize: Int, fallbackLabelView: TextView? = null) {
                 val flat = cn.flattenToString()
                 val packPkg = prefs.iconPackPackage
-                val key = "folder:$flat:${style.name}:$packPkg:$night"
+                val customSpec = prefs.customAppIcons[flat].orEmpty()
+                val key = "folder:$flat:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
                 iv.tag = key
                 val customLabel = prefs.customAppLabels[flat]
-                val cached = IconFactory.getCached(ctx.resources, style, iconSize, key)
+                val cached = IconFactory.getCached(ctx.resources, style, iconSize, key, shape)
                 if (cached != null) {
                     iv.setImageDrawable(cached)
                     val immediate = customLabel ?: labelCache[flat] ?: cn.packageName
@@ -137,6 +147,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     if (customLabel == null && !labelCache.containsKey(flat)) {
                         com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
                             val resolved = loadActivityInfo(la, cn)?.label ?: cn.packageName
+                            labelCache[flat] = resolved
                             iv.post {
                                 if (iv.tag == key) {
                                     if (fallbackLabelView != null) fallbackLabelView.text = resolved
@@ -148,16 +159,18 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     return
                 }
                 iv.setImageResource(R.drawable.nt_ic_apps)
-                if (fallbackLabelView != null) fallbackLabelView.text = customLabel ?: cn.packageName
-                else iv.contentDescription = customLabel ?: cn.packageName
+                val immediate = customLabel ?: labelCache[flat] ?: cn.packageName
+                if (fallbackLabelView != null) fallbackLabelView.text = immediate
+                else iv.contentDescription = immediate
                 val appCtx = ctx.applicationContext ?: ctx
                 com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
                     val info = loadActivityInfo(la, cn)
-                    val raw = resolveRawIcon(cn, info)
+                    val raw = resolveRawIcon(appCtx, cn, info, customSpec)
                     val rendered = raw?.let {
-                        IconFactory.render(appCtx.resources, it, style, iconSize, cacheKey = key)
+                        IconFactory.render(appCtx.resources, it, style, iconSize, cacheKey = key, shape = shape)
                     }
                     val resolvedLabel = customLabel ?: info?.label ?: cn.packageName
+                    if (customLabel == null) labelCache[flat] = resolvedLabel
                     iv.post {
                         if (iv.tag == key) {
                             if (rendered != null) iv.setImageDrawable(rendered)
@@ -258,6 +271,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
             sheet.addView(scroll)
             val dlg = Sheets.create(ctx, sheet)
             val style = NothingIconLogic.currentStyle(ctx)
+            val shape = NothingIconLogic.currentShape(ctx)
             val iconPx = (30 * d).toInt()
             val accent = AccentTheme.accentColor(ctx)
 
@@ -301,22 +315,32 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     isVisible = false
                 }
                 val packPkg = prefs.iconPackPackage
-                val cacheKey = "picker:$flat:${style.name}:$packPkg:$night"
+                val customSpec = prefs.customAppIcons[flat].orEmpty()
+                val cacheKey = "picker:$flat:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
                 val iconView = ImageView(ctx).apply {
                     tag = cacheKey
-                    val cached = IconFactory.getCached(ctx.resources, style, iconPx, cacheKey)
+                    val cached = IconFactory.getCached(ctx.resources, style, iconPx, cacheKey, shape)
                     if (cached != null) {
                         setImageDrawable(cached)
                     } else {
                         setImageResource(R.drawable.nt_ic_apps)
                         com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
-                            val rawIcon = if (packPkg.isNotBlank()) {
+                            val rawIcon = customSpec.takeIf { it.isNotBlank() }?.let {
+                                com.nothinglauncher.icons.IconPackManager.loadOverrideDrawable(appCtx, it)
+                            } ?: if (packPkg.isNotBlank()) {
                                 com.nothinglauncher.icons.IconPackManager.loadIconForComponent(appCtx, packPkg, info.componentName)
                                     ?: info.getBadgedIcon(0)
                             } else {
                                 info.getBadgedIcon(0)
                             }
-                            val rendered = IconFactory.render(appCtx.resources, rawIcon, style, iconPx, cacheKey = cacheKey)
+                            val rendered = IconFactory.render(
+                                appCtx.resources,
+                                rawIcon,
+                                style,
+                                iconPx,
+                                cacheKey = cacheKey,
+                                shape = shape
+                            )
                             post {
                                 if (tag == cacheKey && rendered != null) {
                                     setImageDrawable(rendered)

@@ -420,6 +420,7 @@ class WeatherDotsView @JvmOverloads constructor(
             cx += stepX
         }
         if (sparkMaxLabel.isNotEmpty() && right - plotRight >= labelMargin * 0.85f) {
+            canvas.drawText("12h", right, top - 7f * density, sparkAxisPaint)
             canvas.drawText(sparkMaxLabel, right, top + 6f * density, sparkAxisPaint)
             canvas.drawText(sparkMinLabel, right, bottom + 2f * density, sparkAxisPaint)
         }

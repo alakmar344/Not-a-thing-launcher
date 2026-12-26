@@ -113,6 +113,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var applyingDecorations = false
     private var dotWaveIndex: DotWaveIndexView? = null
     private var trailingActionBtn: ImageView? = null
+    private var bottomSearchScrim: View? = null
+    private var lastBottomScrimNight: Boolean? = null
     private var stateSub: LauncherStateStore.Subscription? = null
     private var lastNavBottomInset = 0
     private var lastImeLiftPx = 0
@@ -335,6 +337,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             post {
                 if (!isAttachedToWindow) return@post
                 (mSearchContainer as? DrawerSearchBox)?.refreshTheme()
+                updateBottomSearchScrim()
                 updateTrailingActionIcon()
                 if (LauncherStateStore.Topic.RECENTS in topics || LauncherStateStore.Topic.HIDDEN_APPS in topics) {
                     applyModeItemsIfNeeded(forceRebuild = true)
@@ -361,6 +364,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         super.setInsets(insets)
         lastNavBottomInset = insets.bottom.coerceAtLeast(0)
         (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
+        updateBottomSearchScrim()
         applyBottomSearchLayoutRules()
         applyBalancedRecyclerPadding()
     }
@@ -382,6 +386,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             lastNavBottomInset = navBottom.coerceAtLeast(0)
             lastImeLiftPx = (imeBottom - navBottom).coerceAtLeast(0)
             (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
+            updateBottomSearchScrim()
             applyBalancedRecyclerPadding()
             updateSearchBackdropDim()
             insets
@@ -398,6 +403,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                     lastNavBottomInset = navBottom.coerceAtLeast(0)
                     lastImeLiftPx = (imeBottom - navBottom).coerceAtLeast(0)
                     (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
+                    updateBottomSearchScrim()
                     applyBalancedRecyclerPadding()
                     return insets
                 }
@@ -407,6 +413,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
 
     private fun ensureBottomSearchActionAttached() {
         val searchBox = mSearchContainer ?: return
+        ensureBottomSearchScrim(searchBox)
         if (trailingActionBtn != null && trailingActionBtn?.parent === this) {
             trailingActionBtn?.bringToFront()
             return
@@ -438,6 +445,51 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         addView(btn, lp)
         trailingActionBtn = btn
         updateTrailingActionIcon()
+    }
+
+    private fun ensureBottomSearchScrim(searchBox: View) {
+        val scrim = bottomSearchScrim?.takeIf { it.parent === this } ?: View(context).apply {
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val idx = indexOfChild(searchBox).coerceAtLeast(0)
+            val lp = RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.MATCH_PARENT,
+                0
+            ).apply {
+                addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
+            }
+            addView(this, idx, lp)
+            bottomSearchScrim = this
+        }
+        updateBottomSearchScrim(scrim, searchBox)
+    }
+
+    private fun updateBottomSearchScrim(scrim: View? = bottomSearchScrim, searchBox: View? = mSearchContainer) {
+        if (scrim == null || searchBox == null) return
+        val d = resources.displayMetrics.density
+        val boxBottom = (searchBox as? DrawerSearchBox)?.restingBottomMarginPx()
+            ?: (lastNavBottomInset + lastImeLiftPx + (14f * d).toInt())
+        val boxH = searchBox.height.takeIf { it > 0 } ?: (52f * d).toInt()
+        val fadePx = 24f * d
+        val desiredH = boxBottom + boxH + fadePx.toInt()
+        val dark = com.nothinglauncher.LiquidGlassDrawable.isNight(context)
+        val lp = scrim.layoutParams as? RelativeLayout.LayoutParams
+        val heightChanged = lp != null && lp.height != desiredH
+        if (lastBottomScrimNight != dark || scrim.background == null || heightChanged) {
+            lastBottomScrimNight = dark
+            val solid = if (dark) 0xFF07080A.toInt() else 0xFFF4F3EE.toInt()
+            val rgb = solid and 0x00FFFFFF
+            val fadeStop = (fadePx / desiredH.coerceAtLeast(1)).coerceIn(0.1f, 0.45f)
+            scrim.background = android.graphics.drawable.GradientDrawable().apply {
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+                setColors(intArrayOf(rgb, solid, solid), floatArrayOf(0f, fadeStop, 1f))
+            }
+        }
+        if (heightChanged && lp != null) {
+            lp.height = desiredH
+            scrim.layoutParams = lp
+        }
     }
 
     private fun updateTrailingActionIcon() {
@@ -611,11 +663,12 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     }
 
     private fun updateSearchBackdropDim() {
+        bottomSearchScrim?.visibility = if (isSearching) View.GONE else View.VISIBLE
         searchRecyclerView?.let { srv ->
             if (isSearching) {
                 srv.setBackgroundColor(
-                    if (com.nothinglauncher.LiquidGlassDrawable.isNight(context)) 0xF707080A.toInt()
-                    else 0xF7F4F3EE.toInt()
+                    if (com.nothinglauncher.LiquidGlassDrawable.isNight(context)) 0xFF07080A.toInt()
+                    else 0xFFF4F3EE.toInt()
                 )
             } else {
                 srv.background = null

@@ -230,9 +230,32 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
 
         cardRoot.setOnClickListener {
             Tactile.tick(it)
+            if (stepMode && !hasActivityRecognition()) {
+                val act = generateSequence(ctx) { c ->
+                    (c as? android.content.ContextWrapper)?.baseContext
+                }.filterIsInstance<android.app.Activity>().firstOrNull()
+                if (act != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    act.requestPermissions(arrayOf(android.Manifest.permission.ACTIVITY_RECOGNITION), 1324)
+                } else {
+                    val details = android.content.Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", ctx.packageName, null)
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    com.nothinglauncher.Intents.start(ctx, details, it)
+                }
+                return@setOnClickListener
+            }
             stepMode = !stepMode
             updateSensorRegistration(lastVisible)
             bind()
+        }
+        cardRoot.setOnLongClickListener {
+            if (!stepMode) return@setOnLongClickListener false
+            Tactile.tick(it)
+            stepMode = false
+            updateSensorRegistration(lastVisible)
+            bind()
+            true
         }
         bind()
         return wrapper

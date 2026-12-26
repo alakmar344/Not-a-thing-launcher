@@ -173,9 +173,10 @@ object CustomizeSheet {
             Tactile.press(card, 0.96f)
             card.setOnClickListener {
                 Tactile.confirm(it)
+                val keepHeroClock = prefs.clockFrameless
                 AccentTheme.applySurfacePreset(launcher, preset)
-                if (prefs.background == NothingPrefs.Background.BLACK) {
-                    prefs.background = NothingPrefs.Background.SILK
+                if (keepHeroClock) {
+                    prefs.setWidgetSurface("clock", AccentTheme.WidgetSurface.DEFAULT)
                 }
                 AccentTheme.notifyThemeChanged()
                 (launcher as? NothingLauncher)?.refreshBackdropPublic()
@@ -277,8 +278,8 @@ object CustomizeSheet {
             launcher,
             b.customizeAccentDots,
             b.customizeAccentLabel,
-            sizeDp = 20,
-            gapDp = 8
+            sizeDp = 22,
+            gapDp = 16
         ) {
             AccentTheme.notifyThemeChanged()
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()

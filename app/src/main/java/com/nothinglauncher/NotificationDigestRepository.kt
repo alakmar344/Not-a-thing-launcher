@@ -80,25 +80,27 @@ object NotificationDigestRepository {
         } catch (_: Throwable) {
             emptyMap()
         }
-        val snap = summarizeDotMap(ctx, repoMap)
+        val (snap, pkgCounts) = summarizeDotMapWithCounts(ctx, repoMap)
         val committed = synchronized(stateLock) {
             if (gen != snapshotGen.get() || listeners.isEmpty()) return
             latestSnapshot = snap
+            latestPkgCounts = pkgCounts
             snap
         }
         notifyListeners(committed)
     }
 
-    private fun summarizeDotMap(
+    private fun summarizeDotMapWithCounts(
         context: Context,
         dots: Map<PackageUserKey, DotInfo>
-    ): Snapshot {
-        if (!hasAccess(context)) return Snapshot(false, 0, 0, emptyList())
+    ): Pair<Snapshot, Map<String, Pair<Int, Int>>> {
+        if (!hasAccess(context)) return Snapshot(false, 0, 0, emptyList()) to emptyMap()
         val pm = context.packageManager
         val selfPkg = context.packageName
         val hiddenPkgs = NothingPrefs.get(context).hiddenPackages
         val now = System.currentTimeMillis()
         val entries = ArrayList<DigestEntry>()
+        val pkgCounts = HashMap<String, Pair<Int, Int>>()
         var total = 0
         for ((pkgUser, info) in dots) {
             val pkg = pkgUser.mPackageName ?: continue
@@ -108,6 +110,8 @@ object NotificationDigestRepository {
             val count = info.notificationCount
             if (count <= 0) continue
             total += count
+            val prev = pkgCounts[pkg]
+            pkgCounts[pkg] = ((prev?.first ?: 0) + count) to (prev?.second ?: 0)
             val label = appLabelCache[pkg] ?: try {
                 pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
             } catch (_: Throwable) {
@@ -133,7 +137,7 @@ object NotificationDigestRepository {
             totalCount = total,
             priorityCount = 0,
             entries = entries.take(5)
-        )
+        ) to pkgCounts
     }
 
     private fun attachRepoIfNeeded(ctx: Context) {
@@ -152,14 +156,17 @@ object NotificationDigestRepository {
             val sub = repo.updateStream.forEach(Executors.MAIN_EXECUTOR) {
                 scheduleRefresh()
             }
-            val snap = summarizeDotMap(appCtx, repo.packageUserToDotInfos)
+            val (snap, pkgCounts) = summarizeDotMapWithCounts(appCtx, repo.packageUserToDotInfos)
             synchronized(stateLock) {
                 if (!attachedToAosp || listeners.isEmpty()) {
                     try { sub.close() } catch (_: Throwable) {}
                     return
                 }
                 repoSubscription = sub
-                if (gen == snapshotGen.get()) latestSnapshot = snap
+                if (gen == snapshotGen.get()) {
+                    latestSnapshot = snap
+                    latestPkgCounts = pkgCounts
+                }
             }
         } catch (_: Throwable) {
             synchronized(stateLock) {
@@ -192,6 +199,7 @@ object NotificationDigestRepository {
         val empty = Snapshot(false, 0, 0, emptyList())
         synchronized(stateLock) {
             latestSnapshot = empty
+            latestPkgCounts = emptyMap()
         }
         notifyListeners(empty)
     }
@@ -199,28 +207,63 @@ object NotificationDigestRepository {
     fun hasAccess(context: Context): Boolean =
         com.nothinglauncher.core.LauncherBridge.hasNotificationAccess(context)
 
+    @Volatile
+    private var latestPkgCounts: Map<String, Pair<Int, Int>> = emptyMap()
+
+    internal fun filterHidden(
+        rawSnap: Snapshot,
+        hiddenPkgs: Set<String>,
+        allPkgCounts: Map<String, Pair<Int, Int>> = emptyMap()
+    ): Snapshot {
+        if (hiddenPkgs.isEmpty()) return rawSnap
+        val hasHiddenInEntries = rawSnap.entries.any { it.packageName in hiddenPkgs }
+        val hasHiddenInCounts = allPkgCounts.keys.any { it in hiddenPkgs }
+        if (!hasHiddenInEntries && !hasHiddenInCounts) return rawSnap
+
+        val filtered = rawSnap.entries.filter { it.packageName !in hiddenPkgs }
+        val removedTotal: Int
+        val removedPriority: Int
+        if (allPkgCounts.isNotEmpty()) {
+            var rt = 0
+            var rp = 0
+            for (pkg in hiddenPkgs) {
+                val counts = allPkgCounts[pkg] ?: continue
+                rt += counts.first
+                rp += counts.second
+            }
+            removedTotal = rt
+            removedPriority = rp
+        } else {
+            val hiddenEntries = rawSnap.entries.filter { it.packageName in hiddenPkgs }
+            removedTotal = hiddenEntries.sumOf { it.countInPkg }
+            removedPriority = hiddenEntries.filter { it.isPriority }.sumOf { it.countInPkg }
+        }
+        return rawSnap.copy(
+            totalCount = (rawSnap.totalCount - removedTotal).coerceAtLeast(0),
+            priorityCount = (rawSnap.priorityCount - removedPriority).coerceAtLeast(0),
+            entries = filtered
+        )
+    }
+
     fun current(context: Context): Snapshot {
         val granted = hasAccess(context)
         if (!granted) {
             detachRepo()
             val empty = Snapshot(false, 0, 0, emptyList())
-            synchronized(stateLock) { latestSnapshot = empty }
+            synchronized(stateLock) {
+                latestSnapshot = empty
+                latestPkgCounts = emptyMap()
+            }
             return empty
         }
         if (!attachedToAosp && listeners.isNotEmpty()) {
             attachRepoIfNeeded(context)
         }
         val hiddenPkgs = NothingPrefs.get(context).hiddenPackages
-        val rawSnap = synchronized(stateLock) { latestSnapshot.copy(permissionGranted = true) }
-        if (hiddenPkgs.isEmpty() || rawSnap.entries.none { it.packageName in hiddenPkgs }) {
-            return rawSnap
+        val (rawSnap, pkgCounts) = synchronized(stateLock) {
+            latestSnapshot.copy(permissionGranted = true) to latestPkgCounts
         }
-        val filtered = rawSnap.entries.filter { it.packageName !in hiddenPkgs }
-        val removedCount = rawSnap.entries.filter { it.packageName in hiddenPkgs }.sumOf { it.countInPkg }
-        return rawSnap.copy(
-            totalCount = (rawSnap.totalCount - removedCount).coerceAtLeast(0),
-            entries = filtered
-        )
+        return filterHidden(rawSnap, hiddenPkgs, pkgCounts)
     }
 
     @Volatile private var hiddenSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
@@ -243,6 +286,7 @@ object NotificationDigestRepository {
             }
             if (!hasAccess(appCtx)) {
                 latestSnapshot = Snapshot(false, 0, 0, emptyList())
+                latestPkgCounts = emptyMap()
             }
         }
         if (hasAccess(appCtx) && !attachedToAosp) {
@@ -259,6 +303,7 @@ object NotificationDigestRepository {
                 hiddenSub = null
                 attachedContext = null
                 latestSnapshot = Snapshot(false, 0, 0, emptyList())
+                latestPkgCounts = emptyMap()
                 true
             } else false
         }

@@ -190,9 +190,11 @@ class NothingSearchAdapterProvider(
                 btv.setTextColor(ContextCompat.getColor(view.context, R.color.text_primary))
                 btv.setOnClickListener(mLauncher.itemOnClickListener)
                 btv.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
+                val cellH = mLauncher.deviceProfile.allAppsProfile.cellHeightPx.takeIf { it > 0 }
+                    ?: (92 * d).toInt()
                 btv.layoutParams = android.widget.LinearLayout.LayoutParams(
                     0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    cellH,
                     1f
                 ).apply {
                     marginStart = (2 * d).toInt()
@@ -368,8 +370,10 @@ class NothingSearchAdapterProvider(
         }
         val cn = info.componentName
         holder.title.text = cn?.let { prefs.customAppLabels[it.flattenToString()] } ?: info.title
-        val isBestMatch = position == 0
-        holder.action.isVisible = isBestMatch
+        val isBestAppMatch = position == 0 || (0 until position).none {
+            lookupAdapterItem(view, it, true)?.viewType == VIEW_TYPE_SEARCH_APP
+        }
+        holder.action.isVisible = isBestAppMatch
         holder.action.setTextColor(AccentTheme.accentColor(ctx))
         // With reverseLayout=true, divider sits along the top edge separating matches growing upward.
         holder.divider?.isVisible = position > 0
