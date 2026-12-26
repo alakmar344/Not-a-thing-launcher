@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v28.0 Frameless Editorial Home Hero: bare typography printed directly on canvas/wallpaper with zero card box. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/heroGlanceRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@null"
+    android:gravity="start|center_vertical"
+    android:orientation="vertical"
+    android:paddingStart="6dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="6dp">
+
+    <TextView
+        android:id="@+id/heroDate"
+        style="@style/Text.Label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="true"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:fontFamily="@font/plus_jakarta_medium"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.01"
+        android:maxLines="1"
+        android:textColor="@color/text_secondary"
+        android:textSize="14.5sp" />
+
+    <TextView
+        android:id="@+id/heroClock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:clickable="true"
+        android:contentDescription="@string/clock_widget"
+        android:focusable="true"
+        android:fontFamily="@font/plus_jakarta_semibold"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.045"
+        android:maxLines="1"
+        android:textColor="@color/text_primary"
+        android:textSize="66sp" />
+
+    <com.nothinglauncher.DotMatrixClockView
+        android:id="@+id/heroDotClock"
+        android:layout_width="248dp"
+        android:layout_height="76dp"
+        android:layout_marginTop="4dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:dmDotColor="@color/dot_on"
+        app:dmDotScale="0.38"
+        app:dmGlow="false"
+        app:dmOffColor="@color/dot_off"
+        app:dmPanel="false" />
+
+    <LinearLayout
+        android:id="@+id/heroTelemetryRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/heroAccentDot"
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/dot_red" />
+
+        <TextView
+            android:id="@+id/heroBattery"
+            style="@style/Text.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="13.5sp" />
+
+        <TextView
+            android:id="@+id/heroWeatherSep"
+            style="@style/Text.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:text="·"
+            android:textColor="@color/text_tertiary"
+            android:textSize="13.5sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/heroWeather"
+            style="@style/Text.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="13.5sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/heroActiveCueSep"
+            style="@style/Text.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:text="·"
+            android:textColor="@color/text_tertiary"
+            android:textSize="13.5sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/heroActiveCue"
+            style="@style/Text.Label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFeatureSettings="tnum"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="13.5sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

@@ -229,8 +229,8 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putBool(K_SHOW_MASCOT, value)
 
     var pipPresenceMode: PipPresenceMode
-        get() = PipPresenceMode.entries.getOrElse(getInt(K_PIP_PRESENCE, PipPresenceMode.PILL.ordinal)) {
-            PipPresenceMode.PILL
+        get() = PipPresenceMode.entries.getOrElse(getInt(K_PIP_PRESENCE, PipPresenceMode.WIDGET_ONLY.ordinal)) {
+            PipPresenceMode.WIDGET_ONLY
         }
         set(value) = putInt(K_PIP_PRESENCE, value.ordinal)
 
@@ -348,6 +348,10 @@ class NothingPrefs private constructor(context: Context) {
     var clockFaceMode: Int
         get() = getInt(K_CLOCK_FACE, 0).coerceIn(0, 4)
         set(value) = putInt(K_CLOCK_FACE, value.coerceIn(0, 4))
+
+    var clockFrameless: Boolean
+        get() = getBool(K_CLOCK_FRAMELESS, true)
+        set(value) = putBool(K_CLOCK_FRAMELESS, value)
 
     var worldClockZoneId: String
         get() = getStr(K_WORLD_ZONE, "UTC").ifBlank { "UTC" }
@@ -790,6 +794,7 @@ class NothingPrefs private constructor(context: Context) {
         put("weatherCity", weatherCity)
         put("essentialNote", essentialNote)
         put("clockFaceMode", clockFaceMode)
+        put("clockFrameless", clockFrameless)
         put("worldClockZoneId", worldClockZoneId)
         put("swipeDownAction", swipeDownAction.name)
         put("doubleTapAction", doubleTapAction.name)
@@ -954,6 +959,7 @@ class NothingPrefs private constructor(context: Context) {
                 if (o.has("weatherCity")) weatherCity = o.optString("weatherCity", "").trim().take(80)
                 if (o.has("essentialNote")) essentialNote = o.optString("essentialNote", "").take(2000)
                 if (o.has("clockFaceMode")) clockFaceMode = o.optInt("clockFaceMode", 0).coerceIn(0, 4)
+                if (o.has("clockFrameless")) clockFrameless = o.optBoolean("clockFrameless", clockFrameless)
                 if (o.has("worldClockZoneId")) {
                     val z = o.optString("worldClockZoneId", "UTC").trim()
                     if (isValidZoneId(z)) worldClockZoneId = z
@@ -1227,6 +1233,7 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_CAFFEINE = "v13_caffeine"
         internal const val K_ESSENTIAL_NOTE = "v13_essential_note"
         internal const val K_CLOCK_FACE = "v13_clock_face"
+        internal const val K_CLOCK_FRAMELESS = "v28_clock_frameless"
         internal const val K_WORLD_ZONE = "v13_world_zone"
         private const val K_GESTURE_DOWN = "v13_gesture_down"
         private const val K_GESTURE_DOUBLE_TAP = "v13_gesture_double_tap"

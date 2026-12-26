@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Quiet satin surface stops (Dark / Deep Obsidian Slate). -->
 <resources>
-    <color name="dot_lit_ambient">#3B414E</color>
-    <color name="tile_sheen_top">#1C212B</color>
-    <color name="tile_sheen_bottom">#151921</color>
+    <color name="dot_lit_ambient">#2F3542</color>
+    <color name="tile_sheen_top">#161920</color>
+    <color name="tile_sheen_bottom">#101217</color>
 </resources>

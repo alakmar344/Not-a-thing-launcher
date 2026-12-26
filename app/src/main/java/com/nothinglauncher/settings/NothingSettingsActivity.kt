@@ -731,6 +731,12 @@ class NothingSettingsActivity : AppCompatActivity() {
         // 7. GESTURES & LAYOUT DETAILS
         SettingsUi.section(secondaryCol, getString(R.string.nt_section_gestures), accent())
         SettingsUi.card(secondaryCol).also { card ->
+            SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_clock_frameless),
+                getString(R.string.nt_setting_clock_frameless_sub),
+                prefs.clockFrameless
+            ) { prefs.clockFrameless = it }
             SettingsUi.switchRow(card, getString(R.string.nt_setting_hide_labels), null, prefs.hideHomeLabels) {
                 prefs.hideHomeLabels = it
             }

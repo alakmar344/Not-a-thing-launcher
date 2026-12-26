@@ -63,7 +63,6 @@ import com.nothinglauncher.perf.HomeSurfaceVisibility
 import com.nothinglauncher.perf.VisualTier
 import com.nothinglauncher.pip.PipStageOverlay
 import com.nothinglauncher.space.EssentialSpaceOverlay
-import com.nothinglauncher.widgets.BatteryCalendarWidget
 import com.nothinglauncher.widgets.ClockWidget
 import com.nothinglauncher.widgets.DeskBriefingWidget
 import com.nothinglauncher.widgets.WeatherWidget
@@ -748,24 +747,57 @@ class NothingLauncher : Launcher() {
         }
     }
 
+    private fun repositionHotseatStack() {
+        val hs = hotseat ?: return
+        val dockIcons = hs.shortcutsAndWidgets ?: return
+        val pill = hs.qsb ?: return
+        if (deviceProfile.isVerticalBarLayout || deviceProfile.isQsbInline) {
+            dockIcons.translationY = 0f
+            pill.translationY = 0f
+            return
+        }
+        hs.clipChildren = false
+        hs.clipToPadding = false
+        if (dockIcons.height <= 0 || hs.height <= 0) return
+        val d = resources.displayMetrics.density
+        // Swap AOSP's Dock-above-QSB stack cleanly via GPU translationY so the grounded Dock sits
+        // at the bottom edge above the gesture bar and the compact centered Search pill hovers 12dp above it.
+        val dockBottomAnchor = if (pill.bottom > dockIcons.bottom) pill.bottom else hs.height - hs.paddingBottom
+        val dockTy = (dockBottomAnchor - dockIcons.bottom).toFloat()
+        if (dockIcons.translationY != dockTy) dockIcons.translationY = dockTy
+        if (pill.height > 0) {
+            val gapPx = (12f * d).toInt()
+            val pillTargetBottom = dockIcons.top + dockIcons.translationY - gapPx
+            val pillTy = pillTargetBottom - pill.bottom
+            if (pill.translationY != pillTy) pill.translationY = pillTy
+        }
+    }
+
     private fun wireWorkspaceInteractions() {
-        hotseat?.shortcutsAndWidgets?.let { dockIcons ->
-            var lastCount = dockIcons.childCount
-            var posted = false
-            dockIcons.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-                val count = dockIcons.childCount
-                val glassMismatch = (count > 0 && !deviceProfile.isVerticalBarLayout) != (dockGlassBg != null)
-                if ((count != lastCount || glassMismatch) && !posted) {
-                    lastCount = count
-                    posted = true
-                    dockIcons.post {
-                        posted = false
-                        if (isDestroyed) return@post
-                        applyDockGlass()
-                        for (i in 0 until dockIcons.childCount) {
-                            when (val c = dockIcons.getChildAt(i)) {
-                                is BubbleTextView -> c.setTextVisibility(false)
-                                is FolderIcon -> c.setTextVisible(false)
+        hotseat?.let { hs ->
+            hs.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                repositionHotseatStack()
+            }
+            hs.shortcutsAndWidgets?.let { dockIcons ->
+                var lastCount = dockIcons.childCount
+                var posted = false
+                dockIcons.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    repositionHotseatStack()
+                    val count = dockIcons.childCount
+                    val glassMismatch = (count > 0 && !deviceProfile.isVerticalBarLayout) != (dockGlassBg != null)
+                    if ((count != lastCount || glassMismatch) && !posted) {
+                        lastCount = count
+                        posted = true
+                        dockIcons.post {
+                            posted = false
+                            if (isDestroyed) return@post
+                            applyDockGlass()
+                            repositionHotseatStack()
+                            for (i in 0 until dockIcons.childCount) {
+                                when (val c = dockIcons.getChildAt(i)) {
+                                    is BubbleTextView -> c.setTextVisibility(false)
+                                    is FolderIcon -> c.setTextVisible(false)
+                                }
                             }
                         }
                     }
@@ -916,6 +948,7 @@ class NothingLauncher : Launcher() {
         }
         pill?.refreshVisibility()
         pill?.refreshAccent()
+        repositionHotseatStack()
     }
 
     private fun applyHomeLabelsVisibility() {
@@ -1452,19 +1485,13 @@ class NothingLauncher : Launcher() {
             )
         }
         if (cols >= 6 && rows >= 4) {
-            // Big-screen Telemetry Studio Bento Grid: balanced 4x2 + 2x2 across all 6 columns.
+            // Big-screen v28.0 canvas: frameless Hero top-left + calm right contextual column.
             placeAt(ClockWidget::class.java, 0, 0, 4, 2)
             placeAt(WeatherWidget::class.java, 4, 0, cols - 4, 2)
-            placeAt(BatteryCalendarWidget::class.java, 0, 2, 4, 2)
             placeAt(DeskBriefingWidget::class.java, 4, 2, cols - 4, 2)
         } else {
-            var row = 0
-            fun place(widget: Class<*>, spanX: Int, spanY: Int) {
-                placeAt(widget, 0, row, spanX, spanY)
-                row += spanY
-            }
-            place(ClockWidget::class.java, cols, 2)
-            place(BatteryCalendarWidget::class.java, minOf(cols, 4), 2)
+            // Phone v28.0 canvas: single frameless Hero with zero duplicate boxed date/battery cards.
+            placeAt(ClockWidget::class.java, 0, 0, cols, 2)
         }
         // Adding goes through the drag & drop path, which opens a resize frame on the last tile.
         AbstractFloatingView.closeOpenViews(this, false, AbstractFloatingView.TYPE_WIDGET_RESIZE_FRAME)
