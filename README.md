@@ -5,20 +5,20 @@
 
 **A calm, Warm Executive Stationery Android home screen built on unmodified AOSP Launcher3 (`android-16.0.0_r4`)** — smooth porcelain & charcoal slate surfaces, subtle dot-matrix time/telemetry, progressive customization placed cleanly at the end, zero trackers, and **0 fps at rest**.
 *(https://not-a-thing-launcher-docs.vercel.app)
-**Version 27.6** · Android 8.0 – 17 (`minSdk 26`, `compileSdk 37`, `targetSdk 37`) · AGP `9.4.1` · Gradle `9.9.4`
+**Version 28.0** · Android 8.0 – 17 (`minSdk 26`, `compileSdk 37`, `targetSdk 37`) · AGP `9.4.1` · Gradle `9.9.4`
 
 <p>
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeColor.png" width="24%" alt="Light Home" />
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Dark Home Ink" />
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawerMono.png" width="24%" alt="Dark Drawer Ink" />
-  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawerGroups.png" width="24%" alt="Dark Drawer Groups" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeColor.png" width="24%" alt="Light Home (Frameless Hero)" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Dark Home Ink (Matte Obsidian)" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawerMono.png" width="24%" alt="Dark Drawer (Bottom Search)" />
+  <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawerGroups.png" width="24%" alt="Dark Drawer Smart Clusters" />
 </p>
 
-## Highlights in v27.6
+## Highlights in v28.0
 
-- **Uniform Icons Across Home & App Drawer:** Added [`NothingBubbleTextView`](app/src/main/java/com/nothinglauncher/icons/NothingBubbleTextView.kt) overriding `shouldUseTheme() = true` across `all_apps_icon.xml`, `all_apps_icon_twoline.xml`, and `all_apps_prediction_row_icon.xml`; switched List rows and Recents slots to `NothingIconLogic.drawableForInfo()` (`FLAG_THEMED`); added `IconFactory.unwrapSyntheticAdaptive()` so legacy icons no longer show double-shrunk logos or white slabs; and bumped the theme cache key (`v2-`) so in-place upgrades rebuild stale cached drawer icons automatically.
-- **Complete App Drawer Redesign:** Rebuilt the masthead with a subtle sheet grabber handle, bold `Apps` title, tabular count badge, paired `38dp` optical-disc `Vault`/`Preferences` buttons, a visible 3-way segmented mode bar (`Grid · List · Groups`), an elevated `50dp` search capsule with leading magnifying glass and accent focus ring, uniform themed Recents slots, spacious `60dp` List rows with accent section anchors and quiet inset dividers, rounded tonal Bento category cards (`CategoryCardDecoration`), vertical fading scroll edges, and a calm hairline-groove right-edge `DotWaveIndexView`.
-- **Flagship Home Widgets & Surface Elevation:** Deepened dark slate (`#0D0F13` canvas / `#171B23` cards) and warmed light porcelain (`#F3F2ED` canvas / `#FFFFFF` cards) with harmonized `26dp` tile / `28dp` dock radii; redesigned `ClockWidget` with an editorial top date masthead, accent indicator dot, and bold `plus_jakarta_medium` numerals (plus contextual next-alarm cue); added a matching `Battery` eyebrow header, inner precision ring, and watchOS-style scaled `%` readout to `BatteryDotsView`; replaced the duplicate `Fri`/`Friday` label on `widget_calendar.xml` with an ISO week badge (`W52`); and polished `WeatherDotsView`, `widget_media_player.xml`, `widget_timer.xml`, `widget_habit_matrix.xml`, and `search_container_hotseat.xml`.
+- **Bottom-Anchored App Drawer (Tesler's Law):** Replaced four stacked top chrome bars with a whisper grabber pill, a borderless 4-icon **Frequent** row (`NothingBubbleTextView` `FLAG_THEMED`) above a `0.5dp` hairline divider, a spacious vertical A–Z grid, a faint resting edge hairline scrubber (loupe & wave appear strictly while dragging), and a thumb-zone bottom **Search + `⋮` / `✕` capsule** with smooth IME lifting.
+- **Bottom-Up Search & Progressive Disclosure:** Search results stack bottom-up (`reverseLayout = true`) so the best match (`Open` cue) rests right above the thumb and keyboard. Tapping **`⋮`** opens [`DrawerMenuSheet`](app/src/main/java/com/nothinglauncher/drawer/DrawerMenuSheet.kt) for `Grid · Smart · List`, labeled **Hidden Vault**, **Launcher Settings**, and a quiet `N apps` footer; **`Smart`** renders iOS App Library–style 2×2 cluster cards with [`SmartClusterSheet`](app/src/main/java/com/nothinglauncher/drawer/SmartClusterSheet.kt).
+- **Frameless Home Hero & Compact `Search` Pill:** Bare editorial typography (`Sat, Dec 26 · W52`, bold tabular `10:09`, and quiet inline `• 78% · 21° Clear` telemetry) prints directly on matte obsidian (`#07080A`) or warm gallery paper (`#F4F3EE`) with zero card box or duplicate date, paired with generous top negative space and a compact centered `Search` pill hovering `12dp` above the grounded translucent Dock (Pip and boxed widgets remain opt-in).
 
 ## Install & Build
 
@@ -38,12 +38,12 @@ Requires **JDK 21+** and Android SDK (`platforms;android-37.0`, `build-tools;37.
 | :--- | :--- |
 | [`docs/index.html`](docs/index.html) | Zero-dependency Warm Executive Stationery product site (GitHub Pages `/docs`) |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Android 16 `r4` stack, seams, core engine, adaptive posture, battery, privacy & R8 |
-| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Warm Executive Stationery tokens, Slate Indigo accent, Silk canvas, icons & Pip |
-| [`docs/FEATURES.md`](docs/FEATURES.md) | 17 widgets, Drawer, Search, Vault, `-1` Today Space, StandBy & Mindful Flow |
-| [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Current v27.6 phone, tablet & foldable visual goldens |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Matte obsidian / warm paper tokens, Slate Indigo accent, Silk canvas, icons & Pip |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | Frameless Hero, 17 widgets, bottom-anchored Drawer, Smart Clusters, Vault & Mindful Flow |
+| [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Current v28.0 phone, tablet & foldable visual goldens |
 | [`docs/RELEASING.md`](docs/RELEASING.md) | CI pipeline, signing, testing, GitHub Pages setup & known limitations |
 | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Setup, hard rules & extension recipes |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Forward direction (v28+) |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Forward direction (v28.1+) |
 | [`CHANGELOG.md`](CHANGELOG.md) · [`docs/archive/`](docs/archive/README.md) | Release history & archived prior-version docs |
 
 Fonts: Plus Jakarta Sans (`licenses/`). See [`NOTICE`](NOTICE).

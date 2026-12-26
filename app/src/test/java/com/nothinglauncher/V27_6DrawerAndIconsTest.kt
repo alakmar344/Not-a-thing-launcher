@@ -119,36 +119,54 @@ class V27_6DrawerAndIconsTest {
     }
 
     @Test
-    fun redesignedDrawerHeaderExposesSegmentedModeBarAndUtilityDiscs() {
+    fun v28DrawerMenuAndSmartClusterLayoutsExposeExpectedControls() {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val header = LayoutInflater.from(themed).inflate(R.layout.nt_drawer_header, null) as DrawerHeader
-        assertNotNull(header.findViewById<View>(R.id.drawerModeBar))
-        assertNotNull(header.findViewById<TextView>(R.id.drawerModeGrid))
-        assertNotNull(header.findViewById<TextView>(R.id.drawerModeList))
-        assertNotNull(header.findViewById<TextView>(R.id.drawerModeGroups))
-        assertNotNull(header.findViewById<View>(R.id.drawerVault))
-        assertNotNull(header.findViewById<View>(R.id.drawerSettings))
+        assertNotNull(header.findViewById<View>(R.id.drawerGrabber))
+
+        val menu = LayoutInflater.from(themed).inflate(R.layout.sheet_drawer_menu, null)
+        com.nothinglauncher.drawer.DrawerMenuSheet.bind(menu, visibleAppCount = 48)
+        assertNotNull(menu.findViewById<View>(R.id.drawerMenuModeBar))
+        assertNotNull(menu.findViewById<TextView>(R.id.menuModeGrid))
+        assertNotNull(menu.findViewById<TextView>(R.id.menuModeSmart))
+        assertNotNull(menu.findViewById<TextView>(R.id.menuModeList))
+        assertNotNull(menu.findViewById<View>(R.id.menuHiddenVault))
+        assertNotNull(menu.findViewById<View>(R.id.menuLauncherSettings))
+        assertEquals("48 apps", menu.findViewById<TextView>(R.id.menuAppCount).text.toString())
+
+        val frequentRow = LayoutInflater.from(themed).inflate(R.layout.item_drawer_frequent_row, null)
+        assertNotNull(frequentRow.findViewById<View>(R.id.frequentIconsRow))
+        assertNotNull(frequentRow.findViewById<View>(R.id.frequentDivider))
+
+        val clusterPair = LayoutInflater.from(themed).inflate(R.layout.item_drawer_cluster_pair, null)
+        assertNotNull(clusterPair.findViewById<View>(R.id.clusterLeftCard))
+        assertNotNull(clusterPair.findViewById<View>(R.id.clusterRightMiniQuad))
+
         val listRow = LayoutInflater.from(themed).inflate(R.layout.item_drawer_list_app, null)
         assertNotNull(listRow.findViewById<View>(R.id.listAppDivider))
     }
 
     @Test
-    fun defaultWidgetsHaveBatteryEyebrowAndNonDuplicateCalendarWeekBadge() {
+    fun framelessHeroDefaultAndBoxedBatteryCalendarStayIntact() {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
-        val batCalRoot = BatteryCalendarWidget(themed).createView(AppWidgetHostView(themed))
-        val batLabel = batCalRoot.findViewById<TextView>(R.id.batteryLabel)
-        assertNotNull("Battery tile must have matching eyebrow label", batLabel)
-        assertEquals("Battery", batLabel.text.toString())
+        val prefs = NothingPrefs.get(context)
+        val prev = prefs.clockFrameless
+        try {
+            prefs.clockFrameless = true
+            val heroRoot = ClockWidget(themed).createView(AppWidgetHostView(themed))
+            assertNotNull("Frameless hero clock must render by default", heroRoot.findViewById<TextView>(R.id.heroClock))
+            assertTrue(heroRoot.findViewById<TextView>(R.id.heroDate).text.toString().contains("· W"))
+            assertEquals(View.VISIBLE, heroRoot.findViewById<View>(R.id.heroAccentDot).visibility)
 
-        val calPill = batCalRoot.findViewById<TextView>(R.id.calWeekdayPill).text.toString()
-        val calDay = batCalRoot.findViewById<TextView>(R.id.calWeekday).text.toString()
-        assertTrue("Calendar top badge should show ISO week (e.g. W52), got: $calPill", calPill.startsWith("W"))
-        assertNotEquals(calPill.lowercase(), calDay.take(calPill.length).lowercase())
-
-        val clockRoot = ClockWidget(themed).createView(AppWidgetHostView(themed))
-        val clockDate = clockRoot.findViewById<TextView>(R.id.clockDate)
-        val liveDot = clockRoot.findViewById<View>(R.id.liveDot)
-        assertTrue(clockDate.text.isNotEmpty())
-        assertEquals(View.VISIBLE, liveDot.visibility)
+            val batCalRoot = BatteryCalendarWidget(themed).createView(AppWidgetHostView(themed))
+            val batLabel = batCalRoot.findViewById<TextView>(R.id.batteryLabel)
+            assertEquals("Battery", batLabel.text.toString())
+            val calPill = batCalRoot.findViewById<TextView>(R.id.calWeekdayPill).text.toString()
+            val calDay = batCalRoot.findViewById<TextView>(R.id.calWeekday).text.toString()
+            assertTrue("Calendar top badge should show ISO week (e.g. W52), got: $calPill", calPill.startsWith("W"))
+            assertNotEquals(calPill.lowercase(), calDay.take(calPill.length).lowercase())
+        } finally {
+            prefs.clockFrameless = prev
+        }
     }
 }

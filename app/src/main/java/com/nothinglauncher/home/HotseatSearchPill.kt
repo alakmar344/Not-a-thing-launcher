@@ -8,7 +8,6 @@ import androidx.core.view.isVisible
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import com.nothinglauncher.AccentTheme
-import com.nothinglauncher.BigScreenUi
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.LiquidGlassDrawable
@@ -23,12 +22,10 @@ import com.nothinglauncher.widgets.HabitMatrixWidget
 import java.util.Calendar
 
 /**
- * The v10/v13 "Search apps & web" pill under the dock, in the slot Launcher3 reserves for a hotseat
- * search bar. Tapping it opens the drawer with the keyboard; the grid button opens the drawer;
- * long-pressing opens the Hidden Vault.
- *
- * On phone grids Launcher3 measures this slot at width 0 (it is meant for scalable grids), so the
- * pill sizes itself to the icon area of the dock.
+ * v28.0 compact centered `Search` pill hovering above the grounded Dock (iOS Spotlight pattern).
+ * - Tapping opens the App Drawer focused directly on the bottom Search bar with the keyboard up.
+ * - Long-pressing opens the Hidden Vault.
+ * - Zero Pip mascot or 9-dot button clutter by default; Pip remains opt-in from Settings (`PILL`).
  */
 class HotseatSearchPill @JvmOverloads constructor(
     context: Context,
@@ -42,7 +39,7 @@ class HotseatSearchPill @JvmOverloads constructor(
 
     override fun onFinishInflate() {
         super.onFinishInflate()
-        Tactile.press(this, 0.98f)
+        Tactile.press(this, 0.96f)
         setOnClickListener { openDrawer(search = true) }
         setOnLongClickListener {
             val launcher = try {
@@ -61,7 +58,7 @@ class HotseatSearchPill @JvmOverloads constructor(
             onMascotTap = { PipCompanionSheet.show(context) }
             onMascotLongPress = { PipCompanionSheet.show(context) }
         }
-        findViewById<View>(R.id.pillApps).setOnClickListener { openDrawer(search = false) }
+        findViewById<View?>(R.id.pillApps)?.setOnClickListener { openDrawer(search = false) }
         refreshVisibility()
         refreshAccent()
     }
@@ -85,8 +82,6 @@ class HotseatSearchPill @JvmOverloads constructor(
     }
 
     override fun setVisibility(visibility: Int) {
-        // Hotseat.setInsets() unconditionally restores mQsb to VISIBLE on insets/rotation changes;
-        // enforce the user's showSearchPill toggle so a hidden pill never re-appears.
         val resolved = if (visibility == View.VISIBLE && !NothingPrefs.get(context).showSearchPill) {
             View.GONE
         } else {
@@ -102,10 +97,11 @@ class HotseatSearchPill @JvmOverloads constructor(
     fun refreshAccent() {
         val isNight = LiquidGlassDrawable.isNight(context)
         val cached = glassBg
+        val radiusPx = 19f * resources.displayMetrics.density
         if (cached != null && lastGlassNight == isNight && background === cached) {
             cached.invalidateSelf()
         } else {
-            val drawable = LiquidGlassDrawable.forPill(context, darkMode = isNight)
+            val drawable = LiquidGlassDrawable.forPill(context, darkMode = isNight, radiusPx = radiusPx)
             glassBg = drawable
             lastGlassNight = isNight
             background = drawable
@@ -118,6 +114,7 @@ class HotseatSearchPill @JvmOverloads constructor(
         }
         val showPillMascot = prefs.showMascot && prefs.pipPresenceMode == NothingPrefs.PipPresenceMode.PILL
         findViewById<View?>(R.id.pillSearchIcon)?.isVisible = !showPillMascot
+        findViewById<View?>(R.id.pillApps)?.isVisible = false
         findViewById<MascotView?>(R.id.pillMascot)?.let { mascot ->
             mascot.isVisible = showPillMascot
             if (showPillMascot) {
@@ -138,43 +135,33 @@ class HotseatSearchPill @JvmOverloads constructor(
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val density = resources.displayMetrics.density
         val dp = try {
             Launcher.getLauncher(context).deviceProfile
         } catch (_: RuntimeException) {
-            null // not hosted by the launcher (preview): use the offered size
+            null
         }
-        if (dp == null) {
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        if (dp == null || dp.isQsbInline) {
+            super.onMeasure(
+                if (dp == null) MeasureSpec.makeMeasureSpec((220f * density).toInt(), MeasureSpec.AT_MOST) else widthMeasureSpec,
+                heightMeasureSpec
+            )
             return
         }
-        val offeredWidth = MeasureSpec.getSize(widthMeasureSpec)
-        val offeredMode = MeasureSpec.getMode(widthMeasureSpec)
-        // On tablets/landscape with inline QSB, Launcher3 already supplies the exact slot width.
-        if (dp.isQsbInline && offeredWidth > 0) {
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-            return
-        }
-        val hsPad = dp.getHotseatLayoutPadding(context)
-        val widthPx = dp.deviceProperties.widthPx
-        val hotseatContentWidth = (widthPx - hsPad.left - hsPad.right).coerceAtLeast(0)
-        val rawWidth = if (offeredMode == MeasureSpec.EXACTLY && offeredWidth > 0) {
-            offeredWidth
-        } else if (hotseatContentWidth > 0) {
-            hotseatContentWidth
-        } else {
-            val inset = dp.mWorkspaceProfile.workspacePadding.left + dp.mWorkspaceProfile.cellLayoutPaddingPx.left
-            (widthPx - 2 * inset).coerceAtLeast(0)
-        }
-        val density = resources.displayMetrics.density
-        val width = if (BigScreenUi.isLargeScreen(context)) {
-            minOf(rawWidth, (580f * density).toInt())
-        } else {
-            rawWidth
-        }
+        // Compact centered Spotlight pill: measure natural content width, clamped cleanly.
+        val minW = (106f * density).toInt()
+        val maxW = (200f * density).toInt()
         super.onMeasure(
-            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST),
             heightMeasureSpec
         )
+        val desiredW = measuredWidth.coerceIn(minW, maxW)
+        if (desiredW != measuredWidth) {
+            super.onMeasure(
+                MeasureSpec.makeMeasureSpec(desiredW, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(measuredHeight, MeasureSpec.EXACTLY)
+            )
+        }
     }
 
     private fun openDrawer(search: Boolean) {
@@ -186,7 +173,6 @@ class HotseatSearchPill @JvmOverloads constructor(
         launcher.stateManager.goToState(LauncherState.ALL_APPS)
         if (search) {
             val edit = launcher.appsView.searchUiManager.editText ?: return
-            // With ALL_APPS_GONE_VISIBILITY enabled, EditText may still be GONE during transition (~500ms).
             var attempts = 0
             val focusWhenReady = object : Runnable {
                 override fun run() {

@@ -169,7 +169,11 @@ class V18AtelierAndIconsTest {
         assertTrue((0 until 4).all { iconsRow.getChildAt(it) is ImageView })
 
         val host = AppWidgetHostView(context)
+        val prefs = NothingPrefs.get(context)
+        val prevFrameless = prefs.clockFrameless
+        prefs.clockFrameless = false
         val clockRoot = ClockWidget(context).createView(host)
+        prefs.clockFrameless = prevFrameless
         val editorial = clockRoot.findViewById<EditorialClockView>(R.id.clockEditorial)
         assertNotNull(editorial)
         editorial.measure(

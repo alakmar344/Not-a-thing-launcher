@@ -6,6 +6,20 @@ dates.
 
 ## [Unreleased]
 
+## [28.0] — Tesler's Law Redesign: Bottom-Anchored Drawer, Smart Clusters & Frameless Home Hero (2026-12-26)
+
+### Changed
+- **Bottom-Anchored App Drawer Remake (`nt_drawer_header.xml`, `all_apps_content.xml`, `search_container_all_apps.xml`, `all_apps_rv_layout.xml`, `DrawerHeader`, `DrawerSearchBox`, `NothingAllAppsContainerView`, `DotWaveIndexView`):** Replaced the 4 stacked top chrome bars with a whisper-minimal sheet grabber handle at top, a borderless 4-icon **Frequent** row (`NothingBubbleTextView` `FLAG_THEMED`) above a `0.5dp` hairline divider, a spacious vertical A–Z grid, a whisper-faint resting right-edge scrubber hairline (letter fan-out and G2 squircle loupe appear strictly during active drag), and a single thumb-zone bottom **Search + `⋮` / `✕` capsule** with smooth `WindowInsetsAnimationCompat` IME lifting (zero edits to `third_party/aosp/**`).
+- **Bottom-Up Search Results (`NothingAllAppsContainerView`, `NothingSearchAdapterProvider`, `item_drawer_search_app.xml`):** Configured `search_results_list_view` with `reverseLayout = true` above the bottom Search capsule so the best match (`Open` cue) sits directly above the thumb/keyboard while secondary matches and command cards grow upward over a calmly dimmed upper canvas.
+- **Progressive Disclosure Menu & Smart Clusters (`DrawerMenuSheet`, `sheet_drawer_menu.xml`, `item_drawer_cluster_pair.xml`, `SmartClusterSheet`, `sheet_smart_cluster.xml`):** Tapping `⋮` inside the bottom Search capsule opens a calm sheet housing `Layout` (`Grid · Smart · List`), plain-text **Hidden Vault** and **Launcher Settings** rows, and a quiet `N apps` footer. Switching to **`Smart`** renders iOS App Library–style 2×2 tonal cluster cards (3 direct-launch icons + 1 mini 2×2 expand quadrant opening `SmartClusterSheet`).
+- **Frameless Editorial Home Hero (`widget_hero_glance.xml`, `ClockWidget`, `NothingLauncher`, `NothingPrefs`, `NothingSettingsActivity`):** Introduced a frameless default Home Hero printing `Sat, Dec 26 · W52`, bold tabular `10:09` time, and one quiet inline telemetry line (`• 78% · 21° Clear`, plus alarm/timer only when active) directly on the canvas with zero card box or border. Removed the redundant `BatteryCalendarWidget` from `placeDefaultTiles()` on phones and tablets (boxed `ClockWidget` and `BatteryCalendarWidget` remain in the widget picker, and a **Frameless Home Hero** switch lives in Preferences).
+- **Compact Centered `Search` Pill Above Grounded Dock (`nt_dimens.xml`, `search_container_hotseat.xml`, `HotseatSearchPill`, `NothingLauncher`):** Collapsed the two competing full-width bottom bars into one grounded translucent Dock plus a compact centered `Search` pill hovering `12dp` above it (via GPU `translationY` swap in `NothingLauncher`, zero AOSP edits). Defaulted `pipPresenceMode` to `WIDGET_ONLY` and hid the 9-dot button so Pip remains opt-in from Settings; long-press still opens Hidden Vault.
+- **Refined Matte Obsidian & Warm Paper Palette (`values-night/nt_ported.xml`, `values/nt_ported.xml`, `values-night/nt_v12.xml`, `LiquidGlassDrawable`, `DotGridDrawable`):** Deepened dark mode to true matte obsidian (`#07080A`, crisp `#F4F3EF` ink) and light mode to warm gallery paper (`#F4F3EE`).
+
+### Tests & Goldens
+- Rewrote `ScreensTest` and updated `BigScreenScreensTest` to showcase v28.0 **Home** (frameless Hero, inverted negative space, compact `Search` pill above grounded Dock), **Drawer Grid**, **Drawer Search** (bottom-up matches above keyboard spacer), **Drawer Smart Clusters**, and **Drawer Menu** sheet (dark & light + tablet).
+- Updated drawer/clock/pill assertions in `V14FeaturesTest`, `V18AtelierAndIconsTest`, `V19IosPolishTest`, `V22SoftMascotTest`, `V23_5PipAliveTest`, `V27_6DrawerAndIconsTest`, `PerfAndZeroBatteryTest`, and `LauncherE2ETest`.
+
 ## [27.6] — Uniform Drawer Icons, App Drawer Redesign & Flagship Home Widgets (2026-12-26)
 
 ### Fixed

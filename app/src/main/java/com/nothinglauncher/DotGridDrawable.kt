@@ -280,13 +280,13 @@ class DotGridDrawable(
             val isSilk = prefs.background == NothingPrefs.Background.SILK
             val accent = AccentTheme.accentColor(context)
             val baseBg = context.getColor(R.color.nothing_bg)
-            val silkBot = if (night) 0xFF141820.toInt() else 0xFFECEAE4.toInt()
+            val silkBot = if (night) 0xFF0A0C10.toInt() else 0xFFECEBE5.toInt()
             val warmGlow = when {
                 !fx.vignette -> 0
-                isSilk && night -> 0x16242C3D
-                isSilk -> 0x62FFFFFF
-                night -> 0x1A222735
-                else -> 0x42FFFFFF
+                isSilk && night -> 0x101C222D
+                isSilk -> 0x56FFFFFF
+                night -> 0x14181C24
+                else -> 0x3EFFFFFF
             }
             return DotGridDrawable(
                 density = context.resources.displayMetrics.density,

@@ -376,15 +376,12 @@ class V22SoftMascotTest {
         assertEquals(View.GONE, pillStage.findViewById<View>(R.id.pillMascot).visibility)
         assertEquals(View.VISIBLE, pillStage.findViewById<View>(R.id.pillSearchIcon).visibility)
 
-        // DrawerHeader gates drawerMascot on showMascot
+        // v28.0 DrawerHeader is whisper-minimal (grabber only — zero mascot clutter in drawer header)
         val header = LayoutInflater.from(nightCtx).inflate(R.layout.nt_drawer_header, null) as DrawerHeader
-        header.refresh()
-        assertEquals(View.GONE, header.findViewById<View>(R.id.drawerMascot).visibility)
-        prefs.showMascot = true
-        header.refresh()
-        assertEquals(View.VISIBLE, header.findViewById<View>(R.id.drawerMascot).visibility)
+        assertNotNull(header.findViewById<View>(R.id.drawerGrabber))
 
         // DeskBriefingWidget gates deskWidgetMascot on showMascot
+        prefs.showMascot = true
         val deskCard = DeskBriefingWidget(nightCtx).createView(AppWidgetHostView(nightCtx))
         assertEquals(View.VISIBLE, deskCard.findViewById<View>(R.id.deskWidgetMascot).visibility)
 

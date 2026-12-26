@@ -16,15 +16,23 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.views.ActivityContext
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.IconFactory
+import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.icons.IconPackManager
+import com.nothinglauncher.icons.NothingBubbleTextView
 import com.nothinglauncher.icons.NothingIconLogic
 
 /**
- * Renders full-width [CommandEngine] cards, spacious themed List rows, and Smart Category headers
- * inside Launcher3's stock [com.android.launcher3.allapps.AllAppsGridAdapter] without modifying AOSP.
+ * Renders v28.0 App Drawer custom view types inside Launcher3's stock [com.android.launcher3.allapps.AllAppsGridAdapter]
+ * without modifying `third_party/aosp/`:
+ * - [VIEW_TYPE_FREQUENT_ROW]: borderless 4-icon Frequent row using [NothingBubbleTextView] (`FLAG_THEMED`) + 0.5dp hairline
+ * - [VIEW_TYPE_CLUSTER_PAIR]: iOS App Library-style 2×2 Smart Cluster cards (3 direct-launch icons + mini expand quadrant)
+ * - [VIEW_TYPE_SEARCH_APP]: bottom-up search app match rows with trailing "Open" cue on best match
+ * - [VIEW_TYPE_LIST_APP]: spacious themed alphabetical list rows
+ * - [VIEW_TYPE_COMMAND]: inline [com.nothinglauncher.search.CommandEngine] cards
+ * - [VIEW_TYPE_CATEGORY]: legacy section header kept for layout compatibility
  */
 class NothingSearchAdapterProvider(
     private val appContext: Context,
@@ -38,14 +46,20 @@ class NothingSearchAdapterProvider(
     override fun isViewSupported(viewType: Int): Boolean =
         viewType == VIEW_TYPE_COMMAND ||
             viewType == VIEW_TYPE_LIST_APP ||
-            viewType == VIEW_TYPE_CATEGORY
+            viewType == VIEW_TYPE_CATEGORY ||
+            viewType == VIEW_TYPE_FREQUENT_ROW ||
+            viewType == VIEW_TYPE_CLUSTER_PAIR ||
+            viewType == VIEW_TYPE_SEARCH_APP
 
     override fun getSupportedItemsPerRowArray(): IntArray = intArrayOf(1, 2, 3)
 
     override fun getItemsPerRow(viewType: Int, appsPerRow: Int): Int = when (viewType) {
         VIEW_TYPE_LIST_APP -> com.nothinglauncher.BigScreenUi.drawerListColumns(appContext)
         VIEW_TYPE_COMMAND -> com.nothinglauncher.BigScreenUi.searchCommandColumns(appContext)
-        VIEW_TYPE_CATEGORY -> 1
+        VIEW_TYPE_CATEGORY,
+        VIEW_TYPE_FREQUENT_ROW,
+        VIEW_TYPE_CLUSTER_PAIR,
+        VIEW_TYPE_SEARCH_APP -> 1
         else -> appsPerRow
     }
 
@@ -62,6 +76,19 @@ class NothingSearchAdapterProvider(
         VIEW_TYPE_LIST_APP -> {
             val v = layoutInflater.inflate(R.layout.item_drawer_list_app, parent, false)
             Tactile.press(v, 0.985f)
+            BaseAllAppsAdapter.ViewHolder(v)
+        }
+        VIEW_TYPE_SEARCH_APP -> {
+            val v = layoutInflater.inflate(R.layout.item_drawer_search_app, parent, false)
+            Tactile.press(v, 0.985f)
+            BaseAllAppsAdapter.ViewHolder(v)
+        }
+        VIEW_TYPE_FREQUENT_ROW -> {
+            val v = layoutInflater.inflate(R.layout.item_drawer_frequent_row, parent, false)
+            BaseAllAppsAdapter.ViewHolder(v)
+        }
+        VIEW_TYPE_CLUSTER_PAIR -> {
+            val v = layoutInflater.inflate(R.layout.item_drawer_cluster_pair, parent, false)
             BaseAllAppsAdapter.ViewHolder(v)
         }
         VIEW_TYPE_CATEGORY -> {
@@ -89,6 +116,9 @@ class NothingSearchAdapterProvider(
         when (holder.itemViewType) {
             VIEW_TYPE_COMMAND -> bindCommand(holder.itemView, position)
             VIEW_TYPE_LIST_APP -> bindListApp(holder.itemView, position)
+            VIEW_TYPE_SEARCH_APP -> bindSearchApp(holder.itemView, position)
+            VIEW_TYPE_FREQUENT_ROW -> bindFrequentRow(holder.itemView, position)
+            VIEW_TYPE_CLUSTER_PAIR -> bindClusterPair(holder.itemView, position)
             VIEW_TYPE_CATEGORY -> bindCategory(holder.itemView, position)
             else -> super.onBindView(holder, position)
         }
@@ -100,12 +130,14 @@ class NothingSearchAdapterProvider(
         val count: TextView?,
         val chevron: ImageView?
     )
+
     private class CmdHolder(
         val badge: TextView,
         val title: TextView,
         val subtitle: TextView,
         val swatch: View?
     )
+
     private class ListAppHolder(
         val title: TextView,
         val iconView: ImageView,
@@ -113,7 +145,239 @@ class NothingSearchAdapterProvider(
         val divider: View?
     )
 
+    private class SearchAppHolder(
+        val iconView: ImageView,
+        val title: TextView,
+        val action: TextView,
+        val divider: View?
+    )
+
+    private class ClusterSideHolder(
+        val container: View,
+        val card: View,
+        val title: TextView,
+        val icons: Array<ImageView>,
+        val miniQuad: View,
+        val miniIcons: Array<ImageView>
+    )
+
+    private class ClusterPairHolder(
+        val left: ClusterSideHolder,
+        val right: ClusterSideHolder
+    )
+
     private val prefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(appContext) }
+
+    private fun bindFrequentRow(view: View, position: Int) {
+        val item = lookupAdapterItem(view, position, false)
+            as? NothingAllAppsContainerView.FrequentRowAdapterItem ?: return
+        val row = view.findViewById<ViewGroup>(R.id.frequentIconsRow) ?: return
+        val inflater = LayoutInflater.from(view.context)
+        val apps = item.apps.take(4)
+        val cols = mLauncher.deviceProfile.numShownAllAppsColumns.coerceAtLeast(4)
+        val d = view.resources.displayMetrics.density
+
+        row.removeAllViews()
+        for (i in 0 until cols) {
+            val info = apps.getOrNull(i)
+            if (info != null) {
+                val btv = inflater.inflate(R.layout.all_apps_prediction_row_icon, row, false) as NothingBubbleTextView
+                btv.applyFromApplicationInfo(info)
+                val custom = info.componentName?.let { prefs.customAppLabels[it.flattenToString()] }
+                if (!custom.isNullOrBlank()) {
+                    btv.text = custom
+                }
+                btv.setTextColor(ContextCompat.getColor(view.context, R.color.text_primary))
+                btv.setOnClickListener(mLauncher.itemOnClickListener)
+                btv.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
+                btv.layoutParams = android.widget.LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                ).apply {
+                    marginStart = (2 * d).toInt()
+                    marginEnd = (2 * d).toInt()
+                }
+                row.addView(btv)
+            } else {
+                row.addView(
+                    View(view.context),
+                    android.widget.LinearLayout.LayoutParams(0, 1, 1f)
+                )
+            }
+        }
+    }
+
+    private fun bindClusterPair(view: View, position: Int) {
+        val item = lookupAdapterItem(view, position, false)
+            as? NothingAllAppsContainerView.ClusterPairAdapterItem ?: return
+        var holder = view.getTag(R.id.nt_view_holder_tag) as? ClusterPairHolder
+        if (holder == null) {
+            holder = ClusterPairHolder(
+                left = ClusterSideHolder(
+                    container = view.findViewById(R.id.clusterLeft),
+                    card = view.findViewById(R.id.clusterLeftCard),
+                    title = view.findViewById(R.id.clusterLeftTitle),
+                    icons = arrayOf(
+                        view.findViewById(R.id.clusterLeftIcon0),
+                        view.findViewById(R.id.clusterLeftIcon1),
+                        view.findViewById(R.id.clusterLeftIcon2),
+                        view.findViewById(R.id.clusterLeftIcon3)
+                    ),
+                    miniQuad = view.findViewById(R.id.clusterLeftMiniQuad),
+                    miniIcons = arrayOf(
+                        view.findViewById(R.id.clusterLeftMini0),
+                        view.findViewById(R.id.clusterLeftMini1),
+                        view.findViewById(R.id.clusterLeftMini2),
+                        view.findViewById(R.id.clusterLeftMini3)
+                    )
+                ),
+                right = ClusterSideHolder(
+                    container = view.findViewById(R.id.clusterRight),
+                    card = view.findViewById(R.id.clusterRightCard),
+                    title = view.findViewById(R.id.clusterRightTitle),
+                    icons = arrayOf(
+                        view.findViewById(R.id.clusterRightIcon0),
+                        view.findViewById(R.id.clusterRightIcon1),
+                        view.findViewById(R.id.clusterRightIcon2),
+                        view.findViewById(R.id.clusterRightIcon3)
+                    ),
+                    miniQuad = view.findViewById(R.id.clusterRightMiniQuad),
+                    miniIcons = arrayOf(
+                        view.findViewById(R.id.clusterRightMini0),
+                        view.findViewById(R.id.clusterRightMini1),
+                        view.findViewById(R.id.clusterRightMini2),
+                        view.findViewById(R.id.clusterRightMini3)
+                    )
+                )
+            )
+            view.setTag(R.id.nt_view_holder_tag, holder)
+        }
+        bindSingleCluster(view.context, holder.left, item.left)
+        bindSingleCluster(view.context, holder.right, item.right)
+    }
+
+    private fun bindSingleCluster(
+        ctx: Context,
+        side: ClusterSideHolder,
+        cluster: NothingAllAppsContainerView.SmartCluster?
+    ) {
+        if (cluster == null) {
+            side.container.visibility = View.INVISIBLE
+            return
+        }
+        side.container.visibility = View.VISIBLE
+        val d = ctx.resources.displayMetrics.density
+        val isNight = LiquidGlassDrawable.isNight(ctx)
+        val radiusPx = 24f * d
+        val curBg = side.card.background as? LiquidGlassDrawable
+        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LiquidGlassDrawable.Style.CARD)) {
+            side.card.background = LiquidGlassDrawable.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
+        }
+        side.title.text = cluster.title
+        val openSheet = View.OnClickListener {
+            Tactile.tick(it)
+            SmartClusterSheet.show(ctx, cluster.title, cluster.apps)
+        }
+        side.title.setOnClickListener(openSheet)
+        side.card.setOnClickListener(openSheet)
+
+        val apps = cluster.apps
+        val iconPx = (52 * d).toInt()
+        val miniPx = (24 * d).toInt()
+        val hasOverflow = apps.size > 4
+
+        for (i in 0 until 3) {
+            val iv = side.icons[i]
+            val app = apps.getOrNull(i)
+            if (app != null) {
+                iv.visibility = View.VISIBLE
+                iv.contentDescription = app.componentName?.let { prefs.customAppLabels[it.flattenToString()] } ?: app.title
+                SmartClusterSheet.bindThemedIcon(ctx, iv, app, iconPx, prefs)
+                Tactile.press(iv, 0.92f)
+                iv.setOnClickListener { v ->
+                    Tactile.tick(v)
+                    SmartClusterSheet.launchApp(ctx, v, app)
+                }
+                iv.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
+            } else {
+                iv.visibility = View.INVISIBLE
+                iv.setImageDrawable(null)
+                iv.setOnClickListener(null)
+                iv.setOnLongClickListener(null)
+            }
+        }
+
+        if (hasOverflow) {
+            side.icons[3].visibility = View.GONE
+            side.icons[3].setImageDrawable(null)
+            side.miniQuad.visibility = View.VISIBLE
+            side.miniQuad.contentDescription = cluster.title
+            Tactile.press(side.miniQuad, 0.92f)
+            side.miniQuad.setOnClickListener(openSheet)
+            for (m in 0 until 4) {
+                val miniIv = side.miniIcons[m]
+                val app = apps.getOrNull(3 + m)
+                if (app != null) {
+                    miniIv.visibility = View.VISIBLE
+                    SmartClusterSheet.bindThemedIcon(ctx, miniIv, app, miniPx, prefs)
+                } else {
+                    miniIv.visibility = View.INVISIBLE
+                    miniIv.setImageDrawable(null)
+                }
+            }
+        } else {
+            side.miniQuad.visibility = View.GONE
+            side.miniQuad.setOnClickListener(null)
+            val fourth = apps.getOrNull(3)
+            val iv3 = side.icons[3]
+            if (fourth != null) {
+                iv3.visibility = View.VISIBLE
+                iv3.contentDescription = fourth.componentName?.let { prefs.customAppLabels[it.flattenToString()] } ?: fourth.title
+                SmartClusterSheet.bindThemedIcon(ctx, iv3, fourth, iconPx, prefs)
+                Tactile.press(iv3, 0.92f)
+                iv3.setOnClickListener { v ->
+                    Tactile.tick(v)
+                    SmartClusterSheet.launchApp(ctx, v, fourth)
+                }
+                iv3.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
+            } else {
+                iv3.visibility = View.INVISIBLE
+                iv3.setImageDrawable(null)
+                iv3.setOnClickListener(null)
+                iv3.setOnLongClickListener(null)
+            }
+        }
+    }
+
+    private fun bindSearchApp(view: View, position: Int) {
+        val item = lookupAdapterItem(view, position, true) ?: return
+        val info: AppInfo = item.itemInfo ?: return
+        val ctx = view.context
+        var holder = view.getTag(R.id.nt_view_holder_tag) as? SearchAppHolder
+        if (holder == null) {
+            holder = SearchAppHolder(
+                view.findViewById(R.id.searchAppIcon),
+                view.findViewById(R.id.searchAppTitle),
+                view.findViewById(R.id.searchAppAction),
+                view.findViewById(R.id.searchAppDivider)
+            )
+            view.setTag(R.id.nt_view_holder_tag, holder)
+            view.setOnClickListener(mLauncher.itemOnClickListener)
+            view.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
+        }
+        val cn = info.componentName
+        holder.title.text = cn?.let { prefs.customAppLabels[it.flattenToString()] } ?: info.title
+        val isBestMatch = position == 0
+        holder.action.isVisible = isBestMatch
+        holder.action.setTextColor(AccentTheme.accentColor(ctx))
+        // With reverseLayout=true, divider sits along the top edge separating matches growing upward.
+        holder.divider?.isVisible = position > 0
+        view.tag = info
+
+        val size = (42 * ctx.resources.displayMetrics.density).toInt()
+        bindRowIcon(ctx, view, holder.iconView, info, size, "search")
+    }
 
     private fun bindCategory(view: View, position: Int) {
         val item = lookupAdapterItem(view, position, false) as? NothingAllAppsContainerView.CategoryAdapterItem ?: return
@@ -221,9 +485,21 @@ class NothingSearchAdapterProvider(
         view.tag = info
 
         val size = (42 * ctx.resources.displayMetrics.density).toInt()
+        bindRowIcon(ctx, view, holder.iconView, info, size, "list")
+    }
+
+    private fun bindRowIcon(
+        ctx: Context,
+        rowView: View,
+        iconView: ImageView,
+        info: AppInfo,
+        size: Int,
+        prefix: String
+    ) {
+        val cn = info.componentName
         val pkg = cn?.packageName ?: info.targetPackage
         if (NothingIconLogic.hasThemedBitmap(info.bitmap)) {
-            holder.iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
+            iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
         } else if (!pkg.isNullOrBlank()) {
             val packPkg = prefs.iconPackPackage
             val style = NothingIconLogic.currentStyle(ctx)
@@ -231,12 +507,12 @@ class NothingSearchAdapterProvider(
             val night = NothingIconLogic.isNight(ctx)
             val compKey = cn?.flattenToString() ?: pkg
             val customSpec = prefs.customAppIcons[compKey].orEmpty()
-            val cacheKey = "list:$compKey:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
+            val cacheKey = "$prefix:$compKey:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
             val cachedDrawable = IconFactory.getCached(ctx.resources, style, size, cacheKey, shape)
             if (cachedDrawable != null) {
-                holder.iconView.setImageDrawable(cachedDrawable)
+                iconView.setImageDrawable(cachedDrawable)
             } else {
-                holder.iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
+                iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
                 com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
                     val customDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
                         IconPackManager.loadOverrideDrawable(ctx, spec)
@@ -251,16 +527,16 @@ class NothingSearchAdapterProvider(
                         IconFactory.render(ctx.resources, it, style, size, cacheKey = cacheKey, shape = shape)
                     }
                     if (rendered != null) {
-                        holder.iconView.post {
-                            if (view.tag === info) {
-                                holder.iconView.setImageDrawable(rendered)
+                        iconView.post {
+                            if (rowView.tag === info) {
+                                iconView.setImageDrawable(rendered)
                             }
                         }
                     }
                 }
             }
         } else {
-            holder.iconView.setImageDrawable(null)
+            iconView.setImageDrawable(null)
         }
     }
 
@@ -288,5 +564,8 @@ class NothingSearchAdapterProvider(
         const val VIEW_TYPE_COMMAND = 1 shl BaseAllAppsAdapter.NEXT_ID
         const val VIEW_TYPE_LIST_APP = 1 shl (BaseAllAppsAdapter.NEXT_ID + 1)
         const val VIEW_TYPE_CATEGORY = 1 shl (BaseAllAppsAdapter.NEXT_ID + 2)
+        const val VIEW_TYPE_FREQUENT_ROW = 1 shl (BaseAllAppsAdapter.NEXT_ID + 3)
+        const val VIEW_TYPE_CLUSTER_PAIR = 1 shl (BaseAllAppsAdapter.NEXT_ID + 4)
+        const val VIEW_TYPE_SEARCH_APP = 1 shl (BaseAllAppsAdapter.NEXT_ID + 5)
     }
 }

@@ -152,28 +152,28 @@ class LiquidGlassDrawable(
     private fun rebuildShaders(l: Float, t: Float, r: Float, b: Float, sheenBottom: Float) {
         val bodyColors = when (style) {
             Style.SHEET -> if (darkMode) {
-                intArrayOf(0xFC1A1E26.toInt(), 0xFC161920.toInt(), 0xFF13161C.toInt())
+                intArrayOf(0xFC15181E.toInt(), 0xFC111318.toInt(), 0xFF0D0F14.toInt())
             } else {
                 intArrayOf(0xFFFFFFFF.toInt(), 0xFCFCFBFA.toInt(), 0xFAF8F7F3.toInt())
             }
             Style.DOCK -> if (darkMode) {
-                intArrayOf(0xE81E222B.toInt(), 0xE2191C24.toInt(), 0xDC15181F.toInt())
+                intArrayOf(0xE6181B22.toInt(), 0xE013151B.toInt(), 0xDC0E1015.toInt())
             } else {
                 intArrayOf(0xF8FFFFFF.toInt(), 0xF2FCFBFA.toInt(), 0xECF6F4EF.toInt())
             }
             Style.PILL -> if (darkMode) {
-                intArrayOf(0xEE222630.toInt(), 0xE81C2029.toInt(), 0xE4181B23.toInt())
+                intArrayOf(0xEC1B1E25.toInt(), 0xE615181E.toInt(), 0xE2111318.toInt())
             } else {
                 intArrayOf(0xFCFFFFFF.toInt(), 0xF8FCFBFA.toInt(), 0xF2F7F6F2.toInt())
             }
             Style.ICON -> if (darkMode) {
-                intArrayOf(0xF0252A35.toInt(), 0xE81E222B.toInt(), 0xE41A1D26.toInt())
+                intArrayOf(0xF01D2028.toInt(), 0xE8171A20.toInt(), 0xE413151A.toInt())
             } else {
                 intArrayOf(0xFCFFFFFF.toInt(), 0xF5F3F1EC.toInt(), 0xEEECEAE4.toInt())
             }
             Style.TILE_FLAT,
             Style.CARD -> if (darkMode) {
-                intArrayOf(0xFA1C2028.toInt(), 0xF8181B22.toInt(), 0xF515181F.toInt())
+                intArrayOf(0xFA161920.toInt(), 0xF813151A.toInt(), 0xF5101217.toInt())
             } else {
                 intArrayOf(0xFFFFFFFF.toInt(), 0xFCFEFEFD.toInt(), 0xFAFAF9F6.toInt())
             }

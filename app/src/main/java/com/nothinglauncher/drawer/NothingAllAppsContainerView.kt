@@ -1,14 +1,17 @@
 package com.nothinglauncher.drawer
 
+import android.content.ComponentName
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.RectF
+import android.os.Process
 import android.util.AttributeSet
 import android.view.View
+import android.widget.ImageView
 import android.widget.RelativeLayout
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -21,10 +24,10 @@ import com.android.launcher3.allapps.search.SearchAdapterProvider
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.util.ComponentKey
 import com.nothinglauncher.BigScreenUi
-import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
+import com.nothinglauncher.Tactile
 import com.nothinglauncher.core.LauncherStateStore
 import java.util.EnumMap
 import java.util.Locale
@@ -32,17 +35,25 @@ import java.util.function.Predicate
 import kotlin.math.abs
 
 /**
- * Custom [LauncherAllAppsContainerView] wired via `res/layout/all_apps.xml` overlay:
- * - Installs [NothingSearchAdapterProvider] for inline Command Cards, themed List rows, and Smart Categories
- * - Paints rounded tonal bento card wells behind each Category group ([CategoryCardDecoration])
- * - Filters Vault-hidden apps cleanly across rebinds and keeps icons synced with `Topic.ICONS`/`LABELS`
- * - Supports instant Grid <-> List <-> Groups switching + refined Dot-Wave A-Z rail
+ * v28.0 [LauncherAllAppsContainerView] wired via `res/layout/all_apps.xml` overlay (zero AOSP edits):
+ * - Bottom-anchors the Search + `⋮` / `✕` capsule in the thumb zone with smooth IME lifting
+ * - Overrides AOSP `setupHeader()` / `replaceAppsRVContainer()` rules dynamically after every rebind
+ * - Stacks search results bottom-up (`reverseLayout = true`) so the best match sits right above the bar
+ * - Injects a borderless 4-icon Frequent row + `0.5dp` hairline at the top of default `GRID` view
+ * - Renders iOS App Library-style 2×2 Smart Clusters inside `⋮ → Smart`
+ * - Keeps `DotWaveIndexView` whisper-faint at rest (hidden in `Smart` and search states)
  */
 class NothingAllAppsContainerView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) : LauncherAllAppsContainerView(context, attrs, defStyleAttr) {
+
+    data class SmartCluster(
+        val key: String,
+        val title: String,
+        val apps: List<AppInfo>
+    )
 
     class CategoryAdapterItem(
         val key: String,
@@ -60,84 +71,33 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 other.collapsed == collapsed
     }
 
-    /**
-     * Draws calm rounded tonal card wells behind each category group (header + its icon rows)
-     * in `CATEGORIES` mode so Smart Drawer matches the iOS App Library / Nothing OS 3.0 card aesthetic.
-     */
-    private inner class CategoryCardDecoration : RecyclerView.ItemDecoration() {
-        private val density = context.resources.displayMetrics.density
-        private val insetX = 12f * density
-        private val bottomPad = 10f * density
-        private val groupGap = (12f * density).toInt()
-        private val cornerR = 24f * density
-        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = (0.6f * density).coerceAtLeast(1f)
-        }
-        private val cardRect = RectF()
+    class FrequentRowAdapterItem(
+        val apps: List<AppInfo>
+    ) : BaseAllAppsAdapter.AdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_FREQUENT_ROW) {
+        override fun isSameAs(other: BaseAllAppsAdapter.AdapterItem): Boolean =
+            other is FrequentRowAdapterItem
 
-        override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
-            if (isSearching || prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
-            val pos = parent.getChildAdapterPosition(view)
-            val adapter = parent.adapter ?: return
-            if (pos > 0 && pos < adapter.itemCount && adapter.getItemViewType(pos) == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY) {
-                outRect.top = groupGap
-            }
-        }
+        override fun isContentSame(other: BaseAllAppsAdapter.AdapterItem): Boolean =
+            other is FrequentRowAdapterItem &&
+                other.apps.size == apps.size &&
+                other.apps.indices.all { other.apps[it].componentName == apps[it].componentName }
+    }
 
-        override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
-            if (isSearching || prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
-            val adapter = parent.adapter ?: return
-            val count = parent.childCount
-            if (count == 0) return
+    class ClusterPairAdapterItem(
+        val left: SmartCluster,
+        val right: SmartCluster?
+    ) : BaseAllAppsAdapter.AdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_CLUSTER_PAIR) {
+        override fun isSameAs(other: BaseAllAppsAdapter.AdapterItem): Boolean =
+            other is ClusterPairAdapterItem &&
+                other.left.key == left.key &&
+                other.right?.key == right?.key
 
-            val isNight = LiquidGlassDrawable.isNight(context)
-            fillPaint.color = ContextCompat.getColor(context, R.color.surface)
-            rimPaint.color = if (isNight) 0x16FFFFFF else 0x101A1E28
-
-            val left = insetX
-            val right = parent.width - insetX
-            if (right <= left) return
-
-            var groupTop = Float.NaN
-            var groupBottom = Float.NaN
-            var hasOpenGroup = false
-
-            fun flush() {
-                if (!hasOpenGroup || groupTop.isNaN() || groupBottom.isNaN()) return
-                cardRect.set(left, groupTop, right, groupBottom + bottomPad)
-                canvas.drawRoundRect(cardRect, cornerR, cornerR, fillPaint)
-                canvas.drawRoundRect(cardRect, cornerR, cornerR, rimPaint)
-                hasOpenGroup = false
-                groupTop = Float.NaN
-                groupBottom = Float.NaN
-            }
-
-            for (i in 0 until count) {
-                val child = parent.getChildAt(i)
-                val pos = parent.getChildAdapterPosition(child)
-                if (pos == RecyclerView.NO_POSITION || pos >= adapter.itemCount) continue
-                val viewType = adapter.getItemViewType(pos)
-                val top = child.top.toFloat() + child.translationY
-                val bot = child.bottom.toFloat() + child.translationY
-
-                if (viewType == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY) {
-                    flush()
-                    hasOpenGroup = true
-                    groupTop = top
-                    groupBottom = bot
-                } else if (viewType == BaseAllAppsAdapter.VIEW_TYPE_ICON) {
-                    if (!hasOpenGroup) {
-                        // Group started above the viewport; anchor smoothly off the top edge.
-                        hasOpenGroup = true
-                        groupTop = minOf(top - cornerR, -cornerR)
-                    }
-                    groupBottom = maxOf(groupBottom, bot)
-                }
-            }
-            flush()
-        }
+        override fun isContentSame(other: BaseAllAppsAdapter.AdapterItem): Boolean =
+            other is ClusterPairAdapterItem &&
+                other.left.apps.size == left.apps.size &&
+                other.right?.apps?.size == right?.apps?.size &&
+                other.left.apps.firstOrNull()?.componentName == left.apps.firstOrNull()?.componentName &&
+                other.right?.apps?.firstOrNull()?.componentName == right?.apps?.firstOrNull()?.componentName
     }
 
     private val prefs: NothingPrefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(context) }
@@ -147,13 +107,18 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var searchAppsList: AlphabeticalAppsList? = null
     private var mainAdapter: AllAppsGridAdapter? = null
     private var workAdapter: AllAppsGridAdapter? = null
+    private var searchAdapter: AllAppsGridAdapter? = null
     private var observedMainAdapter: AllAppsGridAdapter? = null
     private var observedWorkAdapter: AllAppsGridAdapter? = null
-    private var applyingCategories = false
+    private var applyingDecorations = false
     private var dotWaveIndex: DotWaveIndexView? = null
+    private var trailingActionBtn: ImageView? = null
     private var stateSub: LauncherStateStore.Subscription? = null
-    private val categoryCardDecoration by lazy(LazyThreadSafetyMode.NONE) { CategoryCardDecoration() }
+    private var lastNavBottomInset = 0
+    private var lastImeLiftPx = 0
+    private var queryHasText = false
     private val hookedRvs = java.util.Collections.newSetFromMap(java.util.WeakHashMap<RecyclerView, Boolean>())
+
     private val pipScrollListener = object : RecyclerView.OnScrollListener() {
         private var wasDragging = false
 
@@ -187,27 +152,27 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         }
     }
 
-    private val categorySyncObserver = object : RecyclerView.AdapterDataObserver() {
+    private val listSyncObserver = object : RecyclerView.AdapterDataObserver() {
         val schedule = Runnable {
-            if (!applyingCategories) applyCategoriesIfNeeded()
+            if (!applyingDecorations) applyModeItemsIfNeeded()
         }
 
         override fun onChanged() {
-            if (!applyingCategories) {
+            if (!applyingDecorations) {
                 removeCallbacks(schedule)
                 post(schedule)
             }
         }
 
         override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-            if (!applyingCategories) {
+            if (!applyingDecorations) {
                 removeCallbacks(schedule)
                 post(schedule)
             }
         }
 
         override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
-            if (!applyingCategories) {
+            if (!applyingDecorations) {
                 removeCallbacks(schedule)
                 post(schedule)
             }
@@ -254,14 +219,21 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         ) {
             override fun getItemViewType(position: Int): Int {
                 val baseType = super.getItemViewType(position)
-                if (baseType == BaseAllAppsAdapter.VIEW_TYPE_ICON &&
-                    !isSearching &&
-                    prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.LIST
-                ) {
-                    return NothingSearchAdapterProvider.VIEW_TYPE_LIST_APP
+                if (baseType == BaseAllAppsAdapter.VIEW_TYPE_ICON) {
+                    if (role == AdapterHolder.SEARCH || isSearching) {
+                        return NothingSearchAdapterProvider.VIEW_TYPE_SEARCH_APP
+                    }
+                    if (prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.LIST) {
+                        return NothingSearchAdapterProvider.VIEW_TYPE_LIST_APP
+                    }
                 }
                 return baseType
             }
+        }
+        if (role == AdapterHolder.SEARCH) {
+            // Bottom-up search results: position 0 (best match) sits directly above the bottom Search capsule / keyboard.
+            adapter.layoutManager.reverseLayout = true
+            adapter.layoutManager.stackFromEnd = false
         }
         val baseSizer = adapter.layoutManager.spanSizeLookup
         adapter.layoutManager.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
@@ -275,8 +247,14 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 val item = if (position in items.indices) items[position] else null
                 if (item != null) {
                     if (item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_COMMAND ||
-                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY
+                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY ||
+                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_FREQUENT_ROW ||
+                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_CLUSTER_PAIR ||
+                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_SEARCH_APP
                     ) {
+                        return adapter.layoutManager.spanCount
+                    }
+                    if (role == AdapterHolder.SEARCH && item.viewType == BaseAllAppsAdapter.VIEW_TYPE_ICON) {
                         return adapter.layoutManager.spanCount
                     }
                     if (!isSearching &&
@@ -293,6 +271,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         when (role) {
             AdapterHolder.MAIN -> mainAdapter = adapter
             AdapterHolder.WORK -> workAdapter = adapter
+            AdapterHolder.SEARCH -> searchAdapter = adapter
         }
         return adapter
     }
@@ -300,15 +279,15 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private fun ensureObserverAttached() {
         mainAdapter?.let { adapter ->
             if (observedMainAdapter !== adapter) {
-                observedMainAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
-                adapter.registerAdapterDataObserver(categorySyncObserver)
+                observedMainAdapter?.unregisterAdapterDataObserver(listSyncObserver)
+                adapter.registerAdapterDataObserver(listSyncObserver)
                 observedMainAdapter = adapter
             }
         }
         workAdapter?.let { adapter ->
             if (observedWorkAdapter !== adapter) {
-                observedWorkAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
-                adapter.registerAdapterDataObserver(categorySyncObserver)
+                observedWorkAdapter?.unregisterAdapterDataObserver(listSyncObserver)
+                adapter.registerAdapterDataObserver(listSyncObserver)
                 observedWorkAdapter = adapter
             }
         }
@@ -317,27 +296,49 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     override fun onFinishInflate() {
         super.onFinishInflate()
         ensureObserverAttached()
+        ensureBottomSearchActionAttached()
         ensureDotWaveAttached()
+        wireSearchQueryCallback()
+        wireImeLiftCallback()
         searchRecyclerView?.let { srv ->
             searchAppsList = srv.apps as? AlphabeticalAppsList
+            (srv.layoutManager as? GridLayoutManager)?.reverseLayout = true
         }
         applyHiddenFilter()
+        applyBottomSearchLayoutRules()
         updateDotWaveVisibility()
         applyBalancedRecyclerPadding()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // Guard against AOSP internal setupHeader() / replaceAppsRVContainer() resetting RelativeLayout rules.
+        applyBottomSearchLayoutRules()
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         ensureObserverAttached()
+        ensureBottomSearchActionAttached()
+        wireSearchQueryCallback()
+        wireImeLiftCallback()
+        applyBottomSearchLayoutRules()
         stateSub?.unsubscribe()
         stateSub = LauncherStateStore.subscribe(
             LauncherStateStore.Topic.ICONS,
             LauncherStateStore.Topic.LABELS,
             LauncherStateStore.Topic.THEME,
-            LauncherStateStore.Topic.ACCENT
-        ) {
+            LauncherStateStore.Topic.ACCENT,
+            LauncherStateStore.Topic.RECENTS,
+            LauncherStateStore.Topic.HIDDEN_APPS
+        ) { topics ->
             post {
-                if (isAttachedToWindow) {
+                if (!isAttachedToWindow) return@post
+                (mSearchContainer as? DrawerSearchBox)?.refreshTheme()
+                updateTrailingActionIcon()
+                if (LauncherStateStore.Topic.RECENTS in topics || LauncherStateStore.Topic.HIDDEN_APPS in topics) {
+                    applyModeItemsIfNeeded(forceRebuild = true)
+                } else {
                     safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
                     safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
                 }
@@ -346,61 +347,308 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
-        removeCallbacks(categorySyncObserver.schedule)
+        removeCallbacks(listSyncObserver.schedule)
         stateSub?.unsubscribe()
         stateSub = null
-        observedMainAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
+        observedMainAdapter?.unregisterAdapterDataObserver(listSyncObserver)
         observedMainAdapter = null
-        observedWorkAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
+        observedWorkAdapter?.unregisterAdapterDataObserver(listSyncObserver)
         observedWorkAdapter = null
         super.onDetachedFromWindow()
     }
 
+    override fun setInsets(insets: Rect) {
+        super.setInsets(insets)
+        lastNavBottomInset = insets.bottom.coerceAtLeast(0)
+        (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
+        applyBottomSearchLayoutRules()
+        applyBalancedRecyclerPadding()
+    }
+
+    private fun wireSearchQueryCallback() {
+        (mSearchContainer as? DrawerSearchBox)?.onQueryChanged = { raw ->
+            val hasText = raw.isNotEmpty()
+            if (hasText != queryHasText) {
+                queryHasText = hasText
+                updateTrailingActionIcon()
+            }
+        }
+    }
+
+    private fun wireImeLiftCallback() {
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            lastNavBottomInset = navBottom.coerceAtLeast(0)
+            lastImeLiftPx = (imeBottom - navBottom).coerceAtLeast(0)
+            (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
+            applyBalancedRecyclerPadding()
+            updateSearchBackdropDim()
+            insets
+        }
+        ViewCompat.setWindowInsetsAnimationCallback(
+            this,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    runningAnimations: MutableList<WindowInsetsAnimationCompat>
+                ): WindowInsetsCompat {
+                    val navBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+                    val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                    lastNavBottomInset = navBottom.coerceAtLeast(0)
+                    lastImeLiftPx = (imeBottom - navBottom).coerceAtLeast(0)
+                    (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
+                    applyBalancedRecyclerPadding()
+                    return insets
+                }
+            }
+        )
+    }
+
+    private fun ensureBottomSearchActionAttached() {
+        val searchBox = mSearchContainer ?: return
+        if (trailingActionBtn != null && trailingActionBtn?.parent === this) {
+            trailingActionBtn?.bringToFront()
+            return
+        }
+        val d = resources.displayMetrics.density
+        val size = (44 * d).toInt()
+        val lp = RelativeLayout.LayoutParams(size, size).apply {
+            addRule(RelativeLayout.ALIGN_END, R.id.search_container_all_apps)
+            addRule(RelativeLayout.ALIGN_TOP, R.id.search_container_all_apps)
+            addRule(RelativeLayout.ALIGN_BOTTOM, R.id.search_container_all_apps)
+            marginEnd = (4 * d).toInt()
+        }
+        val btn = ImageView(context).apply {
+            id = R.id.drawerSearchAction
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding((11 * d).toInt(), (11 * d).toInt(), (11 * d).toInt(), (11 * d).toInt())
+            setBackgroundResource(R.drawable.fg_ripple_oval)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { clicked ->
+                Tactile.tick(clicked)
+                if (queryHasText) {
+                    searchUiManager.resetSearch()
+                } else {
+                    openDrawerMenu()
+                }
+            }
+        }
+        addView(btn, lp)
+        trailingActionBtn = btn
+        updateTrailingActionIcon()
+    }
+
+    private fun updateTrailingActionIcon() {
+        val btn = trailingActionBtn ?: return
+        if (queryHasText) {
+            btn.setImageResource(R.drawable.ic_close)
+            btn.contentDescription = context.getString(R.string.nt_drawer_clear_search_cd)
+        } else {
+            btn.setImageResource(R.drawable.ic_more_vert)
+            btn.contentDescription = context.getString(R.string.nt_drawer_menu_cd)
+        }
+        btn.setColorFilter(ContextCompat.getColor(context, R.color.text_primary))
+        btn.bringToFront()
+    }
+
+    fun visibleAppCount(): Int {
+        val apps = appsStore?.apps ?: return 0
+        val hidden = prefs.hiddenPackages
+        var count = 0
+        for (i in apps.indices) {
+            val pkg = apps[i].componentName?.packageName
+            if (pkg == null || pkg !in hidden) count++
+        }
+        return count
+    }
+
+    fun openDrawerMenu() {
+        DrawerMenuSheet.show(
+            context = mActivityContext,
+            visibleAppCount = visibleAppCount(),
+            onModeSelected = { refreshDrawerLayoutMode() },
+            onOpenVault = { openVault() }
+        )
+    }
+
+    /**
+     * Dynamically pins the Search capsule to the bottom thumb zone and places the grabber,
+     * floating tabs, A–Z grid, and bottom-up search RecyclerView cleanly without modifying AOSP.
+     */
+    private fun applyBottomSearchLayoutRules() {
+        if (isSearchBarFloating) return
+        val d = resources.displayMetrics.density
+
+        findViewById<View?>(R.id.nt_drawer_header)?.let { hdr ->
+            (hdr.layoutParams as? RelativeLayout.LayoutParams)?.let { lp ->
+                val changed = !lp.hasRule(RelativeLayout.ALIGN_PARENT_TOP)
+                if (changed) {
+                    lp.addRule(RelativeLayout.ALIGN_PARENT_TOP)
+                    lp.removeRule(RelativeLayout.BELOW)
+                    lp.removeRule(RelativeLayout.ALIGN_TOP)
+                    hdr.layoutParams = lp
+                }
+            }
+        }
+
+        mSearchContainer?.let { sc ->
+            (sc.layoutParams as? RelativeLayout.LayoutParams)?.let { lp ->
+                val needsUpdate = !lp.hasRule(RelativeLayout.ALIGN_PARENT_BOTTOM) ||
+                    lp.hasRule(RelativeLayout.BELOW) ||
+                    lp.hasRule(RelativeLayout.ALIGN_TOP) ||
+                    lp.hasRule(RelativeLayout.ALIGN_PARENT_TOP)
+                if (needsUpdate) {
+                    lp.removeRule(RelativeLayout.BELOW)
+                    lp.removeRule(RelativeLayout.ALIGN_TOP)
+                    lp.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
+                    lp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
+                    lp.addRule(RelativeLayout.CENTER_HORIZONTAL)
+                    val hMargin = (20 * d).toInt()
+                    lp.leftMargin = hMargin
+                    lp.rightMargin = hMargin
+                    lp.bottomMargin = lastNavBottomInset + lastImeLiftPx + (14 * d).toInt()
+                    sc.layoutParams = lp
+                }
+            }
+        }
+
+        mHeader?.let { floatingHdr ->
+            (floatingHdr.layoutParams as? RelativeLayout.LayoutParams)?.let { lp ->
+                val desiredAnchor = R.id.nt_drawer_header
+                val curBelow = lp.getRule(RelativeLayout.BELOW)
+                if (curBelow != desiredAnchor || lp.hasRule(RelativeLayout.ALIGN_TOP) || lp.hasRule(RelativeLayout.ALIGN_PARENT_TOP) || lp.topMargin != 0) {
+                    lp.removeRule(RelativeLayout.ALIGN_TOP)
+                    lp.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
+                    lp.addRule(RelativeLayout.BELOW, desiredAnchor)
+                    lp.topMargin = 0
+                    floatingHdr.layoutParams = lp
+                }
+            }
+        }
+
+        val tabsHeight = if (mUsingTabs) {
+            resources.getDimensionPixelSize(com.android.launcher3.R.dimen.all_apps_header_pill_height)
+        } else {
+            0
+        }
+        appsRecyclerViewContainer?.let { rvContainer ->
+            (rvContainer.layoutParams as? RelativeLayout.LayoutParams)?.let { lp ->
+                val desiredAnchor = R.id.nt_drawer_header
+                val curBelow = lp.getRule(RelativeLayout.BELOW)
+                if (curBelow != desiredAnchor ||
+                    lp.hasRule(RelativeLayout.ALIGN_TOP) ||
+                    lp.hasRule(RelativeLayout.ALIGN_PARENT_TOP) ||
+                    !lp.hasRule(RelativeLayout.ALIGN_PARENT_BOTTOM) ||
+                    lp.topMargin != tabsHeight
+                ) {
+                    lp.removeRule(RelativeLayout.ALIGN_TOP)
+                    lp.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
+                    lp.addRule(RelativeLayout.BELOW, desiredAnchor)
+                    lp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
+                    lp.topMargin = tabsHeight
+                    lp.bottomMargin = 0
+                    rvContainer.layoutParams = lp
+                }
+            }
+        }
+
+        searchRecyclerView?.let { srv ->
+            (srv.layoutParams as? RelativeLayout.LayoutParams)?.let { lp ->
+                val desiredBelow = R.id.nt_drawer_header
+                val desiredAbove = R.id.search_container_all_apps
+                val curBelow = lp.getRule(RelativeLayout.BELOW)
+                val curAbove = lp.getRule(RelativeLayout.ABOVE)
+                val bottomGap = (6 * d).toInt()
+                if (curBelow != desiredBelow ||
+                    curAbove != desiredAbove ||
+                    lp.hasRule(RelativeLayout.ALIGN_TOP) ||
+                    lp.hasRule(RelativeLayout.ALIGN_PARENT_TOP) ||
+                    lp.topMargin != 0 ||
+                    lp.bottomMargin != bottomGap
+                ) {
+                    lp.removeRule(RelativeLayout.ALIGN_TOP)
+                    lp.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
+                    lp.addRule(RelativeLayout.BELOW, desiredBelow)
+                    lp.addRule(RelativeLayout.ABOVE, desiredAbove)
+                    lp.topMargin = 0
+                    lp.bottomMargin = bottomGap
+                    srv.layoutParams = lp
+                }
+            }
+        }
+        trailingActionBtn?.bringToFront()
+    }
+
+    private fun RelativeLayout.LayoutParams.hasRule(verb: Int): Boolean =
+        getRule(verb) != 0
+
     override fun setSearchResults(results: ArrayList<BaseAllAppsAdapter.AdapterItem>?) {
         super.setSearchResults(results)
-        updateDotWaveVisibility()
+        onSearchResultsUpdated()
     }
 
     override fun setSearchResults(results: ArrayList<BaseAllAppsAdapter.AdapterItem>?, searchResultCode: Int) {
         super.setSearchResults(results, searchResultCode)
+        onSearchResultsUpdated()
+    }
+
+    override fun onClearSearchResult() {
+        super.onClearSearchResult()
         updateDotWaveVisibility()
+        updateSearchBackdropDim()
+    }
+
+    private fun onSearchResultsUpdated() {
+        updateDotWaveVisibility()
+        updateSearchBackdropDim()
+        searchRecyclerView?.let { srv ->
+            (srv.layoutManager as? GridLayoutManager)?.reverseLayout = true
+            srv.scrollToPosition(0)
+        }
+        trailingActionBtn?.bringToFront()
+    }
+
+    private fun updateSearchBackdropDim() {
+        searchRecyclerView?.let { srv ->
+            if (isSearching) {
+                srv.setBackgroundColor(
+                    if (com.nothinglauncher.LiquidGlassDrawable.isNight(context)) 0xF707080A.toInt()
+                    else 0xF7F4F3EE.toInt()
+                )
+            } else {
+                srv.background = null
+            }
+        }
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration?) {
         super.onConfigurationChanged(newConfig)
         post {
-            if (isAttachedToWindow) refreshDrawerLayoutMode()
+            if (isAttachedToWindow) {
+                applyBottomSearchLayoutRules()
+                refreshDrawerLayoutMode()
+            }
         }
     }
 
     private fun ensureDotWaveAttached() {
         if (dotWaveIndex != null) return
         val d = resources.displayMetrics.density
-        val headerId = R.id.all_apps_header
         val lp = RelativeLayout.LayoutParams(
-            (92 * d).toInt(),
+            (88 * d).toInt(),
             RelativeLayout.LayoutParams.MATCH_PARENT
         ).apply {
             addRule(RelativeLayout.ALIGN_PARENT_END)
-            addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
-            if (findViewById<View?>(headerId) != null) {
-                addRule(RelativeLayout.ALIGN_TOP, headerId)
-                topMargin = (14 * d).toInt()
-            } else {
-                topMargin = (180 * d).toInt()
-            }
-            bottomMargin = (36 * d).toInt()
+            addRule(RelativeLayout.BELOW, R.id.nt_drawer_header)
+            addRule(RelativeLayout.ABOVE, R.id.search_container_all_apps)
+            topMargin = (20 * d).toInt()
+            bottomMargin = (18 * d).toInt()
         }
         val wave = DotWaveIndexView(context).apply {
             layoutParams = lp
             onLetterSelected = { letter -> scrollToLetter(letter) }
-            onScrubStateChanged = { letter ->
-                val headerContainer = findViewById<android.view.ViewGroup?>(R.id.all_apps_header)
-                val header = (headerContainer as? DrawerHeader)
-                    ?: headerContainer?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { g.getChildAt(it) as? DrawerHeader } }
-                    ?: (0 until childCount).firstNotNullOfOrNull { getChildAt(it) as? DrawerHeader }
-                header?.showScrubLetter(letter)
-            }
         }
         addView(wave)
         dotWaveIndex = wave
@@ -411,9 +659,9 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val wave = dotWaveIndex ?: return
         val showWave = !isSearching && prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES
         wave.visibility = if (showWave) View.VISIBLE else View.GONE
-        findViewById<View?>(R.id.fast_scroller)?.visibility =
-            if (showWave) View.GONE else View.VISIBLE
+        findViewById<View?>(R.id.fast_scroller)?.visibility = View.GONE
         if (showWave) wave.bringToFront()
+        trailingActionBtn?.bringToFront()
     }
 
     private fun applyBalancedRecyclerPadding() {
@@ -427,21 +675,24 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 endPx = 0
             }
             NothingPrefs.DrawerLayoutMode.CATEGORIES -> {
-                startPx = (16 * d).toInt()
-                endPx = (16 * d).toInt()
+                startPx = (10 * d).toInt()
+                endPx = (10 * d).toInt()
             }
             NothingPrefs.DrawerLayoutMode.GRID -> {
                 startPx = (14 * d).toInt()
-                endPx = (28 * d).toInt()
+                endPx = (14 * d).toInt()
             }
         }
+        val bottomClearance = (52 * d).toInt() +
+            ((mSearchContainer as? DrawerSearchBox)?.restingBottomMarginPx() ?: (lastNavBottomInset + (14 * d).toInt())) +
+            (22 * d).toInt()
         fun pad(rv: RecyclerView?) {
             rv ?: return
-            rv.setPaddingRelative(startPx, rv.paddingTop.coerceAtLeast((8 * d).toInt()), endPx, rv.paddingBottom.coerceAtLeast((36 * d).toInt()))
-            rv.invalidateItemDecorations()
+            rv.setPaddingRelative(startPx, (6 * d).toInt(), endPx, bottomClearance)
         }
         pad(findViewById(com.android.launcher3.R.id.apps_list_view))
         pad(findViewById(com.android.launcher3.R.id.apps_list_view_work))
+        searchRecyclerView?.setPaddingRelative(0, (12 * d).toInt(), 0, (4 * d).toInt())
     }
 
     private fun scrollToLetter(letter: String) {
@@ -473,6 +724,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     override fun rebindAdapters(force: Boolean) {
         super.rebindAdapters(force)
         ensureObserverAttached()
+        ensureBottomSearchActionAttached()
         ensureDotWaveAttached()
         val highTier = com.nothinglauncher.perf.VisualTier.current(context) != com.nothinglauncher.perf.VisualTier.Tier.LITE
         fun tuneRv(rv: RecyclerView?) {
@@ -481,24 +733,23 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             if (highTier) rv.setItemViewCacheSize(16)
             if (hookedRvs.add(rv)) {
                 rv.addOnScrollListener(pipScrollListener)
-                if (rv.id == com.android.launcher3.R.id.apps_list_view || rv.id == com.android.launcher3.R.id.apps_list_view_work) {
-                    rv.addItemDecoration(categoryCardDecoration)
-                }
             }
         }
         tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view))
         tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view_work))
         tuneRv(activeRecyclerView)
         tuneRv(searchRecyclerView)
-        AppCategorizer.prewarmAsync(context, appsStore?.apps) {
-            if (isAttachedToWindow && prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
-                applyCategoriesIfNeeded(forceRebuild = true)
-            }
-        }
         searchRecyclerView?.let { srv ->
             searchAppsList = srv.apps as? AlphabeticalAppsList
+            (srv.layoutManager as? GridLayoutManager)?.reverseLayout = true
+        }
+        AppCategorizer.prewarmAsync(context, appsStore?.apps) {
+            if (isAttachedToWindow && prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+                applyModeItemsIfNeeded(forceRebuild = true)
+            }
         }
         applyHiddenFilter()
+        applyBottomSearchLayoutRules()
         applyBalancedRecyclerPadding()
         updateDotWaveVisibility()
     }
@@ -515,7 +766,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             val pkg = info?.targetComponent?.packageName ?: info?.targetPackage
             info != null && workUserMatcher.test(info.user) && (pkg == null || !hidden.contains(pkg))
         })
-        applyCategoriesIfNeeded()
+        applyModeItemsIfNeeded()
     }
 
     private fun safeNotifyAdapter(adapter: AllAppsGridAdapter?, rv: RecyclerView?) {
@@ -523,15 +774,15 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         if (rv != null && rv.isComputingLayout) {
             rv.post {
                 if (isAttachedToWindow) {
-                    applyingCategories = true
+                    applyingDecorations = true
                     adapter.notifyDataSetChanged()
-                    applyingCategories = false
+                    applyingDecorations = false
                 }
             }
         } else {
-            applyingCategories = true
+            applyingDecorations = true
             adapter.notifyDataSetChanged()
-            applyingCategories = false
+            applyingDecorations = false
         }
     }
 
@@ -546,25 +797,83 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         }
         mainAppsList?.updateAdapterItems()
         workAppsList?.updateAdapterItems()
-        if (prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
-            applyCategoriesIfNeeded(forceRebuild = true)
-        } else {
-            safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
-            safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
-        }
+        applyModeItemsIfNeeded(forceRebuild = true)
+        applyBottomSearchLayoutRules()
         applyBalancedRecyclerPadding()
         updateDotWaveVisibility()
     }
 
-    private fun applyCategoriesIfNeeded(forceRebuild: Boolean = false) {
-        removeCallbacks(categorySyncObserver.schedule)
+    private fun applyModeItemsIfNeeded(forceRebuild: Boolean = false) {
+        removeCallbacks(listSyncObserver.schedule)
         if (isSearching) return
-        if (prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
-        applyCategoriesToList(mainAppsList, mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view), forceRebuild)
-        applyCategoriesToList(workAppsList, workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work), forceRebuild)
+        when (prefs.drawerLayoutMode) {
+            NothingPrefs.DrawerLayoutMode.CATEGORIES -> {
+                applySmartClustersToList(mainAppsList, mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view), forceRebuild)
+                applySmartClustersToList(workAppsList, workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work), forceRebuild)
+            }
+            NothingPrefs.DrawerLayoutMode.GRID -> {
+                applyFrequentRowToList(mainAppsList, mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view), forceRebuild)
+            }
+            NothingPrefs.DrawerLayoutMode.LIST -> {
+                safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
+                safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
+            }
+        }
     }
 
-    private fun applyCategoriesToList(
+    private fun resolveFrequentApps(list: AlphabeticalAppsList, maxCount: Int = 4): List<AppInfo> {
+        if (!prefs.showDrawerRecents) return emptyList()
+        val hidden = prefs.hiddenPackages
+        val rawRecent = prefs.recentComponents
+        if (rawRecent.isEmpty()) return emptyList()
+        val myUser = Process.myUserHandle()
+        val result = ArrayList<AppInfo>(maxCount)
+        val seen = HashSet<ComponentName>(maxCount)
+        val byComp = HashMap<ComponentName, AppInfo>(list.adapterItems.size)
+        for (item in list.adapterItems) {
+            val info = item.itemInfo ?: continue
+            val cn = info.componentName ?: continue
+            if (cn.packageName !in hidden) byComp[cn] = info
+        }
+        for (flat in rawRecent) {
+            val cn = ComponentName.unflattenFromString(flat) ?: continue
+            if (cn.packageName in hidden || !seen.add(cn)) continue
+            val match = byComp[cn]
+                ?: appsStore?.getApp(ComponentKey(cn, myUser))
+                ?: continue
+            result += match
+            if (result.size >= maxCount) break
+        }
+        return result
+    }
+
+    private fun applyFrequentRowToList(
+        list: AlphabeticalAppsList?,
+        adapter: AllAppsGridAdapter?,
+        rv: RecyclerView?,
+        forceRebuild: Boolean
+    ) {
+        if (list == null || adapter == null) return
+        val items = list.adapterItems
+        val hasExisting = items.isNotEmpty() && items[0] is FrequentRowAdapterItem
+        if (hasExisting && !forceRebuild) return
+        if (hasExisting) {
+            items.removeAt(0)
+        }
+        val frequent = resolveFrequentApps(list, maxCount = 4)
+        if (frequent.isNotEmpty()) {
+            items.add(0, FrequentRowAdapterItem(frequent))
+        } else if (!hasExisting) {
+            return
+        }
+        adapter.layoutManager.spanSizeLookup.apply {
+            invalidateSpanIndexCache()
+            invalidateSpanGroupIndexCache()
+        }
+        safeNotifyAdapter(adapter, rv)
+    }
+
+    private fun applySmartClustersToList(
         list: AlphabeticalAppsList?,
         adapter: AllAppsGridAdapter?,
         rv: RecyclerView?,
@@ -574,65 +883,53 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val items = list.adapterItems
         if (!forceRebuild) {
             for (i in 0 until items.size) {
-                if (items[i] is CategoryAdapterItem) return
+                if (items[i] is ClusterPairAdapterItem) return
             }
         }
         val seen = HashSet<ComponentKey>(items.size)
         val grouped = EnumMap<AppCategorizer.Bucket, ArrayList<AppInfo>>(AppCategorizer.Bucket::class.java)
-        var totalApps = 0
         for (i in 0 until items.size) {
             val info = items[i].itemInfo ?: continue
             val key = ComponentKey(info.componentName, info.user)
             if (!seen.add(key)) continue
             val bucket = AppCategorizer.bucketFor(context, info)
             grouped.getOrPut(bucket) { ArrayList() }.add(info)
-            totalApps++
         }
-        if (totalApps == 0) {
+        if (grouped.isEmpty()) {
             items.clear()
             list.fastScrollerSections.clear()
             safeNotifyAdapter(adapter, rv)
             return
         }
 
-        val rebuilt = ArrayList<BaseAllAppsAdapter.AdapterItem>(totalApps + grouped.size)
-        val sections = ArrayList<AlphabeticalAppsList.FastScrollSectionInfo>(grouped.size)
-        val cols = mActivityContext.deviceProfile.numShownAllAppsColumns.coerceAtLeast(1)
         val locale = Locale.getDefault()
         val titleComparator = Comparator<AppInfo> { a, b ->
             val ta = a.title?.toString()?.lowercase(locale).orEmpty()
             val tb = b.title?.toString()?.lowercase(locale).orEmpty()
             ta.compareTo(tb)
         }
-        var rowIndex = 0
+        val clusters = ArrayList<SmartCluster>(grouped.size)
         for (bucket in AppCategorizer.Bucket.entries) {
             val bucketApps = grouped[bucket] ?: continue
             if (bucketApps.isEmpty()) continue
             bucketApps.sortWith(titleComparator)
-            val bucketTitle = context.getString(bucket.titleRes)
-            val headerPos = rebuilt.size
-            sections += AlphabeticalAppsList.FastScrollSectionInfo(
-                bucketTitle.take(3).uppercase(locale),
-                headerPos
-            )
-            val isCollapsed = collapsedBuckets.contains(bucket.name)
-            rebuilt += CategoryAdapterItem(
+            clusters += SmartCluster(
                 key = bucket.name,
-                title = bucketTitle,
-                count = bucketApps.size,
-                collapsed = isCollapsed
-            ).apply {
-                this.rowIndex = rowIndex++
-            }
-            if (!isCollapsed) {
-                for (idx in 0 until bucketApps.size) {
-                    val item = BaseAllAppsAdapter.AdapterItem.asApp(bucketApps[idx])
-                    item.rowIndex = rowIndex + idx / cols
-                    item.rowAppIndex = idx % cols
-                    rebuilt += item
-                }
-                rowIndex += (bucketApps.size + cols - 1) / cols
-            }
+                title = context.getString(bucket.titleRes),
+                apps = bucketApps
+            )
+        }
+
+        val rebuilt = ArrayList<BaseAllAppsAdapter.AdapterItem>((clusters.size + 1) / 2)
+        val sections = ArrayList<AlphabeticalAppsList.FastScrollSectionInfo>(clusters.size)
+        var rowIdx = 0
+        var i = 0
+        while (i < clusters.size) {
+            val left = clusters[i]
+            val right = clusters.getOrNull(i + 1)
+            sections += AlphabeticalAppsList.FastScrollSectionInfo(left.title.take(3).uppercase(locale), rowIdx)
+            rebuilt += ClusterPairAdapterItem(left, right).apply { rowIndex = rowIdx++ }
+            i += 2
         }
 
         items.clear()

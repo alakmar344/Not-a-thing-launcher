@@ -13,12 +13,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.NightMode
+import com.nothinglauncher.drawer.DrawerMenuSheet
 import com.nothinglauncher.perf.VisualTier
-import com.nothinglauncher.KineticMatrixView
-import com.nothinglauncher.widgets.BatteryCalendarWidget
 import com.nothinglauncher.widgets.ClockWidget
 import com.nothinglauncher.widgets.HabitPegboardView
 import org.junit.After
@@ -30,9 +30,11 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Renders the Not a Thing surfaces from the real layouts, styles and icon factory, arranged the
- * way Launcher3 shows them (Launcher3's own containers need a running launcher, so the stage is
- * assembled here). CI publishes these images with every release.
+ * v28.0 Paparazzi visual showcase for Not a Thing Launcher:
+ * Home (frameless Hero, thumb-zone grid, compact centered Search pill above grounded Dock),
+ * Drawer Grid (borderless Frequent row + A–Z grid + bottom Search/⋮),
+ * Drawer Search (bottom-up matches above IME spacer),
+ * Drawer Smart Clusters (2×2 cards), and Drawer Menu sheet (Dark & Light).
  */
 abstract class ScreensTest(private val night: Boolean) {
 
@@ -51,7 +53,6 @@ abstract class ScreensTest(private val night: Boolean) {
     private fun dp(v: Int) = (v * density).toInt()
     private fun color(id: Int) = ContextCompat.getColor(ctx, id)
 
-    /** Goldens show the full look (8 GB-class phones); [homeLite] shows the Lite tier. */
     @Before
     fun fullTier() = VisualTier.setForTests(VisualTier.Tier.RICH)
 
@@ -63,13 +64,11 @@ abstract class ScreensTest(private val night: Boolean) {
         addView(child, FrameLayout.LayoutParams(MATCH, MATCH))
     }
 
-    /** A sample app icon (glyph on a coloured adaptive background) through the v10 factory. */
-    private fun icon(glyph: Int, bg: Int, style: NothingPrefs.IconStyle): ImageView {
+    private fun icon(glyph: Int, bg: Int, style: NothingPrefs.IconStyle, sizeDp: Int = 56): ImageView {
         val fg = ContextCompat.getDrawable(ctx, glyph)!!.mutate().apply { setTint(Color.WHITE) }
-        // Layoutlib has no system icon mask, so feed the factory the adaptive layers directly.
         val layers = IconFactory.Layers(ColorDrawable(bg), InsetDrawable(fg, 0.34f), null)
         return ImageView(ctx).apply {
-            setImageDrawable(IconFactory.renderLayers(ctx.resources, layers, style, dp(56)))
+            setImageDrawable(IconFactory.renderLayers(ctx.resources, layers, style, dp(sizeDp)))
         }
     }
 
@@ -81,7 +80,7 @@ abstract class ScreensTest(private val night: Boolean) {
             if (showLabel) addView(TextView(ctx, null, 0, com.android.launcher3.R.style.BaseIcon_Workspace).apply {
                 text = label
                 setTextColor(color(R.color.text_primary))
-                textSize = 13f
+                textSize = 12.5f
                 setPadding(0, dp(6), 0, 0)
             })
         }
@@ -97,6 +96,17 @@ abstract class ScreensTest(private val night: Boolean) {
         Triple("Info", R.drawable.ic_info, 0xFF8E24AA.toInt())
     )
 
+    private val extraApps = listOf(
+        Triple("Alarms", R.drawable.ic_alarm, 0xFF546E7A.toInt()),
+        Triple("Notes", R.drawable.ic_note, 0xFFF4B400.toInt()),
+        Triple("Focus", R.drawable.ic_focus, 0xFF4B8E6C.toInt()),
+        Triple("Timer", R.drawable.ic_timer, 0xFFD93025.toInt()),
+        Triple("Sound", R.drawable.ic_volume, 0xFF5C6BC0.toInt()),
+        Triple("Share", R.drawable.ic_share, 0xFF00ACC1.toInt()),
+        Triple("Backup", R.drawable.ic_backup, 0xFF795548.toInt()),
+        Triple("Voice", R.drawable.ic_mic, 0xFFE53935.toInt())
+    )
+
     private fun row(items: List<Triple<String, Int, Int>>, style: NothingPrefs.IconStyle, labels: Boolean = true) =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -105,65 +115,70 @@ abstract class ScreensTest(private val night: Boolean) {
             }
         }
 
-    private fun widget(w: com.nothinglauncher.widgets.NothingWidget, heightDp: Int) =
-        AppWidgetHostView(ctx).also { w.onViewCreated(it) } to LinearLayout.LayoutParams(MATCH, dp(heightDp))
-
-    private fun freezeClockWidget(root: View) {
-        root.findViewById<EditorialClockView?>(R.id.clockEditorial)?.previewTime = 10 to 9
-        root.findViewById<DotMatrixClockView>(R.id.clock)?.previewTime = 10 to 9
-        root.findViewById<SecondsTickerView>(R.id.secondsTicker)?.previewSecond = 37
+    private fun bindSampleHero(root: View) {
+        root.findViewById<TextView>(R.id.heroDate)?.text = "Sat, Dec 26 · W52"
+        root.findViewById<TextView>(R.id.heroClock)?.text = "10:09"
+        root.findViewById<View>(R.id.heroAccentDot)?.let { AccentTheme.tintDot(it, ctx) }
+        root.findViewById<TextView>(R.id.heroBattery)?.apply {
+            isVisible = true
+            text = "78%"
+        }
+        root.findViewById<View>(R.id.heroWeatherSep)?.isVisible = true
+        root.findViewById<TextView>(R.id.heroWeather)?.apply {
+            isVisible = true
+            text = "21° Clear"
+        }
+        root.findViewById<View>(R.id.heroActiveCueSep)?.isVisible = false
+        root.findViewById<TextView>(R.id.heroActiveCue)?.isVisible = false
     }
 
     private fun home(style: NothingPrefs.IconStyle): View {
-        val column = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(36), dp(16), dp(24))
-        }
-        widget(ClockWidget(ctx), 196).let { (v, lp) ->
-            freezeClockWidget(v)
-            column.addView(v, lp)
-        }
-        widget(BatteryCalendarWidget(ctx), 176).let { (v, lp) ->
-            // The renderer has no battery; show a typical level like the v10 showcase.
-            v.findViewById<BatteryDotsView>(R.id.battery).level = 78
-            column.addView(v, lp.apply { topMargin = dp(12) })
-        }
-        column.addView(row(apps.take(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(28) })
-        column.addView(row(apps.drop(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
-        column.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
-        val dock = row(apps.takeLast(4), style, labels = false).apply {
-            background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(28).toFloat())
-            setPadding(dp(8), dp(10), dp(8), dp(10))
-        }
-        column.addView(
-            dock,
-            LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)
-        )
-        column.addView(
-            LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, column, false).also { pill ->
-                (pill as? com.nothinglauncher.home.HotseatSearchPill)?.refreshAccent()
-            },
-            LinearLayout.LayoutParams(MATCH, dp(52)).apply { topMargin = dp(12) }
-        )
-        val stageContainer = backdrop(column) as FrameLayout
-        val pipStage = (LayoutInflater.from(ctx).inflate(R.layout.pip_stage_overlay, stageContainer, false)
-            as com.nothinglauncher.pip.PipStageOverlay).apply {
-            setDockBoundsProviderForTests {
-                if (dock.width > 0 && dock.height > 0) {
-                    val locC = IntArray(2)
-                    val locD = IntArray(2)
-                    stageContainer.getLocationInWindow(locC)
-                    dock.getLocationInWindow(locD)
-                    val l = locD[0] - locC[0]
-                    val t = locD[1] - locC[1]
-                    android.graphics.Rect(l, t, l + dock.width, t + dock.height)
-                } else null
+        val prefs = NothingPrefs.get(ctx)
+        val prevFrameless = prefs.clockFrameless
+        val prevPresence = prefs.pipPresenceMode
+        prefs.clockFrameless = true
+        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.WIDGET_ONLY
+        try {
+            val column = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(68), dp(20), dp(22))
             }
-            mascotViewForTests().staticPreview = true
-            mascotViewForTests().groundedShadow = true
+            val hero = LayoutInflater.from(ctx).inflate(R.layout.widget_hero_glance, column, false).also {
+                bindSampleHero(it)
+            }
+            column.addView(hero, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+            // Generous inverted negative space separating viewing area (~38%) from thumb interaction zone (~55%).
+            column.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
+
+            column.addView(row(apps.take(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
+            column.addView(row(apps.drop(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
+
+            // Compact centered iOS-style Search pill hovering directly above the grounded translucent Dock.
+            val pill = LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, column, false).also {
+                (it as? com.nothinglauncher.home.HotseatSearchPill)?.refreshAccent()
+            }
+            column.addView(
+                pill,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    topMargin = dp(28)
+                }
+            )
+
+            val dock = row(apps.takeLast(4), style, labels = false).apply {
+                background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(28).toFloat())
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+            }
+            column.addView(
+                dock,
+                LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) }
+            )
+            return backdrop(column)
+        } finally {
+            prefs.clockFrameless = prevFrameless
+            prefs.pipPresenceMode = prevPresence
         }
-        stageContainer.addView(pipStage, FrameLayout.LayoutParams(MATCH, MATCH))
-        return stageContainer
     }
 
     @Test
@@ -172,53 +187,79 @@ abstract class ScreensTest(private val night: Boolean) {
     @Test
     fun homeColor() = paparazzi.snapshot(home(NothingPrefs.IconStyle.COLOR))
 
-    /** 3–4 GB phones: flat grid, no glow or light pool. */
     @Test
     fun homeLite() {
         VisualTier.setForTests(VisualTier.Tier.LITE)
         paparazzi.snapshot(home(NothingPrefs.IconStyle.MONO))
     }
 
-    /** The LED clock's power-on scan, frozen just past half way. */
+    /** Boxed LED Matrix clock power-on scan (kept accessible in widget picker / Settings). */
     @Test
     fun clockPowerOn() {
-        val home = home(NothingPrefs.IconStyle.MONO)
-        fun findEditorial(v: View): EditorialClockView? = v as? EditorialClockView
-            ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { findEditorial(g.getChildAt(it)) } }
-        fun find(v: View): DotMatrixClockView? = v as? DotMatrixClockView
-            ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
-        findEditorial(home)?.visibility = View.GONE
-        val clock = requireNotNull(find(home)) { "no clock on home" }
-        clock.visibility = View.VISIBLE
-        clock.reveal = 0.58f
-        paparazzi.snapshot(home)
-    }
-
-    private fun drawerHeaderView(mode: NothingPrefs.DrawerLayoutMode, showScrub: Boolean = true): View {
-        NothingPrefs.get(ctx).drawerLayoutMode = mode
-        val header = LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, null)
-        header.findViewById<TextView>(R.id.drawerCount).text = "26"
-        (header as? com.nothinglauncher.drawer.DrawerHeader)?.apply {
-            showScrubLetter(if (showScrub) "M" else null)
-            bindModeTabs()
+        val prefs = NothingPrefs.get(ctx)
+        val prev = prefs.clockFrameless
+        prefs.clockFrameless = false
+        try {
+            val column = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(18), dp(52), dp(18), dp(22))
+            }
+            val clockHost = AppWidgetHostView(ctx).also { ClockWidget(ctx).onViewCreated(it) }
+            clockHost.findViewById<EditorialClockView?>(R.id.clockEditorial)?.visibility = View.GONE
+            clockHost.findViewById<DotMatrixClockView>(R.id.clock)?.apply {
+                visibility = View.VISIBLE
+                previewTime = 10 to 9
+                reveal = 0.58f
+            }
+            clockHost.findViewById<SecondsTickerView>(R.id.secondsTicker)?.apply {
+                visibility = View.VISIBLE
+                previewSecond = 37
+            }
+            column.addView(clockHost, LinearLayout.LayoutParams(MATCH, dp(196)))
+            column.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            column.addView(row(apps.take(4), NothingPrefs.IconStyle.MONO))
+            column.addView(row(apps.drop(4), NothingPrefs.IconStyle.MONO), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18) })
+            val dock = row(apps.takeLast(4), NothingPrefs.IconStyle.MONO, labels = false).apply {
+                background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(28).toFloat())
+                setPadding(dp(8), dp(10), dp(8), dp(10))
+            }
+            column.addView(dock, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(24) })
+            paparazzi.snapshot(backdrop(column))
+        } finally {
+            prefs.clockFrameless = prev
         }
-        return header
     }
 
-    private fun drawerSearchView(): View = LinearLayout(ctx).apply {
+    private fun bottomDrawerSearchCapsule(
+        queryText: String? = null,
+        showClear: Boolean = false,
+        focused: Boolean = false
+    ): View = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = LiquidGlassDrawable.forPill(ctx, radiusPx = 25f * density)
-        setPadding(dp(18), 0, dp(18), 0)
+        val stroke = if (focused) AccentTheme.accentColor(ctx) else 0
+        background = LiquidGlassDrawable.forPill(
+            ctx,
+            darkMode = LiquidGlassDrawable.isNight(ctx),
+            radiusPx = dp(26).toFloat(),
+            accentStrokeColor = stroke
+        )
+        setPadding(dp(18), 0, dp(8), 0)
         addView(ImageView(ctx).apply {
             setImageResource(R.drawable.ic_search_sm)
+            setColorFilter(color(R.color.text_secondary))
         }, LinearLayout.LayoutParams(dp(18), dp(18)))
         addView(TextView(ctx).apply {
-            text = ctx.getString(R.string.nt_drawer_search_apps_hint)
-            setTextColor(color(R.color.text_tertiary))
+            text = queryText ?: ctx.getString(R.string.nt_drawer_search_apps_hint)
+            setTextColor(color(if (queryText != null) R.color.text_primary else R.color.text_tertiary))
             textSize = 15.5f
             setPadding(dp(12), 0, 0, 0)
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(ImageView(ctx).apply {
+            setImageResource(if (showClear) R.drawable.ic_close else R.drawable.ic_more_vert)
+            setColorFilter(color(R.color.text_primary))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }, LinearLayout.LayoutParams(dp(40), dp(40)))
     }
 
     private fun renderDrawerGrid(style: NothingPrefs.IconStyle): View {
@@ -227,23 +268,59 @@ abstract class ScreensTest(private val night: Boolean) {
         }
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(22), 0, 0)
+            setPadding(0, dp(20), 0, 0)
         }
-        column.addView(drawerHeaderView(NothingPrefs.DrawerLayoutMode.GRID, showScrub = true), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
-        column.addView(drawerSearchView(), LinearLayout.LayoutParams(MATCH, dp(50)).apply { setMargins(dp(20), dp(2), dp(20), dp(20)) })
-        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(28), 0) }
-        grid.addView(row(apps.take(4), style))
-        grid.addView(row(apps.drop(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
-        column.addView(grid)
+        // Minimal whisper grabber handle only — zero stacked masthead chrome!
+        column.addView(
+            LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, column, false),
+            LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
+
+        // Borderless Frequent row (top 4 apps) + whisper 0.5dp hairline divider.
+        val frequentWrap = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(6))
+        }
+        frequentWrap.addView(row(apps.take(4), style))
+        frequentWrap.addView(View(ctx).apply {
+            alpha = 0.72f
+            setBackgroundColor(color(R.color.hairline_strong))
+        }, LinearLayout.LayoutParams(MATCH, dp(1).coerceAtLeast(1)).apply {
+            setMargins(dp(14), dp(14), dp(14), dp(10))
+        })
+        column.addView(frequentWrap)
+
+        // Clean vertical A–Z grid directly beneath the hairline.
+        val grid = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(6), dp(14), 0)
+        }
+        val gridRows = listOf(extraApps.take(4), apps.take(4), apps.drop(4), extraApps.drop(4))
+        gridRows.forEachIndexed { i, items ->
+            grid.addView(
+                row(items, style),
+                LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    if (i > 0) topMargin = dp(20)
+                }
+            )
+        }
+        column.addView(grid, LinearLayout.LayoutParams(MATCH, 0, 1f))
         stage.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
-        val wave = com.nothinglauncher.drawer.DotWaveIndexView(ctx).apply {
-            setActiveLetter("M")
-        }
+
+        // Whisper-faint resting right-edge hairline scrubber.
         stage.addView(
-            wave,
-            FrameLayout.LayoutParams(dp(56), MATCH, Gravity.END).apply {
-                topMargin = dp(200)
-                bottomMargin = dp(40)
+            com.nothinglauncher.drawer.DotWaveIndexView(ctx),
+            FrameLayout.LayoutParams(dp(40), MATCH, Gravity.END).apply {
+                topMargin = dp(48)
+                bottomMargin = dp(96)
+            }
+        )
+
+        // Single bottom-anchored Search + ⋮ capsule in the thumb zone.
+        stage.addView(
+            bottomDrawerSearchCapsule(),
+            FrameLayout.LayoutParams(MATCH, dp(52), Gravity.BOTTOM).apply {
+                setMargins(dp(20), 0, dp(20), dp(22))
             }
         )
         return stage
@@ -256,40 +333,184 @@ abstract class ScreensTest(private val night: Boolean) {
     fun drawerMono() = paparazzi.snapshot(renderDrawerGrid(NothingPrefs.IconStyle.MONO))
 
     @Test
+    fun drawerSearch() {
+        val stage = FrameLayout(ctx).apply {
+            addView(renderDrawerGrid(NothingPrefs.IconStyle.MONO))
+            addView(View(ctx).apply {
+                setBackgroundColor(if (night) 0xF707080A.toInt() else 0xF7F4F3EE.toInt())
+            }, FrameLayout.LayoutParams(MATCH, MATCH))
+        }
+
+        val searchColumn = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.BOTTOM
+        }
+
+        // Secondary command card above matches (bottom-up flow).
+        val cmdCard = LayoutInflater.from(ctx).inflate(R.layout.item_search_command, searchColumn, false).apply {
+            findViewById<TextView>(R.id.cmdBadge).text = "WEB"
+            findViewById<TextView>(R.id.cmdTitle).text = "Search web for “spot”"
+            findViewById<TextView>(R.id.cmdSubtitle).text = "Open default browser"
+        }
+        searchColumn.addView(cmdCard, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(16), 0, dp(16), dp(6))
+        })
+
+        // Secondary app match above best match.
+        val secondMatch = LayoutInflater.from(ctx).inflate(R.layout.item_drawer_search_app, searchColumn, false).apply {
+            findViewById<View>(R.id.searchAppDivider).isVisible = true
+            findViewById<ImageView>(R.id.searchAppIcon).setImageDrawable(
+                icon(R.drawable.ic_search, 0xFFFBBC04.toInt(), NothingPrefs.IconStyle.MONO, 42).drawable
+            )
+            findViewById<TextView>(R.id.searchAppTitle).text = "Spotlights"
+            findViewById<View>(R.id.searchAppAction).isVisible = false
+        }
+        searchColumn.addView(secondMatch)
+
+        // Best match sits right above the thumb-anchored Search capsule.
+        val bestMatch = LayoutInflater.from(ctx).inflate(R.layout.item_drawer_search_app, searchColumn, false).apply {
+            findViewById<View>(R.id.searchAppDivider).isVisible = false
+            findViewById<ImageView>(R.id.searchAppIcon).setImageDrawable(
+                icon(R.drawable.ic_play, 0xFF1DB954.toInt(), NothingPrefs.IconStyle.MONO, 42).drawable
+            )
+            findViewById<TextView>(R.id.searchAppTitle).text = "Spotify"
+            findViewById<TextView>(R.id.searchAppAction).apply {
+                isVisible = true
+                setTextColor(AccentTheme.accentColor(ctx))
+            }
+        }
+        searchColumn.addView(bestMatch)
+
+        searchColumn.addView(
+            bottomDrawerSearchCapsule(queryText = "spot", showClear = true, focused = true),
+            LinearLayout.LayoutParams(MATCH, dp(52)).apply {
+                setMargins(dp(20), dp(10), dp(20), dp(12))
+            }
+        )
+
+        // Calm mock IME spacer showing thumb-zone anchoring above the keyboard.
+        val imeSpacer = FrameLayout(ctx).apply {
+            setBackgroundColor(if (night) 0xFF121419.toInt() else 0xFFE5E3DC.toInt())
+            addView(TextView(ctx).apply {
+                text = "Keyboard"
+                setTextColor(color(R.color.text_tertiary))
+                textSize = 12.5f
+                gravity = Gravity.CENTER
+            }, FrameLayout.LayoutParams(MATCH, MATCH))
+        }
+        searchColumn.addView(imeSpacer, LinearLayout.LayoutParams(MATCH, dp(236)))
+
+        stage.addView(searchColumn, FrameLayout.LayoutParams(MATCH, MATCH))
+        paparazzi.snapshot(stage)
+    }
+
+    @Test
     fun drawerGroups() {
+        val stage = FrameLayout(ctx).apply {
+            background = DotGridDrawable.forTier(ctx)
+        }
+        val column = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(20), 0, 0)
+        }
+        column.addView(
+            LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, column, false),
+            LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
+
+        fun bindSide(
+            card: View,
+            titleView: TextView,
+            iconViews: List<ImageView>,
+            fourthIcon: ImageView,
+            miniQuad: View,
+            miniIcons: List<ImageView>,
+            title: String,
+            clusterApps: List<Triple<String, Int, Int>>
+        ) {
+            card.background = LiquidGlassDrawable.forCard(ctx, radiusPx = dp(24).toFloat())
+            titleView.text = title
+            iconViews.forEachIndexed { idx, iv ->
+                val a = clusterApps[idx]
+                iv.setImageDrawable(icon(a.second, a.third, NothingPrefs.IconStyle.MONO, 52).drawable)
+            }
+            if (clusterApps.size > 4) {
+                fourthIcon.isVisible = false
+                miniQuad.isVisible = true
+                miniIcons.forEachIndexed { idx, mv ->
+                    val a = clusterApps.getOrNull(3 + idx)
+                    if (a != null) {
+                        mv.isVisible = true
+                        mv.setImageDrawable(icon(a.second, a.third, NothingPrefs.IconStyle.MONO, 24).drawable)
+                    } else {
+                        mv.visibility = View.INVISIBLE
+                    }
+                }
+            } else {
+                miniQuad.isVisible = false
+                fourthIcon.isVisible = true
+                val a = clusterApps[3]
+                fourthIcon.setImageDrawable(icon(a.second, a.third, NothingPrefs.IconStyle.MONO, 52).drawable)
+            }
+        }
+
+        val clustersWrap = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(10), dp(10), 0)
+        }
+        val pairs = listOf(
+            Pair("Media" to (apps.take(4) + extraApps.take(3)), "Communication" to (apps.drop(4) + extraApps.drop(4).take(2))),
+            Pair("Productivity" to extraApps.take(4), "Utilities" to (extraApps.drop(4) + apps.take(2)))
+        )
+        for ((leftPair, rightPair) in pairs) {
+            val pairView = LayoutInflater.from(ctx).inflate(R.layout.item_drawer_cluster_pair, clustersWrap, false)
+            bindSide(
+                pairView.findViewById(R.id.clusterLeftCard),
+                pairView.findViewById(R.id.clusterLeftTitle),
+                listOf(pairView.findViewById(R.id.clusterLeftIcon0), pairView.findViewById(R.id.clusterLeftIcon1), pairView.findViewById(R.id.clusterLeftIcon2)),
+                pairView.findViewById(R.id.clusterLeftIcon3),
+                pairView.findViewById(R.id.clusterLeftMiniQuad),
+                listOf(pairView.findViewById(R.id.clusterLeftMini0), pairView.findViewById(R.id.clusterLeftMini1), pairView.findViewById(R.id.clusterLeftMini2), pairView.findViewById(R.id.clusterLeftMini3)),
+                leftPair.first,
+                leftPair.second
+            )
+            bindSide(
+                pairView.findViewById(R.id.clusterRightCard),
+                pairView.findViewById(R.id.clusterRightTitle),
+                listOf(pairView.findViewById(R.id.clusterRightIcon0), pairView.findViewById(R.id.clusterRightIcon1), pairView.findViewById(R.id.clusterRightIcon2)),
+                pairView.findViewById(R.id.clusterRightIcon3),
+                pairView.findViewById(R.id.clusterRightMiniQuad),
+                listOf(pairView.findViewById(R.id.clusterRightMini0), pairView.findViewById(R.id.clusterRightMini1), pairView.findViewById(R.id.clusterRightMini2), pairView.findViewById(R.id.clusterRightMini3)),
+                rightPair.first,
+                rightPair.second
+            )
+            clustersWrap.addView(pairView)
+        }
+        column.addView(clustersWrap)
+        stage.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
+        stage.addView(
+            bottomDrawerSearchCapsule(),
+            FrameLayout.LayoutParams(MATCH, dp(52), Gravity.BOTTOM).apply {
+                setMargins(dp(20), 0, dp(20), dp(22))
+            }
+        )
+        paparazzi.snapshot(stage)
+    }
+
+    @Test
+    fun drawerMenu() {
         val prefs = NothingPrefs.get(ctx)
         val prevMode = prefs.drawerLayoutMode
+        prefs.drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
         try {
+            val menu = LayoutInflater.from(ctx).inflate(R.layout.sheet_drawer_menu, null)
+            Sheets.applySheetSurface(ctx, menu)
+            DrawerMenuSheet.bind(menu, visibleAppCount = 48)
             val stage = FrameLayout(ctx).apply {
-                background = DotGridDrawable.forTier(ctx)
+                addView(renderDrawerGrid(NothingPrefs.IconStyle.MONO))
+                addView(View(ctx).apply { setBackgroundColor(0x88000000.toInt()) })
+                addView(menu, FrameLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
             }
-            val column = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(22), 0, 0)
-            }
-            column.addView(drawerHeaderView(NothingPrefs.DrawerLayoutMode.CATEGORIES, showScrub = false), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
-            column.addView(drawerSearchView(), LinearLayout.LayoutParams(MATCH, dp(50)).apply { setMargins(dp(20), dp(2), dp(20), dp(18)) })
-
-            fun groupCard(title: String, count: String, items: List<Triple<String, Int, Int>>): View =
-                LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = LiquidGlassDrawable.forCard(ctx, radiusPx = dp(24).toFloat())
-                    setPadding(dp(4), dp(2), dp(4), dp(14))
-                    val hdr = LayoutInflater.from(ctx).inflate(R.layout.item_drawer_category, this, false)
-                    AccentTheme.tintDot(hdr.findViewById(R.id.catDot), ctx)
-                    hdr.findViewById<TextView>(R.id.catTitle).text = title
-                    hdr.findViewById<TextView>(R.id.catCount).text = count
-                    addView(hdr)
-                    addView(row(items, NothingPrefs.IconStyle.MONO), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        topMargin = dp(6)
-                        leftMargin = dp(8)
-                        rightMargin = dp(8)
-                    })
-                }
-
-            column.addView(groupCard(ctx.getString(R.string.nt_cat_media), "4", apps.take(4)), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(12)) })
-            column.addView(groupCard(ctx.getString(R.string.nt_cat_utils), "4", apps.drop(4)), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(12)) })
-            stage.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
             paparazzi.snapshot(stage)
         } finally {
             prefs.drawerLayoutMode = prevMode
@@ -345,7 +566,8 @@ abstract class ScreensTest(private val night: Boolean) {
         SettingsUi.section(list, ctx.getString(R.string.section_home), accent)
         SettingsUi.card(list).also { card ->
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_grid), null, listOf("3 × 3", "4 × 4", "5 × 5"), 1) {}
-            SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), null, true) {}
+            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_clock_frameless), null, true) {}
+            SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), null, false) {}
             SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_lock_home), null, false) {}
         }
         SettingsUi.section(list, ctx.getString(R.string.nt_section_mindful), accent)
