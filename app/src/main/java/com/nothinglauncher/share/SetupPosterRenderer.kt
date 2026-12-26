@@ -3,6 +3,7 @@ package com.nothinglauncher.share
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -128,7 +129,7 @@ object SetupPosterRenderer {
             letterSpacing = 0.04f
             color = textSecondary
         }
-        canvas.drawText("Not a Thing · v27.6", 122f, 101f, brandPaint)
+        canvas.drawText("Not a Thing · v${appVersionName(context)}", 122f, 101f, brandPaint)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = groteskMed
@@ -368,5 +369,20 @@ object SetupPosterRenderer {
         } catch (_: Throwable) {
             android.widget.Toast.makeText(context, R.string.nt_cannot_open, android.widget.Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun appVersionName(context: Context): String = try {
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(0)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        }
+        info.versionName?.takeIf { it.isNotBlank() } ?: "28.0"
+    } catch (_: Exception) {
+        "28.0"
     }
 }

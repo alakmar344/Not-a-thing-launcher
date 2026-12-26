@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Warm Executive Stationery palette (Dark / Deep Charcoal Slate). -->
+<!-- Matte Obsidian palette (Dark, v28.0). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <color name="dot_off">#262B34</color>
     <color name="dot_on">#F4F3EF</color>

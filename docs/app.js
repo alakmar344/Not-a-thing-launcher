@@ -4,10 +4,10 @@
   const phoneScreen = document.getElementById('phoneScreen');
   const themeMeta = document.querySelector('meta[name="theme-color"]');
 
-  // --- Theme toggle (Porcelain Light / Charcoal Slate Dark) ---
+  // --- Theme toggle (Warm Gallery Paper Light / Matte Obsidian Dark) ---
   function setTheme(theme) {
     root.setAttribute('data-theme', theme);
-    if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#101216' : '#F6F5F1');
+    if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#07080A' : '#F4F3EE');
     try { localStorage.setItem('nat-theme', theme); } catch (_) {}
     const icon = document.getElementById('themeIcon');
     if (icon) {
@@ -50,11 +50,40 @@
         });
       });
     });
+    return buttons;
   }
 
+  const screenButtons = wireGroup('[data-screen]', 'data-screen', phoneScreen);
+  const heroButtons = wireGroup('[data-hero]', 'data-hero', phoneScreen);
   wireGroup('[data-icon-style]', 'data-icon-style', phoneScreen);
   wireGroup('[data-shape]', 'data-shape', phoneScreen);
   wireGroup('[data-canvas]', 'data-canvas', phoneScreen);
+
+  function activateScreen(name) {
+    if (!phoneScreen || !name) return;
+    phoneScreen.setAttribute('data-screen', name);
+    screenButtons.forEach((b) => {
+      const active = b.getAttribute('data-screen') === name;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  // Direct screen jumps inside the phone mockup (e.g., Search pill -> Search, ⋮ -> Smart)
+  document.querySelectorAll('[data-jump-screen]').forEach((el) => {
+    el.addEventListener('click', () => {
+      activateScreen(el.getAttribute('data-jump-screen'));
+    });
+  });
+
+  // Switching Hero style automatically shows the Home screen so the effect is visible immediately
+  heroButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (phoneScreen && phoneScreen.getAttribute('data-screen') !== 'home') {
+        activateScreen('home');
+      }
+    });
+  });
 
   const swatches = document.querySelectorAll('[data-accent-pick]');
   swatches.forEach((sw) => {
@@ -71,10 +100,10 @@
     });
   });
 
-  // --- Interactive Pip Companion ---
+  // --- Interactive Opt-In Pip Companion (visible in Boxed Hero preview) ---
   const pipMoods = [
     { id: 'calm', label: 'Calm', whisper: 'Quiet & steady at 0 fps' },
-    { id: 'happy', label: 'Happy', whisper: '100% charged & ready!' },
+    { id: 'happy', label: 'Happy', whisper: 'Ready to log Focus today' },
     { id: 'focus', label: 'Focus', whisper: 'Deep work mode engaged' },
     { id: 'sleepy', label: 'Sleepy', whisper: 'Winding down for night' },
   ];
@@ -153,7 +182,7 @@
     });
   }
 
-  // --- Command Search Sandbox (mirrors v27.5 CommandEngine behavior) ---
+  // --- Command Search Sandbox (mirrors v28.0 CommandEngine behavior) ---
   const cmdInput = document.getElementById('cmdInput');
   const cmdResult = document.getElementById('cmdResult');
   const cmdBadge = document.getElementById('cmdBadge');
@@ -229,7 +258,7 @@
     });
   });
 
-  // --- Gallery Filters & Lightbox ---
+  // --- Gallery Filters (supports multi-category tags) & Lightbox ---
   const filterBtns = document.querySelectorAll('.filter-btn');
   const shotCards = document.querySelectorAll('.shot-card');
   filterBtns.forEach((btn) => {
@@ -237,8 +266,8 @@
       const filter = btn.getAttribute('data-filter') || 'all';
       filterBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
       shotCards.forEach((card) => {
-        const cat = card.getAttribute('data-category');
-        card.hidden = filter !== 'all' && cat !== filter;
+        const cats = (card.getAttribute('data-category') || '').split(/\s+/).filter(Boolean);
+        card.hidden = filter !== 'all' && !cats.includes(filter);
       });
     });
   });
@@ -273,7 +302,7 @@
     if (e.key === 'Escape') closeLightbox();
   });
 
-  // --- Copy Verify Command ---
+  // --- Copy SHA-256 ---
   const copyBtn = document.getElementById('copyVerifyBtn');
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {

@@ -1,4 +1,4 @@
-# ART Baseline Profile for Not a Thing Launcher v26
+# ART Baseline Profile for Not a Thing Launcher v28.0
 # Targets hot cold-start, adaptive posture, state store, tactile engine, workspace/drawer scroll, and dot-matrix draw paths.
 
 Lcom/nothinglauncher/NothingApplication;

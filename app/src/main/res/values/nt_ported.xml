@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Warm Executive Stationery palette (Light / Porcelain). -->
+<!-- Warm Gallery Paper palette (Light, v28.0). -->
 <resources xmlns:tools="http://schemas.android.com/tools">
     <color name="dot_off">#E1DFD8</color>
     <color name="dot_on">#1E222B</color>

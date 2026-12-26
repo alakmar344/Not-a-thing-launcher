@@ -38,7 +38,7 @@ Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37
 
 ```bash
 ./gradlew recordPaparazziDebug   # regenerate goldens after UI changes
-./gradlew testDebugUnitTest      # 211 unit, Robolectric 4.18.1 & Paparazzi golden checks
+./gradlew testDebugUnitTest      # 224 unit, Robolectric 4.18.1 & Paparazzi golden checks
 ./gradlew assembleDebug          # debug APK
 ./gradlew assembleRelease        # R8-minified APK + verifyReleaseReflection
 ```
@@ -54,7 +54,7 @@ Local release signing resolves in order: `RELEASE_KEYSTORE_*` env vars → repo-
 
 ## 4. Product Website (GitHub Pages)
 
-The zero-dependency Warm Executive Stationery launch site lives in [`docs/`](./) (`index.html`, `styles.css`, `app.js`, `.nojekyll`, and `site-assets/`). To publish it on GitHub Pages (one-time manual repo setting):
+The zero-dependency Matte Obsidian & Warm Gallery Paper launch site lives in [`docs/`](./) (`index.html`, `styles.css`, `app.js`, `.nojekyll`, and `site-assets/`). To publish it on GitHub Pages (one-time manual repo setting):
 
 1. Open **Settings → Pages** on GitHub.
 2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
@@ -62,7 +62,7 @@ The zero-dependency Warm Executive Stationery launch site lives in [`docs/`](./)
 
 ---
 
-## 5. Known Limitations (v27.6)
+## 5. Known Limitations (v28.0)
 
 - **Paparazzi `2.0.0-alpha05.1` pin:** `2.0.0-alpha06` bundles `kotlin-stdlib:2.4.21` (metadata `2.4.0`), which exceeds AGP `9.4.1`'s built-in Kotlin `2.2.0` compiler limit (`2.3.0`). Upgrade Paparazzi past `2.0.0-alpha05.1` once AGP advances its built-in Kotlin compiler.
 - **No local Python 3 check:** If Python 3 is missing locally, `verifyReleaseReflection` logs a warning (CI fails hard). Verify release DEX survival manually with `dexdump`/`apkanalyzer` when building locally without Python.
