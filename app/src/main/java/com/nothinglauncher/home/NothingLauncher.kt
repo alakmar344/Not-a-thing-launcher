@@ -595,7 +595,7 @@ class NothingLauncher : Launcher() {
             return
         }
         val d = resources.displayMetrics.density
-        val glass = LiquidGlassDrawable.forDock(this, isDark, 26f * d)
+        val glass = LiquidGlassDrawable.forDock(this, isDark, 28f * d)
         val vInset = (2 * d).toInt()
         val inset = InsetDrawable(glass, 0, vInset, 0, vInset)
         dockGlassDark = isDark

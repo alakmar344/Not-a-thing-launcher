@@ -71,6 +71,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             AccentTheme.applyWidgetSurface(calendar, ctx, "calendar", defaultLight = false)
             val calColors = AccentTheme.surfaceColors(ctx, "calendar", defaultLight = false)
             val batColors = AccentTheme.surfaceColors(ctx, "battery", defaultLight = false)
+            battery.findViewById<TextView?>(R.id.batteryLabel)?.setTextColor(batColors.textSecondary)
             batteryView.accentColor = AccentTheme.accentColorFor(ctx, batColors)
             batteryView.applySurfaceColors(batColors)
             AccentTheme.tintDot(calDot, ctx)
@@ -85,7 +86,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             weekdayPill?.setTextColor(calColors.textPrimary)
             monthTv.text = DateFormat.format("MMMM", now).toString()
             dayDots.text = now.get(Calendar.DAY_OF_MONTH).toString()
-            weekdayPill?.text = DateFormat.format("EEE", now).toString()
+            weekdayPill?.text = "W${now.get(Calendar.WEEK_OF_YEAR)}"
             weekdayTv.text = DateFormat.format("EEEE", now)
             val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
             val alarmRow = calendar.findViewById<View>(R.id.calAlarmRow)

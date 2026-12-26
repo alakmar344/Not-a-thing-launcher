@@ -14,13 +14,14 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:paddingStart="@dimen/tile_padding"
-        android:paddingTop="16dp"
+        android:paddingTop="15dp"
         android:paddingEnd="@dimen/tile_padding"
-        android:paddingBottom="16dp">
+        android:paddingBottom="15dp">
 
+        <!-- Month eyebrow left + ISO week pill right (no duplicate Fri/Friday) -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="22dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -30,7 +31,9 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:fontFamily="@font/plus_jakarta_medium"
+                android:maxLines="1"
                 android:textColor="@color/text_secondary"
                 android:textSize="12.5sp" />
 
@@ -38,6 +41,7 @@
                 android:id="@+id/calDot"
                 android:layout_width="6dp"
                 android:layout_height="6dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/dot_red"
                 android:visibility="gone" />
 
@@ -47,7 +51,9 @@
                 android:layout_height="22dp"
                 android:background="@drawable/bg_pill_outline"
                 android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFeatureSettings="tnum"
                 android:gravity="center"
+                android:includeFontPadding="false"
                 android:paddingStart="9dp"
                 android:paddingEnd="9dp"
                 android:textColor="@color/text_primary"
@@ -58,13 +64,13 @@
             android:id="@+id/calDay"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp"
             android:layout_weight="1"
             app:dmDotColor="@color/dot_on"
-            app:dmDotScale="0.33"
+            app:dmDotScale="0.36"
             app:dmGravity="center"
-            app:dmMaxPitchDp="8.4dp" />
+            app:dmMaxPitchDp="9dp" />
 
         <TextView
             android:id="@+id/calWeekday"
@@ -73,16 +79,17 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:fontFamily="@font/plus_jakarta_medium"
+            android:gravity="center_horizontal"
             android:maxLines="1"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="12.5sp" />
 
         <LinearLayout
             android:id="@+id/calAlarmRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:gravity="center_vertical"
+            android:gravity="center"
             android:orientation="horizontal"
             android:visibility="gone">
 
@@ -97,14 +104,13 @@
             <TextView
                 android:id="@+id/calAlarm"
                 style="@style/Text.Label"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
+                android:layout_marginStart="5dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text_secondary"
-                android:textSize="10sp" />
+                android:textSize="10.5sp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

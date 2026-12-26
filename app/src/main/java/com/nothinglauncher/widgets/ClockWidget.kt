@@ -93,8 +93,8 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             analog.isVisible = mode == 1
             word.isVisible = mode == 2
             ticker.isVisible = mode == 4 && showSec
-            liveDot.isVisible = false
-            clockLabel.visibility = if (mode == 0) View.INVISIBLE else View.VISIBLE
+            liveDot.isVisible = true
+            clockLabel.visibility = if (mode == 0) View.GONE else View.VISIBLE
         }
 
         val wordHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -132,7 +132,19 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             val mode = prefs.clockFaceMode
             when (mode) {
                 0 -> {
-                    clockLabel.text = ""
+                    val alarm = try {
+                        (ctx.getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager)?.nextAlarmClock
+                    } catch (_: Throwable) {
+                        null
+                    }
+                    if (alarm != null) {
+                        val pattern = if (DateFormat.is24HourFormat(ctx)) "EEE HH:mm" else "EEE h:mm a"
+                        clockLabel.text = ctx.getString(R.string.nt_desk_alarm_fmt, DateFormat.format(pattern, alarm.triggerTime))
+                        clockLabel.isVisible = true
+                    } else {
+                        clockLabel.text = ""
+                        clockLabel.isVisible = false
+                    }
                     date.text = DateFormat.format(
                         DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), cal
                     )
@@ -147,7 +159,7 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                     date.text = DateFormat.format(
                         DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), cal
                     )
-                    meridiem.text = ctx.getString(R.string.nt_chip_matrix).uppercase(Locale.getDefault())
+                    meridiem.text = ctx.getString(R.string.nt_chip_matrix)
                 }
                 1 -> {
                     clockLabel.setText(R.string.clock_mode_analog)
@@ -173,8 +185,8 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                         if (DateFormat.is24HourFormat(ctx)) "HH:mm" else "h:mm a",
                         localCal
                     ).toString()
-                    val cityTag = tz.id.substringAfterLast('/').replace('_', ' ').uppercase(Locale.US)
-                    clockLabel.text = "$cityTag · LOCAL $localStr"
+                    val cityTag = tz.id.substringAfterLast('/').replace('_', ' ')
+                    clockLabel.text = "$cityTag · Local $localStr"
                     meridiem.text = ctx.getString(R.string.clock_mode_world_short)
                     val fmt = java.text.SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).apply {
                         timeZone = tz

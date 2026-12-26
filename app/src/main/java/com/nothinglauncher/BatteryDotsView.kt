@@ -40,9 +40,16 @@ class BatteryDotsView @JvmOverloads constructor(
     }
     private val percentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (e: Exception) { null }
         fontFeatureSettings = "tnum"
-        letterSpacing = -0.02f
+        letterSpacing = -0.03f
+    }
+    private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
+    }
+    private val innerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = (0.75f * density).coerceAtLeast(1f)
     }
     private val arcRect = android.graphics.RectF()
 
@@ -51,7 +58,7 @@ class BatteryDotsView @JvmOverloads constructor(
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ContextCompat.getColor(context, R.color.accent_brand) }
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accentPaint.color
-        alpha = 0x22
+        alpha = 0x26
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
@@ -92,7 +99,7 @@ class BatteryDotsView @JvmOverloads constructor(
         set(value) {
             accentPaint.color = value
             haloPaint.color = value
-            haloPaint.alpha = 0x22
+            haloPaint.alpha = 0x26
             invalidate()
         }
 
@@ -188,9 +195,14 @@ class BatteryDotsView @JvmOverloads constructor(
         val cx = paddingLeft + availW * 0.5f
         val cy = paddingTop + availH * 0.5f
         val dotCount = 36
-        val dotR = (size * 0.021f).coerceIn(1.6f * density, 2.8f * density)
-        val ringR = (size * 0.42f) - dotR * 2f
+        val dotR = (size * 0.025f).coerceIn(1.8f * density, 3.2f * density)
+        val ringR = (size * 0.44f) - dotR * 1.6f
         if (ringR <= 0f) return
+
+        // Whisper-subtle inner instrument hairline ring
+        innerRingPaint.color = offPaint.color
+        innerRingPaint.alpha = 120
+        canvas.drawCircle(cx, cy, ringR - dotR * 2.5f, innerRingPaint)
 
         val frac = (level / 100f).coerceIn(0f, 1f)
         val low = level <= lowThreshold && !charging
@@ -207,35 +219,46 @@ class BatteryDotsView @JvmOverloads constructor(
             val isLit = i < litCount
             val isTip = litCount > 0 && i == litCount - 1
             if (isTip && charging) {
-                haloPaint.alpha = (55 + 85 * pulse).toInt().coerceIn(0, 255)
-                canvas.drawCircle(dx, dy, dotR * (1.75f + 0.35f * pulse), haloPaint)
-                canvas.drawCircle(dx, dy, dotR * 1.24f, accentPaint)
+                haloPaint.alpha = (60 + 90 * pulse).toInt().coerceIn(0, 255)
+                canvas.drawCircle(dx, dy, dotR * (1.8f + 0.35f * pulse), haloPaint)
+                canvas.drawCircle(dx, dy, dotR * 1.25f, accentPaint)
             } else if (isTip) {
-                haloPaint.alpha = 46
-                canvas.drawCircle(dx, dy, dotR * 1.6f, haloPaint)
-                canvas.drawCircle(dx, dy, dotR * 1.15f, accentPaint)
+                haloPaint.alpha = 52
+                canvas.drawCircle(dx, dy, dotR * 1.7f, haloPaint)
+                canvas.drawCircle(dx, dy, dotR * 1.18f, accentPaint)
             } else {
                 canvas.drawCircle(
                     dx, dy,
-                    if (isLit) dotR * 1.04f else dotR * 0.78f,
+                    if (isLit) dotR * 1.04f else dotR * 0.72f,
                     if (isLit) sweepArcPaint else trackArcPaint
                 )
             }
         }
 
-        // Clean architectural percentage centered inside the 36-dot instrument dial — omit sub-label on tight dials
-        val showStatus = (charging || low) && size >= 88f * density
+        // Bold watchOS-style tabular value paired with a lighter scaled "%" unit suffix
+        val showStatus = (charging || low) && size >= 84f * density
+        val mainSize = (size * 0.255f).coerceIn(15f * density, 32f * density)
+        val unitSize = mainSize * 0.56f
         percentPaint.color = if (low) accentPaint.color else onPaint.color
-        percentPaint.textSize = (size * 0.24f).coerceIn(14f * density, 30f * density)
-        val pctY = cy - (percentPaint.ascent() + percentPaint.descent()) * 0.5f - (if (showStatus) 5f * density else 0f)
-        canvas.drawText(levelPercentText, cx, pctY, percentPaint)
+        percentPaint.textSize = mainSize
+        percentPaint.textAlign = Paint.Align.LEFT
+        unitPaint.color = if (low) accentPaint.color else labelPaint.color
+        unitPaint.textSize = unitSize
+        unitPaint.alpha = if (low) 220 else 190
+        val numW = percentPaint.measureText(levelText)
+        val pctW = unitPaint.measureText("%")
+        val gap = mainSize * 0.05f
+        val startX = cx - (numW + gap + pctW) * 0.5f
+        val pctY = cy - (percentPaint.ascent() + percentPaint.descent()) * 0.5f - (if (showStatus) 5.5f * density else 0f)
+        canvas.drawText(levelText, startX, pctY, percentPaint)
+        canvas.drawText("%", startX + numW + gap, pctY, unitPaint)
 
         if (showStatus) {
             val status = if (charging) labelCharging else labelLow
             labelPaint.color = if (low) accentPaint.color else onPaint.color
-            labelPaint.alpha = if (low) 255 else 160
+            labelPaint.alpha = if (low) 255 else 165
             labelPaint.textSize = (size * 0.088f).coerceIn(9.5f * density, 11.5f * density)
-            canvas.drawText(status, cx, pctY + 14f * density, labelPaint)
+            canvas.drawText(status, cx, pctY + 14.5f * density, labelPaint)
             labelPaint.alpha = 255
         }
     }
