@@ -1,6 +1,6 @@
-# Architecture — Android 16 Launcher3 & Core Engine (v27.6)
+# Architecture — Android 16 Launcher3 & Core Engine (v28.0)
 
-**Not a Thing Launcher v27.6** layers a calm **Warm Executive Stationery** design system, 17 native widgets, unified Home + Drawer icon theming, a redesigned Bento App Drawer, `-1` Today Space, StandBy Desk HUD, and Mindful Flow on top of **unmodified AOSP Launcher3 (`android-16.0.0_r4`)**.
+**Not a Thing Launcher v28.0** layers a calm matte obsidian / warm gallery paper design system, a **frameless Home Hero**, a **bottom-anchored App Drawer** with bottom-up search and 2×2 Smart Clusters, 17 native widgets, unified Home + Drawer icon theming, `-1` Today Space, StandBy Desk HUD, and Mindful Flow on top of **unmodified AOSP Launcher3 (`android-16.0.0_r4`)**.
 
 ---
 

@@ -48,7 +48,7 @@ android {
         // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
         versionCode resolvedVersionCode
-        versionName "27.6"
+        versionName "28.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.

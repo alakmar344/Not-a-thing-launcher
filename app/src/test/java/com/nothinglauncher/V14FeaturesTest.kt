@@ -268,19 +268,20 @@ class V14FeaturesTest {
         assertEquals(AppCategorizer.Bucket.UTILITIES, AppCategorizer.bucketFor(context, fakeApp("org.example.flashlight")))
 
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
-        val header = LayoutInflater.from(themed).inflate(R.layout.nt_drawer_header, null)
-        val gridTab = header.findViewById<TextView>(R.id.drawerModeGrid)
-        val listTab = header.findViewById<TextView>(R.id.drawerModeList)
-        val groupsTab = header.findViewById<TextView>(R.id.drawerModeGroups)
+        val menu = LayoutInflater.from(themed).inflate(R.layout.sheet_drawer_menu, null)
+        com.nothinglauncher.drawer.DrawerMenuSheet.bind(menu, visibleAppCount = 26)
+        val gridTab = menu.findViewById<TextView>(R.id.menuModeGrid)
+        val listTab = menu.findViewById<TextView>(R.id.menuModeList)
+        val smartTab = menu.findViewById<TextView>(R.id.menuModeSmart)
         assertTrue(gridTab.isSelected)
 
         listTab.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.LIST, prefs.drawerLayoutMode)
         assertTrue(listTab.isSelected)
 
-        groupsTab.performClick()
+        smartTab.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.CATEGORIES, prefs.drawerLayoutMode)
-        assertTrue(groupsTab.isSelected)
+        assertTrue(smartTab.isSelected)
 
         gridTab.performClick()
         assertEquals(NothingPrefs.DrawerLayoutMode.GRID, prefs.drawerLayoutMode)
@@ -326,8 +327,8 @@ class V14FeaturesTest {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
         header.layout(0, 0, header.measuredWidth, header.measuredHeight)
-        val settingsBtn = header.findViewById<View>(R.id.drawerSettings)
-        assertTrue("drawerSettings button must fit inside 360dp header", settingsBtn.right <= headerW && settingsBtn.width > 0)
+        val grabber = header.findViewById<View>(R.id.drawerGrabber)
+        assertTrue("drawerGrabber must fit inside 360dp header", grabber.right <= headerW && grabber.width > 0)
     }
 
     @Test

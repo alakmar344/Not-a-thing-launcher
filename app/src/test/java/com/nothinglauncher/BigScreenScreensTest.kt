@@ -65,66 +65,75 @@ class BigScreenScreensTest {
 
     @Test
     fun tabletBentoHome() {
-        val stage = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            background = DotGridDrawable.forTier(ctx)
-            setPadding(dp(28), dp(28), dp(28), dp(24))
-        }
-
-        val rowTop = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val clockHost = AppWidgetHostView(ctx).also { ClockWidget(ctx).onViewCreated(it) }
-        clockHost.findViewById<EditorialClockView?>(R.id.clockEditorial)?.previewTime = 10 to 9
-        clockHost.findViewById<DotMatrixClockView>(R.id.clock)?.previewTime = 10 to 9
-        clockHost.findViewById<SecondsTickerView>(R.id.secondsTicker)?.previewSecond = 37
-        rowTop.addView(clockHost, LinearLayout.LayoutParams(0, dp(220), 2f))
-        rowTop.addView(View(ctx), LinearLayout.LayoutParams(dp(16), 1))
-
-        val weatherView = LayoutInflater.from(ctx).inflate(R.layout.widget_weather, rowTop, false)
-        weatherView.findViewById<WeatherDotsView>(R.id.weatherView).bind(sampleWeather())
-        rowTop.addView(weatherView, LinearLayout.LayoutParams(0, dp(220), 1f))
-        stage.addView(rowTop, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-        val rowBottom = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val batCalHost = AppWidgetHostView(ctx).also { BatteryCalendarWidget(ctx).onViewCreated(it) }
-        batCalHost.findViewById<BatteryDotsView>(R.id.battery).level = 84
-        rowBottom.addView(batCalHost, LinearLayout.LayoutParams(0, dp(210), 2f))
-        rowBottom.addView(View(ctx), LinearLayout.LayoutParams(dp(16), 1))
-
-        val deskWidget = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, rowBottom, false)
-        deskWidget.findViewById<TextView>(R.id.deskWidgetHeadline).setText(R.string.greeting_morning)
-        deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° London"
-        deskWidget.findViewById<TextView>(R.id.deskWidgetSub).text = "10:30 · Design Review • Alarm Thu 07:30"
-        deskWidget.findViewById<TextView>(R.id.deskWidgetTimerBtn).text = "▶ 18:00"
-        rowBottom.addView(deskWidget, LinearLayout.LayoutParams(0, dp(210), 1f))
-        stage.addView(rowBottom, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
-
-        stage.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
-        val pill = LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, stage, false)
-        stage.addView(
-            pill,
-            LinearLayout.LayoutParams(dp(540), dp(54)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL }
-        )
-        val root = FrameLayout(ctx).apply {
-            addView(stage, FrameLayout.LayoutParams(MATCH, MATCH))
-        }
-        val pipStage = (LayoutInflater.from(ctx).inflate(R.layout.pip_stage_overlay, root, false)
-            as com.nothinglauncher.pip.PipStageOverlay).apply {
-            setDockBoundsProviderForTests {
-                if (pill.width > 0 && pill.height > 0) {
-                    val locR = IntArray(2)
-                    val locP = IntArray(2)
-                    root.getLocationInWindow(locR)
-                    pill.getLocationInWindow(locP)
-                    val l = locP[0] - locR[0]
-                    val t = locP[1] - locR[1]
-                    android.graphics.Rect(l, t, l + pill.width, t + pill.height)
-                } else null
+        val prefs = NothingPrefs.get(ctx)
+        val prevFrameless = prefs.clockFrameless
+        val prevPresence = prefs.pipPresenceMode
+        prefs.clockFrameless = true
+        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.WIDGET_ONLY
+        try {
+            val stage = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                background = DotGridDrawable.forTier(ctx)
+                setPadding(dp(44), dp(48), dp(44), dp(32))
             }
-            mascotViewForTests().staticPreview = true
-            mascotViewForTests().groundedShadow = true
+
+            val split = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.TOP
+            }
+            val hero = LayoutInflater.from(ctx).inflate(R.layout.widget_hero_glance, split, false).apply {
+                findViewById<TextView>(R.id.heroDate).text = "Sat, Dec 26 · W52"
+                findViewById<TextView>(R.id.heroClock).apply {
+                    text = "10:09"
+                    textSize = 84f
+                }
+                AccentTheme.tintDot(findViewById(R.id.heroAccentDot), ctx)
+                findViewById<TextView>(R.id.heroBattery).apply {
+                    visibility = View.VISIBLE
+                    text = "84%"
+                }
+                findViewById<View>(R.id.heroWeatherSep).visibility = View.VISIBLE
+                findViewById<TextView>(R.id.heroWeather).apply {
+                    visibility = View.VISIBLE
+                    text = "21° Clear"
+                }
+            }
+            split.addView(hero, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f))
+
+            val rail = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            val weatherView = LayoutInflater.from(ctx).inflate(R.layout.widget_weather, rail, false)
+            weatherView.findViewById<WeatherDotsView>(R.id.weatherView).bind(sampleWeather())
+            rail.addView(weatherView, LinearLayout.LayoutParams(MATCH, dp(192)))
+
+            val deskWidget = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, rail, false)
+            deskWidget.findViewById<TextView>(R.id.deskWidgetHeadline).setText(R.string.greeting_morning)
+            deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° London"
+            deskWidget.findViewById<TextView>(R.id.deskWidgetSub).text = "10:30 · Design Review • Alarm Thu 07:30"
+            deskWidget.findViewById<TextView>(R.id.deskWidgetTimerBtn).text = "▶ 18:00"
+            rail.addView(deskWidget, LinearLayout.LayoutParams(MATCH, dp(188)).apply { topMargin = dp(16) })
+
+            split.addView(rail, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(28)
+            })
+            stage.addView(split, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+            stage.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
+            val pill = LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, stage, false).also {
+                (it as? com.nothinglauncher.home.HotseatSearchPill)?.refreshAccent()
+            }
+            stage.addView(
+                pill,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply {
+                    gravity = android.view.Gravity.CENTER_HORIZONTAL
+                }
+            )
+            paparazzi.snapshot(stage)
+        } finally {
+            prefs.clockFrameless = prevFrameless
+            prefs.pipPresenceMode = prevPresence
         }
-        root.addView(pipStage, FrameLayout.LayoutParams(MATCH, MATCH))
-        paparazzi.snapshot(root)
     }
 
     @Test
@@ -321,47 +330,74 @@ class BigScreenLightScreensTest {
 
     @Test
     fun tabletBentoHomeLight() {
-        val match = ViewGroup.LayoutParams.MATCH_PARENT
-        val stage = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            background = DotGridDrawable.forTier(ctx)
-            setPadding(dp(28), dp(28), dp(28), dp(24))
+        val prefs = NothingPrefs.get(ctx)
+        val prevFrameless = prefs.clockFrameless
+        val prevPresence = prefs.pipPresenceMode
+        prefs.clockFrameless = true
+        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.WIDGET_ONLY
+        try {
+            val match = ViewGroup.LayoutParams.MATCH_PARENT
+            val stage = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                background = DotGridDrawable.forTier(ctx)
+                setPadding(dp(44), dp(48), dp(44), dp(32))
+            }
+            val split = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.TOP
+            }
+            val hero = LayoutInflater.from(ctx).inflate(R.layout.widget_hero_glance, split, false).apply {
+                findViewById<TextView>(R.id.heroDate).text = "Sat, Dec 26 · W52"
+                findViewById<TextView>(R.id.heroClock).apply {
+                    text = "10:09"
+                    textSize = 84f
+                }
+                AccentTheme.tintDot(findViewById(R.id.heroAccentDot), ctx)
+                findViewById<TextView>(R.id.heroBattery).apply {
+                    visibility = View.VISIBLE
+                    text = "84%"
+                }
+                findViewById<View>(R.id.heroWeatherSep).visibility = View.VISIBLE
+                findViewById<TextView>(R.id.heroWeather).apply {
+                    visibility = View.VISIBLE
+                    text = "21° Clear"
+                }
+            }
+            split.addView(hero, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f))
+
+            val rail = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            val weatherView = LayoutInflater.from(ctx).inflate(R.layout.widget_weather, rail, false)
+            weatherView.findViewById<WeatherDotsView>(R.id.weatherView).bind(
+                WeatherRepository.Weather("LONDON", 21, "Clear", 24, 14, true, 0L, listOf(18, 19, 20, 21, 23, 24, 23, 21, 19, 17, 16, 15))
+            )
+            rail.addView(weatherView, LinearLayout.LayoutParams(match, dp(192)))
+
+            val deskWidget = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, rail, false)
+            deskWidget.findViewById<TextView>(R.id.deskWidgetHeadline).setText(R.string.greeting_morning)
+            deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° London"
+            deskWidget.findViewById<TextView>(R.id.deskWidgetSub).text = "10:30 · Design Review • Alarm Thu 07:30"
+            deskWidget.findViewById<TextView>(R.id.deskWidgetTimerBtn).text = "▶ 18:00"
+            rail.addView(deskWidget, LinearLayout.LayoutParams(match, dp(188)).apply { topMargin = dp(16) })
+
+            split.addView(rail, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(28)
+            })
+            stage.addView(split, LinearLayout.LayoutParams(match, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+            stage.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
+            val pill = LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, stage, false).also {
+                (it as? com.nothinglauncher.home.HotseatSearchPill)?.refreshAccent()
+            }
+            stage.addView(
+                pill,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)).apply {
+                    gravity = android.view.Gravity.CENTER_HORIZONTAL
+                }
+            )
+            paparazzi.snapshot(stage)
+        } finally {
+            prefs.clockFrameless = prevFrameless
+            prefs.pipPresenceMode = prevPresence
         }
-        val rowTop = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val clockHost = AppWidgetHostView(ctx).also { ClockWidget(ctx).onViewCreated(it) }
-        clockHost.findViewById<EditorialClockView?>(R.id.clockEditorial)?.previewTime = 10 to 9
-        clockHost.findViewById<DotMatrixClockView>(R.id.clock)?.previewTime = 10 to 9
-        clockHost.findViewById<SecondsTickerView>(R.id.secondsTicker)?.previewSecond = 37
-        rowTop.addView(clockHost, LinearLayout.LayoutParams(0, dp(220), 2f))
-        rowTop.addView(View(ctx), LinearLayout.LayoutParams(dp(16), 1))
-
-        val weatherView = LayoutInflater.from(ctx).inflate(R.layout.widget_weather, rowTop, false)
-        weatherView.findViewById<WeatherDotsView>(R.id.weatherView).bind(
-            WeatherRepository.Weather("LONDON", 21, "Clear", 24, 14, true, 0L, listOf(18, 19, 20, 21, 23, 24, 23, 21, 19, 17, 16, 15))
-        )
-        rowTop.addView(weatherView, LinearLayout.LayoutParams(0, dp(220), 1f))
-        stage.addView(rowTop, LinearLayout.LayoutParams(match, ViewGroup.LayoutParams.WRAP_CONTENT))
-
-        val rowBottom = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val batCalHost = AppWidgetHostView(ctx).also { BatteryCalendarWidget(ctx).onViewCreated(it) }
-        batCalHost.findViewById<BatteryDotsView>(R.id.battery).level = 84
-        rowBottom.addView(batCalHost, LinearLayout.LayoutParams(0, dp(210), 2f))
-        rowBottom.addView(View(ctx), LinearLayout.LayoutParams(dp(16), 1))
-
-        val deskWidget = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, rowBottom, false)
-        deskWidget.findViewById<TextView>(R.id.deskWidgetHeadline).setText(R.string.greeting_morning)
-        deskWidget.findViewById<TextView>(R.id.deskWidgetWeather).text = "21° London"
-        deskWidget.findViewById<TextView>(R.id.deskWidgetSub).text = "10:30 · Design Review • Alarm Thu 07:30"
-        deskWidget.findViewById<TextView>(R.id.deskWidgetTimerBtn).text = "▶ 18:00"
-        rowBottom.addView(deskWidget, LinearLayout.LayoutParams(0, dp(210), 1f))
-        stage.addView(rowBottom, LinearLayout.LayoutParams(match, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
-
-        stage.addView(View(ctx), LinearLayout.LayoutParams(match, 0, 1f))
-        val pill = LayoutInflater.from(ctx).inflate(R.layout.search_container_hotseat, stage, false)
-        stage.addView(
-            pill,
-            LinearLayout.LayoutParams(dp(540), dp(54)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL }
-        )
-        paparazzi.snapshot(stage)
     }
 }

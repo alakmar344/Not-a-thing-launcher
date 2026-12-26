@@ -92,10 +92,16 @@ class V19IosPolishTest {
     @Test
     fun editorialClockHidesEyebrowAndRulerWhileBatteryMatchesCohesiveSurface() {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
-        val clockRoot = ClockWidget(themed).createView(AppWidgetHostView(themed))
-        assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.clockLabel).visibility)
-        assertEquals(View.VISIBLE, clockRoot.findViewById<View>(R.id.liveDot).visibility)
-        assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.secondsTicker).visibility)
+        val prevFrameless = prefs.clockFrameless
+        try {
+            prefs.clockFrameless = false
+            val clockRoot = ClockWidget(themed).createView(AppWidgetHostView(themed))
+            assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.clockLabel).visibility)
+            assertEquals(View.VISIBLE, clockRoot.findViewById<View>(R.id.liveDot).visibility)
+            assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.secondsTicker).visibility)
+        } finally {
+            prefs.clockFrameless = prevFrameless
+        }
 
         val batCalRoot = BatteryCalendarWidget(themed).createView(AppWidgetHostView(themed))
         val batCalRow = batCalRoot as LinearLayout
@@ -131,12 +137,11 @@ class V19IosPolishTest {
     }
 
     @Test
-    fun drawerHeaderUsesUnpaddedCountAndEditorialTextLabelPreservesTitleCase() {
+    fun drawerMenuUsesQuietAppCountAndEditorialTextLabelPreservesTitleCase() {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
-        val header = LayoutInflater.from(themed).inflate(R.layout.nt_drawer_header, null) as DrawerHeader
-        val countTv = header.findViewById<TextView>(R.id.drawerCount)
-        countTv.text = "26"
-        assertEquals("26", countTv.text.toString())
+        val menu = LayoutInflater.from(themed).inflate(R.layout.sheet_drawer_menu, null)
+        com.nothinglauncher.drawer.DrawerMenuSheet.bind(menu, visibleAppCount = 26)
+        assertEquals("26 apps", menu.findViewById<TextView>(R.id.menuAppCount).text.toString())
 
         val labelTv = TextView(ContextThemeWrapper(themed, R.style.Text_Label)).apply {
             text = context.getString(R.string.media_label)

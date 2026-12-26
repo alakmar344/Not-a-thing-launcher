@@ -277,13 +277,9 @@ class V23_5PipAliveTest {
         assertEquals(1f, stage.alpha, 0.01f)
 
         val header = LayoutInflater.from(themed).inflate(R.layout.nt_drawer_header, null) as DrawerHeader
-        val scrubBadge = header.findViewById<android.widget.TextView>(R.id.drawerScrubBadge)
-        assertEquals(View.GONE, scrubBadge.visibility)
-        header.showScrubLetter("K")
-        assertEquals(View.VISIBLE, scrubBadge.visibility)
-        assertEquals("K", scrubBadge.text.toString())
-        header.showScrubLetter(null)
-        assertEquals(View.GONE, scrubBadge.visibility)
+        assertNotNull(header.findViewById<View>(R.id.drawerGrabber))
+        val wave = com.nothinglauncher.drawer.DotWaveIndexView(themed)
+        assertFalse("DotWaveIndexView must rest quiet without scrubbing", wave.isScrubbingForTests())
 
         val settingsActivity = Robolectric.buildActivity(NothingSettingsActivity::class.java).setup().get()
         assertNotNull(settingsActivity.findViewById(R.id.settingsMascot))

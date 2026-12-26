@@ -136,14 +136,20 @@ class PerfAndZeroBatteryTest {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val host = AppWidgetHostView(themed)
         prefs.showSeconds = false
-        val clockRoot = ClockWidget(themed).createView(host)
-        val editorial = clockRoot.findViewById<EditorialClockView?>(R.id.clockEditorial)
-        val matrixClock = clockRoot.findViewById<DotMatrixClockView>(R.id.clock)
-        val analog = clockRoot.findViewById<AnalogDotClockView>(R.id.clockAnalog)
+        val prevFrameless = prefs.clockFrameless
+        try {
+            prefs.clockFrameless = false
+            val clockRoot = ClockWidget(themed).createView(host)
+            val editorial = clockRoot.findViewById<EditorialClockView?>(R.id.clockEditorial)
+            val matrixClock = clockRoot.findViewById<DotMatrixClockView>(R.id.clock)
+            val analog = clockRoot.findViewById<AnalogDotClockView>(R.id.clockAnalog)
 
-        editorial?.let { assertFalse(it.blinkColon) }
-        assertFalse(matrixClock.blinkColon)
-        assertFalse(analog.showSeconds)
+            editorial?.let { assertFalse(it.blinkColon) }
+            assertFalse(matrixClock.blinkColon)
+            assertFalse(analog.showSeconds)
+        } finally {
+            prefs.clockFrameless = prevFrameless
+        }
     }
 
     @Test

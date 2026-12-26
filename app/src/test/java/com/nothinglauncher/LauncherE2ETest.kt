@@ -135,21 +135,28 @@ class LauncherE2ETest {
 
     @Test
     fun testClockWidgetCreationAndBinding() {
-        val clockWidget = ClockWidget(ctx)
-        assertEquals(4, clockWidget.spanX)
-        assertEquals(2, clockWidget.spanY)
+        val prefs = NothingPrefs.get(ctx)
+        val prev = prefs.clockFrameless
+        try {
+            prefs.clockFrameless = true
+            val clockWidget = ClockWidget(ctx)
+            assertEquals(4, clockWidget.spanX)
+            assertEquals(2, clockWidget.spanY)
 
-        val host = AppWidgetHostView(ctx).also { clockWidget.onViewCreated(it) }
+            val heroHost = AppWidgetHostView(ctx).also { clockWidget.onViewCreated(it) }
+            val heroClock = heroHost.findViewById<TextView>(R.id.heroClock)
+            val heroDate = heroHost.findViewById<TextView>(R.id.heroDate)
+            assertNotNull("Frameless hero clock should exist by default", heroClock)
+            assertTrue("Hero date should include ISO week", heroDate.text.toString().contains("· W"))
 
-        val clockView = host.findViewById<DotMatrixClockView>(R.id.clock)
-        assertNotNull("Clock view should exist", clockView)
-
-        val dateView = host.findViewById<TextView>(R.id.clockDate)
-        assertNotNull("Date view should exist", dateView)
-        assertTrue("Date text should not be empty", dateView.text.isNotEmpty())
-
-        val meridiem = host.findViewById<TextView>(R.id.clockMeridiem)
-        assertNotNull("Meridiem view should exist", meridiem)
+            prefs.clockFrameless = false
+            val boxedHost = AppWidgetHostView(ctx).also { clockWidget.onViewCreated(it) }
+            assertNotNull("Boxed clock view should remain available", boxedHost.findViewById<DotMatrixClockView>(R.id.clock))
+            assertTrue(boxedHost.findViewById<TextView>(R.id.clockDate).text.isNotEmpty())
+            assertNotNull(boxedHost.findViewById<TextView>(R.id.clockMeridiem))
+        } finally {
+            prefs.clockFrameless = prev
+        }
     }
 
     @Test
@@ -199,14 +206,13 @@ class LauncherE2ETest {
     fun testDrawerHeaderInflation() {
         val header = LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, null)
         assertNotNull(header)
+        assertNotNull("Minimal grabber cue should exist", header.findViewById<View>(R.id.drawerGrabber))
 
-        val countView = header.findViewById<TextView>(R.id.drawerCount)
-        assertNotNull("Drawer count text view should exist", countView)
-        countView.text = "042"
-        assertEquals("042", countView.text.toString())
-
-        val btn = header.findViewById<View>(R.id.drawerSettings)
-        assertNotNull("Drawer settings button should exist", btn)
+        val menu = LayoutInflater.from(ctx).inflate(R.layout.sheet_drawer_menu, null)
+        com.nothinglauncher.drawer.DrawerMenuSheet.bind(menu, visibleAppCount = 42)
+        assertEquals("42 apps", menu.findViewById<TextView>(R.id.menuAppCount).text.toString())
+        assertNotNull(menu.findViewById<View>(R.id.menuHiddenVault))
+        assertNotNull(menu.findViewById<View>(R.id.menuLauncherSettings))
     }
 
     @Test
