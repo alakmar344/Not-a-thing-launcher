@@ -101,39 +101,24 @@ Never commit anything under `*/build/` (Gradle output) even though some such dir
 unfortunately already tracked in git history — `git status` before committing and leave build
 artifacts alone.
 
-## Hard rule: don't edit `.github/workflows/` from an agent session
+## GitHub workflows
 
-The credentials that push agent branches don't have GitHub's `workflow` permission, so GitHub
-**rejects the entire push** if it contains any change to a file under `.github/workflows/` —
-and because every later commit sits on top of that one, the branch can't be pushed (or turned
-into a PR) at all from then on. This has happened repeatedly.
+Agents **may** edit `.github/workflows/` directly when CI changes are needed. Before relying on
+anything the workflow does, read the live [`.github/workflows/build.yml`](.github/workflows/build.yml);
+it is the only CI there is.
 
-Put CI behaviour where the workflow already reaches it instead:
+## Docs & website policy
 
-- Hook it into a Gradle task CI already runs (`recordPaparazziDebug`, `assembleDebug`,
-  `assembleRelease`) — e.g. `finalizedBy`/`dependsOn`, the way `verifyReleaseReflection` is
-  attached to `assembleRelease` in `app/build.gradle`.
-- Logic that isn't Gradle-shaped goes in a script under `tools/` invoked from such a task.
-
-Don't create copies of workflow files anywhere else in the repo ("staged" workflows, sync
-bots, etc.). That was tried in `ci/workflows/`; nothing in it ever ran, and it buried real fixes
-where nobody would apply them. It was removed in 11.2.
-
-If something really can only be done in a workflow file, keep it to a short, exact manual edit
-that a human can paste into GitHub's web editor. List it under "Known limitation" in
-[`docs/RELEASING.md`](docs/RELEASING.md), and say in your summary that it is **not live** until
-someone applies it. Delete the entry once it has been applied.
-
-Before relying on anything the workflow does, read the live
-[`.github/workflows/build.yml`](.github/workflows/build.yml); it is the only CI there is.
-
-## Docs policy
-
+- **Product website (`docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/site-assets/`):**
+  **Update the website every time you make any change in the code** — keep the version, feature
+  descriptions, design tokens, widget list, test count, interactive preview, and
+  `docs/site-assets/*.png` screenshots (copied from updated Paparazzi goldens) in sync with the
+  current codebase in the same change.
 - `README.md` — project overview, build/signing instructions. Keep it short and current; link
   out to `docs/` for depth instead of duplicating detail.
-- `docs/ARCHITECTURE.md`, `docs/FEATURES.md`, `docs/SCREENSHOTS.md`, `docs/RELEASING.md` — must describe the
-  **current** codebase only. When you change behaviour, update these in the same change, don't
-  leave them to drift.
+- `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/FEATURES.md`, `docs/SCREENSHOTS.md`,
+  `docs/RELEASING.md` — must describe the **current** codebase only. When you change behaviour,
+  update these in the same change, don't leave them to drift.
 - `CHANGELOG.md` — add an entry under `[Unreleased]` for any user-visible fix or feature in the
   same commit/PR that makes the change. Follow the existing Keep-a-Changelog-ish style (Added /
   Changed / Fixed / Removed).

@@ -16,11 +16,11 @@
 2. **Never hand-edit `launcher3/src/config/java/com/android/launcher3/Flags.java`.** Regenerate via `tools/gen_launcher_flags.py`.
 3. **Never commit `*/build/` directories**, keystores, or `keystore.properties`.
 4. **Append only to `R.array.custom_widget_providers`** ([`nt_config.xml`](../app/src/main/res/values/nt_config.xml)) — persisted widget IDs derive from list index.
-5. **Do not edit `.github/workflows/` from agent sessions** (see [`AGENTS.md`](../AGENTS.md)).
+5. **Keep the product website in `docs/` in sync** (`index.html`, `styles.css`, `app.js`, and `site-assets/*.png`) whenever code changes (see [`AGENTS.md`](../AGENTS.md)).
 
 ## 3. Common Recipes
 
 - **New widget:** Extend `NothingWidget`, subscribe via `LauncherStateStore.subscribeSimple`, gate loops on `HomeSurfaceVisibility.isActive()` & `VisualTier.motionAllowed()`, add key to `AccentTheme.WIDGET_SURFACE_KEYS`, append class to `custom_widget_providers`, verify `assembleRelease`.
 - **New preference:** Add `K_*` in `NothingPrefs.kt`, map to narrowest `LauncherStateStore.Topic`, preserve enum ordinals for backup compatibility, wire into `exportToJson()` / `importBackup()` (vault keys go inside `BackupCrypto.VaultPayload` only).
 - **UI / resource changes:** Re-run `./gradlew recordPaparazziDebug`, visually inspect changed PNGs in `app/src/test/snapshots/images/`, and commit the updated goldens alongside your change.
-- **Docs & Changelog:** Update `CHANGELOG.md` and the concise docs in `docs/` in the same PR. Keep one logical change per commit.
+- **Docs, Website & Changelog:** Update `CHANGELOG.md`, the concise docs in `docs/`, and the product website (`docs/index.html`, `styles.css`, `app.js`, `site-assets/`) in the same PR. Keep one logical change per commit.
