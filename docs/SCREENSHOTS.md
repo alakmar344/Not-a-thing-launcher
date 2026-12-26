@@ -1,4 +1,4 @@
-# Screenshots (v27.5)
+# Screenshots (v27.6)
 
 All visual goldens are rendered directly from the real layouts via Paparazzi in [`app/src/test/snapshots/images/`](../app/src/test/snapshots/images/) and verified on every CI run.
 
@@ -6,9 +6,9 @@ All visual goldens are rendered directly from the real layouts via Paparazzi in 
 
 <p>
   <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeColor.png" width="24%" alt="Light Home (Silk, Slate Indigo, mini Pip in pill)" />
-  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeColor.png" width="24%" alt="Dark Home (Charcoal Slate, Silk)" />
-  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeMono.png" width="24%" alt="Light Home Mono" />
-  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawer.png" width="24%" alt="Dark Drawer" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_homeMono.png" width="24%" alt="Dark Home Ink (Obsidian Slate)" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawerMono.png" width="24%" alt="Dark App Drawer Ink" />
+  <img src="../app/src/test/snapshots/images/com.nothinglauncher_ScreensDarkTest_drawerGroups.png" width="24%" alt="Dark App Drawer Groups Bento Cards" />
 </p>
 
 ## Appearance, Preferences, Widgets & StandBy

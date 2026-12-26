@@ -1,13 +1,17 @@
 package com.nothinglauncher.drawer
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.widget.RelativeLayout
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.android.launcher3.Launcher
 import com.android.launcher3.allapps.AllAppsGridAdapter
 import com.android.launcher3.allapps.AlphabeticalAppsList
 import com.android.launcher3.allapps.BaseAllAppsAdapter
@@ -17,8 +21,11 @@ import com.android.launcher3.allapps.search.SearchAdapterProvider
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.util.ComponentKey
 import com.nothinglauncher.BigScreenUi
+import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.PipInteractions
+import com.nothinglauncher.R
+import com.nothinglauncher.core.LauncherStateStore
 import java.util.EnumMap
 import java.util.Locale
 import java.util.function.Predicate
@@ -26,9 +33,10 @@ import kotlin.math.abs
 
 /**
  * Custom [LauncherAllAppsContainerView] wired via `res/layout/all_apps.xml` overlay:
- * - Installs [NothingSearchAdapterProvider] for inline Command Cards, List rows, and Smart Categories
- * - Filters apps hidden in Vault cleanly across rebinds
- * - Supports instant Grid <-> Minimal List <-> Smart Categories drawer switching + Dot-Wave A-Z rail
+ * - Installs [NothingSearchAdapterProvider] for inline Command Cards, themed List rows, and Smart Categories
+ * - Paints rounded tonal bento card wells behind each Category group ([CategoryCardDecoration])
+ * - Filters Vault-hidden apps cleanly across rebinds and keeps icons synced with `Topic.ICONS`/`LABELS`
+ * - Supports instant Grid <-> List <-> Groups switching + refined Dot-Wave A-Z rail
  */
 class NothingAllAppsContainerView @JvmOverloads constructor(
     context: Context,
@@ -52,6 +60,86 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 other.collapsed == collapsed
     }
 
+    /**
+     * Draws calm rounded tonal card wells behind each category group (header + its icon rows)
+     * in `CATEGORIES` mode so Smart Drawer matches the iOS App Library / Nothing OS 3.0 card aesthetic.
+     */
+    private inner class CategoryCardDecoration : RecyclerView.ItemDecoration() {
+        private val density = context.resources.displayMetrics.density
+        private val insetX = 12f * density
+        private val bottomPad = 10f * density
+        private val groupGap = (12f * density).toInt()
+        private val cornerR = 24f * density
+        private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (0.6f * density).coerceAtLeast(1f)
+        }
+        private val cardRect = RectF()
+
+        override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
+            if (isSearching || prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
+            val pos = parent.getChildAdapterPosition(view)
+            val adapter = parent.adapter ?: return
+            if (pos > 0 && pos < adapter.itemCount && adapter.getItemViewType(pos) == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY) {
+                outRect.top = groupGap
+            }
+        }
+
+        override fun onDraw(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+            if (isSearching || prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
+            val adapter = parent.adapter ?: return
+            val count = parent.childCount
+            if (count == 0) return
+
+            val isNight = LiquidGlassDrawable.isNight(context)
+            fillPaint.color = ContextCompat.getColor(context, R.color.surface)
+            rimPaint.color = if (isNight) 0x16FFFFFF else 0x101A1E28
+
+            val left = insetX
+            val right = parent.width - insetX
+            if (right <= left) return
+
+            var groupTop = Float.NaN
+            var groupBottom = Float.NaN
+            var hasOpenGroup = false
+
+            fun flush() {
+                if (!hasOpenGroup || groupTop.isNaN() || groupBottom.isNaN()) return
+                cardRect.set(left, groupTop, right, groupBottom + bottomPad)
+                canvas.drawRoundRect(cardRect, cornerR, cornerR, fillPaint)
+                canvas.drawRoundRect(cardRect, cornerR, cornerR, rimPaint)
+                hasOpenGroup = false
+                groupTop = Float.NaN
+                groupBottom = Float.NaN
+            }
+
+            for (i in 0 until count) {
+                val child = parent.getChildAt(i)
+                val pos = parent.getChildAdapterPosition(child)
+                if (pos == RecyclerView.NO_POSITION || pos >= adapter.itemCount) continue
+                val viewType = adapter.getItemViewType(pos)
+                val top = child.top.toFloat() + child.translationY
+                val bot = child.bottom.toFloat() + child.translationY
+
+                if (viewType == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY) {
+                    flush()
+                    hasOpenGroup = true
+                    groupTop = top
+                    groupBottom = bot
+                } else if (viewType == BaseAllAppsAdapter.VIEW_TYPE_ICON) {
+                    if (!hasOpenGroup) {
+                        // Group started above the viewport; anchor smoothly off the top edge.
+                        hasOpenGroup = true
+                        groupTop = minOf(top - cornerR, -cornerR)
+                    }
+                    groupBottom = maxOf(groupBottom, bot)
+                }
+            }
+            flush()
+        }
+    }
+
     private val prefs: NothingPrefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(context) }
     private val collapsedBuckets = HashSet<String>()
     private var mainAppsList: AlphabeticalAppsList? = null
@@ -63,6 +151,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var observedWorkAdapter: AllAppsGridAdapter? = null
     private var applyingCategories = false
     private var dotWaveIndex: DotWaveIndexView? = null
+    private var stateSub: LauncherStateStore.Subscription? = null
+    private val categoryCardDecoration by lazy(LazyThreadSafetyMode.NONE) { CategoryCardDecoration() }
     private val hookedRvs = java.util.Collections.newSetFromMap(java.util.WeakHashMap<RecyclerView, Boolean>())
     private val pipScrollListener = object : RecyclerView.OnScrollListener() {
         private var wasDragging = false
@@ -233,15 +323,32 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         }
         applyHiddenFilter()
         updateDotWaveVisibility()
+        applyBalancedRecyclerPadding()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         ensureObserverAttached()
+        stateSub?.unsubscribe()
+        stateSub = LauncherStateStore.subscribe(
+            LauncherStateStore.Topic.ICONS,
+            LauncherStateStore.Topic.LABELS,
+            LauncherStateStore.Topic.THEME,
+            LauncherStateStore.Topic.ACCENT
+        ) {
+            post {
+                if (isAttachedToWindow) {
+                    safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
+                    safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
+                }
+            }
+        }
     }
 
     override fun onDetachedFromWindow() {
         removeCallbacks(categorySyncObserver.schedule)
+        stateSub?.unsubscribe()
+        stateSub = null
         observedMainAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
         observedMainAdapter = null
         observedWorkAdapter?.unregisterAdapterDataObserver(categorySyncObserver)
@@ -269,18 +376,18 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private fun ensureDotWaveAttached() {
         if (dotWaveIndex != null) return
         val d = resources.displayMetrics.density
-        val headerId = com.nothinglauncher.R.id.all_apps_header
+        val headerId = R.id.all_apps_header
         val lp = RelativeLayout.LayoutParams(
-            (98 * d).toInt(),
+            (92 * d).toInt(),
             RelativeLayout.LayoutParams.MATCH_PARENT
         ).apply {
             addRule(RelativeLayout.ALIGN_PARENT_END)
             addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
             if (findViewById<View?>(headerId) != null) {
                 addRule(RelativeLayout.ALIGN_TOP, headerId)
-                topMargin = (12 * d).toInt()
+                topMargin = (14 * d).toInt()
             } else {
-                topMargin = (124 * d).toInt()
+                topMargin = (180 * d).toInt()
             }
             bottomMargin = (36 * d).toInt()
         }
@@ -288,7 +395,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             layoutParams = lp
             onLetterSelected = { letter -> scrollToLetter(letter) }
             onScrubStateChanged = { letter ->
-                val headerContainer = findViewById<android.view.ViewGroup?>(com.nothinglauncher.R.id.all_apps_header)
+                val headerContainer = findViewById<android.view.ViewGroup?>(R.id.all_apps_header)
                 val header = (headerContainer as? DrawerHeader)
                     ?: headerContainer?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { g.getChildAt(it) as? DrawerHeader } }
                     ?: (0 until childCount).firstNotNullOfOrNull { getChildAt(it) as? DrawerHeader }
@@ -304,9 +411,37 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val wave = dotWaveIndex ?: return
         val showWave = !isSearching && prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES
         wave.visibility = if (showWave) View.VISIBLE else View.GONE
-        findViewById<View?>(com.nothinglauncher.R.id.fast_scroller)?.visibility =
+        findViewById<View?>(R.id.fast_scroller)?.visibility =
             if (showWave) View.GONE else View.VISIBLE
         if (showWave) wave.bringToFront()
+    }
+
+    private fun applyBalancedRecyclerPadding() {
+        val d = resources.displayMetrics.density
+        val mode = prefs.drawerLayoutMode
+        val startPx: Int
+        val endPx: Int
+        when (mode) {
+            NothingPrefs.DrawerLayoutMode.LIST -> {
+                startPx = 0
+                endPx = 0
+            }
+            NothingPrefs.DrawerLayoutMode.CATEGORIES -> {
+                startPx = (16 * d).toInt()
+                endPx = (16 * d).toInt()
+            }
+            NothingPrefs.DrawerLayoutMode.GRID -> {
+                startPx = (14 * d).toInt()
+                endPx = (28 * d).toInt()
+            }
+        }
+        fun pad(rv: RecyclerView?) {
+            rv ?: return
+            rv.setPaddingRelative(startPx, rv.paddingTop.coerceAtLeast((8 * d).toInt()), endPx, rv.paddingBottom.coerceAtLeast((36 * d).toInt()))
+            rv.invalidateItemDecorations()
+        }
+        pad(findViewById(com.android.launcher3.R.id.apps_list_view))
+        pad(findViewById(com.android.launcher3.R.id.apps_list_view_work))
     }
 
     private fun scrollToLetter(letter: String) {
@@ -346,6 +481,9 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             if (highTier) rv.setItemViewCacheSize(16)
             if (hookedRvs.add(rv)) {
                 rv.addOnScrollListener(pipScrollListener)
+                if (rv.id == com.android.launcher3.R.id.apps_list_view || rv.id == com.android.launcher3.R.id.apps_list_view_work) {
+                    rv.addItemDecoration(categoryCardDecoration)
+                }
             }
         }
         tuneRv(findViewById<RecyclerView?>(com.android.launcher3.R.id.apps_list_view))
@@ -361,6 +499,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             searchAppsList = srv.apps as? AlphabeticalAppsList
         }
         applyHiddenFilter()
+        applyBalancedRecyclerPadding()
         updateDotWaveVisibility()
     }
 
@@ -413,6 +552,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
             safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
         }
+        applyBalancedRecyclerPadding()
         updateDotWaveVisibility()
     }
 

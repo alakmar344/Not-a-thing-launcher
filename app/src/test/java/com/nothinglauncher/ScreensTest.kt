@@ -132,7 +132,7 @@ abstract class ScreensTest(private val night: Boolean) {
         column.addView(row(apps.drop(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
         column.addView(View(ctx), LinearLayout.LayoutParams(MATCH, 0, 1f))
         val dock = row(apps.takeLast(4), style, labels = false).apply {
-            background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(26).toFloat())
+            background = LiquidGlassDrawable.forDock(ctx, LiquidGlassDrawable.isNight(ctx), dp(28).toFloat())
             setPadding(dp(8), dp(10), dp(8), dp(10))
         }
         column.addView(
@@ -194,33 +194,46 @@ abstract class ScreensTest(private val night: Boolean) {
         paparazzi.snapshot(home)
     }
 
-    @Test
-    fun drawer() {
+    private fun drawerHeaderView(mode: NothingPrefs.DrawerLayoutMode, showScrub: Boolean = true): View {
+        NothingPrefs.get(ctx).drawerLayoutMode = mode
+        val header = LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, null)
+        header.findViewById<TextView>(R.id.drawerCount).text = "26"
+        (header as? com.nothinglauncher.drawer.DrawerHeader)?.apply {
+            showScrubLetter(if (showScrub) "M" else null)
+            bindModeTabs()
+        }
+        return header
+    }
+
+    private fun drawerSearchView(): View = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = LiquidGlassDrawable.forPill(ctx, radiusPx = 25f * density)
+        setPadding(dp(18), 0, dp(18), 0)
+        addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_search_sm)
+        }, LinearLayout.LayoutParams(dp(18), dp(18)))
+        addView(TextView(ctx).apply {
+            text = ctx.getString(R.string.nt_drawer_search_apps_hint)
+            setTextColor(color(R.color.text_tertiary))
+            textSize = 15.5f
+            setPadding(dp(12), 0, 0, 0)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun renderDrawerGrid(style: NothingPrefs.IconStyle): View {
         val stage = FrameLayout(ctx).apply {
             background = DotGridDrawable.forTier(ctx)
         }
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(24), 0, 0)
+            setPadding(0, dp(22), 0, 0)
         }
-        val header = LayoutInflater.from(ctx).inflate(R.layout.nt_drawer_header, column, false)
-        header.findViewById<TextView>(R.id.drawerCount).text = "26"
-        (header as? com.nothinglauncher.drawer.DrawerHeader)?.showScrubLetter("M")
-        header.findViewById<View>(R.id.drawerModeChip).background = LiquidGlassDrawable.forPill(ctx, radiusPx = 16f * density)
-        header.findViewById<View>(R.id.drawerVault).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)
-        header.findViewById<View>(R.id.drawerSettings).background = LiquidGlassDrawable.forIconDisc(ctx, radiusPx = 18f * density)
-        column.addView(header, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
-        column.addView(TextView(ctx).apply {
-            background = LiquidGlassDrawable.forPill(ctx)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), 0, dp(20), 0)
-            text = ctx.getString(R.string.nt_drawer_search_clean_hint)
-            setTextColor(color(R.color.text_secondary))
-            textSize = 15f
-        }, LinearLayout.LayoutParams(MATCH, dp(48)).apply { setMargins(dp(20), dp(4), dp(20), dp(24)) })
-        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(36), 0) }
-        grid.addView(row(apps.take(4), NothingPrefs.IconStyle.COLOR))
-        grid.addView(row(apps.drop(4), NothingPrefs.IconStyle.COLOR), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
+        column.addView(drawerHeaderView(NothingPrefs.DrawerLayoutMode.GRID, showScrub = true), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
+        column.addView(drawerSearchView(), LinearLayout.LayoutParams(MATCH, dp(50)).apply { setMargins(dp(20), dp(2), dp(20), dp(20)) })
+        val grid = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), 0, dp(28), 0) }
+        grid.addView(row(apps.take(4), style))
+        grid.addView(row(apps.drop(4), style), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(20) })
         column.addView(grid)
         stage.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
         val wave = com.nothinglauncher.drawer.DotWaveIndexView(ctx).apply {
@@ -229,11 +242,58 @@ abstract class ScreensTest(private val night: Boolean) {
         stage.addView(
             wave,
             FrameLayout.LayoutParams(dp(56), MATCH, Gravity.END).apply {
-                topMargin = dp(140)
+                topMargin = dp(200)
                 bottomMargin = dp(40)
             }
         )
-        paparazzi.snapshot(stage)
+        return stage
+    }
+
+    @Test
+    fun drawer() = paparazzi.snapshot(renderDrawerGrid(NothingPrefs.IconStyle.COLOR))
+
+    @Test
+    fun drawerMono() = paparazzi.snapshot(renderDrawerGrid(NothingPrefs.IconStyle.MONO))
+
+    @Test
+    fun drawerGroups() {
+        val prefs = NothingPrefs.get(ctx)
+        val prevMode = prefs.drawerLayoutMode
+        try {
+            val stage = FrameLayout(ctx).apply {
+                background = DotGridDrawable.forTier(ctx)
+            }
+            val column = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(22), 0, 0)
+            }
+            column.addView(drawerHeaderView(NothingPrefs.DrawerLayoutMode.CATEGORIES, showScrub = false), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT))
+            column.addView(drawerSearchView(), LinearLayout.LayoutParams(MATCH, dp(50)).apply { setMargins(dp(20), dp(2), dp(20), dp(18)) })
+
+            fun groupCard(title: String, count: String, items: List<Triple<String, Int, Int>>): View =
+                LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = LiquidGlassDrawable.forCard(ctx, radiusPx = dp(24).toFloat())
+                    setPadding(dp(4), dp(2), dp(4), dp(14))
+                    val hdr = LayoutInflater.from(ctx).inflate(R.layout.item_drawer_category, this, false)
+                    AccentTheme.tintDot(hdr.findViewById(R.id.catDot), ctx)
+                    hdr.findViewById<TextView>(R.id.catTitle).text = title
+                    hdr.findViewById<TextView>(R.id.catCount).text = count
+                    addView(hdr)
+                    addView(row(items, NothingPrefs.IconStyle.MONO), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        topMargin = dp(6)
+                        leftMargin = dp(8)
+                        rightMargin = dp(8)
+                    })
+                }
+
+            column.addView(groupCard(ctx.getString(R.string.nt_cat_media), "4", apps.take(4)), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(12)) })
+            column.addView(groupCard(ctx.getString(R.string.nt_cat_utils), "4", apps.drop(4)), LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { setMargins(dp(16), 0, dp(16), dp(12)) })
+            stage.addView(column, FrameLayout.LayoutParams(MATCH, MATCH))
+            paparazzi.snapshot(stage)
+        } finally {
+            prefs.drawerLayoutMode = prevMode
+        }
     }
 
     @Test

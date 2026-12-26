@@ -4,17 +4,17 @@
     android:layout_height="wrap_content"
     android:layout_marginStart="16dp"
     android:layout_marginEnd="16dp"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
     android:background="@drawable/bg_tile_dark"
     android:clickable="true"
     android:focusable="true"
     android:foreground="@drawable/fg_ripple_tile"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="12dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="12dp">
+    android:paddingStart="16dp"
+    android:paddingTop="13dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="13dp">
 
     <TextView
         android:id="@+id/cmdBadge"
@@ -22,18 +22,19 @@
         android:layout_width="wrap_content"
         android:layout_height="26dp"
         android:background="@drawable/bg_pill_white"
-        android:fontFamily="@font/plus_jakarta_medium"
+        android:fontFamily="@font/plus_jakarta_semibold"
         android:gravity="center"
-        android:minWidth="34dp"
+        android:includeFontPadding="false"
+        android:minWidth="36dp"
         android:paddingStart="10dp"
         android:paddingEnd="10dp"
         android:textColor="@color/pill_active_text"
-        android:textSize="11sp" />
+        android:textSize="10.5sp" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -45,7 +46,7 @@
             android:ellipsize="end"
             android:fontFamily="@font/plus_jakarta_medium"
             android:maxLines="1"
-            android:textSize="15sp" />
+            android:textSize="15.5sp" />
 
         <TextView
             android:id="@+id/cmdSubtitle"
@@ -56,7 +57,7 @@
             android:ellipsize="end"
             android:fontFamily="@font/plus_jakarta"
             android:maxLines="1"
-            android:textSize="12sp" />
+            android:textSize="12.5sp" />
     </LinearLayout>
 
     <View

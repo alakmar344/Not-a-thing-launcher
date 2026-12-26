@@ -128,7 +128,7 @@ object SetupPosterRenderer {
             letterSpacing = 0.04f
             color = textSecondary
         }
-        canvas.drawText("Not a Thing · v27.5", 122f, 101f, brandPaint)
+        canvas.drawText("Not a Thing · v27.6", 122f, 101f, brandPaint)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = groteskMed

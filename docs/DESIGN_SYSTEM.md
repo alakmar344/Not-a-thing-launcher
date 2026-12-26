@@ -1,30 +1,30 @@
-# Design System — Warm Executive Stationery (v27.5)
+# Design System — Warm Executive Stationery (v27.6)
 
-**Not a Thing Launcher v27.5** trades heavy borders and dark-terminal styling for **Warm Executive Stationery**: warm porcelain paper in light mode, deep charcoal slate in dark mode, muted **Slate Indigo** default accents, hairline-free tonal cards, crisp `Plus Jakarta Sans` typography, and a quiet dot-matrix signature for time and telemetry.
+**Not a Thing Launcher v27.6** trades heavy borders and dark-terminal styling for **Warm Executive Stationery**: warm porcelain paper in light mode, deep obsidian slate in dark mode, muted **Slate Indigo** default accents, subtle satin tonal cards, crisp `Plus Jakarta Sans` typography, unified G2-squircle icon theming across Home and App Drawer, and a quiet dot-matrix signature for time and telemetry.
 
 ---
 
 ## 1. Color Tokens (`nt_ported.xml`)
 
-Defined in [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (Light / Porcelain) and [`values-night/nt_ported.xml`](../app/src/main/res/values-night/nt_ported.xml) (Dark / Charcoal Slate).
+Defined in [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (Light / Porcelain) and [`values-night/nt_ported.xml`](../app/src/main/res/values-night/nt_ported.xml) (Dark / Obsidian Slate).
 
-| Token | Light (Porcelain) | Dark (Charcoal Slate) | Purpose |
+| Token | Light (Porcelain) | Dark (Obsidian Slate) | Purpose |
 | :--- | :--- | :--- | :--- |
-| `nothing_bg` | `#F6F5F1` | `#101216` | Default **Silk** canvas |
-| `surface` | `#FFFFFF` | `#181B22` | Borderless tonal cards & widgets |
-| `surface_dark` | `#161920` | `#14171D` | High-contrast instrument tiles |
-| `surface_raised` | `#ECEAE4` | `#222630` | Control wells & tracks |
-| `surface_frosted` | `#EBFDFDFB` | `#E61D212A` | Dock & search pill translucent glass |
-| `surface_sheet` | `#FAFAF9F6` | `#FA161920` | Bottom sheets & folders |
-| `hairline_glass` | `#0E1A1E28` | `#12FFFFFF` | Whisper-thin optical rim |
-| `dot_on` / `dot_off` | `#1B1F28` / `#DDDAD2` | `#F1F0EB` / `#2B303B` | Active / unlit LED dots |
+| `nothing_bg` | `#F3F2ED` | `#0D0F13` | Default **Silk** canvas |
+| `surface` | `#FFFFFF` | `#171B23` | Elevated tonal cards, widgets & category wells |
+| `surface_dark` | `#161920` | `#141820` | High-contrast instrument tiles |
+| `surface_raised` | `#ECEAE3` | `#222732` | Control wells & badge pills |
+| `surface_frosted` | `#F5FFFFFF` | `#E81D212B` | Dock & search pill translucent glass |
+| `surface_sheet` | `#FCFCFA` | `#FA151820` | Bottom sheets & folders |
+| `hairline_glass` | `#141A1E28` | `#18FFFFFF` | Crisp optical rim (`0.6dp`) |
+| `dot_on` / `dot_off` | `#1E222B` / `#E1DFD8` | `#F1F0EB` / `#2B303B` | Active / unlit LED dots |
 | `accent_brand` | `#4A5E82` | `#7E96C2` | Default **Slate Indigo** accent |
 | `nothing_red` | `#B8534E` | `#C96864` | Destructive / alert indicator |
-| `text_primary` | `#1B1F28` | `#F1F0EB` | Headings & primary copy |
-| `text_secondary` | `#525763` | `#A6ACB9` | Labels & secondary metadata |
-| `text_tertiary` | `#6D727E` | `#7F8696` | Quiet captions & resting rail |
-| `segmented_thumb_bg` | `#FFFFFF` | `#2D333F` | Floating active pill inside track |
-| `segmented_track_bg` | `#ECEAE4` | `#14171D` | Borderless segmented capsule track |
+| `text_primary` | `#1B1F28` | `#F3F2EE` | Headings & primary copy |
+| `text_secondary` | `#545A68` | `#A6ACB9` | Labels & secondary metadata |
+| `text_tertiary` | `#6E7482` | `#808898` | Quiet captions & resting rail |
+| `segmented_thumb_bg` | `#FFFFFF` | `#2C323F` | Floating active pill inside track |
+| `segmented_track_bg` | `#E8E6DF` | `#161A22` | Borderless segmented capsule track |
 
 ---
 
@@ -46,16 +46,15 @@ Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for back
 ## 3. Surfaces, Materials & Geometry
 
 - **Default Backdrop:** Smooth **Silk** (`Background.SILK`) with zero dot-grid noise and soft ambient glow. Dot **Grid**, flat **Black**, and system **Wallpaper** remain available under **Customize**.
-- **Optical Surfaces:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) uses satin vertical elevation with softened top sheen, `0.45–0.55dp` rims, and optional G2 squircle geometry for folder wells (`NothingFolderIcon`). [`DotGridDrawable`](../app/src/main/java/com/nothinglauncher/DotGridDrawable.kt) keeps a bounded `BitmapShader` tile cache (16 tiles max).
+- **Optical Surfaces:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) uses satin vertical elevation with softened top sheen, `0.55dp` rims, optional focus `accentStrokeColor` (active drawer search capsule), and G2 squircle geometry for folder wells (`NothingFolderIcon`). [`DotGridDrawable`](../app/src/main/java/com/nothinglauncher/DotGridDrawable.kt) keeps a bounded `BitmapShader` tile cache (16 tiles max).
 - **One-Tap Themes (Appearance sheet):** `Obsidian`, `Alabaster`, `Monolith`, and `Crystal` — all previewed with consistent `10:09` miniature cards and a `1.6dp` Slate Indigo ring on selection.
 - **Per-Widget Surface Keys:** All 18 keys in `AccentTheme.WIDGET_SURFACE_KEYS` accept `DEFAULT`, `DARK`, `PAPER`, or `GLASS` (or atomic `SurfacePreset` batches).
-- **Unified StandBy / Desk HUD:** `deskBatteryCard` uses unified `bg_tile_dark` with `dot_on`/`dot_off`/`accent_brand` paints rather than a harsh bright-ivory card inside dark slate mode.
-- **Typography & Radii:** `Plus Jakarta Sans` throughout (including `values-v33/nt_themes.xml`); `DotFont` / `DotMatrixView` reserved for clock/date/telemetry instrumentation; `card_radius = 22dp`, `tile_radius = 24dp`.
+- **Typography & Radii:** `Plus Jakarta Sans` throughout (`plus_jakarta_medium` for hero Editorial Clock & Weather numerals, `plus_jakarta_semibold` for Battery dial, Drawer masthead, and card titles); `DotFont` / `DotMatrixView` reserved for clock/date/telemetry instrumentation; `card_radius = 24dp`, `tile_radius = 26dp`, dock capsule `28dp`.
 
 ---
 
-## 4. Icons & Pip Presence
+## 4. Icons, Drawer & Pip Presence
 
-- **Icon Factory (`IconFactory` + `OpticalShapes`):** Analytic G2-continuous `SQUIRCLE` (`cornerRatio = 0.24`, `smoothing = 0.62`, exact cubic Bézier shoulders + circular arc — shared with folder wells, `DotWaveIndexView`, and `SetupPosterRenderer`) or classic `CIRCLE` across **Pure** (`COLOR`), **Ink** (`MONO`), **Glass** (`GLASS`), and **Matrix** (`DOTS`). Housings use calm matte ceramic fills (`#20242D→#171A22` dark, `#FFFFFF→#F5F3EE` light) with a single whisper-subtle hairline rim and soft top sheen.
+- **Unified Icon Factory (`IconFactory` + `OpticalShapes` + `NothingBubbleTextView`):** Analytic G2-continuous `SQUIRCLE` (`cornerRatio = 0.24`, `smoothing = 0.62`) or classic `CIRCLE` across **Pure** (`COLOR`), **Ink** (`MONO`), **Glass** (`GLASS`), and **Matrix** (`DOTS`). Applied identically across Home, Dock, Folders, Drawer Grid, List, Groups, Recents, Prediction Row, and Search Results via `NothingBubbleTextView` (`shouldUseTheme() = true`) and `NothingIconLogic.drawableForInfo()`. Synthetic `BaseIconFactory` legacy wrappers are unwrapped before rendering so legacy icons share identical scale and satin optical rims.
+- **App Drawer Hierarchy:** Centered sheet grabber, bold `Apps` title + tabular count badge + paired `38dp` utility discs (`Vault`, `Preferences`), visible 3-way segmented mode bar (`Grid · List · Groups`), elevated `50dp` search capsule with leading `ic_search_sm` glyph and accent focus ring, uniform themed Recents tray, rounded Bento category cards (`CategoryCardDecoration`), vertical fading scroll edges, and a quiet hairline-groove right-edge `DotWaveIndexView`.
 - **Default Pip Presence:** **`PILL`** — a calm `28dp` Pip sits inside the left edge of the bottom Search Pill so it never overlaps workspace icon labels. Users can switch to **`STAGE`** (draggable `68dp` Home companion), **`WIDGET_ONLY`**, or turn Pip completely off.
-- **Progressive Customization:** Primary actions lead; **Customize** sits cleanly at the bottom of the **Appearance** sheet and **Customization** sits after essentials (`Home`, `Modes & Mindful Flow`, `StandBy/Privacy`, `Battery`, `Permissions`) inside **Preferences**.

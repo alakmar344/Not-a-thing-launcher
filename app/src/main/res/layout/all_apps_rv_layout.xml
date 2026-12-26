@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.android.launcher3.allapps.AllAppsRecyclerView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/apps_list_view"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:descendantFocusability="afterDescendants"
+    android:fadingEdgeLength="22dp"
+    android:focusable="true"
+    android:overScrollMode="ifContentScrolls"
+    android:paddingStart="14dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="28dp"
+    android:paddingBottom="40dp"
+    android:requiresFadingEdge="vertical" />

@@ -8,17 +8,16 @@
     android:contentDescription="@string/nt_search_hint_clean"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
+    android:paddingStart="15dp"
     android:paddingEnd="8dp">
 
     <ImageView
         android:id="@+id/pillSearchIcon"
         android:layout_width="18dp"
         android:layout_height="18dp"
-        android:layout_marginStart="4dp"
+        android:layout_marginStart="3dp"
         android:importantForAccessibility="no"
-        android:src="@drawable/ic_search"
-        android:tint="@color/text_secondary"
+        android:src="@drawable/ic_search_sm"
         android:visibility="gone" />
 
     <com.nothinglauncher.MascotView
@@ -32,15 +31,15 @@
     <TextView
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="11dp"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="@font/plus_jakarta"
+        android:fontFamily="@font/plus_jakarta_medium"
         android:importantForAccessibility="no"
         android:maxLines="1"
-        android:text="@string/nt_search_hint_clean"
+        android:text="@string/nt_drawer_search_clean_hint"
         android:textColor="@color/text_secondary"
-        android:textSize="15sp" />
+        android:textSize="14.5sp" />
 
     <View
         android:id="@+id/pillAccentDot"

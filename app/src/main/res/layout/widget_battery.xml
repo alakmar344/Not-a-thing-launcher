@@ -1,26 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_tile_dark"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="@drawable/fg_ripple_tile">
+    android:foreground="@drawable/fg_ripple_tile"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/tile_padding"
+    android:paddingTop="15dp"
+    android:paddingEnd="@dimen/tile_padding"
+    android:paddingBottom="12dp">
+
+    <!-- Matching eyebrow baseline with Calendar tile right beside it -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="22dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/batteryLabel"
+            style="@style/Text.Label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:maxLines="1"
+            android:text="@string/battery"
+            android:textColor="@color/text_secondary"
+            android:textSize="12.5sp" />
+
+        <ImageView
+            android:id="@+id/chargingBolt"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_bolt"
+            android:tint="@color/accent_brand"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <com.nothinglauncher.BatteryDotsView
         android:id="@+id/battery"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:padding="14dp" />
-
-    <ImageView
-        android:id="@+id/chargingBolt"
-        android:layout_width="14dp"
-        android:layout_height="14dp"
-        android:layout_gravity="top|end"
-        android:layout_margin="18dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/ic_bolt"
-        android:tint="@color/text_primary"
-        android:visibility="gone" />
-</FrameLayout>
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1"
+        android:padding="4dp" />
+</LinearLayout>

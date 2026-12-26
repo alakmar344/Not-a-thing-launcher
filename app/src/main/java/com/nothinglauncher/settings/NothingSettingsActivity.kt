@@ -810,7 +810,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 postureText()
             )
             statusRefreshers += { postureRow.rowSubtitle.text = postureText() }
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "27.5" }))
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "27.6" }))
         }
         refreshAll()
     }

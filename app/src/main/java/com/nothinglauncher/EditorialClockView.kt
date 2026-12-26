@@ -72,17 +72,17 @@ class EditorialClockView @JvmOverloads constructor(
     private val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textColor
         typeface = try {
-            ResourcesCompat.getFont(context, R.font.plus_jakarta_regular)
+            ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
         } catch (_: Exception) {
             null
         }
         fontFeatureSettings = "tnum"
-        letterSpacing = -0.025f
+        letterSpacing = -0.04f
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentColor }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = accentColor
-        alpha = 0x1A
+        alpha = 0x22
     }
 
     private var cal: Calendar = Calendar.getInstance()
@@ -158,13 +158,13 @@ class EditorialClockView @JvmOverloads constructor(
         val h = (height - paddingTop - paddingBottom).toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val textSize = min(h * 0.88f, w * 0.32f).coerceAtLeast(30f * density)
+        val textSize = min(h * 0.90f, w * 0.35f).coerceAtLeast(32f * density)
         digitPaint.textSize = textSize
 
         val hw = digitPaint.measureText(hourStr)
         val mw = digitPaint.measureText(minStr)
-        val dotR = (textSize * 0.052f).coerceIn(2.1f * density, 4.0f * density)
-        val colonGap = textSize * 0.25f
+        val dotR = (textSize * 0.056f).coerceIn(2.4f * density, 4.6f * density)
+        val colonGap = textSize * 0.24f
         val totalW = hw + colonGap + mw
 
         val startX = paddingLeft + ((w - totalW) * 0.5f).coerceAtLeast(0f)
@@ -176,12 +176,12 @@ class EditorialClockView @JvmOverloads constructor(
         val visualCenterY = baselineY + (digitPaint.ascent() + digitPaint.descent()) * 0.5f
         val sepY = textSize * 0.145f
         if (colonVisible) {
-            glowPaint.alpha = 44
-            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 1.9f, glowPaint)
-            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 1.9f, glowPaint)
-            dotPaint.alpha = 240
+            glowPaint.alpha = 52
+            canvas.drawCircle(colonCx, visualCenterY - sepY, dotR * 2.0f, glowPaint)
+            canvas.drawCircle(colonCx, visualCenterY + sepY, dotR * 2.0f, glowPaint)
+            dotPaint.alpha = 248
         } else {
-            dotPaint.alpha = 0x52
+            dotPaint.alpha = 0x56
         }
         canvas.drawCircle(colonCx, visualCenterY - sepY, dotR, dotPaint)
         canvas.drawCircle(colonCx, visualCenterY + sepY, dotR, dotPaint)

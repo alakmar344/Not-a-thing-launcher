@@ -42,7 +42,7 @@ class WeatherDotsView @JvmOverloads constructor(
     }
     private val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.dot_on)
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_light) } catch (_: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
         fontFeatureSettings = "tnum"
         letterSpacing = -0.045f
     }

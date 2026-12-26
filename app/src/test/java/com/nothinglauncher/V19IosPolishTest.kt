@@ -93,8 +93,8 @@ class V19IosPolishTest {
     fun editorialClockHidesEyebrowAndRulerWhileBatteryMatchesCohesiveSurface() {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val clockRoot = ClockWidget(themed).createView(AppWidgetHostView(themed))
-        assertEquals(View.INVISIBLE, clockRoot.findViewById<View>(R.id.clockLabel).visibility)
-        assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.liveDot).visibility)
+        assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.clockLabel).visibility)
+        assertEquals(View.VISIBLE, clockRoot.findViewById<View>(R.id.liveDot).visibility)
         assertEquals(View.GONE, clockRoot.findViewById<View>(R.id.secondsTicker).visibility)
 
         val batCalRoot = BatteryCalendarWidget(themed).createView(AppWidgetHostView(themed))

@@ -20,6 +20,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import androidx.collection.LruCache
 import com.nothinglauncher.perf.VisualTier
@@ -45,8 +46,8 @@ object IconFactory {
     private const val GLYPH_COLOR_DARK = 0xFFECEBE6.toInt()
     private const val DOT_OFF_DARK = 0xFF343946.toInt()
 
-    private const val DISC_COLOR_LIGHT = 0xFFFFFFFF.toInt()
-    private const val DISC_COLOR_LIGHT_BOT = 0xFFF5F3EE.toInt()
+    private const val DISC_COLOR_LIGHT = 0xFFFCFBF8.toInt()
+    private const val DISC_COLOR_LIGHT_BOT = 0xFFEFEDE6.toInt()
     private const val GLYPH_COLOR_LIGHT = 0xFF1F222A.toInt()
     private const val DOT_OFF_LIGHT = 0xFFD5D2C9.toInt()
 
@@ -233,6 +234,26 @@ object IconFactory {
         return if (!cached.isRecycled) BitmapDrawable(resources, cached) else null
     }
 
+    /**
+     * Unwraps synthetic [AdaptiveIconDrawable] wrappers created by AOSP's
+     * `BaseIconFactory.wrapToAdaptiveIcon()` (`ColorDrawable(WHITE)` + `InsetDrawable`) so legacy
+     * raster icons render with identical scale, optical framing, and stencil extraction as native
+     * adaptive icons instead of showing white margins or double-shrunk glyphs.
+     */
+    internal fun unwrapSyntheticAdaptive(source: Drawable): Drawable {
+        if (source !is AdaptiveIconDrawable) return source
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && source.monochrome != null) {
+            return source
+        }
+        val bg = source.background
+        val fg = source.foreground
+        if (bg is ColorDrawable && bg.color == Color.WHITE && fg is InsetDrawable) {
+            val inner = fg.drawable
+            if (inner != null) return inner
+        }
+        return source
+    }
+
     fun render(
         resources: Resources,
         source: Drawable,
@@ -249,14 +270,15 @@ object IconFactory {
                 return BitmapDrawable(resources, cached)
             }
         }
-        val layers = if (source is AdaptiveIconDrawable) {
+        val normalized = unwrapSyntheticAdaptive(source)
+        val layers = if (normalized is AdaptiveIconDrawable) {
             Layers(
-                source.background,
-                source.foreground,
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) source.monochrome else null
+                normalized.background,
+                normalized.foreground,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) normalized.monochrome else null
             )
         } else null
-        val drawable = renderInternal(resources, source, layers, style, shape, sizePx, isLight)
+        val drawable = renderInternal(resources, normalized, layers, style, shape, sizePx, isLight)
         if (fullKey != null && drawable is BitmapDrawable && drawable.bitmap != null) {
             iconCache.put(fullKey, drawable.bitmap)
         }
@@ -321,9 +343,9 @@ object IconFactory {
         val sizeF = size.toFloat()
         val strokeW = (size / 112f).coerceAtLeast(1f)
         val colors = if (isLight) {
-            intArrayOf(0x1EFFFFFF, 0x0E1A1E28, 0x161A1E28)
+            intArrayOf(0x28FFFFFF, 0x1A1A1E28, 0x241A1E28)
         } else {
-            intArrayOf(0x1EFFFFFF, 0x0CFFFFFF, 0x05FFFFFF)
+            intArrayOf(0x24FFFFFF, 0x10FFFFFF, 0x07FFFFFF)
         }
         s.paintGlassRim.strokeWidth = strokeW
         s.paintGlassRim.shader = LinearGradient(
@@ -896,6 +918,16 @@ object IconFactory {
                 canvas.restoreToCount(save)
             }
         }
+        val saveSheen = canvas.save()
+        canvas.clipPath(s.shapePath(size, shape))
+        s.paintGlassSheen.shader = LinearGradient(
+            0f, 0f, 0f, size * 0.28f,
+            if (isLight) 0x1EFFFFFF else 0x10FFFFFF,
+            0x00FFFFFF,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, size.toFloat(), size * 0.28f, s.paintGlassSheen)
+        canvas.restoreToCount(saveSheen)
         drawOpticalRim(canvas, size, shape, isLight, s)
         return bmp
     }
@@ -940,6 +972,7 @@ object IconFactory {
         } catch (_: Exception) {
         }
         canvas.restoreToCount(save)
+        drawOpticalRim(canvas, size, shape, isLight, s)
         return bmp
     }
 

@@ -6,11 +6,21 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingStart="22dp"
-    android:paddingTop="14dp"
-    android:paddingEnd="22dp"
-    android:paddingBottom="8dp">
+    android:paddingStart="20dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="10dp">
 
+    <!-- Subtle centered sheet handle cue -->
+    <View
+        android:layout_width="34dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="12dp"
+        android:alpha="0.55"
+        android:background="@drawable/bg_drawer_grabber" />
+
+    <!-- Masthead: Title + tabular app count + scrub badge + paired 38dp utility discs -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="44dp"
@@ -21,9 +31,9 @@
 
         <com.nothinglauncher.MascotView
             android:id="@+id/drawerMascot"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="10dp"
             app:mascotInteractive="true"
             app:mascotMood="calm" />
 
@@ -31,32 +41,39 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/plus_jakarta_semibold"
-            android:letterSpacing="-0.02"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.03"
             android:text="@string/nt_drawer_title"
             android:textColor="@color/text_primary"
-            android:textSize="24sp" />
+            android:textSize="28sp" />
 
         <TextView
             android:id="@+id/drawerCount"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="6dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_pill_outline"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="@color/text_tertiary"
-            android:textSize="13sp" />
+            android:minWidth="28dp"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="11.5sp" />
 
         <TextView
             android:id="@+id/drawerScrubBadge"
             android:layout_width="wrap_content"
             android:layout_height="22dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="6dp"
+            android:layout_marginStart="6dp"
             android:background="@drawable/bg_pill_outline"
             android:fontFamily="@font/plus_jakarta_semibold"
             android:gravity="center"
+            android:includeFontPadding="false"
             android:minWidth="24dp"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
@@ -68,59 +85,109 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
+        <ImageView
+            android:id="@+id/drawerDesk"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:contentDescription="@string/nt_desk_title"
+            android:src="@drawable/ic_timer"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/drawerVault"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_icon_button"
+            android:contentDescription="@string/vault_title"
+            android:foreground="@drawable/fg_ripple_oval"
+            android:padding="9.5dp"
+            android:src="@drawable/ic_lock"
+            android:tint="@color/text_primary" />
+
+        <ImageView
+            android:id="@+id/drawerSettings"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_icon_button"
+            android:contentDescription="@string/nt_tile_settings"
+            android:foreground="@drawable/fg_ripple_oval"
+            android:padding="9.5dp"
+            android:src="@drawable/ic_tune"
+            android:tint="@color/text_primary" />
+    </LinearLayout>
+
+    <!-- Visible 3-way segmented mode bar matching Warm Executive Stationery controls -->
+    <LinearLayout
+        android:id="@+id/drawerModeBar"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_segmented_track"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="3dp">
+
         <TextView
-            android:id="@+id/drawerModeChip"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_pill_outline"
+            android:id="@+id/drawerModeGrid"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="@font/plus_jakarta_medium"
             android:foreground="@drawable/fg_ripple_pill"
             android:gravity="center"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:paddingStart="13dp"
-            android:paddingEnd="13dp"
             android:text="@string/nt_drawer_mode_grid"
+            android:textColor="@color/segmented_active_text"
+            android:textSize="12.5sp" />
+
+        <TextView
+            android:id="@+id/drawerModeList"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:foreground="@drawable/fg_ripple_pill"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/nt_drawer_mode_list"
             android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            android:textSize="12.5sp" />
 
-        <ImageView
-            android:id="@+id/drawerDesk"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:visibility="gone"
-            android:contentDescription="@string/nt_desk_title"
-            android:src="@drawable/ic_timer" />
-
-        <ImageView
-            android:id="@+id/drawerVault"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_icon_button"
-            android:contentDescription="@string/vault_title"
-            android:padding="8dp"
-            android:src="@drawable/ic_lock"
-            android:tint="@color/text_secondary" />
-
-        <ImageView
-            android:id="@+id/drawerSettings"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:background="@drawable/bg_icon_button"
-            android:contentDescription="@string/nt_tile_settings"
-            android:padding="8dp"
-            android:src="@drawable/ic_tune"
-            android:tint="@color/text_secondary" />
+        <TextView
+            android:id="@+id/drawerModeGroups"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/plus_jakarta_medium"
+            android:foreground="@drawable/fg_ripple_pill"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/nt_drawer_mode_groups"
+            android:textColor="@color/text_secondary"
+            android:textSize="12.5sp" />
     </LinearLayout>
 
+    <!-- Calm translucent recent-apps tray with uniform themed icon slots -->
     <HorizontalScrollView
         android:id="@+id/drawerRecentsScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_tile_dark"
+        android:paddingStart="10dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="10dp"
         android:scrollbars="none"
         android:visibility="gone">
 
