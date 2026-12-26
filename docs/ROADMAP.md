@@ -1,8 +1,8 @@
 # Roadmap
 
-Concise forward direction after **v28.0** (Tesler's Law Redesign: bottom-anchored App Drawer, bottom-up search, 2×2 Smart Clusters, frameless Home Hero, compact centered `Search` pill above grounded Dock, and matte obsidian / warm gallery paper tokens).
+Concise forward direction after **v28.5** (Runtime Audit, Android 12–17 `minSdk 31` hardening, Back-button & `BitmapRenderer` crash fixes, and live Android 12 UI polish on top of v28.0's Tesler's Law Redesign).
 
-## Near Term (v28.1)
+## Near Term (v28.6)
 - **Clean up remaining Android 16 deprecation warnings:** Migrate remaining `LauncherAppState` calls to direct Dagger helpers.
 - **Advance Paparazzi past `2.0.0-alpha05.1`:** Once AGP advances its built-in Kotlin compiler past `2.2` (currently caps metadata at `2.3.0`, blocking `2.0.0-alpha06`'s `kotlin-stdlib:2.4.21`).
 

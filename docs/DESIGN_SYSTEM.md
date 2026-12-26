@@ -1,6 +1,6 @@
-# Design System — Matte Obsidian & Warm Gallery Paper (v28.0)
+# Design System — Matte Obsidian & Warm Gallery Paper (v28.5)
 
-**Not a Thing Launcher v28.0** applies Tesler's Law to a calm Nothing OS × Pixel × One UI 7 × iOS design language: true matte obsidian in dark mode (`#07080A`), warm gallery paper in light mode (`#F4F3EE`), crisp `Plus Jakarta Sans` editorial hierarchy with dot-matrix strictly as hardware punctuation, muted **Slate Indigo** default accents, frameless Home typography, and a thumb-zone bottom-anchored App Drawer.
+**Not a Thing Launcher v28.5** applies Tesler's Law to a calm Nothing OS × Pixel × One UI 7 × iOS design language: true matte obsidian in dark mode (`#07080A`), warm gallery paper in light mode (`#F4F3EE`), crisp `Plus Jakarta Sans` editorial hierarchy with dot-matrix strictly as hardware punctuation, muted **Slate Indigo** default accents, frameless Home typography, and a thumb-zone bottom-anchored App Drawer.
 
 ---
 
@@ -46,15 +46,15 @@ Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for back
 ## 3. Home, Surfaces & Geometry
 
 - **Frameless Viewing Area (~38%) / Bottom Interaction Area (~55%):** Bare typography (`Sat, Dec 26 · W52`, bold tabular `10:09`, inline `• 78% · 21° Clear`) prints directly on the canvas with zero card fill or border, separated by open negative space from the thumb-reachable app grid below.
-- **Grounded Dock + Compact Centered `Search` Pill:** A single translucent `28dp` Dock anchors at the bottom edge above the gesture bar; a compact `38dp` centered `Search` pill hovers `12dp` above it.
+- **Grounded Dock + Compact Centered `Search` Pill:** A single translucent `18dp` concentric Dock anchors at the bottom edge above the gesture bar so square/squircle outer icons sit comfortably inside the pill corners; a compact `38dp` centered `Search` pill hovers `12dp` above it.
 - **Default Backdrop:** Smooth **Silk** (`Background.SILK`) with zero dot-grid noise and soft ambient glow. Dot **Grid**, flat **Black**, and system **Wallpaper** remain available under **Customize**.
 - **Optical Surfaces:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) uses matte obsidian / warm porcelain satin vertical elevation, softened top sheen, `0.55dp` rims, optional focus `accentStrokeColor`, and G2 squircle geometry for folder wells (`NothingFolderIcon`).
-- **Typography & Radii:** `Plus Jakarta Sans` throughout (`plus_jakarta_semibold` for Hero time, Battery dial & sheet titles; `plus_jakarta_medium` for labels, Search pill & app names); `DotFont` / `DotMatrixView` reserved for opt-in dot-matrix instrumentation; `card_radius = 24dp`, `tile_radius = 26dp`, dock capsule `28dp`.
+- **Typography & Radii:** `Plus Jakarta Sans` throughout (`plus_jakarta_semibold` for Hero time, Battery dial & sheet titles; `plus_jakarta_medium` for labels, Search pill & app names); `DotFont` / `DotMatrixView` reserved for opt-in dot-matrix instrumentation; `card_radius = 24dp`, `tile_radius = 26dp`, dock capsule `18dp`.
 
 ---
 
 ## 4. Icons, Drawer & Pip Presence
 
 - **Unified Icon Factory (`IconFactory` + `OpticalShapes` + `NothingBubbleTextView`):** Analytic G2-continuous `SQUIRCLE` (`cornerRatio = 0.24`, `smoothing = 0.62`) or classic `CIRCLE` across **Pure** (`COLOR`), **Ink** (`MONO`), **Glass** (`GLASS`), and **Matrix** (`DOTS`). Applied identically across Home, Dock, Folders, Frequent row, Drawer Grid, List, Smart Clusters, expanded cluster sheets, and Search Results via `NothingBubbleTextView` (`shouldUseTheme() = true`) and `NothingIconLogic.drawableForInfo()`.
-- **Bottom-Anchored App Drawer Hierarchy:** Whisper grabber handle at top → borderless 4-icon **Frequent** row → `0.5dp` hairline divider → spacious vertical A–Z grid → single bottom **Search + `⋮` / `✕` capsule** with smooth IME lifting and bottom-up search matches. `DotWaveIndexView` rests as a whisper-faint edge hairline; cosine letter fan-out and G2 squircle loupe appear strictly during active drag.
+- **Bottom-Anchored App Drawer Hierarchy:** Whisper grabber handle at top → borderless 4-icon **Frequent** row → `0.5dp` hairline divider → spacious vertical A–Z grid → `24dp` fade-to-solid bottom scrim → single bottom **Search + `⋮` / `✕` capsule** with smooth IME lifting and bottom-up search matches. `DotWaveIndexView` rests as a whisper-faint edge hairline; cosine letter fan-out and G2 squircle loupe appear strictly during active drag.
 - **Default Pip Presence:** **`WIDGET_ONLY`** — the compact `Search` pill stays whisper-minimal with zero mascot or 9-dot noise by default. Users can opt back into **`PILL`**, **`STAGE`**, or the **Pip Companion** widget from Settings.

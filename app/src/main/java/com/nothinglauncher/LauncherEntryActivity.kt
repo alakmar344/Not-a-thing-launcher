@@ -53,6 +53,9 @@ class LauncherEntryActivity : AppCompatActivity() {
         val baseBottom = column.paddingBottom
         val baseLeft = column.paddingLeft
         val baseRight = column.paddingRight
+        val scrimColor = (getColor(R.color.nothing_bg) and 0x00FFFFFF) or 0xF0000000.toInt()
+        val topScrim = findViewById<View?>(R.id.entryTopScrim)?.apply { setBackgroundColor(scrimColor) }
+        val bottomScrim = findViewById<View?>(R.id.entryBottomScrim)?.apply { setBackgroundColor(scrimColor) }
         ViewCompat.setOnApplyWindowInsetsListener(column) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             column.updatePadding(
@@ -61,6 +64,8 @@ class LauncherEntryActivity : AppCompatActivity() {
                 right = baseRight + bars.right,
                 bottom = baseBottom + bars.bottom
             )
+            topScrim?.layoutParams = topScrim?.layoutParams?.apply { height = bars.top }
+            bottomScrim?.layoutParams = bottomScrim?.layoutParams?.apply { height = bars.bottom }
             insets
         }
 
@@ -176,7 +181,7 @@ class LauncherEntryActivity : AppCompatActivity() {
     private fun bindAccentStrip() {
         val dots = findViewById<LinearLayout?>(R.id.entryAccentDots) ?: return
         val label = findViewById<TextView?>(R.id.entryAccentLabel)
-        AccentTheme.populateSwatchStrip(this, dots, label, sizeDp = 18, gapDp = 8) {
+        AccentTheme.populateSwatchStrip(this, dots, label, sizeDp = 24, gapDp = 18) {
             appliedPresetIndex = detectActivePresetIndex()
             applyEntryBackdrop()
             buildPresets()
@@ -466,7 +471,17 @@ class LauncherEntryActivity : AppCompatActivity() {
                 R.string.nt_cap_lock,
                 R.string.nt_cap_lock_sub,
                 NothingLockAccessibilityService.isEnabled(this)
-            ) { Intents.openAccessibilitySettings(this) }
+            ) { Intents.openAccessibilitySettings(this) },
+            Cap(
+                R.string.nt_cap_steps,
+                R.string.nt_cap_steps_sub,
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ||
+                    hasPerm(Manifest.permission.ACTIVITY_RECOGNITION)
+            ) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    requestPermissions(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), 1324)
+                }
+            }
         )
 
         val grantedCount = caps.count { it.granted }

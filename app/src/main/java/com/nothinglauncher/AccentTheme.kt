@@ -376,7 +376,7 @@ object AccentTheme {
             views += dot
             container.addView(hit, lp)
         }
-        container.gravity = Gravity.CENTER_VERTICAL
+        container.gravity = (container.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) or Gravity.CENTER_VERTICAL
         updateSelectionUi(prefs.accentPalette)
     }
 

@@ -261,6 +261,29 @@ class NothingLauncher : Launcher() {
         return super.onKeyUp(keyCode, event)
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            super.onBackPressed()
+            return
+        }
+        if (isInAutoCancelActionMode) {
+            finishAutoCancelActionMode()
+            return
+        }
+        if (dragController.isDragging) {
+            dragController.cancelDrag()
+            return
+        }
+        val topView = AbstractFloatingView.getTopOpenView(this)
+        if (topView != null && topView.canHandleBack()) {
+            topView.onBackInvoked()
+            return
+        }
+        onStateBack()
+    }
+
     override fun onStateBack() {
         val overlay = essentialOverlay
         if (overlay != null && overlay.isShown) {
@@ -526,6 +549,7 @@ class NothingLauncher : Launcher() {
      */
     override fun onDestroy() {
         window?.decorView?.removeCallbacks(pendingRecreate)
+        window?.decorView?.removeCallbacks(postSyncSystemBars)
         postureUnsub?.invoke()
         postureUnsub = null
         scrollChainUnsub?.invoke()
@@ -539,6 +563,8 @@ class NothingLauncher : Launcher() {
         HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
+        com.nothinglauncher.drawer.DrawerMenuSheet.dismissActive()
+        com.nothinglauncher.drawer.SmartClusterSheet.dismissActive()
         NothingShortcuts.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         restoreWidgetVisibilityTrackerForDestroy()
@@ -577,6 +603,49 @@ class NothingLauncher : Launcher() {
         }
         dockGlassDark = null
         applyDockGlass()
+        syncSystemBarAppearance()
+    }
+
+    private val postSyncSystemBars = Runnable { syncSystemBarAppearance() }
+
+    private fun syncSystemBarAppearance() {
+        val w = window ?: return
+        val isDarkSurface = LiquidGlassDrawable.isNight(this) ||
+            (drawerProgress < 0.1f && prefs.background == NothingPrefs.Background.BLACK)
+        val lightBars = !isDarkSurface
+        androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
+        val flags = if (lightBars) {
+            com.android.launcher3.util.SystemUiController.FLAG_LIGHT_STATUS or
+                com.android.launcher3.util.SystemUiController.FLAG_LIGHT_NAV
+        } else {
+            com.android.launcher3.util.SystemUiController.FLAG_DARK_STATUS or
+                com.android.launcher3.util.SystemUiController.FLAG_DARK_NAV
+        }
+        systemUiController?.updateUiState(com.android.launcher3.util.SystemUiController.UI_STATE_BASE_WINDOW, flags)
+        // AOSP ScrimView can evaluate a stale dark background color while AllApps is open, and
+        // AllAppsTransitionController.setProgress() overwrites UI_STATE_ALL_APPS with nav-only flags.
+        systemUiController?.updateUiState(
+            com.android.launcher3.util.SystemUiController.UI_STATE_SCRIM_VIEW,
+            if (drawerProgress > 0.05f) flags else 0
+        )
+        systemUiController?.updateUiState(
+            com.android.launcher3.util.SystemUiController.UI_STATE_ALL_APPS,
+            if (drawerProgress > 0.05f) flags else 0
+        )
+    }
+
+    override fun onStateSetEnd(state: LauncherState) {
+        super.onStateSetEnd(state)
+        window?.decorView?.let { decor ->
+            decor.removeCallbacks(postSyncSystemBars)
+            decor.post(postSyncSystemBars)
+            if (state == LauncherState.NORMAL && decor.isInTouchMode) {
+                currentFocus?.clearFocus()
+            }
+        }
     }
 
     private fun applyDockGlass() {
@@ -594,9 +663,9 @@ class NothingLauncher : Launcher() {
             return
         }
         val d = resources.displayMetrics.density
-        val glass = LiquidGlassDrawable.forDock(this, isDark, 28f * d)
-        val vInset = (2 * d).toInt()
-        val inset = InsetDrawable(glass, 0, vInset, 0, vInset)
+        // Concentric 18dp radius keeps outer square/squircle dock icons comfortably inside the pill edges.
+        val glass = LiquidGlassDrawable.forDock(this, isDark, 18f * d)
+        val inset = InsetDrawable(glass, 0, 0, 0, 0)
         dockGlassDark = isDark
         dockGlassBg = inset
         dockIcons.background = inset
@@ -609,6 +678,11 @@ class NothingLauncher : Launcher() {
             PipInteractions.notifyGaze(PipInteractions.Scope.HOME, 0f, -drawerProgress)
         } else if (drawerProgress <= 0.01f) {
             PipInteractions.notifyGaze(PipInteractions.Scope.HOME, 0f, 0f)
+        }
+        syncSystemBarAppearance()
+        window?.decorView?.let { decor ->
+            decor.removeCallbacks(postSyncSystemBars)
+            decor.post(postSyncSystemBars)
         }
         updateBackdropParallax(workspace?.scrollX ?: 0)
         updateOpticalDepth()
@@ -1212,7 +1286,22 @@ class NothingLauncher : Launcher() {
             NothingPrefs.GestureAction.NOTIFICATIONS -> Intents.expandNotifications(this)
             NothingPrefs.GestureAction.SEARCH -> {
                 stateManager.goToState(LauncherState.ALL_APPS, true)
-                appsView?.post { appsView?.searchUiManager?.editText?.requestFocus() }
+                val edit = appsView?.searchUiManager?.editText
+                if (edit != null) {
+                    var attempts = 0
+                    val focusWhenReady = object : Runnable {
+                        override fun run() {
+                            if (!edit.isAttachedToWindow || isInState(LauncherState.NORMAL)) return
+                            if (edit.isShown) {
+                                edit.requestFocus()
+                                edit.showKeyboard()
+                            } else if (attempts++ < 15) {
+                                edit.postDelayed(this, 32L)
+                            }
+                        }
+                    }
+                    edit.postOnAnimation(focusWhenReady)
+                }
             }
             NothingPrefs.GestureAction.ESSENTIAL_SPACE -> openEssentialSpace()
             NothingPrefs.GestureAction.DESK_HUD -> DeskHudActivity.launch(this)

@@ -1,15 +1,15 @@
-# Features (v28.0)
+# Features (v28.5)
 
-Every feature ships offline-first on top of unmodified AOSP Launcher3 (`android-16.0.0_r4`), with zero analytics, zero ads, and zero background polling at rest.
+Every feature ships offline-first on top of unmodified AOSP Launcher3 (`android-16.0.0_r4`), with zero analytics, zero ads, and zero background polling at rest (Android 12–17, `minSdk 31`).
 
 ---
 
 ## 1. Calm Home & Progressive Customization
 
-- **Frameless Editorial Hero (`widget_hero_glance.xml`):** Bare typography printed directly on matte obsidian (`#07080A`) or warm gallery paper (`#F4F3EE`) — `Sat, Dec 26 · W52`, bold tabular `10:09` numerals, and a quiet inline telemetry line (`• 78% · 21° Clear`, plus alarm/timer only when active) with zero card box or duplicate date. Optional **Frameless Home Hero** switch in Preferences restores the boxed multi-face `ClockWidget`, and `BatteryCalendarWidget` remains available in the widget picker.
-- **Compact Centered `Search` Pill Above Grounded Dock:** Collapses competing full-width bottom bars into one grounded `28dp` translucent Dock plus one whisper-minimal `38dp` centered `Search` pill hovering `12dp` above it (long-press opens Hidden Vault; Pip mascot defaults to `WIDGET_ONLY` and remains opt-in from Settings).
-- **Appearance Sheet (long-press Home → Appearance):** Leads with **Theme** (`Obsidian`, `Alabaster`, `Monolith`, `Crystal`) and four primary actions (**Wallpaper**, **Widgets**, **Share**, **Preferences**); places detailed **Customize** controls (`Icons`: `Pure · Ink · Glass · Matrix`, `Shape`, `Canvas`: `Silk · Grid · Black · Photo`, `Accent` defaulting to `Slate Indigo`, and `Surfaces`) neatly at the end.
-- **Preferences (`NothingSettingsActivity`):** Essentials lead (`Home`, `Modes & Mindful Flow`, `StandBy / Privacy`, `Battery & Zero-Idle`, `Permissions & Capabilities` including live Lock Screen Accessibility status), followed at the end by `Customization`, `Gestures & Layout Details` (including `Frameless Home Hero`), `Presets & Backup`, and `System`.
+- **Frameless Editorial Hero (`widget_hero_glance.xml`):** Bare typography printed directly on matte obsidian (`#07080A`) or warm gallery paper (`#F4F3EE`) — `Sat, Dec 26 · W52`, bold tabular `10:09` numerals, and a quiet inline telemetry line (`• 78% · 21° Clear`, plus alarm/timer only when active; `Charging · %` when charging) with zero card box or duplicate date. Optional **Frameless Home Hero** switch in Preferences restores the boxed multi-face `ClockWidget`, and `BatteryCalendarWidget` remains available in the widget picker.
+- **Compact Centered `Search` Pill Above Grounded Dock:** Collapses competing full-width bottom bars into one grounded `18dp` concentric translucent Dock plus one whisper-minimal `38dp` centered `Search` pill hovering `12dp` above it (long-press opens Hidden Vault; Pip mascot defaults to `WIDGET_ONLY` and remains opt-in from Settings).
+- **Appearance Sheet (long-press Home → Appearance):** Leads with **Theme** (`Obsidian`, `Alabaster`, `Monolith`, `Crystal`) and four primary rounded-rect actions (**Wallpaper**, **Widgets**, **Share**, **Preferences**); places detailed **Customize** controls (`Icons`: `Pure · Ink · Glass · Matrix`, `Shape`, `Canvas`: `Silk · Grid · Black · Photo`, stacked `Accent` row defaulting to `Slate Indigo`, and `Surfaces`) neatly at the end.
+- **Preferences (`NothingSettingsActivity`):** Essentials lead (`Home`, `Modes & Mindful Flow`, `StandBy & Focus`, `Battery & Zero-Idle`, `Permissions & Capabilities` including `Activity & Steps` and live Lock Screen Accessibility status), followed at the end by `Customization`, `Gestures & Layout Details` (including `Frameless Home Hero`), `Presets & Backup`, and `System`.
 - **Keyboard Shortcuts:** `Ctrl+K`/`Meta+K` (Search), `Ctrl+D` (StandBy Desk HUD), `Ctrl+Shift+C` (Appearance), `Escape` (dismiss).
 
 ---
@@ -18,9 +18,9 @@ Every feature ships offline-first on top of unmodified AOSP Launcher3 (`android-
 
 Registered in `R.array.custom_widget_providers` (`nt_config.xml`, **append-only** so persisted IDs never shift):
 
-- **Time & Environment:** Clock (Frameless Hero default / boxed Editorial / Dot Matrix / Analog / Word / World), Battery & Calendar, Weather (Open-Meteo, manual/coarse location), Year Dots.
-- **Focus & Mindful Flow:** Focus Timer, Essential Note / Checklist, Habit Matrix (`28-day` interactive pegboard + History sheet), Intention (Living Mode + saved impulses).
-- **System & Companion:** Vitals (RAM/storage), Compass & Steps (FIFO batched, active mode only), Media (active session + halftone art), Quick Toggles, Smart Folder, Desk Briefing, Kinetic Matrix (Snake / Gravity), Bento Stack, Pip Companion.
+- **Time & Environment:** Clock (Frameless Hero default / boxed Editorial / Dot Matrix / Analog / Word / World, ISO 8601 `DateWeekUtils` weeks), Battery & Calendar, Weather (Open-Meteo, manual/coarse location, `12h` sparkline axis label, title-cased conditions), Year Dots.
+- **Focus & Mindful Flow:** Focus Timer, Essential Note / Checklist, Habit Matrix (`28-day` interactive pegboard + History sheet + `+ Log`), Intention (Living Mode + saved impulses).
+- **System & Companion:** Vitals (RAM/storage), Compass & Steps (`ACTIVITY_RECOGNITION` prompt/App Info fallback, FIFO batched, active mode only), Media (active session + halftone art), Quick Toggles, Smart Folder (off-thread label cache + shape/custom-icon parity), Desk Briefing, Kinetic Matrix (Snake / Gravity), Bento Stack, Pip Companion.
 
 ---
 

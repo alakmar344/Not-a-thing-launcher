@@ -19,6 +19,7 @@
 # for this at the end of every assembleRelease. Without the widget rule, all four Not a Thing
 # widgets vanished from release builds while every (unminified) debug test still passed.
 -keep,allowshrinking,allowoptimization,allowobfuscation class com.nothinglauncher.** { *; }
+-keep interface com.android.systemui.plugins.CustomWidgetPlugin { *; }
 -keep,allowshrinking,allowoptimization class com.android.systemui.plugins.** { *; }
 # Android 16 removed ResourceBasedOverride; custom widgets are loaded by name via
 # NothingPluginManagerWrapper (kept via launcher3/consumer-rules.pro and the NothingWidget rules

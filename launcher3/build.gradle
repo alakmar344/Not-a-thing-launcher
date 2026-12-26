@@ -47,6 +47,8 @@ android {
             ]
             java.srcDirs = mainSrcDirs
             kotlin.srcDirs = mainSrcDirs
+            java.exclude 'com/android/launcher3/model/FirstScreenBroadcastHelper.kt'
+            kotlin.exclude 'com/android/launcher3/model/FirstScreenBroadcastHelper.kt'
             res.srcDirs = ["$aosp/res"]
             proto.srcDirs = ["$aosp/protos", "$aosp/protos_overrides"]
         }

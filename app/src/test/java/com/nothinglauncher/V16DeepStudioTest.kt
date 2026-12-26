@@ -441,8 +441,8 @@ class V16DeepStudioTest {
         val label = activity.findViewById<TextView>(R.id.entryReadinessLabel)
         val dots = activity.findViewById<LinearLayout>(R.id.entryAccentDots)
 
-        assertEquals(7, bar.dotCount)
-        assertTrue(label.text.toString().contains("7"))
+        assertEquals(8, bar.dotCount)
+        assertTrue(label.text.toString().contains("8"))
         assertEquals(AccentTheme.Palette.entries.size, dots.childCount)
         assertTrue(activity.findViewById<ViewGroup>(R.id.entryPresetsContainer).childCount >= 1)
     }

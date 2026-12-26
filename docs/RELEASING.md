@@ -34,11 +34,11 @@ Legacy installs from v14.0 or earlier (or pre-v11.0 non-Launcher3 builds) requir
 
 ## 3. Local Build & Verification
 
-Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37.0.0`, `minSdk 26`, `targetSdk 37`), and **Python 3** (for `tools/verify_release_reflection.py`).
+Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37.0.0`, `minSdk 31`, `targetSdk 37`), and **Python 3** (for `tools/verify_release_reflection.py`).
 
 ```bash
 ./gradlew recordPaparazziDebug   # regenerate goldens after UI changes
-./gradlew testDebugUnitTest      # 224 unit, Robolectric 4.18.1 & Paparazzi golden checks
+./gradlew testDebugUnitTest      # 230 unit, Robolectric 4.18.1 & Paparazzi golden checks
 ./gradlew assembleDebug          # debug APK
 ./gradlew assembleRelease        # R8-minified APK + verifyReleaseReflection
 ```
@@ -62,8 +62,10 @@ The zero-dependency Matte Obsidian & Warm Gallery Paper launch site lives in [`d
 
 ---
 
-## 5. Known Limitations (v28.0)
+## 5. Known Limitations (v28.5)
 
+- **Android 12+ (`minSdk 31`) requirement:** Raised in v28.5 so unmodified AOSP 16 Launcher3 no longer crashes on API 26–30 system APIs (`createWindowContext`, `WidgetItem.loadDescription`, etc.).
 - **Paparazzi `2.0.0-alpha05.1` pin:** `2.0.0-alpha06` bundles `kotlin-stdlib:2.4.21` (metadata `2.4.0`), which exceeds AGP `9.4.1`'s built-in Kotlin `2.2.0` compiler limit (`2.3.0`). Upgrade Paparazzi past `2.0.0-alpha05.1` once AGP advances its built-in Kotlin compiler.
 - **No local Python 3 check:** If Python 3 is missing locally, `verifyReleaseReflection` logs a warning (CI fails hard). Verify release DEX survival manually with `dexdump`/`apkanalyzer` when building locally without Python.
 - **`WidgetVisibilityTracker` timing:** Stock AOSP `Launcher.onCreate()` runs `reapplyState()` and `addCallbacksAndLoad()` before `NothingLauncher.onCreate()` calls `disableWidgetVisibilityTrackerIfUnsupported()`; because `third_party/aosp/**` stays unmodified, keep the pre-destroy restoration guard in `NothingLauncher`.
+- **Uncompressed DEX in zip (`minSdk 31`):** AGP stores `classes.dex` uncompressed for direct ART memory-mapping, so the release `.apk` zip is larger on disk (`4.9 MB` vs `3.3 MB` on `minSdk 26`) even though total uncompressed content decreased by ~140 KB.

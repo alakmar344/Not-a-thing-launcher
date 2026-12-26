@@ -117,7 +117,7 @@ class V19IosPolishTest {
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val habitRoot = HabitMatrixWidget(themed).createView(AppWidgetHostView(themed))
         val toggle = habitRoot.findViewById<TextView>(R.id.habitToggle)
-        assertEquals("+", toggle.text.toString())
+        assertEquals("+ Log", toggle.text.toString())
         toggle.performClick()
         assertEquals("✓", toggle.text.toString())
 

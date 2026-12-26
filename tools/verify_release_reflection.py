@@ -33,19 +33,11 @@ CWP = 'com.android.systemui.plugins.CustomWidgetPlugin'
 CTX_CTOR = '(Landroid/content/Context;)V'
 NOARG_CTOR = '()V'
 
-# Methods added after minSdk 26 that D8/L8 must rewrite (or must be absent) in shipped DEX.
+# Methods added after minSdk 31 (Android 12) that D8/L8 must rewrite (or must be absent) in DEX.
+# Note: List/Set/Map.of/copyOf/ofEntries, Optional.isEmpty, and Objects.requireNonNullElse* are
+# natively available on API 30+ (minSdk is 31).
 DISALLOWED_UNDESUGARED_METHODS = {
     ('Ljava/util/stream/Stream;', 'toList'),
-    ('Ljava/util/List;', 'of'),
-    ('Ljava/util/List;', 'copyOf'),
-    ('Ljava/util/Set;', 'of'),
-    ('Ljava/util/Set;', 'copyOf'),
-    ('Ljava/util/Map;', 'of'),
-    ('Ljava/util/Map;', 'ofEntries'),
-    ('Ljava/util/Map;', 'copyOf'),
-    ('Ljava/util/Optional;', 'isEmpty'),
-    ('Ljava/util/Objects;', 'requireNonNullElse'),
-    ('Ljava/util/Objects;', 'requireNonNullElseGet'),
     ('Ljava/nio/file/Files;', 'readString'),
     ('Ljava/nio/file/Files;', 'writeString'),
 }

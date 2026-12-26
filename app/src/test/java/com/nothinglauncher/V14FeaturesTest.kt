@@ -332,8 +332,8 @@ class V14FeaturesTest {
     }
 
     @Test
-    @Config(sdk = [30])
-    fun api30Android11ResolvesScrimAndTipColorsWithoutAttributeCrash() {
+    @Config(sdk = [31])
+    fun api31Android12ResolvesScrimAndTipColorsWithoutAttributeCrash() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val colorIds = listOf(
             com.android.launcher3.R.color.wallpaper_popup_scrim,

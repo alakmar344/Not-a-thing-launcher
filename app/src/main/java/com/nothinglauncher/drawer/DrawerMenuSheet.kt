@@ -21,6 +21,16 @@ import com.nothinglauncher.settings.NothingSettingsActivity
  */
 object DrawerMenuSheet {
 
+    private var currentDialog: Dialog? = null
+
+    fun dismissActive() {
+        try {
+            if (currentDialog?.isShowing == true) currentDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
+        currentDialog = null
+    }
+
     fun show(
         context: Context,
         visibleAppCount: Int,
@@ -30,9 +40,14 @@ object DrawerMenuSheet {
             Intents.start(context, Intent(context, NothingSettingsActivity::class.java))
         }
     ): Dialog {
+        dismissActive()
         val root = LayoutInflater.from(context).inflate(R.layout.sheet_drawer_menu, null)
         bind(root, visibleAppCount, onModeSelected, onOpenVault, onOpenSettings)
         val dialog = Sheets.create(context, root)
+        currentDialog = dialog
+        dialog.setOnDismissListener {
+            if (currentDialog === dialog) currentDialog = null
+        }
         root.findViewById<View>(R.id.menuHiddenVault).setOnClickListener {
             Tactile.tick(it)
             dialog.dismiss()

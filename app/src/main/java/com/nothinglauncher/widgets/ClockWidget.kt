@@ -144,7 +144,7 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                 clockView.text = DateFormat.format(pattern, cal)
             }
             val dateStr = DateFormat.format("EEE, MMM d", cal).toString()
-            dateView.text = "$dateStr · W${cal.get(Calendar.WEEK_OF_YEAR)}"
+            dateView.text = "$dateStr · W${com.nothinglauncher.core.DateWeekUtils.isoWeekNumber(cal)}"
 
             val bat = latestBattery
             if (bat != null) {
@@ -162,7 +162,10 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             if (w != null) {
                 weatherSep.isVisible = batteryView.isVisible
                 weatherView.isVisible = true
-                weatherView.text = "${w.temperature}° ${w.condition}"
+                val prettyCond = w.condition.trim()
+                    .lowercase(java.util.Locale.getDefault())
+                    .replaceFirstChar { it.titlecase(java.util.Locale.getDefault()) }
+                weatherView.text = "${w.temperature}° $prettyCond"
             } else {
                 weatherSep.isVisible = false
                 weatherView.isVisible = false

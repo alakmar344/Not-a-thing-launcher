@@ -83,6 +83,25 @@ class NothingSettingsActivity : AppCompatActivity() {
         BigScreenUi.applyMaxWidth(column, 1040)
         val baseLeft = column.paddingLeft
         val baseRight = column.paddingRight
+        val scrimColor = (getColor(R.color.nothing_bg) and 0x00FFFFFF) or 0xF0000000.toInt()
+        val topScrim = android.view.View(this).apply { setBackgroundColor(scrimColor) }
+        val bottomScrim = android.view.View(this).apply { setBackgroundColor(scrimColor) }
+        binding.settingsRoot.addView(
+            topScrim,
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                0,
+                android.view.Gravity.TOP
+            )
+        )
+        binding.settingsRoot.addView(
+            bottomScrim,
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                0,
+                android.view.Gravity.BOTTOM
+            )
+        )
         ViewCompat.setOnApplyWindowInsetsListener(binding.settingsRoot) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -93,6 +112,8 @@ class NothingSettingsActivity : AppCompatActivity() {
                 right = baseRight + bars.right,
                 bottom = bars.bottom + (32 * density).toInt()
             )
+            topScrim.layoutParams = topScrim.layoutParams.apply { height = bars.top }
+            bottomScrim.layoutParams = bottomScrim.layoutParams.apply { height = bars.bottom }
             insets
         }
 
@@ -745,15 +766,15 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
             val modes = listOf(
                 NothingPrefs.DrawerLayoutMode.GRID,
-                NothingPrefs.DrawerLayoutMode.LIST,
-                NothingPrefs.DrawerLayoutMode.CATEGORIES
+                NothingPrefs.DrawerLayoutMode.CATEGORIES,
+                NothingPrefs.DrawerLayoutMode.LIST
             )
             SettingsUi.choiceRow(
                 card, getString(R.string.nt_setting_drawer_mode), null,
                 listOf(
                     getString(R.string.drawer_mode_grid),
-                    getString(R.string.drawer_mode_list),
-                    getString(R.string.drawer_mode_cats)
+                    getString(R.string.drawer_mode_cats),
+                    getString(R.string.drawer_mode_list)
                 ),
                 modes.indexOf(prefs.drawerLayoutMode).coerceAtLeast(0)
             ) { prefs.drawerLayoutMode = modes[it] }

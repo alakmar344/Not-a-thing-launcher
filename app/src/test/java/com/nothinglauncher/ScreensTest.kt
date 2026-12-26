@@ -337,7 +337,7 @@ abstract class ScreensTest(private val night: Boolean) {
         val stage = FrameLayout(ctx).apply {
             addView(renderDrawerGrid(NothingPrefs.IconStyle.MONO))
             addView(View(ctx).apply {
-                setBackgroundColor(if (night) 0xF707080A.toInt() else 0xF7F4F3EE.toInt())
+                setBackgroundColor(if (night) 0xFF07080A.toInt() else 0xFFF4F3EE.toInt())
             }, FrameLayout.LayoutParams(MATCH, MATCH))
         }
 

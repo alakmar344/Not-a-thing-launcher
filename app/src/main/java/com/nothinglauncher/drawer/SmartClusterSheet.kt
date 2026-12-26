@@ -28,14 +28,29 @@ import com.nothinglauncher.icons.NothingIconLogic
  */
 object SmartClusterSheet {
 
+    private var currentDialog: Dialog? = null
+
+    fun dismissActive() {
+        try {
+            if (currentDialog?.isShowing == true) currentDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
+        currentDialog = null
+    }
+
     fun show(
         context: Context,
         title: String,
         apps: List<AppInfo>,
         onLaunch: ((View, AppInfo) -> Unit)? = null
     ): Dialog {
+        dismissActive()
         val root = LayoutInflater.from(context).inflate(R.layout.sheet_smart_cluster, null)
         val dialog = Sheets.create(context, root)
+        currentDialog = dialog
+        dialog.setOnDismissListener {
+            if (currentDialog === dialog) currentDialog = null
+        }
         root.findViewById<TextView>(R.id.smartClusterTitle).text = title
         root.findViewById<TextView>(R.id.smartClusterCount).text = if (apps.size == 1) {
             context.getString(R.string.nt_drawer_app_count_one)

@@ -124,7 +124,7 @@
     <string name="timer_running">Active</string>
     <string name="timer_done">Done</string>
     <string name="habit_done">✓</string>
-    <string name="habit_log">+</string>
+    <string name="habit_log">+ Log</string>
     <string name="habit_rename_title">Habit title</string>
     <string name="habit_rename_hint">e.g. Deep work, Read, Run</string>
     <string name="folder_rename_title">Folder title</string>
@@ -184,6 +184,8 @@
     <string name="nt_cap_usage_sub">Daily screen time metric</string>
     <string name="nt_cap_lock">Accessibility</string>
     <string name="nt_cap_lock_sub">Double-tap lock preserving biometrics</string>
+    <string name="nt_cap_steps">Activity &amp; Steps</string>
+    <string name="nt_cap_steps_sub">Daily step counter inside Compass widget</string>
     <string name="nt_status_active">Active</string>
     <string name="nt_status_enable">Enable</string>
     <string name="nt_backup_export">Export setup JSON</string>
@@ -235,7 +237,7 @@
     <string name="nt_gesture_vault">Hidden Vault</string>
     <string name="nt_section_personalize">Workspace</string>
     <string name="nt_section_gestures">Gestures</string>
-    <string name="nt_section_essential">Privacy</string>
+    <string name="nt_section_essential">StandBy &amp; Focus</string>
     <string name="nt_section_setup_backup">Data</string>
     <string name="nt_setting_open_hub">Permissions &amp; Setup</string>
     <string name="nt_setting_open_hub_sub" translatable="false"></string>
@@ -675,7 +677,7 @@
     <string name="nt_hero_alarm_fmt">Alarm %1$s</string>
     <string name="nt_hero_focus_fmt">Focus %1$s</string>
     <string name="nt_hero_battery_fmt">%1$d%%</string>
-    <string name="nt_hero_charging_fmt">⚡ %1$d%%</string>
+    <string name="nt_hero_charging_fmt">Charging · %1$d%%</string>
     <string name="nt_setting_clock_frameless">Frameless Home Hero</string>
     <string name="nt_setting_clock_frameless_sub">Bare editorial clock &amp; telemetry directly on canvas</string>
 </resources>
