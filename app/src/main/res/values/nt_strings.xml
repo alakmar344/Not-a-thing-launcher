@@ -453,6 +453,7 @@
     <string name="nt_space_voice_short">Voice</string>
     <string name="nt_standby_hud_pill">StandBy</string>
     <string name="nt_drawer_search_clean_hint">Search</string>
+    <string name="nt_drawer_search_apps_hint">Search apps</string>
     <string name="clock_mode_editorial">Editorial</string>
     <string name="clock_mode_matrix">Matrix</string>
 

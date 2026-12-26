@@ -340,10 +340,11 @@ class LiquidGlassDrawable(
         fun forPill(
             context: Context,
             darkMode: Boolean = isNight(context),
-            radiusPx: Float = 26f * context.resources.displayMetrics.density
+            radiusPx: Float = 26f * context.resources.displayMetrics.density,
+            accentStrokeColor: Int = 0
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (0.50f * d).coerceAtLeast(1f), Style.PILL)
+            return LiquidGlassDrawable(radiusPx, darkMode, (0.55f * d).coerceAtLeast(1f), Style.PILL, accentStrokeColor)
         }
 
         fun forSheet(

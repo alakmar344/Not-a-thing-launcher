@@ -3,10 +3,10 @@ package com.nothinglauncher.drawer
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.LauncherApps
 import android.graphics.Rect
 import android.os.Process
+import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
@@ -14,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.android.launcher3.Insettable
 import com.android.launcher3.Launcher
@@ -23,20 +24,25 @@ import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.IconFactory
 import com.nothinglauncher.Intents
+import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.PipCompanionSheet
 import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
+import com.nothinglauncher.core.LauncherStateStore
 import com.nothinglauncher.icons.IconPackManager
 import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.settings.NothingSettingsActivity
-import java.util.Locale
 
 /**
- * v13 drawer header: dot-matrix "APPS", live count, Grid/List mode switcher, Hidden Vault lock,
- * Settings button, and optional Quick-Launch Recent Apps strip.
+ * Redesigned v27.6 App Drawer masthead:
+ * - Subtle centered modal-sheet grabber cue
+ * - Bold editorial title + tabular count badge + inline scrub badge
+ * - Paired 38dp optical utility discs (Hidden Vault + Preferences)
+ * - Visible 3-way segmented mode bar (Grid · List · Groups)
+ * - Calm uniform-slot Recent apps tray using themed [NothingIconLogic.drawableForInfo] icons
  */
 class DrawerHeader @JvmOverloads constructor(
     context: Context,
@@ -47,7 +53,7 @@ class DrawerHeader @JvmOverloads constructor(
         updateCount()
         bindRecents()
     }
-    private var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
+    private var stateSub: LauncherStateStore.Subscription? = null
     private var store: AllAppsStore? = null
 
     override fun onFinishInflate() {
@@ -71,19 +77,27 @@ class DrawerHeader @JvmOverloads constructor(
             }
             appsView?.openVault() ?: HiddenVaultSheet.openWithAuth(context) { }
         }
-        findViewById<View>(R.id.drawerModeChip)?.setOnClickListener {
+        fun selectMode(mode: NothingPrefs.DrawerLayoutMode, anchor: View) {
             val prefs = NothingPrefs.get(context)
-            prefs.drawerLayoutMode = when (prefs.drawerLayoutMode) {
-                NothingPrefs.DrawerLayoutMode.GRID -> NothingPrefs.DrawerLayoutMode.LIST
-                NothingPrefs.DrawerLayoutMode.LIST -> NothingPrefs.DrawerLayoutMode.CATEGORIES
-                NothingPrefs.DrawerLayoutMode.CATEGORIES -> NothingPrefs.DrawerLayoutMode.GRID
+            if (prefs.drawerLayoutMode != mode) {
+                Tactile.tick(anchor)
+                prefs.drawerLayoutMode = mode
+                bindModeTabs()
+                try {
+                    (Launcher.getLauncher(context).appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
+                } catch (_: RuntimeException) {}
             }
-            bindModeChip()
-            try {
-                (Launcher.getLauncher(context).appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
-            } catch (_: RuntimeException) {}
         }
-        bindModeChip()
+        findViewById<View?>(R.id.drawerModeGrid)?.setOnClickListener {
+            selectMode(NothingPrefs.DrawerLayoutMode.GRID, it)
+        }
+        findViewById<View?>(R.id.drawerModeList)?.setOnClickListener {
+            selectMode(NothingPrefs.DrawerLayoutMode.LIST, it)
+        }
+        findViewById<View?>(R.id.drawerModeGroups)?.setOnClickListener {
+            selectMode(NothingPrefs.DrawerLayoutMode.CATEGORIES, it)
+        }
+        bindModeTabs()
     }
 
     override fun setInsets(insets: Rect) {
@@ -106,26 +120,26 @@ class DrawerHeader @JvmOverloads constructor(
             null
         }
         stateSub?.unsubscribe()
-        stateSub = com.nothinglauncher.core.LauncherStateStore.subscribe(
-            com.nothinglauncher.core.LauncherStateStore.Topic.DRAWER,
-            com.nothinglauncher.core.LauncherStateStore.Topic.RECENTS,
-            com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
-            com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS,
-            com.nothinglauncher.core.LauncherStateStore.Topic.ICONS,
-            com.nothinglauncher.core.LauncherStateStore.Topic.LABELS,
-            com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
-            com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
-            com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+        stateSub = LauncherStateStore.subscribe(
+            LauncherStateStore.Topic.DRAWER,
+            LauncherStateStore.Topic.RECENTS,
+            LauncherStateStore.Topic.PIP,
+            LauncherStateStore.Topic.HIDDEN_APPS,
+            LauncherStateStore.Topic.ICONS,
+            LauncherStateStore.Topic.LABELS,
+            LauncherStateStore.Topic.THEME,
+            LauncherStateStore.Topic.ACCENT,
+            LauncherStateStore.Topic.MODE
         ) { topics ->
             post {
                 if (!isAttachedToWindow) return@post
-                if (com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS in topics) updateCount()
-                bindModeChip()
+                if (LauncherStateStore.Topic.HIDDEN_APPS in topics) updateCount()
+                bindModeTabs()
                 bindMascot()
-                if (com.nothinglauncher.core.LauncherStateStore.Topic.RECENTS in topics ||
-                    com.nothinglauncher.core.LauncherStateStore.Topic.ICONS in topics ||
-                    com.nothinglauncher.core.LauncherStateStore.Topic.HIDDEN_APPS in topics ||
-                    com.nothinglauncher.core.LauncherStateStore.Topic.LABELS in topics
+                if (LauncherStateStore.Topic.RECENTS in topics ||
+                    LauncherStateStore.Topic.ICONS in topics ||
+                    LauncherStateStore.Topic.HIDDEN_APPS in topics ||
+                    LauncherStateStore.Topic.LABELS in topics
                 ) {
                     bindRecents()
                 }
@@ -136,7 +150,7 @@ class DrawerHeader @JvmOverloads constructor(
 
     fun refresh() {
         updateCount()
-        bindModeChip()
+        bindModeTabs()
         bindMascot()
         bindRecents()
     }
@@ -178,37 +192,46 @@ class DrawerHeader @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
-    private fun bindModeChip() {
-        val chip = findViewById<TextView>(R.id.drawerModeChip) ?: return
+    fun bindModeTabs() {
         val mode = NothingPrefs.get(context).drawerLayoutMode
-        val resId = when (mode) {
-            NothingPrefs.DrawerLayoutMode.GRID -> R.string.nt_drawer_mode_grid
-            NothingPrefs.DrawerLayoutMode.LIST -> R.string.nt_drawer_mode_list
-            NothingPrefs.DrawerLayoutMode.CATEGORIES -> R.string.nt_drawer_mode_groups
+        val activeColor = ContextCompat.getColor(context, R.color.segmented_active_text)
+        val inactiveColor = ContextCompat.getColor(context, R.color.text_secondary)
+
+        fun styleTab(id: Int, selected: Boolean) {
+            val tv = findViewById<TextView?>(id) ?: return
+            tv.isSelected = selected
+            if (selected) {
+                tv.setBackgroundResource(R.drawable.bg_segmented_thumb)
+                tv.setTextColor(activeColor)
+            } else {
+                tv.background = null
+                tv.setTextColor(inactiveColor)
+            }
         }
-        chip.setText(resId)
-        val isNight = com.nothinglauncher.LiquidGlassDrawable.isNight(context)
+        styleTab(R.id.drawerModeGrid, mode == NothingPrefs.DrawerLayoutMode.GRID)
+        styleTab(R.id.drawerModeList, mode == NothingPrefs.DrawerLayoutMode.LIST)
+        styleTab(R.id.drawerModeGroups, mode == NothingPrefs.DrawerLayoutMode.CATEGORIES)
+
+        val isNight = LiquidGlassDrawable.isNight(context)
         val d = resources.displayMetrics.density
-        val pillR = 16f * d
-        val pillBg = chip.background as? com.nothinglauncher.LiquidGlassDrawable
-        if (pillBg == null || !pillBg.matchesConfig(pillR, isNight, com.nothinglauncher.LiquidGlassDrawable.Style.PILL)) {
-            chip.background = com.nothinglauncher.LiquidGlassDrawable.forPill(context, darkMode = isNight, radiusPx = pillR)
-        }
-        chip.setTextColor(
-            if (mode == NothingPrefs.DrawerLayoutMode.GRID) context.getColor(R.color.text_primary)
-            else com.nothinglauncher.AccentTheme.accentColor(context)
-        )
-        val discR = 18f * d
+        val discR = 19f * d
         findViewById<View?>(R.id.drawerVault)?.let { v ->
-            val cur = v.background as? com.nothinglauncher.LiquidGlassDrawable
-            if (cur == null || !cur.matchesConfig(discR, isNight, com.nothinglauncher.LiquidGlassDrawable.Style.ICON)) {
-                v.background = com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, darkMode = isNight, radiusPx = discR)
+            val cur = v.background as? LiquidGlassDrawable
+            if (cur == null || !cur.matchesConfig(discR, isNight, LiquidGlassDrawable.Style.ICON)) {
+                v.background = LiquidGlassDrawable.forIconDisc(context, darkMode = isNight, radiusPx = discR)
             }
         }
         findViewById<View?>(R.id.drawerSettings)?.let { v ->
-            val cur = v.background as? com.nothinglauncher.LiquidGlassDrawable
-            if (cur == null || !cur.matchesConfig(discR, isNight, com.nothinglauncher.LiquidGlassDrawable.Style.ICON)) {
-                v.background = com.nothinglauncher.LiquidGlassDrawable.forIconDisc(context, darkMode = isNight, radiusPx = discR)
+            val cur = v.background as? LiquidGlassDrawable
+            if (cur == null || !cur.matchesConfig(discR, isNight, LiquidGlassDrawable.Style.ICON)) {
+                v.background = LiquidGlassDrawable.forIconDisc(context, darkMode = isNight, radiusPx = discR)
+            }
+        }
+        recentsScrollView?.let { s ->
+            val cardR = 22f * d
+            val cur = s.background as? LiquidGlassDrawable
+            if (cur == null || !cur.matchesConfig(cardR, isNight, LiquidGlassDrawable.Style.CARD)) {
+                s.background = LiquidGlassDrawable.forCard(context, darkMode = isNight, radiusPx = cardR)
             }
         }
     }
@@ -278,7 +301,8 @@ class DrawerHeader @JvmOverloads constructor(
 
         row.removeAllViews()
         val d = resources.displayMetrics.density
-        val iconPx = (24 * d).toInt()
+        val slotW = (64 * d).toInt()
+        val iconPx = (44 * d).toInt()
         val myUser = Process.myUserHandle()
         val currentStore = store
         val la by lazy(LazyThreadSafetyMode.NONE) {
@@ -288,7 +312,7 @@ class DrawerHeader @JvmOverloads constructor(
         for (cn in recent) {
             val compFlat = cn.flattenToString()
             val storeApp = currentStore?.getApp(com.android.launcher3.util.ComponentKey(cn, myUser))
-            val storeBmp = storeApp?.bitmap?.takeIf { !it.isLowRes }?.icon
+            val storeInfo = storeApp?.bitmap
             // Avoid synchronous Binder IPC when AllAppsStore already holds title and bitmap.
             val labelText: CharSequence? = customLabels[compFlat] ?: storeApp?.title ?: try {
                 la?.getActivityList(cn.packageName, myUser)?.firstOrNull { it.componentName == cn }?.label
@@ -297,25 +321,31 @@ class DrawerHeader @JvmOverloads constructor(
             }
             if (labelText == null) continue
 
-            val pill = LinearLayout(context).apply {
-                orientation = HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_pill_outline)
-                setPadding((8 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
+            val slot = LinearLayout(context).apply {
+                orientation = VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setBackgroundResource(R.drawable.fg_ripple_tile)
+                setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (2 * d).toInt())
                 isClickable = true
                 isFocusable = true
             }
             val overrideSpec = customIcons[compFlat].orEmpty()
             val cacheKey = "recent:$compFlat:${style.name}:${shape.name}:$packPkg:$overrideSpec:$night"
             val cached = IconFactory.getCached(resources, style, iconPx, cacheKey, shape)
-            val iv = ImageView(context)
+            val iv = ImageView(context).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
             when {
                 cached != null -> iv.setImageDrawable(cached)
-                storeBmp != null && packPkg.isBlank() && overrideSpec.isBlank() ->
-                    iv.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, storeBmp))
+                storeInfo != null &&
+                    NothingIconLogic.hasThemedBitmap(storeInfo) &&
+                    packPkg.isBlank() &&
+                    overrideSpec.isBlank() -> {
+                    iv.setImageDrawable(NothingIconLogic.drawableForInfo(context, storeInfo))
+                }
                 else -> {
-                    if (storeBmp != null && overrideSpec.isBlank()) {
-                        iv.setImageDrawable(android.graphics.drawable.BitmapDrawable(resources, storeBmp))
+                    if (storeInfo != null && !storeInfo.isLowRes && overrideSpec.isBlank()) {
+                        iv.setImageDrawable(NothingIconLogic.drawableForInfo(context, storeInfo))
                     }
                     val appCtx = context.applicationContext ?: context
                     com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
@@ -343,17 +373,18 @@ class DrawerHeader @JvmOverloads constructor(
             }
             val tv = TextView(context).apply {
                 text = labelText
-                textSize = 11f
+                textSize = 10.5f
                 maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                maxWidth = (112 * d).toInt()
-                setTextColor(context.getColor(R.color.text_primary))
-                setPadding((6 * d).toInt(), 0, 0, 0)
+                ellipsize = TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER_HORIZONTAL
+                includeFontPadding = false
+                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                setPadding(0, (5 * d).toInt(), 0, 0)
             }
-            pill.addView(iv, LayoutParams(iconPx, iconPx))
-            pill.addView(tv)
-            Tactile.press(pill, 0.96f)
-            pill.setOnClickListener {
+            slot.addView(iv, LayoutParams(iconPx, iconPx))
+            slot.addView(tv, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+            Tactile.press(slot, 0.94f)
+            slot.setOnClickListener {
                 Tactile.tick(it)
                 val intent = Intent(Intent.ACTION_MAIN)
                     .addCategory(Intent.CATEGORY_LAUNCHER)
@@ -367,8 +398,8 @@ class DrawerHeader @JvmOverloads constructor(
                     proceed()
                 }
             }
-            row.addView(pill, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = (8 * d).toInt()
+            row.addView(slot, LayoutParams(slotW, LayoutParams.WRAP_CONTENT).apply {
+                marginEnd = (4 * d).toInt()
             })
         }
         scroll.isVisible = row.childCount > 0

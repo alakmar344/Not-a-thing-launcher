@@ -7,9 +7,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.RecyclerView
-import com.android.launcher3.BubbleTextView
-import com.android.launcher3.allapps.AllAppsGridAdapter
+import androidx.core.view.isVisible
 import com.android.launcher3.allapps.AllAppsRecyclerView
 import com.android.launcher3.allapps.BaseAllAppsAdapter
 import com.android.launcher3.allapps.search.DefaultSearchAdapterProvider
@@ -25,8 +23,8 @@ import com.nothinglauncher.icons.IconPackManager
 import com.nothinglauncher.icons.NothingIconLogic
 
 /**
- * Renders full-width [CommandEngine] cards and Minimal List app rows inside Launcher3's
- * stock [AllAppsGridAdapter] without modifying AOSP Launcher3.
+ * Renders full-width [CommandEngine] cards, spacious themed List rows, and Smart Category headers
+ * inside Launcher3's stock [com.android.launcher3.allapps.AllAppsGridAdapter] without modifying AOSP.
  */
 class NothingSearchAdapterProvider(
     private val appContext: Context,
@@ -108,7 +106,12 @@ class NothingSearchAdapterProvider(
         val subtitle: TextView,
         val swatch: View?
     )
-    private class ListAppHolder(val title: TextView, val iconView: ImageView, val tag: TextView)
+    private class ListAppHolder(
+        val title: TextView,
+        val iconView: ImageView,
+        val tag: TextView,
+        val divider: View?
+    )
 
     private val prefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(appContext) }
 
@@ -130,6 +133,7 @@ class NothingSearchAdapterProvider(
             }
         }
         val ctx = view.context
+        holder.dot.isVisible = true
         AccentTheme.tintDot(holder.dot, ctx)
         holder.title.text = item.title
         holder.count?.text = item.count.toString()
@@ -194,7 +198,8 @@ class NothingSearchAdapterProvider(
             holder = ListAppHolder(
                 view.findViewById(R.id.listAppTitle),
                 view.findViewById(R.id.listAppIcon),
-                view.findViewById(R.id.listAppTag)
+                view.findViewById(R.id.listAppTag),
+                view.findViewById(R.id.listAppDivider)
             )
             view.setTag(R.id.nt_view_holder_tag, holder)
             view.setOnClickListener(mLauncher.itemOnClickListener)
@@ -209,12 +214,16 @@ class NothingSearchAdapterProvider(
         } else {
             ""
         }
+        val nextSec = (lookupAdapterItem(view, position + 1, false)?.itemInfo as? AppInfo)?.sectionName?.toString()
         holder.tag.text = if (position == 0 || currSec != prevSec) currSec else ""
+        holder.tag.setTextColor(AccentTheme.accentColor(ctx))
+        holder.divider?.visibility = if (nextSec != null) View.VISIBLE else View.INVISIBLE
         view.tag = info
-        val size = (36 * ctx.resources.displayMetrics.density).toInt()
+
+        val size = (42 * ctx.resources.displayMetrics.density).toInt()
         val pkg = cn?.packageName ?: info.targetPackage
-        if (!info.bitmap.isLowRes) {
-            holder.iconView.setImageDrawable(android.graphics.drawable.BitmapDrawable(ctx.resources, info.bitmap.icon))
+        if (NothingIconLogic.hasThemedBitmap(info.bitmap)) {
+            holder.iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
         } else if (!pkg.isNullOrBlank()) {
             val packPkg = prefs.iconPackPackage
             val style = NothingIconLogic.currentStyle(ctx)
@@ -227,10 +236,7 @@ class NothingSearchAdapterProvider(
             if (cachedDrawable != null) {
                 holder.iconView.setImageDrawable(cachedDrawable)
             } else {
-                // Keep placeholder if any and render missing/low-res icon off the UI thread.
-                holder.iconView.setImageDrawable(
-                    info.bitmap.icon?.let { android.graphics.drawable.BitmapDrawable(ctx.resources, it) }
-                )
+                holder.iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
                 com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
                     val customDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
                         IconPackManager.loadOverrideDrawable(ctx, spec)

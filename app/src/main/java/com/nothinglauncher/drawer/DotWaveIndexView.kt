@@ -19,11 +19,11 @@ import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Niagara-style one-handed right-edge A–Z Dot-Wave thumb scrubber (Concept 3):
- * shows calm letters/dots at rest and ripples softly toward the user's thumb when dragged.
+ * Refined right-edge A–Z Dot-Wave thumb scrubber:
+ * rests as a calm hairline groove with deliberate rhythm ticks and a crisp active accent marker;
+ * fans out into legible Plus Jakarta Sans letters with a G2-squircle magnified loupe on drag.
  */
 class DotWaveIndexView @JvmOverloads constructor(
     context: Context,
@@ -41,7 +41,11 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val density = context.resources.displayMetrics.density
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 9.5f * density
+        textSize = 10f * density
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
+    }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeCap = Paint.Cap.ROUND
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bubbleBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -52,12 +56,13 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 18f * density
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
     }
+    private val trackRect = RectF()
     private val bubbleRect = RectF()
     private val bubblePath = Path()
 
-    private val edgeStripPx: Float get() = 32f * density
+    private val edgeStripPx: Float get() = 34f * density
 
     private val isRtlView: Boolean
         get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -137,15 +142,29 @@ class DotWaveIndexView @JvmOverloads constructor(
         val rtl = isRtlView
         val step = availH / count
         val accent = AccentTheme.accentColor(context)
+        val trackColor = ContextCompat.getColor(context, R.color.hairline_strong)
         val dimColor = ContextCompat.getColor(context, R.color.text_tertiary)
         val primaryColor = ContextCompat.getColor(context, R.color.text_primary)
         val isNight = LiquidGlassDrawable.isNight(context)
 
-        val baseX = if (rtl) paddingLeft + 13f * density else width - paddingRight - 13f * density
+        val baseX = if (rtl) paddingLeft + 11f * density else width - paddingRight - 11f * density
         val maxWaveDx = 20f * density
         val waveRadius = step * 3.8f
-
         val textBaselineOffset = -(labelPaint.ascent() + labelPaint.descent()) * 0.5f
+
+        // Quiet architectural groove pill anchoring the resting index markers
+        if (!touching) {
+            val halfTrackW = 1.6f * density
+            trackRect.set(
+                baseX - halfTrackW,
+                paddingTop + step * 0.4f,
+                baseX + halfTrackW,
+                height - paddingBottom - step * 0.4f
+            )
+            trackPaint.color = trackColor
+            trackPaint.alpha = if (isNight) 68 else 78
+            canvas.drawRoundRect(trackRect, halfTrackW, halfTrackW, trackPaint)
+        }
 
         for (i in 0 until count) {
             val cy = paddingTop + (i + 0.5f) * step
@@ -160,25 +179,35 @@ class DotWaveIndexView @JvmOverloads constructor(
             }
             val cx = if (rtl) baseX + waveShift else baseX - waveShift
             val isActive = i == activeIndex
-            if (isActive && touching) {
-                dotPaint.color = accent
-                canvas.drawCircle(cx, cy, 4.2f * density, dotPaint)
-            } else if (isActive) {
-                dotPaint.color = accent
-                canvas.drawCircle(cx, cy, 3.2f * density, dotPaint)
-            } else if (touching && waveShift > maxWaveDx * 0.25f) {
-                labelPaint.color = primaryColor
-                labelPaint.alpha = 230
-                canvas.drawText(LETTERS[i], cx, cy + textBaselineOffset, labelPaint)
-            } else {
-                dotPaint.color = dimColor
-                dotPaint.alpha = if (i % 3 == 0) 138 else 68
-                canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.6f * density else 1.1f * density, dotPaint)
+            when {
+                isActive && touching -> {
+                    dotPaint.color = accent
+                    canvas.drawCircle(cx, cy, 4.4f * density, dotPaint)
+                }
+                isActive -> {
+                    dotPaint.color = accent
+                    canvas.drawCircle(cx, cy, 3.6f * density, dotPaint)
+                }
+                touching && waveShift > maxWaveDx * 0.25f -> {
+                    labelPaint.color = primaryColor
+                    labelPaint.alpha = 235
+                    canvas.drawText(LETTERS[i], cx, cy + textBaselineOffset, labelPaint)
+                }
+                touching -> {
+                    dotPaint.color = dimColor
+                    dotPaint.alpha = if (i % 3 == 0) 140 else 65
+                    canvas.drawCircle(cx, cy, if (i % 3 == 0) 1.5f * density else 1.0f * density, dotPaint)
+                }
+                i % 3 == 0 -> {
+                    dotPaint.color = dimColor
+                    dotPaint.alpha = 110
+                    canvas.drawCircle(cx, cy, 1.35f * density, dotPaint)
+                }
             }
         }
 
         if (touching && activeIndex in LETTERS.indices) {
-            val bubbleSize = 46f * density
+            val bubbleSize = 48f * density
             val bx = if (rtl) {
                 (paddingLeft + 48f * density).coerceAtMost((width - bubbleSize - 2f * density).coerceAtLeast(0f))
             } else {
@@ -189,19 +218,15 @@ class DotWaveIndexView @JvmOverloads constructor(
                 (height - paddingBottom - bubbleSize).coerceAtLeast(paddingTop.toFloat())
             )
             bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
-            buildSquircleBubblePath(bubbleRect)
-            bubbleBgPaint.color = if (isNight) 0xF0222633.toInt() else 0xF8FAF9F6.toInt()
-            bubbleRimPaint.color = if (isNight) 0x3CFFFFFF else 0x2A000000
+            OpticalShapes.buildSquirclePath(bubblePath, bubbleRect.left, bubbleRect.top, bubbleRect.right, bubbleRect.bottom)
+            bubbleBgPaint.color = if (isNight) 0xF2222633.toInt() else 0xF9FAF9F6.toInt()
+            bubbleRimPaint.color = if (isNight) 0x3CFFFFFF else 0x26000000
             canvas.drawPath(bubblePath, bubbleBgPaint)
             canvas.drawPath(bubblePath, bubbleRimPaint)
             bubbleTextPaint.color = accent
             val tOff = -(bubbleTextPaint.ascent() + bubbleTextPaint.descent()) * 0.5f
             canvas.drawText(LETTERS[activeIndex], bubbleRect.centerX(), bubbleRect.centerY() + tOff, bubbleTextPaint)
         }
-    }
-
-    private fun buildSquircleBubblePath(r: RectF) {
-        OpticalShapes.buildSquirclePath(bubblePath, r.left, r.top, r.right, r.bottom)
     }
 
     companion object {
