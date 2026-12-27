@@ -46,7 +46,7 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "year_dots", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "year_dots", defaultLight = false)
-            val accent = AccentTheme.accentColor(ctx)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
             val p = yearProgress(Calendar.getInstance())
             headerTitle.setTextColor(sc.textPrimary)
             headerSub.setTextColor(sc.textSecondary)

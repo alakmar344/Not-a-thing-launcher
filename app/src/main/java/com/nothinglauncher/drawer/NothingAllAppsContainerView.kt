@@ -478,7 +478,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val heightChanged = lp != null && lp.height != desiredH
         if (lastBottomScrimNight != dark || scrim.background == null || heightChanged) {
             lastBottomScrimNight = dark
-            val solid = if (dark) 0xFF07080A.toInt() else 0xFFF4F3EE.toInt()
+            val solid = when {
+                prefs.background == NothingPrefs.Background.BLACK -> android.graphics.Color.BLACK
+                dark -> 0xFF07080A.toInt()
+                else -> 0xFFF4F3EE.toInt()
+            }
             val rgb = solid and 0x00FFFFFF
             val fadeStop = (fadePx / desiredH.coerceAtLeast(1)).coerceIn(0.1f, 0.45f)
             scrim.background = android.graphics.drawable.GradientDrawable().apply {
@@ -666,10 +670,12 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         bottomSearchScrim?.visibility = if (isSearching) View.GONE else View.VISIBLE
         searchRecyclerView?.let { srv ->
             if (isSearching) {
-                srv.setBackgroundColor(
-                    if (com.nothinglauncher.LiquidGlassDrawable.isNight(context)) 0xFF07080A.toInt()
-                    else 0xFFF4F3EE.toInt()
-                )
+                val color = when {
+                    prefs.background == NothingPrefs.Background.BLACK -> android.graphics.Color.BLACK
+                    com.nothinglauncher.LiquidGlassDrawable.isNight(context) -> 0xFF07080A.toInt()
+                    else -> 0xFFF4F3EE.toInt()
+                }
+                srv.setBackgroundColor(color)
             } else {
                 srv.background = null
             }

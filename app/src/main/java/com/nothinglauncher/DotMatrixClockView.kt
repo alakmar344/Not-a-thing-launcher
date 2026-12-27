@@ -17,7 +17,15 @@ class DotMatrixClockView @JvmOverloads constructor(
 ) : DotMatrixView(context, attrs, defStyleAttr) {
 
     var blinkColon: Boolean = true
-        set(value) { field = value; tick() }
+        set(value) {
+            if (field == value) return
+            field = value
+            tick()
+            if (running) {
+                removeCallbacks(ticker)
+                postDelayed(ticker, if (value) 500L else 1000L)
+            }
+        }
 
     /** Optional timezone override (e.g. World Clock mode). Null uses device default timezone. */
     var timeZone: TimeZone? = null

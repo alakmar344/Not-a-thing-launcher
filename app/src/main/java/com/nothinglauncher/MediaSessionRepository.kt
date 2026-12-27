@@ -269,7 +269,7 @@ object MediaSessionRepository {
         if (managerListenerRegistered || !hasNotificationAccess(ctx)) return
         val m = manager ?: return
         try {
-            m.addOnActiveSessionsChangedListener(sessionsChanged, listenerComponent(ctx))
+            m.addOnActiveSessionsChangedListener(sessionsChanged, listenerComponent(ctx), main)
             managerListenerRegistered = true
         } catch (_: Exception) {
         }
@@ -285,7 +285,7 @@ object MediaSessionRepository {
                     it.type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
                     it.type == AudioDeviceInfo.TYPE_HEARING_AID
             }
-            if (bt != null) bt.productName?.toString()?.trim()?.uppercase()?.take(14) ?: "BT AUDIO"
+            if (bt != null) bt.productName?.toString()?.trim()?.uppercase()?.take(14)?.ifBlank { "BT AUDIO" } ?: "BT AUDIO"
             else if (devices.any { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }) "HEADSET"
             else "SPEAKER"
         } catch (_: Throwable) {
@@ -349,13 +349,22 @@ object MediaSessionRepository {
                         ) {
                             artBmp.copy(Bitmap.Config.ARGB_8888, false)
                         } else artBmp
-                        src?.let { Bitmap.createScaledBitmap(it, 96, 96, true) }
+                        try {
+                            src?.let { Bitmap.createScaledBitmap(it, 96, 96, true) }
+                        } finally {
+                            if (src != null && src !== artBmp && !src.isRecycled) {
+                                src.recycle()
+                            }
+                        }
                     }
                 } catch (_: Throwable) { null }
                 val sampledColor = try { thumb?.let { extractVibrantColor(it) } ?: 0 } catch (_: Throwable) { 0 }
                 main.post {
                     val snapshot = synchronized(stateLock) {
-                        if (paused || !started || lastArtKey != artKey) return@post
+                        if (paused || !started || lastArtKey != artKey) {
+                            if (lastArtKey == artKey) lastArtKey = ""
+                            return@post
+                        }
                         lastHalftone = matrix
                         lastArtBitmap = thumb
                         lastArtAccent = sampledColor

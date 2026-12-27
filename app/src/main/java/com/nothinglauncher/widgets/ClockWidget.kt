@@ -262,11 +262,9 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                 }
                 if (!alarmReceiverRegistered) {
                     try {
-                        ContextCompat.registerReceiver(
-                            appCtx,
+                        appCtx.registerReceiver(
                             alarmReceiver,
-                            IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED),
-                            ContextCompat.RECEIVER_NOT_EXPORTED
+                            IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
                         )
                         alarmReceiverRegistered = true
                     } catch (_: Throwable) {
@@ -340,9 +338,9 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             AccentTheme.applyWidgetSurface(root, ctx, "clock", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "clock", defaultLight = false)
             val accent = AccentTheme.accentColorFor(ctx, sc)
-            AccentTheme.tintDot(liveDot, ctx)
+            AccentTheme.tintDot(liveDot, ctx, sc)
             clockLabel.setTextColor(sc.textSecondary)
-            meridiem.setTextColor(sc.textPrimary)
+            AccentTheme.applySurfacePill(meridiem, sc, active = false)
             date.setTextColor(sc.textSecondary)
             editorial?.textColor = sc.onDot
             editorial?.accentColor = accent

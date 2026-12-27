@@ -277,6 +277,12 @@ object AccentTheme {
             ?: run { dotView.backgroundTintList = ColorStateList.valueOf(c) }
     }
 
+    fun tintDot(dotView: View, context: Context, sc: SurfaceColors) {
+        val c = accentColorFor(context, sc)
+        dotView.background?.mutate()?.setTint(c)
+            ?: run { dotView.backgroundTintList = ColorStateList.valueOf(c) }
+    }
+
     fun createSwatchDrawable(context: Context, palette: Palette, selected: Boolean): GradientDrawable {
         val d = context.resources.displayMetrics.density
         val strokePx = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.75f * d).toInt().coerceAtLeast(1)
@@ -357,7 +363,7 @@ object AccentTheme {
                 isDuplicateParentStateEnabled = true
             }
             val dotLp = android.widget.FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER)
-            val touchSizePx = maxOf(sizePx, (34f * d).toInt())
+            val touchSizePx = maxOf(sizePx, (42f * d).toInt())
             val hit = android.widget.FrameLayout(context).apply {
                 contentDescription = context.getString(palette.labelRes)
                 isClickable = true
@@ -371,7 +377,7 @@ object AccentTheme {
                 }
             }
             val lp = LinearLayout.LayoutParams(touchSizePx, touchSizePx).apply {
-                if (idx > 0) marginStart = (gapPx - (touchSizePx - sizePx)).coerceAtLeast((2f * d).toInt())
+                if (idx > 0) marginStart = (gapPx - (touchSizePx - sizePx)).coerceAtLeast(0)
             }
             views += dot
             container.addView(hit, lp)

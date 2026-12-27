@@ -1284,7 +1284,7 @@ class MascotView @JvmOverloads constructor(
             when (em) {
                 Mood.JAMMING -> {
                     val side = if ((idleTickCount and 1) == 0) 0.34f else -0.34f
-                    spawnParticle(PK_NOTE, side, -0.38f, side * 0.22f, -0.45f, 1.05f, accentColor)
+                    spawnParticle(PK_NOTE, side, -0.38f, side * 0.22f, -0.45f, 0.60f, accentColor)
                     idleTickCount++
                 }
                 Mood.CHARGING -> {
@@ -1297,7 +1297,7 @@ class MascotView @JvmOverloads constructor(
                 }
                 Mood.LOVE -> {
                     val side = if ((idleTickCount and 1) == 0) -0.25f else 0.25f
-                    spawnParticle(PK_HEART, side, -0.40f, side * 0.15f, -0.48f, 0.95f, accentColor)
+                    spawnParticle(PK_HEART, side, -0.40f, side * 0.15f, -0.48f, 0.65f, accentColor)
                     idleTickCount++
                 }
                 else -> Unit

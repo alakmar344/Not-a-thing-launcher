@@ -205,7 +205,9 @@ class WeatherDotsView @JvmOverloads constructor(
         hourlyTemps = weather.hourlyTemps
         hourlyRainProbs = weather.hourlyRainProbs
         applyDetailFooter(weather)
-        contentDescription = "${weather.city}, ${weather.temperature}\u00B0, ${weather.condition}"
+        val spokenCond = weather.condition.lowercase(Locale.getDefault())
+            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+        contentDescription = "${weather.city}, ${weather.temperature}\u00B0, $spokenCond"
     }
 
     private fun applyDetailFooter(weather: WeatherRepository.Weather?) {
@@ -298,8 +300,8 @@ class WeatherDotsView @JvmOverloads constructor(
         // 4. Footer: condition + high/low + optional 12h dot sparkline on wide or tall tiles
         val footerY = height - 13f * density
         val leftMaxW = (if (showSpark && !compact) width * 0.48f else (width - padX * 2f)).coerceAtLeast(0f)
-        val condY = if (showSpark && compact) footerY - 50f * density else footerY - 14f * density
-        val hlY = if (showSpark && compact) footerY - 36f * density else footerY
+        val condY = if (showSpark && compact) footerY - 58f * density else footerY - 14f * density
+        val hlY = if (showSpark && compact) footerY - 44f * density else footerY
         if (fitCondKey != conditionUpper || fitCondMaxW != leftMaxW) {
             cachedCondText = ellipsizeToWidth(conditionUpper, titlePaint, leftMaxW)
             fitCondKey = conditionUpper
@@ -420,7 +422,9 @@ class WeatherDotsView @JvmOverloads constructor(
             cx += stepX
         }
         if (sparkMaxLabel.isNotEmpty() && right - plotRight >= labelMargin * 0.85f) {
-            canvas.drawText("12h", right, top - 7f * density, sparkAxisPaint)
+            if (top >= 88f * density) {
+                canvas.drawText("12h", right, top - 7f * density, sparkAxisPaint)
+            }
             canvas.drawText(sparkMaxLabel, right, top + 6f * density, sparkAxisPaint)
             canvas.drawText(sparkMinLabel, right, bottom + 2f * density, sparkAxisPaint)
         }

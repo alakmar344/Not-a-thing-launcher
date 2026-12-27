@@ -166,9 +166,9 @@
     <string name="nt_preset_monolith">Monolith</string>
     <string name="nt_preset_monolith_sub">Pure black, monochrome icons, hidden labels</string>
     <string name="nt_preset_command">Focus</string>
-    <string name="nt_preset_command_sub">Phosphor green, list drawer, fast command bar</string>
+    <string name="nt_preset_command_sub">Alabaster cards, monochrome icons, list drawer</string>
     <string name="nt_preset_studio">Wallpaper</string>
-    <string name="nt_preset_studio_sub">Live wallpaper backdrop, amber accent, full-color icons</string>
+    <string name="nt_preset_studio_sub">Wallpaper backdrop, glass icons, crystal cards</string>
     <string name="nt_cap_weather">Location</string>
     <string name="nt_cap_weather_sub">Local temperature &amp; forecast</string>
     <string name="nt_cap_media">Notifications</string>
@@ -206,7 +206,7 @@
     <string name="nt_lock_permission_body">Enable Not a Thing\'s optional Accessibility service so locking preserves fingerprint or face unlock.</string>
 
     <!-- v13 Settings -->
-    <string name="nt_setting_accent">Accent colour</string>
+    <string name="nt_setting_accent">Accent color</string>
     <string name="nt_setting_icon_style">Icon aesthetic</string>
     <string name="nt_icon_mono">Monochrome</string>
     <string name="nt_icon_color">Color</string>
@@ -660,6 +660,9 @@
     <!-- v27.5 Bug Hunt, Accessibility & Polish -->
     <string name="media_play_cd">Play media</string>
     <string name="media_pause_cd">Pause media</string>
+    <string name="media_prev_cd">Previous track</string>
+    <string name="media_next_cd">Next track</string>
+    <string name="timer_ring_cd">Focus timer control</string>
     <string name="nt_mindful_no_social_found">No common social apps detected — select apps manually</string>
     <string name="nt_pip_tap_whisper">Share a quick whisper</string>
     <string name="nt_pip_tap_focus">Toggle focus timer</string>

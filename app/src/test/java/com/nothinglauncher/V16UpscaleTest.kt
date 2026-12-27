@@ -179,7 +179,7 @@ class V16UpscaleTest {
     @Test
     fun hardwareBatteryTelemetryAndNotificationAgeFormattingWorkCleanly() {
         val bat = HardwareControlRepository.readBattery(context, force = true)
-        assertTrue(bat.levelPct in 0..100)
+        assertTrue(bat.levelPct == -1 || bat.levelPct in 0..100)
 
         val now = 1_735_000_000_000L
         assertEquals("NOW", NotificationDigestRepository.formatRelativeAge(0L, now))

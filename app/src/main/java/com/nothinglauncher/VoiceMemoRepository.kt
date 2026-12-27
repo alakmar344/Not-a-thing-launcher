@@ -66,7 +66,7 @@ object VoiceMemoRepository {
                 parent == expectedDir.canonicalFile && canonical.name.endsWith(".m4a") && !canonical.name.contains("..")
             } else {
                 parent.name == "voice_memos" && canonical.name.endsWith(".m4a") && !canonical.name.contains("..") &&
-                    file.absolutePath == canonical.absolutePath
+                    !file.name.contains("..") && file.name.endsWith(".m4a")
             }
         } catch (_: Throwable) {
             false

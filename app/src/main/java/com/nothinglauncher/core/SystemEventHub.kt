@@ -117,7 +117,7 @@ object SystemEventHub {
                         addAction(Intent.ACTION_TIME_CHANGED)
                         addAction(Intent.ACTION_TIMEZONE_CHANGED)
                     }
-                    ContextCompat.registerReceiver(app, rolloverReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+                    app.registerReceiver(rolloverReceiver, filter)
                     rolloverCtx = app
                 } catch (_: Throwable) {
                 }
@@ -147,11 +147,9 @@ object SystemEventHub {
             batteryListeners += listener
             if (batteryCtx == null) {
                 try {
-                    val sticky = ContextCompat.registerReceiver(
-                        app,
+                    val sticky = app.registerReceiver(
                         batteryReceiver,
-                        IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                        ContextCompat.RECEIVER_NOT_EXPORTED
+                        IntentFilter(Intent.ACTION_BATTERY_CHANGED)
                     )
                     batteryCtx = app
                     initial = parseBattery(app, sticky) ?: lastBattery
@@ -192,11 +190,9 @@ object SystemEventHub {
             noisyListeners += listener
             if (noisyCtx == null) {
                 try {
-                    ContextCompat.registerReceiver(
-                        app,
+                    app.registerReceiver(
                         noisyReceiver,
-                        IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
-                        ContextCompat.RECEIVER_NOT_EXPORTED
+                        IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
                     )
                     noisyCtx = app
                 } catch (_: Throwable) {

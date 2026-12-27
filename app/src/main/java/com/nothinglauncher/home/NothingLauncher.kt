@@ -502,6 +502,12 @@ class NothingLauncher : Launcher() {
             } else {
                 android.widget.Toast.makeText(this, R.string.nt_mic_permission_denied, android.widget.Toast.LENGTH_SHORT).show()
             }
+        } else if (requestCode == 1324) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                com.nothinglauncher.core.LauncherStateStore.notifyTopics(
+                    setOf(com.nothinglauncher.core.LauncherStateStore.Topic.ALL)
+                )
+            }
         }
     }
 
@@ -563,8 +569,11 @@ class NothingLauncher : Launcher() {
         HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
         CustomizeSheet.dismissActive()
+        com.nothinglauncher.PipCompanionSheet.dismissActive()
         com.nothinglauncher.drawer.DrawerMenuSheet.dismissActive()
         com.nothinglauncher.drawer.SmartClusterSheet.dismissActive()
+        com.nothinglauncher.drawer.HiddenVaultSheet.dismissActive()
+        com.nothinglauncher.share.ShareSetupSheet.dismissActive()
         NothingShortcuts.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         restoreWidgetVisibilityTrackerForDestroy()
@@ -593,7 +602,7 @@ class NothingLauncher : Launcher() {
             NothingPrefs.Background.BLACK -> {
                 dotGrid = null
                 window?.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-                window?.setBackgroundDrawable(ColorDrawable(bg))
+                window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.BLACK))
             }
             NothingPrefs.Background.WALLPAPER -> {
                 dotGrid = null
@@ -603,16 +612,24 @@ class NothingLauncher : Launcher() {
         }
         dockGlassDark = null
         applyDockGlass()
-        syncSystemBarAppearance()
+        syncSystemBarAppearance(force = true)
     }
 
-    private val postSyncSystemBars = Runnable { syncSystemBarAppearance() }
+    private var lastAppliedLightBars: Boolean? = null
+    private var lastAppliedDrawerBarsActive: Boolean? = null
+    private val postSyncSystemBars = Runnable { syncSystemBarAppearance(force = true) }
 
-    private fun syncSystemBarAppearance() {
+    private fun syncSystemBarAppearance(force: Boolean = false) {
         val w = window ?: return
         val isDarkSurface = LiquidGlassDrawable.isNight(this) ||
-            (drawerProgress < 0.1f && prefs.background == NothingPrefs.Background.BLACK)
+            prefs.background == NothingPrefs.Background.BLACK
         val lightBars = !isDarkSurface
+        val drawerActive = drawerProgress > 0.05f
+        if (!force && lastAppliedLightBars == lightBars && lastAppliedDrawerBarsActive == drawerActive) {
+            return
+        }
+        lastAppliedLightBars = lightBars
+        lastAppliedDrawerBarsActive = drawerActive
         androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).apply {
             isAppearanceLightStatusBars = lightBars
             isAppearanceLightNavigationBars = lightBars
@@ -629,11 +646,11 @@ class NothingLauncher : Launcher() {
         // AllAppsTransitionController.setProgress() overwrites UI_STATE_ALL_APPS with nav-only flags.
         systemUiController?.updateUiState(
             com.android.launcher3.util.SystemUiController.UI_STATE_SCRIM_VIEW,
-            if (drawerProgress > 0.05f) flags else 0
+            if (drawerActive) flags else 0
         )
         systemUiController?.updateUiState(
             com.android.launcher3.util.SystemUiController.UI_STATE_ALL_APPS,
-            if (drawerProgress > 0.05f) flags else 0
+            if (drawerActive) flags else 0
         )
     }
 
@@ -1227,10 +1244,19 @@ class NothingLauncher : Launcher() {
         )
     }
 
-    override fun startActivitySafely(v: View?, intent: Intent?, item: ItemInfo?): RunnableList? {
+    override fun startActivitySafely(v: View?, intent: Intent?, item: ItemInfo?): RunnableList? =
+        startActivitySafelyInternal(v, intent, item, bypassMindful = false)
+
+    private fun startActivitySafelyInternal(
+        v: View?,
+        intent: Intent?,
+        item: ItemInfo?,
+        bypassMindful: Boolean
+    ): RunnableList? {
         val targetComp = intent?.component ?: item?.targetComponent
         val targetPkg = targetComp?.packageName ?: intent?.`package`
-        if (targetPkg != null &&
+        if (!bypassMindful &&
+            targetPkg != null &&
             com.nothinglauncher.mindful.MindfulPauseManager.shouldIntercept(this, targetPkg, consumeBypass = hasBeenResumed())
         ) {
             val appLabel = item?.title?.toString()?.takeIf { it.isNotBlank() } ?: run {
@@ -1242,7 +1268,8 @@ class NothingLauncher : Launcher() {
             }
             com.nothinglauncher.mindful.MindfulPauseManager.showPauseSheet(this, appLabel, targetPkg) {
                 if (!isFinishing && !isDestroyed) {
-                    startActivitySafely(v, intent, item)
+                    com.nothinglauncher.mindful.MindfulPauseManager.consumeBypassIfValid(targetPkg)
+                    startActivitySafelyInternal(v, intent, item, bypassMindful = true)
                 }
             }
             return null
@@ -1266,7 +1293,7 @@ class NothingLauncher : Launcher() {
         return list
     }
 
-    /** Long-press on empty home: the v10 "Customize" sheet instead of the stock menu. */
+    /** Long-press on empty home: the Appearance sheet instead of the stock menu. */
     override fun showDefaultOptions(x: Float, y: Float) {
         CustomizeSheet.show(this)
     }
@@ -1285,22 +1312,30 @@ class NothingLauncher : Launcher() {
             NothingPrefs.GestureAction.NONE -> Unit
             NothingPrefs.GestureAction.NOTIFICATIONS -> Intents.expandNotifications(this)
             NothingPrefs.GestureAction.SEARCH -> {
-                stateManager.goToState(LauncherState.ALL_APPS, true)
                 val edit = appsView?.searchUiManager?.editText
                 if (edit != null) {
-                    var attempts = 0
-                    val focusWhenReady = object : Runnable {
-                        override fun run() {
-                            if (!edit.isAttachedToWindow || isInState(LauncherState.NORMAL)) return
-                            if (edit.isShown) {
-                                edit.requestFocus()
-                                edit.showKeyboard()
-                            } else if (attempts++ < 15) {
-                                edit.postDelayed(this, 32L)
+                    if (isInState(LauncherState.ALL_APPS) && edit.isShown) {
+                        edit.requestFocus()
+                        edit.showKeyboard()
+                    } else {
+                        val listener = object : StateManager.StateListener<LauncherState> {
+                            override fun onStateTransitionComplete(finalState: LauncherState) {
+                                stateManager.removeStateListener(this)
+                                if (finalState == LauncherState.ALL_APPS && edit.isAttachedToWindow) {
+                                    edit.post {
+                                        if (edit.isAttachedToWindow && isInState(LauncherState.ALL_APPS)) {
+                                            edit.requestFocus()
+                                            edit.showKeyboard()
+                                        }
+                                    }
+                                }
                             }
                         }
+                        stateManager.addStateListener(listener)
+                        stateManager.goToState(LauncherState.ALL_APPS, true)
                     }
-                    edit.postOnAnimation(focusWhenReady)
+                } else {
+                    stateManager.goToState(LauncherState.ALL_APPS, true)
                 }
             }
             NothingPrefs.GestureAction.ESSENTIAL_SPACE -> openEssentialSpace()

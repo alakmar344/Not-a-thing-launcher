@@ -530,8 +530,9 @@ class V15FeaturesTest {
         assertEquals(0, matrix.snakeDirX)
         assertEquals(1, matrix.snakeDirY)
 
-        // Trigger self-collision -> Game Over hint updates, tap restarts immediately
+        // Trigger self-collision into an interior segment (not the vacating tail) -> Game Over hint updates
         matrix.snakeBody.clear()
+        matrix.snakeBody.addLast(4 to 5)
         matrix.snakeBody.addLast(5 to 5)
         matrix.snakeBody.addLast(6 to 5)
         matrix.snakeBody.addLast(6 to 6)

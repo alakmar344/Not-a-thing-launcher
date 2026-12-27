@@ -174,6 +174,7 @@ class LauncherEntryActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        PipCompanionSheet.dismissActive()
         findViewById<MascotView?>(R.id.entryMascot)?.let { PipInteractions.unregister(it) }
         super.onDestroy()
     }
@@ -195,7 +196,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         val scroll = findViewById<View>(R.id.entryScroll) ?: return
         val bg = NothingPrefs.get(this).background
         if (bg == NothingPrefs.Background.BLACK) {
-            scroll.setBackgroundColor(getColor(R.color.nothing_bg))
+            scroll.setBackgroundColor(android.graphics.Color.BLACK)
         } else {
             scroll.background = DotGridDrawable.forTier(this)
         }

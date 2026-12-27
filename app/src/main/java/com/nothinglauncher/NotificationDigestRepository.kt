@@ -317,8 +317,11 @@ object NotificationDigestRepository {
     }
 
     private fun notifyListeners(snap: Snapshot) {
+        val gen = snapshotGen.get()
         mainHandler.post {
-            listeners.forEach { it(snap) }
+            if (gen == snapshotGen.get()) {
+                listeners.forEach { it(snap) }
+            }
         }
     }
 

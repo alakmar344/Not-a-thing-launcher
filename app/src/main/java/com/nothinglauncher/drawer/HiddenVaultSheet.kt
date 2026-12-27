@@ -31,6 +31,16 @@ import java.lang.ref.WeakReference
  */
 object HiddenVaultSheet {
 
+    private var currentDialog: android.app.Dialog? = null
+
+    fun dismissActive() {
+        try {
+            if (currentDialog?.isShowing == true) currentDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
+        currentDialog = null
+    }
+
     internal enum class AuthPath {
         ALLOW_DIRECT,
         REQUIRE_BIOMETRIC_OR_CREDENTIAL,
@@ -85,11 +95,13 @@ object HiddenVaultSheet {
 
     @VisibleForTesting
     internal fun showVaultDialog(context: Context, onHiddenChanged: () -> Unit) {
+        dismissActive()
         val prefs = NothingPrefs.get(context)
         val root = LayoutInflater.from(context).inflate(R.layout.sheet_vault, null)
         val dialog = Sheets.create(context, root).also {
             com.nothinglauncher.security.DeviceAuthGate.applySecureWindow(it)
         }
+        currentDialog = dialog
         val list = root.findViewById<LinearLayout>(R.id.vaultList)
         val scroll = root.findViewById<View>(R.id.vaultScroll)
         val empty = root.findViewById<View>(R.id.vaultEmpty)
@@ -104,6 +116,7 @@ object HiddenVaultSheet {
             if (dy != 0) PipInteractions.notifyScroll(PipInteractions.Scope.VAULT, 0f, dy.toFloat())
         }
         dialog.setOnDismissListener {
+            if (currentDialog === dialog) currentDialog = null
             mascot?.let { PipInteractions.unregister(it) }
         }
         val d = context.resources.displayMetrics.density
