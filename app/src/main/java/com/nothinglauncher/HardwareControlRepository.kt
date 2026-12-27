@@ -331,7 +331,7 @@ object HardwareControlRepository {
                 }
             }
         }
-        var pct = 100
+        var pct = -1
         var charging = false
         var tempC = 0f
         try {
@@ -344,7 +344,7 @@ object HardwareControlRepository {
                 charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
                     status == BatteryManager.BATTERY_STATUS_FULL
                 val tenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0)
-                if (tenths > 0) tempC = tenths / 10f
+                if (tenths != 0) tempC = tenths / 10f
             } else {
                 val bm = appCtx.getSystemService(BatteryManager::class.java)
                 val cap = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
@@ -390,6 +390,7 @@ object HardwareControlRepository {
             val usm = appCtx.getSystemService(UsageStatsManager::class.java) ?: return null
             val now = System.currentTimeMillis()
             val midnightMs = synchronized(cacheLock) {
+                midnightCal.timeZone = java.util.TimeZone.getDefault()
                 midnightCal.timeInMillis = now
                 midnightCal.set(Calendar.HOUR_OF_DAY, 0)
                 midnightCal.set(Calendar.MINUTE, 0)
@@ -398,12 +399,15 @@ object HardwareControlRepository {
                 midnightCal.timeInMillis
             }
             val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, midnightMs, now)
-                ?: return 0
-            var totalMs = 0L
-            for (i in 0 until stats.size) {
-                totalMs += stats[i].totalTimeInForeground
+            if (stats == null) {
+                0
+            } else {
+                var totalMs = 0L
+                for (i in 0 until stats.size) {
+                    totalMs += stats[i].totalTimeInForeground
+                }
+                (totalMs / 60_000L).toInt().coerceAtLeast(0)
             }
-            (totalMs / 60_000L).toInt().coerceAtLeast(0)
         } catch (_: Throwable) {
             null
         }

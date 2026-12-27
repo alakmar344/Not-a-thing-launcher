@@ -58,12 +58,25 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "note", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "note", defaultLight = false)
-            AccentTheme.tintDot(dot, ctx)
+            AccentTheme.tintDot(dot, ctx, sc)
             title?.setTextColor(sc.textSecondary)
             val txt = prefs.essentialNote
             body.text = if (txt.isBlank()) ctx.getString(R.string.note_empty_hint) else txt
             body.setTextColor(if (txt.isBlank()) sc.textSecondary else sc.textPrimary)
-            memoText.setTextColor(sc.textPrimary)
+            AccentTheme.applySurfacePill(memoText, sc, active = false)
+            memoText.background = null
+            (memoText.parent as? View)?.let { pill ->
+                pill.background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * ctx.resources.displayMetrics.density
+                    val stroke = android.graphics.Color.argb(
+                        0x55,
+                        android.graphics.Color.red(sc.textPrimary),
+                        android.graphics.Color.green(sc.textPrimary),
+                        android.graphics.Color.blue(sc.textPrimary)
+                    )
+                    setStroke((0.9f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(1), stroke)
+                }
+            }
             memoIcon.setColorFilter(sc.textPrimary)
 
             applyMemoChip(latestMemo)

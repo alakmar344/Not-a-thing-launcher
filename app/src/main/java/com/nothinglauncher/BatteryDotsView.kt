@@ -279,12 +279,13 @@ class BatteryDotsView @JvmOverloads constructor(
         val wantReceiver = isVisibleAndActive()
         if (wantReceiver && !receiverRegistered) {
             try {
-                ContextCompat.registerReceiver(
-                    appCtx, batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                    ContextCompat.RECEIVER_NOT_EXPORTED
-                )
+                val sticky = appCtx.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 receiverRegistered = true
-                queryInitialBattery()
+                if (sticky != null) {
+                    batteryReceiver.onReceive(appCtx, sticky)
+                } else {
+                    queryInitialBattery()
+                }
             } catch (_: Throwable) {}
         } else if (!wantReceiver && receiverRegistered) {
             try {
@@ -310,7 +311,10 @@ class BatteryDotsView @JvmOverloads constructor(
         } else if (!shouldPulse) {
             pulseRunning = false
             removeCallbacks(pulseRunnable)
-            pulse = 1f
+            if (pulse != 1f) {
+                pulse = 1f
+                invalidate()
+            }
         }
     }
 

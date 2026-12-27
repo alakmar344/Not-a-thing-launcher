@@ -319,14 +319,15 @@ class KineticMatrixView @JvmOverloads constructor(
         val nx = (head.first + snakeDirX + COLS) % COLS
         val ny = (head.second + snakeDirY + ROWS) % ROWS
         val next = nx to ny
-        if (next in snakeBody) {
+        val eating = next == snakeFood
+        if (next in snakeBody && (eating || next != snakeBody.firstOrNull())) {
             snakeGameOver = true
             onGameOverChanged?.invoke(true, snakeScore)
             invalidate()
             return
         }
         snakeBody.addLast(next)
-        if (next == snakeFood) {
+        if (eating) {
             snakeScore++
             onScoreChanged?.invoke(snakeScore)
             placeFoodDeterministic(nx + ny + 3)
@@ -492,7 +493,8 @@ class KineticMatrixView @JvmOverloads constructor(
             visibility == VISIBLE &&
             isShown &&
             com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this) &&
-            !(mode == Mode.SNAKE && snakeGameOver)
+            !(mode == Mode.SNAKE && snakeGameOver) &&
+            !(mode == Mode.LIFE && !isMotionAllowed)
         val wantSensor = shouldRun && mode == Mode.GRAVITY && accelSensor != null &&
             isMotionAllowed &&
             !(gravitySleeping && com.nothinglauncher.perf.HomeSurfaceVisibility.isUltraEco(context))
@@ -536,6 +538,11 @@ class KineticMatrixView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         running = false
         reportedWindowVisible = null
+        touchActive = false
+        dragImpulseVx = 0f
+        dragImpulseVy = 0f
+        snakeSwiped = false
+        lifeLastPaintIndex = -1
         claimTouchFromHost(false)
         com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
         ecoSub?.unsubscribe()
@@ -599,10 +606,12 @@ class KineticMatrixView @JvmOverloads constructor(
         }
         val clampedX = sx.coerceIn(-12f, 12f)
         val clampedY = sy.coerceIn(-12f, 12f)
-        val delta = abs(clampedX - accelGx) + abs(clampedY - accelGy)
-        accelGx = clampedX
-        accelGy = clampedY
-        if (delta >= 0.35f) wakePhysics()
+        val filteredX = accelGx + (clampedX - accelGx) * 0.25f
+        val filteredY = accelGy + (clampedY - accelGy) * 0.25f
+        val delta = abs(filteredX - accelGx) + abs(filteredY - accelGy)
+        accelGx = filteredX
+        accelGy = filteredY
+        if (delta >= 0.55f) wakePhysics()
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

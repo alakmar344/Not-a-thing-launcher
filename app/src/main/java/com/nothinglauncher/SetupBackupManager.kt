@@ -29,7 +29,7 @@ object SetupBackupManager {
     const val REQ_EXPORT_BACKUP = 1301
     const val REQ_IMPORT_BACKUP = 1302
 
-    private const val FALLBACK_VERSION = "28.0"
+    private val FALLBACK_VERSION = BuildConfig.VERSION_NAME
     private const val OP_EXPORT = "backup_export"
     private const val OP_IMPORT = "backup_import"
 

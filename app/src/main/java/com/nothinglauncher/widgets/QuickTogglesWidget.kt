@@ -79,11 +79,9 @@ class QuickTogglesWidget(context: Context) : NothingWidget(context) {
         val wrapper = LifecycleFrameLayout(ctx) { visible ->
             if (visible && !ringerRegistered) {
                 try {
-                    androidx.core.content.ContextCompat.registerReceiver(
-                        appCtx,
+                    appCtx.registerReceiver(
                         ringerReceiver,
-                        android.content.IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION),
-                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                        android.content.IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
                     )
                     ringerRegistered = true
                 } catch (_: Throwable) {}

@@ -39,9 +39,9 @@ class KineticMatrixWidget(context: Context) : NothingWidget(context) {
             AccentTheme.applyWidgetSurface(root, ctx, "kinetic", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "kinetic", defaultLight = false)
             val accent = AccentTheme.accentColorFor(ctx, sc)
-            AccentTheme.tintDot(dot, ctx)
+            AccentTheme.tintDot(dot, ctx, sc)
             hint.setTextColor(sc.textSecondary)
-            modePill.setTextColor(sc.textPrimary)
+            AccentTheme.applySurfacePill(modePill, sc, active = false)
             matrix.accentColor = accent
             matrix.applySurfaceColors(sc)
             matrix.mode = mode

@@ -18,7 +18,18 @@ import com.nothinglauncher.Tactile
  */
 object ShareSetupSheet {
 
+    private var currentDialog: android.app.Dialog? = null
+
+    fun dismissActive() {
+        try {
+            if (currentDialog?.isShowing == true) currentDialog?.dismiss()
+        } catch (_: Throwable) {
+        }
+        currentDialog = null
+    }
+
     fun show(context: Context, onApplied: () -> Unit = {}) {
+        dismissActive()
         val d = context.resources.displayMetrics.density
         val pad = (20 * d).toInt()
         val code = SetupCodec.encode(context)
@@ -27,10 +38,13 @@ object ShareSetupSheet {
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_sheet)
             setPadding(pad, (14 * d).toInt(), pad, pad)
         }
         val dialog = Sheets.create(context, root)
+        currentDialog = dialog
+        dialog.setOnDismissListener {
+            if (currentDialog === dialog) currentDialog = null
+        }
 
         val handle = android.view.View(context).apply {
             setBackgroundResource(R.drawable.bg_drag_handle)

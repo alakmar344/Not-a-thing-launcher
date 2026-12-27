@@ -381,8 +381,8 @@ object SetupPosterRenderer {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
-        info.versionName?.takeIf { it.isNotBlank() } ?: "28.0"
+        info.versionName?.takeIf { it.isNotBlank() } ?: com.nothinglauncher.BuildConfig.VERSION_NAME
     } catch (_: Exception) {
-        "28.0"
+        com.nothinglauncher.BuildConfig.VERSION_NAME
     }
 }

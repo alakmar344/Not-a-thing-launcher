@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Not a Thing Launcher v28.5 — Runtime Audit &amp; Tesler's Law Design for Android</title>
-  <meta name="description" content="A calm, zero-telemetry Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4) for Android 12–17. v28.5 delivers runtime crash fixes, live Android 12 polish, a frameless Home Hero, bottom-anchored App Drawer, bottom-up search, 2×2 Smart Clusters, and 17 native widgets.">
+  <title>Not a Thing Launcher v28.6 — Full Live Audit &amp; Tesler's Law Design for Android</title>
+  <meta name="description" content="A calm, zero-telemetry Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4) for Android 12–17. v28.6 delivers DisabledWallpaperManager and Android 12 broadcast fixes, Settings ANR relief, telemetry/touch/a11y polish, a frameless Home Hero, bottom-anchored App Drawer, bottom-up search, 2×2 Smart Clusters, and 17 native widgets.">
   <meta name="theme-color" content="#F4F3EE">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2307080A'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23F4F3EF'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,7 +41,7 @@
       <a class="brand" href="#top" aria-label="Not a Thing Launcher home">
         <span class="brand-mark" aria-hidden="true"><span></span></span>
         <span>Not a Thing</span>
-        <span class="brand-ver">v28.5</span>
+        <span class="brand-ver">v28.6</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#whats-new">What's New</a>
@@ -57,7 +57,7 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
         </button>
-        <a class="btn btn-primary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/latest" target="_blank" rel="noopener noreferrer">Download v28.5</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/latest" target="_blank" rel="noopener noreferrer">Download v28.6</a>
       </div>
     </div>
   </header>
@@ -68,22 +68,22 @@
         <div class="hero-copy">
           <div class="eyebrow-pill">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>v28.5 · Android 12–17 Hardening &amp; UI Polish</span>
+            <span>v28.6 · Live A–Z Audit, Broadcast &amp; ANR Fixes</span>
           </div>
           <h1>Calm hardware software for Android.</h1>
-          <p class="hero-lead">Built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>) with matte obsidian and warm gallery paper surfaces. v28.5 eliminates API 26–35 runtime crashes on Android 12+, polishes live status bar, search scrim, and accent layouts, and refines the frameless Home Hero and bottom-anchored App Drawer.</p>
+          <p class="hero-lead">Built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>) with matte obsidian and warm gallery paper surfaces. v28.6 fixes the Android 12 ATD DisabledWallpaperManager startup crash and 12 dropped system-broadcast receivers, eliminates the live Settings ANR, adds 42dp swatch targets and StandBy TalkBack labels, and tightens zero-idle performance.</p>
           <div class="hero-cta">
-            <a id="heroDownloadBtn" class="btn btn-primary" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/latest" target="_blank" rel="noopener noreferrer">Download v28.5 APK</a>
+            <a id="heroDownloadBtn" class="btn btn-primary" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/latest" target="_blank" rel="noopener noreferrer">Download v28.6 APK</a>
             <a class="btn btn-secondary" href="https://github.com/alakmar344/Not-a-thing-launcher" target="_blank" rel="noopener noreferrer">View source on GitHub</a>
           </div>
           <div class="hero-meta">
             <span>Android 12–17</span>
             <span>minSdk 31</span>
             <span>Zero analytics</span>
-            <span>230 passing tests</span>
+            <span>241 passing tests</span>
           </div>
 
-          <div class="hero-controls" aria-label="Interactive v28.5 preview controls">
+          <div class="hero-controls" aria-label="Interactive v28.6 preview controls">
             <div class="control-row">
               <span class="control-label">Screen</span>
               <div class="segmented" role="group" aria-label="Preview screen">
@@ -142,7 +142,7 @@
         </div>
 
         <div class="phone-stage">
-          <div class="phone-frame" aria-label="Interactive Not a Thing Launcher v28.5 phone preview">
+          <div class="phone-frame" aria-label="Interactive Not a Thing Launcher v28.6 phone preview">
             <div id="phoneScreen" class="phone-screen" data-screen="home" data-hero="frameless" data-icon-style="pure" data-shape="squircle" data-canvas="silk">
               <div class="phone-statusbar">
                 <span>10:09</span>
@@ -410,25 +410,25 @@
     <section id="whats-new" class="section">
       <div class="container">
         <div class="section-head">
-          <h2>What's new in v28.5.</h2>
-          <p>Live Android CLI runtime auditing caught real crashes and subtle visual glitches invisible from static code alone—fixed cleanly without touching upstream AOSP Launcher3.</p>
+          <h2>What's new in v28.6.</h2>
+          <p>Full A–Z live Android 12 emulator testing plus dual static audits caught real startup crashes, silently dropped system broadcasts, and a live Settings ANR—all fixed cleanly without touching upstream AOSP Launcher3.</p>
         </div>
 
         <div class="feature-grid-3">
           <div class="feature-card">
             <span class="feature-tag">ANDROID 12–17</span>
-            <h3>Crash-Free Runtime Hardening</h3>
-            <p>Raised <code>minSdk</code> to <strong>31</strong> (Android 12+), gated <code>enable_support_for_archiving</code> to API 35+, added nullable <code>FirstScreenBroadcastHelperCompat</code>, added <code>BitmapRenderer</code> software fallback for <code>Gralloc4</code> GPUs, and fixed the Android 12/12L Back-button crash.</p>
+            <h3>Startup Crash &amp; Broadcast Fixes</h3>
+            <p>Added <code>NothingWorkspace</code> + <code>launcher.xml</code> overlay guarding <code>DisabledWallpaperManager</code> NPE, switched all 12 system-broadcast receivers (<code>BATTERY_CHANGED</code>, screen on/off, rollover, audio unplug) off <code>RECEIVER_NOT_EXPORTED</code> (0 denials live), and fixed <code>LiquidGlassDrawable</code> tiny-bound crashes.</p>
           </div>
           <div class="feature-card">
             <span class="feature-tag">THUMB ZONE</span>
-            <h3>Drawer Status Bar, Scrim &amp; Focus Polish</h3>
-            <p>Fixed white status bar icons over the Light Paper App Drawer, added a crisp <code>24dp</code> fade-to-solid bottom scrim under the floating Search capsule, removed grey focus rectangles on Search and Home return icons, and kept <code>DrawerMenuSheet</code> / <code>SmartClusterSheet</code> clean across theme switches.</p>
+            <h3>Settings ANR Relief &amp; Sheet Safety</h3>
+            <p>Decomposed <code>NothingSettingsActivity.buildUnifiedSettings()</code> into 9 section methods (WaitTime improved from <code>11,471 ms</code> + ANR dialog to <code>9,729 ms</code> with 0 ANRs), added <code>dismissActive()</code> cleanup for <code>HiddenVaultSheet</code> / <code>ShareSetupSheet</code> / <code>PipCompanionSheet</code>, and retained <code>applicationContext</code> in search.</p>
           </div>
           <div class="feature-card">
             <span class="feature-tag">CRAFT &amp; COPY</span>
-            <h3>Stacked Accents, Scrims &amp; Concentric Dock</h3>
-            <p>Stacked <code>Accent</code> labels above centered dots in Entry Hub and Appearance Sheet (zero truncation), added <code>0xF0</code> status/nav scrims in Entry Hub and Settings, tightened the Dock pill to <code>18dp</code> concentric corners, aligned <code>StandBy &amp; Focus</code>, and replaced emoji charging text with <code>Charging · %</code>.</p>
+            <h3>Touch Targets, Copy &amp; StandBy A11y</h3>
+            <p>Enlarged accent swatches to <code>42dp</code> (verified live at <code>41.9dp</code>), added TalkBack descriptions on StandBy timer ring and <code>40dp</code> media transport buttons, aligned <code>Focus</code>/<code>Wallpaper</code> preset copy, and applied true <code>Color.BLACK</code> plus surface-aware dot tints across 10 inverted widgets.</p>
           </div>
           <div class="feature-card">
             <span class="feature-tag">HOME</span>
@@ -442,8 +442,8 @@
           </div>
           <div class="feature-card">
             <span class="feature-tag">WIDGETS &amp; R8</span>
-            <h3>Permissions, Digest &amp; Release Safety</h3>
-            <p>Declared <code>ACTIVITY_RECOGNITION</code> with graceful Steps prompt fallback, added <code>12h</code> weather sparkline labeling and title-cased conditions, filtered hidden apps across all Notification Digest counts, moved <code>SmartFolderWidget</code> labels off-thread, and kept <code>CustomWidgetPlugin</code> intact under R8.</p>
+            <h3>Telemetry, Weather &amp; Zero-Idle</h3>
+            <p>Returned <code>-1</code> (<code>--%</code>) for unknown battery telemetry and preserved negative °C readings, aligned hourly rain arrays and dropped silent London fallback, fixed Snake vacating-tail steering and Life motion gating, cached system-bar updates, lazily spun up <code>TactileEngine</code>, and trimmed ambient Pip particles.</p>
           </div>
         </div>
       </div>
@@ -555,8 +555,8 @@
     <section id="gallery" class="section section-tight">
       <div class="container">
         <div class="section-head">
-          <h2>Real renders from v28.5.</h2>
-          <p>Every image below is captured directly from the app's Paparazzi screenshot test suite during the v28.5 release—never stylized marketing fakes.</p>
+          <h2>Real renders from v28.6.</h2>
+          <p>Every image below is captured directly from the app's Paparazzi screenshot test suite during the v28.6 release—never stylized marketing fakes.</p>
         </div>
 
         <div class="gallery-filters" role="group" aria-label="Filter screenshots">
@@ -569,77 +569,77 @@
 
         <div class="gallery-grid" id="galleryGrid">
           <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-dark.png" data-caption="Home · Matte Obsidian (#07080A) — Frameless 10:09 Hero, open negative space &amp; compact Search pill above Dock">
-            <span class="shot-media"><img src="site-assets/home-dark.png" alt="Not a Thing v28.5 dark home screen with frameless Hero" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/home-dark.png" alt="Not a Thing v28.6 dark home screen with frameless Hero" loading="lazy"></span>
             <span class="shot-meta"><strong>Home · Matte Obsidian</strong><span>Frameless Hero &amp; compact Search pill</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-light.png" data-caption="Home · Warm Gallery Paper (#F4F3EE) — Crisp #1B1F28 typography printed directly on canvas">
-            <span class="shot-media"><img src="site-assets/home-light.png" alt="Not a Thing v28.5 light home screen with frameless Hero" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/home-light.png" alt="Not a Thing v28.6 light home screen with frameless Hero" loading="lazy"></span>
             <span class="shot-meta"><strong>Home · Warm Paper</strong><span>Zero card box, calm negative space</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-mono.png" data-caption="Home · Ink Monochrome — Uniform G2-continuous squircle icons matching Drawer identically">
-            <span class="shot-media"><img src="site-assets/home-mono.png" alt="Not a Thing v28.5 monochrome home icons" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/home-mono.png" alt="Not a Thing v28.6 monochrome home icons" loading="lazy"></span>
             <span class="shot-meta"><strong>Home · Ink Mono</strong><span>Monochrome G2 squircles on obsidian</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-grid-dark.png" data-caption="App Drawer · Grid — Whisper grabber, borderless 4-icon Frequent row, 0.5dp divider &amp; bottom Search + ⋮ capsule">
-            <span class="shot-media"><img src="site-assets/drawer-grid-dark.png" alt="Not a Thing v28.5 bottom-anchored app drawer grid" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/drawer-grid-dark.png" alt="Not a Thing v28.6 bottom-anchored app drawer grid" loading="lazy"></span>
             <span class="shot-meta"><strong>Drawer · Grid &amp; Frequent</strong><span>Bottom-anchored Search + ⋮ capsule</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-search-dark.png" data-caption="App Drawer · Bottom-Up Search — Best match (Spotify · Open) anchored right above thumb &amp; IME keyboard">
-            <span class="shot-media"><img src="site-assets/drawer-search-dark.png" alt="Not a Thing v28.5 bottom-up drawer search results" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/drawer-search-dark.png" alt="Not a Thing v28.6 bottom-up drawer search results" loading="lazy"></span>
             <span class="shot-meta"><strong>Drawer · Bottom-Up Search</strong><span>Matches stack upward above keyboard</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-clusters-dark.png" data-caption="App Drawer · Smart Clusters (Dark) — 2×2 tonal cluster cards with 3 direct-launch icons &amp; expand quadrant">
-            <span class="shot-media"><img src="site-assets/drawer-clusters-dark.png" alt="Not a Thing v28.5 dark 2x2 smart clusters" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/drawer-clusters-dark.png" alt="Not a Thing v28.6 dark 2x2 smart clusters" loading="lazy"></span>
             <span class="shot-meta"><strong>Smart Clusters · Dark</strong><span>App Library–style 2×2 tonal cards</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-clusters-light.png" data-caption="App Drawer · Smart Clusters (Light) — Warm Gallery Paper cluster cards &amp; uniform FLAG_THEMED icons">
-            <span class="shot-media"><img src="site-assets/drawer-clusters-light.png" alt="Not a Thing v28.5 light 2x2 smart clusters" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/drawer-clusters-light.png" alt="Not a Thing v28.6 light 2x2 smart clusters" loading="lazy"></span>
             <span class="shot-meta"><strong>Smart Clusters · Light</strong><span>Unified theming on warm paper</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="drawer widgets" data-src="site-assets/drawer-menu-dark.png" data-caption="DrawerMenuSheet (⋮) — Layout switcher (Grid · Smart · List), Hidden Vault, Launcher Settings &amp; quiet app count">
-            <span class="shot-media"><img src="site-assets/drawer-menu-dark.png" alt="Not a Thing v28.5 drawer menu sheet" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/drawer-menu-dark.png" alt="Not a Thing v28.6 drawer menu sheet" loading="lazy"></span>
             <span class="shot-meta"><strong>Drawer Menu Sheet</strong><span>Grid · Smart · List, Vault &amp; Settings</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/widgets-showcase.png" data-caption="17 Native Widgets — Weather sparkline, Media, Focus Ring, 28-day Habit Matrix, Kinetic Snake &amp; opt-in Pip">
-            <span class="shot-media"><img src="site-assets/widgets-showcase.png" alt="Not a Thing v28.5 widgets showcase" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/widgets-showcase.png" alt="Not a Thing v28.6 widgets showcase" loading="lazy"></span>
             <span class="shot-meta"><strong>17 Modular Widgets</strong><span>Obsidian, Alabaster &amp; Glass surfaces</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/customize-landscape.png" data-caption="Appearance Sheet · Landscape — Themes &amp; primary actions lead, detailed Customize controls tucked cleanly at the end">
-            <span class="shot-media"><img src="site-assets/customize-landscape.png" alt="Not a Thing v28.5 appearance customize sheet in landscape" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/customize-landscape.png" alt="Not a Thing v28.6 appearance customize sheet in landscape" loading="lazy"></span>
             <span class="shot-meta"><strong>Appearance · Landscape</strong><span>Obsidian, Alabaster, Monolith &amp; Crystal</span></span>
           </button>
 
-          <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/settings-dark.png" data-caption="Preferences · v28.5 — Frameless Home Hero switch, Grid selector, Living Mode &amp; Mindful app pause">
-            <span class="shot-media"><img src="site-assets/settings-dark.png" alt="Not a Thing v28.5 preferences screen" loading="lazy"></span>
+          <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/settings-dark.png" data-caption="Preferences · v28.6 — Frameless Home Hero switch, Grid selector, Living Mode &amp; Mindful app pause">
+            <span class="shot-media"><img src="site-assets/settings-dark.png" alt="Not a Thing v28.6 preferences screen" loading="lazy"></span>
             <span class="shot-meta"><strong>Preferences Studio</strong><span>Frameless Hero switch &amp; Mindful Flow</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/tablet-light.png" data-caption="Tablet Home · Warm Gallery Paper — Frameless Hero paired with Weather sparkline &amp; StandBy briefing cards">
-            <span class="shot-media"><img src="site-assets/tablet-light.png" alt="Not a Thing v28.5 tablet light frameless home" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/tablet-light.png" alt="Not a Thing v28.6 tablet light frameless home" loading="lazy"></span>
             <span class="shot-meta"><strong>Tablet Hero · Light</strong><span>Dual-panel w600dp Studio layout</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/tablet-dark.png" data-caption="Tablet Home · Matte Obsidian — True #07080A canvas with calm bottom Search pill">
-            <span class="shot-media"><img src="site-assets/tablet-dark.png" alt="Not a Thing v28.5 tablet dark frameless home" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/tablet-dark.png" alt="Not a Thing v28.6 tablet dark frameless home" loading="lazy"></span>
             <span class="shot-meta"><strong>Tablet Hero · Dark</strong><span>Matte obsidian w600dp canvas</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/foldable-desk.png" data-caption="Foldable StandBy Desk HUD — Overview, Clock, Focus &amp; Ambient modes with 12h weather sparkline">
-            <span class="shot-media"><img src="site-assets/foldable-desk.png" alt="Not a Thing v28.5 foldable StandBy Desk HUD" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/foldable-desk.png" alt="Not a Thing v28.6 foldable StandBy Desk HUD" loading="lazy"></span>
             <span class="shot-meta"><strong>Foldable StandBy HUD</strong><span>Ambient clock, sparkline &amp; timer</span></span>
           </button>
 
           <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/tablet-space.png" data-caption="Tablet Today Space (-1) — Full notes, voice memos, Focus Timer, 28-day habits, media &amp; notification digest">
-            <span class="shot-media"><img src="site-assets/tablet-space.png" alt="Not a Thing v28.5 tablet Today Space" loading="lazy"></span>
+            <span class="shot-media"><img src="site-assets/tablet-space.png" alt="Not a Thing v28.6 tablet Today Space" loading="lazy"></span>
             <span class="shot-meta"><strong>Tablet Today Space</strong><span>2-column notes, habits, media &amp; digest</span></span>
           </button>
         </div>
@@ -650,12 +650,12 @@
       <div class="container">
         <div class="section-head">
           <h2>Architecture, craft &amp; verified hardening.</h2>
-          <p>Built cleanly on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>) with Dagger override seams, backed by 230 passing tests, Paparazzi visual goldens, and automated R8 release verification.</p>
+          <p>Built cleanly on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>) with Dagger override seams, backed by 241 passing tests, Paparazzi visual goldens, and automated R8 release verification.</p>
         </div>
 
         <div class="audit-grid">
           <div class="audit-group">
-            <h3>AOSP 16 &amp; Modern Toolchain <span>v28.5</span></h3>
+            <h3>AOSP 16 &amp; Modern Toolchain <span>v28.6</span></h3>
             <ul class="audit-list">
               <li>Zero edits to <code>third_party/aosp/**</code> (<code>android-16.0.0_r4</code>, latest tag with standalone <code>src_no_quickstep</code>); extensions bind through Dagger in <code>launcher3/src/overrides/java</code> and <code>iconloader/src/overrides/java</code>.</li>
               <li><code>compileSdk 37</code>, <code>targetSdk 37</code>, <code>minSdk 31</code> (Android 12+), Gradle <code>9.9.4</code>, AGP <code>9.4.1</code>, KSP <code>2.3.16</code>, Dagger <code>2.61</code>, Coroutines <code>1.11.0</code>, Robolectric <code>4.18.1</code>, Paparazzi <code>2.0.0-alpha05.1</code>, JDK 21.</li>
@@ -685,12 +685,12 @@
           </div>
 
           <div class="audit-group">
-            <h3>Zero-Idle Battery &amp; Verification <span>230 TESTS</span></h3>
+            <h3>Zero-Idle Battery &amp; Verification <span>241 TESTS</span></h3>
             <ul class="audit-list">
               <li><code>0 fps</code> at rest: minute-aligned clocks by default (<code>showSeconds = false</code>), resting/dozing Pip at 0 fps, instant screen-off shutdown via <code>HomeSurfaceVisibility</code>, and FIFO-batched sensors.</li>
               <li>Transactional <code>editBatch</code> rollback, off-main-thread calendar/memo/icon-pack queries, safe software copy of <code>HARDWARE</code> bitmaps, and clamped bottom-sheet oscillation fix.</li>
-              <li>Expanded <code>ScreensTest</code> &amp; <code>BigScreenScreensTest</code> cover v28.5 Home, Drawer Grid, bottom-up Search, 2×2 Smart Clusters, and <code>DrawerMenuSheet</code> in Dark &amp; Light modes.</li>
-              <li>Dedicated tests across <code>V28_5RuntimeAuditTest</code>, <code>V27_6DrawerAndIconsTest</code>, <code>V27_5AuditFixesTest</code>, <code>PerfAndZeroBatteryTest</code>, and <code>LauncherE2ETest</code> (230 tests passing).</li>
+              <li>Expanded <code>ScreensTest</code> &amp; <code>BigScreenScreensTest</code> cover v28.6 Home, Drawer Grid, bottom-up Search, 2×2 Smart Clusters, and <code>DrawerMenuSheet</code> in Dark &amp; Light modes.</li>
+              <li>Dedicated tests across <code>V28_6AuditFixesTest</code>, <code>V28_5RuntimeAuditTest</code>, <code>V27_6DrawerAndIconsTest</code>, <code>V27_5AuditFixesTest</code>, <code>PerfAndZeroBatteryTest</code>, and <code>LauncherE2ETest</code> (241 tests passing across 35 suites).</li>
             </ul>
           </div>
         </div>
@@ -709,7 +709,7 @@
             <thead>
               <tr>
                 <th>Capability</th>
-                <th>Not a Thing v28.5</th>
+                <th>Not a Thing v28.6</th>
                 <th>Stock OEM</th>
                 <th>Ad-Supported</th>
               </tr>
@@ -772,7 +772,7 @@
     <section id="install" class="section section-tight">
       <div class="container">
         <div class="section-head">
-          <h2>Install or upgrade to v28.5.</h2>
+          <h2>Install or upgrade to v28.6.</h2>
           <p>All GitHub Releases since v14.1 are signed with the same persistent release key so upgrades preserve your layout, widgets, habits, and Hidden Vault.</p>
         </div>
 
@@ -810,14 +810,14 @@
         <div class="faq-list">
           <details class="faq-item">
             <summary>Will updating from v28.0 or v27.x wipe my home screen or Hidden Vault?</summary>
-            <p>No. Official builds from GitHub Releases since v14.1 share the same signing key, so Android installs v28.5 directly in place while preserving your layout, widgets, habits, notes, and Hidden Vault.</p>
+            <p>No. Official builds from GitHub Releases since v14.1 share the same signing key, so Android installs v28.6 directly in place while preserving your layout, widgets, habits, notes, and Hidden Vault.</p>
           </details>
           <details class="faq-item">
             <summary>Where did the boxed Clock widget, Battery tile, and Pip mascot go in v28.x?</summary>
             <p>v28.x defaults to the calm frameless editorial Home Hero and keeps Pip in <code>WIDGET_ONLY</code> mode so your Search pill stays whisper-minimal. You can toggle off <strong>Frameless Home Hero</strong> in Preferences, add boxed <code>ClockWidget</code>, <code>BatteryCalendarWidget</code>, or <code>Pip Companion</code> from the widget picker, or re-enable Pip inside the Search pill/stage from Settings.</p>
           </details>
           <details class="faq-item">
-            <summary>How do I switch App Drawer modes or open Hidden Vault &amp; Settings in v28.5?</summary>
+            <summary>How do I switch App Drawer modes or open Hidden Vault &amp; Settings in v28.6?</summary>
             <p>Tap the <strong><code>⋮</code></strong> button inside the bottom Search capsule to open <code>DrawerMenuSheet</code>—there you can switch between <strong>Grid</strong>, <strong>Smart</strong> (2×2 cluster cards), and <strong>List</strong>, jump to <strong>Hidden Vault</strong> or <strong>Launcher Settings</strong>, and check your quiet app count. Long-pressing the Home <code>Search</code> pill also opens Hidden Vault directly.</p>
           </details>
           <details class="faq-item">
@@ -834,7 +834,7 @@
           </details>
           <details class="faq-item">
             <summary>Does it work on foldables, tablets, and hardware keyboards?</summary>
-            <p>Yes. v28.5 ships dedicated <code>w600dp</code> dual-column Bento Studio layouts for Home, Today Space, StandBy Desk HUD, and Settings, plus hinge-aware tabletop padding, scroll-safe landscape sheets, and keyboard shortcuts (<code>Ctrl+K</code>, <code>Ctrl+D</code>, <code>Ctrl+Shift+C</code>, <code>Escape</code>).</p>
+            <p>Yes. v28.6 ships dedicated <code>w600dp</code> dual-column Bento Studio layouts for Home, Today Space, StandBy Desk HUD, and Settings, plus hinge-aware tabletop padding, scroll-safe landscape sheets, and keyboard shortcuts (<code>Ctrl+K</code>, <code>Ctrl+D</code>, <code>Ctrl+Shift+C</code>, <code>Escape</code>).</p>
           </details>
         </div>
       </div>
@@ -844,7 +844,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>Not a Thing Launcher</strong> · v28.5 · Built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>)
+        <strong>Not a Thing Launcher</strong> · v28.6 · Built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>)
       </div>
       <div class="footer-links">
         <a href="https://github.com/alakmar344/Not-a-thing-launcher" target="_blank" rel="noopener noreferrer">GitHub</a>

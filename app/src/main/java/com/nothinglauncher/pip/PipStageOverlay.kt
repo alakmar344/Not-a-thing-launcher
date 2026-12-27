@@ -313,14 +313,12 @@ class PipStageOverlay @JvmOverloads constructor(
         FocusSoundEngine.addListener(soundListener)
         if (!batteryRegistered) {
             try {
-                val sticky = ContextCompat.registerReceiver(
-                    context,
+                val sticky = context.registerReceiver(
                     batteryReceiver,
                     IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
                         addAction(Intent.ACTION_POWER_CONNECTED)
                         addAction(Intent.ACTION_POWER_DISCONNECTED)
-                    },
-                    ContextCompat.RECEIVER_NOT_EXPORTED
+                    }
                 )
                 batteryRegistered = true
                 handleBatteryIntent(sticky, suppressWhisper = true)
@@ -548,8 +546,11 @@ class PipStageOverlay @JvmOverloads constructor(
     fun onFolderOverlayChanged(open: Boolean, targetX: Float, targetY: Float) {
         if (!isStageEnabled()) return
         if (open) {
+            val loc = IntArray(2)
+            mascot.getLocationOnScreen(loc)
+            val mascotCenterX = loc[0] + mascot.width * 0.5f
             mascot.lookAtScreenPoint(targetX, targetY, tiltToward = true)
-            mascot.reactScroll(if (targetX < mascot.x) -10f else 10f, 0f, fast = false)
+            mascot.reactScroll(if (targetX < mascotCenterX) -10f else 10f, 0f, fast = false)
         } else {
             mascot.lookX = 0f
             mascot.lookY = 0f
@@ -725,16 +726,21 @@ class PipStageOverlay @JvmOverloads constructor(
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (ev.findPointerIndex(activePointerId) < 0) return@setOnTouchListener true
+                    val idx = ev.findPointerIndex(activePointerId)
+                    if (idx < 0) return@setOnTouchListener true
                     tracker?.addMovement(ev)
-                    val totalDx = ev.rawX - downRawX
-                    val totalDy = ev.rawY - downRawY
-                    val stepDx = ev.rawX - prevRawX
-                    val stepDy = ev.rawY - prevRawY
+                    val pLoc = IntArray(2)
+                    v.getLocationOnScreen(pLoc)
+                    val curRawX = pLoc[0] + ev.getX(idx)
+                    val curRawY = pLoc[1] + ev.getY(idx)
+                    val totalDx = curRawX - downRawX
+                    val totalDy = curRawY - downRawY
+                    val stepDx = curRawX - prevRawX
+                    val stepDy = curRawY - prevRawY
                     val stepDist = hypot(stepDx, stepDy)
                     petTravel += stepDist
-                    prevRawX = ev.rawX
-                    prevRawY = ev.rawY
+                    prevRawX = curRawX
+                    prevRawY = curRawY
 
                     if (abs(stepDx) > 2.5f * density) {
                         val s = sign(stepDx).toInt()
@@ -783,16 +789,24 @@ class PipStageOverlay @JvmOverloads constructor(
                         mascot.lookX = (stepDx / (16f * density)).coerceIn(-0.9f, 0.9f)
                         mascot.lookY = (stepDy / (16f * density)).coerceIn(-0.9f, 0.9f)
                     } else {
-                        mascot.lookX = ((ev.x / mascotW) - 0.5f) * 2f
-                        mascot.lookY = ((ev.y / mascotH) - 0.5f) * 2f
+                        mascot.lookX = ((ev.getX(idx) / mascotW) - 0.5f) * 2f
+                        mascot.lookY = ((ev.getY(idx) / mascotH) - 0.5f) * 2f
                     }
                     true
                 }
                 MotionEvent.ACTION_POINTER_UP -> {
                     val upIdx = ev.actionIndex
-                    if (ev.getPointerId(upIdx) == activePointerId) {
+                    if (ev.getPointerId(upIdx) == activePointerId && ev.pointerCount > 1) {
                         val newIdx = if (upIdx == 0) 1 else 0
                         activePointerId = ev.getPointerId(newIdx)
+                        val pLoc = IntArray(2)
+                        v.getLocationOnScreen(pLoc)
+                        downRawX = pLoc[0] + ev.getX(newIdx)
+                        downRawY = pLoc[1] + ev.getY(newIdx)
+                        prevRawX = downRawX
+                        prevRawY = downRawY
+                        startTransX = mascot.translationX
+                        startTransY = mascot.translationY
                     }
                     true
                 }
@@ -1183,8 +1197,8 @@ class PipStageOverlay @JvmOverloads constructor(
         forceInteractive: Boolean = false,
         onAction: (() -> Unit)? = null
     ) {
-        if (prefs.focusMode || com.nothinglauncher.mindful.FocusModes.shouldMuteWhispers(prefs)) return
-        if (!forceInteractive && !prefs.pipWhispersEnabled) return
+        if (prefs.focusMode) return
+        if (!forceInteractive && (com.nothinglauncher.mindful.FocusModes.shouldMuteWhispers(prefs) || !prefs.pipWhispersEnabled)) return
         val now = SystemClock.uptimeMillis()
         if (!forceInteractive && lastWhisperMs > 0L && now - lastWhisperMs < 950L) return
         lastWhisperMs = now

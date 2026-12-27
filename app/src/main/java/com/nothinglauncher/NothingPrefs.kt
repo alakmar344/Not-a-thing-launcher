@@ -67,10 +67,17 @@ class NothingPrefs private constructor(context: Context) {
                 if (succeeded) {
                     state.editor?.apply()
                     if (keys.isNotEmpty()) {
-                        if (!hasRealSp) {
-                            keys.forEach { k -> memListeners.forEach { it.onSharedPreferenceChanged(null, k) } }
+                        val dispatch = {
+                            if (!hasRealSp) {
+                                keys.forEach { k -> memListeners.forEach { it.onSharedPreferenceChanged(null, k) } }
+                            }
+                            com.nothinglauncher.core.LauncherStateStore.notifyKeysChanged(keys)
                         }
-                        com.nothinglauncher.core.LauncherStateStore.notifyKeysChanged(keys)
+                        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                            dispatch()
+                        } else {
+                            android.os.Handler(android.os.Looper.getMainLooper()).post(dispatch)
+                        }
                     }
                 } else {
                     for ((k, prev) in state.rollback) {

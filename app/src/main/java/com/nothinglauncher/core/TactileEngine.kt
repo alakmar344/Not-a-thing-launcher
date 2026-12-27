@@ -48,7 +48,11 @@ object TactileEngine {
 
     private const val SAMPLE_RATE = 22_050
 
+    @Volatile
+    private var workerInitialized = false
+
     private val worker by lazy {
+        workerInitialized = true
         Executors.newSingleThreadExecutor { r ->
             Thread(r, "nt-tactile-engine").apply {
                 isDaemon = true
@@ -172,6 +176,7 @@ object TactileEngine {
 
     /** Releases all pooled AudioTracks on memory trim or when tactile sound is disabled. */
     fun trimMemory() {
+        if (!workerInitialized) return
         try {
             worker.execute {
                 synchronized(audioLock) {

@@ -56,9 +56,8 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
             val st = FocusTimerRepository.snapshot(ctx)
             val sc = AccentTheme.surfaceColors(ctx, "desk", defaultLight = false)
             timerBtn.text = if (st.running) "▶ ${st.display}" else st.display
-            timerBtn.setTextColor(
-                if (st.running) AccentTheme.accentColorFor(ctx, sc) else sc.textSecondary
-            )
+            AccentTheme.applySurfacePill(timerBtn, sc, active = false)
+            if (st.running) timerBtn.setTextColor(AccentTheme.accentColorFor(ctx, sc))
         }
 
         val timerTicker = object : Runnable {

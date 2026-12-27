@@ -70,11 +70,6 @@ class NothingSettingsActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        val lightBars = NothingIconLogic.isNight(this) != 1
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightBars
-            isAppearanceLightNavigationBars = lightBars
-        }
         applySettingsBackdrop()
         binding.backButton.setOnClickListener { finish() }
 
@@ -146,11 +141,6 @@ class NothingSettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        val lightBars = NothingIconLogic.isNight(this) != 1
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightBars
-            isAppearanceLightNavigationBars = lightBars
-        }
         applySettingsBackdrop()
         refreshAll()
     }
@@ -167,6 +157,8 @@ class NothingSettingsActivity : AppCompatActivity() {
         dialog = null
         CustomizeSheet.dismissActive()
         PipCompanionSheet.dismissActive()
+        com.nothinglauncher.drawer.HiddenVaultSheet.dismissActive()
+        com.nothinglauncher.share.ShareSetupSheet.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { PipInteractions.unregister(it) }
         studioMascotRef?.let { PipInteractions.unregister(it) }
@@ -194,6 +186,55 @@ class NothingSettingsActivity : AppCompatActivity() {
         statusRefreshers.forEach { it() }
     }
 
+    private fun accentColor(): Int = AccentTheme.accentColor(this)
+
+    private fun pickChoice(titleRes: Int, labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
+        trackDialog(Sheets.showChoice(this, getString(titleRes), labels, selected) { which ->
+            onPick(which)
+            refreshAll()
+        })
+    }
+
+    private fun gestureLabel(a: NothingPrefs.GestureAction): String = getString(
+        when (a) {
+            NothingPrefs.GestureAction.NONE -> R.string.nt_gesture_none
+            NothingPrefs.GestureAction.NOTIFICATIONS -> R.string.nt_gesture_notifications
+            NothingPrefs.GestureAction.SEARCH -> R.string.nt_gesture_search
+            NothingPrefs.GestureAction.ESSENTIAL_SPACE -> R.string.nt_gesture_essential
+            NothingPrefs.GestureAction.DESK_HUD -> R.string.nt_gesture_desk
+            NothingPrefs.GestureAction.LOCK_SCREEN -> R.string.nt_gesture_lock
+            NothingPrefs.GestureAction.CUSTOMIZE -> R.string.nt_gesture_customize
+            NothingPrefs.GestureAction.VAULT -> R.string.nt_gesture_vault
+        }
+    )
+
+    private fun pickGesture(
+        titleRes: Int,
+        current: () -> NothingPrefs.GestureAction,
+        assign: (NothingPrefs.GestureAction) -> Unit
+    ) {
+        val all = NothingPrefs.GestureAction.entries
+        pickChoice(titleRes, all.map(::gestureLabel), all.indexOf(current()).coerceAtLeast(0)) { assign(all[it]) }
+    }
+
+    private fun dynamicRow(
+        card: LinearLayout,
+        title: String,
+        trailingIcon: Int = R.drawable.ic_chevron_right,
+        subProvider: () -> String,
+        onClick: () -> Unit
+    ): ItemSettingRowBinding {
+        val b = SettingsUi.actionRow(card, title, subProvider(), trailingIcon = trailingIcon) {
+            Tactile.tick(card)
+            onClick()
+        }
+        statusRefreshers += {
+            b.rowSubtitle.text = subProvider()
+            b.rowSubtitle.isVisible = true
+        }
+        return b
+    }
+
     private fun buildUnifiedSettings() {
         val leftList = binding.settingsList
         val rightList = binding.settingsListRight
@@ -206,58 +247,24 @@ class NothingSettingsActivity : AppCompatActivity() {
         rightList.isVisible = twoColumns
         val secondaryCol = if (twoColumns) rightList else leftList
 
-        fun accent() = AccentTheme.accentColor(this)
-
-        fun pickChoice(titleRes: Int, labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
-            trackDialog(Sheets.showChoice(this, getString(titleRes), labels, selected) { which ->
-                onPick(which)
-                refreshAll()
-            })
-        }
-
-        fun gestureLabel(a: NothingPrefs.GestureAction): String = getString(
-            when (a) {
-                NothingPrefs.GestureAction.NONE -> R.string.nt_gesture_none
-                NothingPrefs.GestureAction.NOTIFICATIONS -> R.string.nt_gesture_notifications
-                NothingPrefs.GestureAction.SEARCH -> R.string.nt_gesture_search
-                NothingPrefs.GestureAction.ESSENTIAL_SPACE -> R.string.nt_gesture_essential
-                NothingPrefs.GestureAction.DESK_HUD -> R.string.nt_gesture_desk
-                NothingPrefs.GestureAction.LOCK_SCREEN -> R.string.nt_gesture_lock
-                NothingPrefs.GestureAction.CUSTOMIZE -> R.string.nt_gesture_customize
-                NothingPrefs.GestureAction.VAULT -> R.string.nt_gesture_vault
-            }
-        )
-
-        fun pickGesture(titleRes: Int, current: () -> NothingPrefs.GestureAction, assign: (NothingPrefs.GestureAction) -> Unit) {
-            val all = NothingPrefs.GestureAction.entries
-            pickChoice(titleRes, all.map(::gestureLabel), all.indexOf(current()).coerceAtLeast(0)) { assign(all[it]) }
-        }
-
-        fun dynamicRow(
-            card: LinearLayout,
-            title: String,
-            trailingIcon: Int = R.drawable.ic_chevron_right,
-            subProvider: () -> String,
-            onClick: () -> Unit
-        ): ItemSettingRowBinding {
-            val b = SettingsUi.actionRow(card, title, subProvider(), trailingIcon = trailingIcon) {
-                Tactile.tick(card)
-                onClick()
-            }
-            statusRefreshers += {
-                b.rowSubtitle.text = subProvider()
-                b.rowSubtitle.isVisible = true
-            }
-            return b
-        }
-
-        // --- Live Bento Studio Hero (Right Column top on Tablets / Foldables) ---
         if (twoColumns) {
             addStudioHeroCard(rightList)
         }
+        buildHomeSection(leftList)
+        buildMindfulSection(leftList)
+        buildEssentialSection(leftList)
+        buildBatterySection(secondaryCol)
+        buildCapabilitiesSection(secondaryCol)
+        buildCustomizeSection(secondaryCol)
+        buildGesturesSection(secondaryCol)
+        buildBackupSection(secondaryCol)
+        buildSystemSection(secondaryCol)
+        refreshAll()
+    }
 
+    private fun buildHomeSection(leftList: LinearLayout) {
         // 1. HOME
-        SettingsUi.section(leftList, getString(R.string.section_home), accent())
+        SettingsUi.section(leftList, getString(R.string.section_home), accentColor())
         SettingsUi.card(leftList).also { card ->
             val currentGridName = LauncherPrefs.get(this).get(LauncherPrefs.GRID_NAME).orEmpty()
             val dynamicOptions = try {
@@ -311,8 +318,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             ) { prefs.lockHomeLayout = it }
         }
 
+    }
+
+    private fun buildMindfulSection(leftList: LinearLayout) {
         // 2. MODES & MINDFUL FLOW (calm operational defaults come before customization)
-        SettingsUi.section(leftList, getString(R.string.nt_section_mindful), accent())
+        SettingsUi.section(leftList, getString(R.string.nt_section_mindful), accentColor())
         SettingsUi.card(leftList).also { card ->
             val modeEntries = com.nothinglauncher.mindful.FocusModes.HomeMode.entries
             val modeRow = SettingsUi.choiceRow(
@@ -400,8 +410,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
+    }
+
+    private fun buildEssentialSection(leftList: LinearLayout) {
         // 3. STANDBY, FOCUS & PRIVACY
-        SettingsUi.section(leftList, getString(R.string.nt_section_essential), accent())
+        SettingsUi.section(leftList, getString(R.string.nt_section_essential), accentColor())
         SettingsUi.card(leftList).also { card ->
             SettingsUi.actionRow(card, getString(R.string.nt_setting_desk_hud), null) {
                 DeskHudActivity.launch(this)
@@ -453,8 +466,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
+    }
+
+    private fun buildBatterySection(secondaryCol: LinearLayout) {
         // 4. BATTERY & ZERO-IDLE
-        SettingsUi.section(secondaryCol, getString(R.string.nt_section_battery), accent())
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_battery), accentColor())
         SettingsUi.card(secondaryCol).also { card ->
             val ecoSw = SettingsUi.switchRow(
                 card,
@@ -508,8 +524,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
+    }
+
+    private fun buildCapabilitiesSection(secondaryCol: LinearLayout) {
         // 5. PERMISSIONS & CAPABILITIES
-        SettingsUi.section(secondaryCol, getString(R.string.setting_capabilities), accent())
+        SettingsUi.section(secondaryCol, getString(R.string.setting_capabilities), accentColor())
         SettingsUi.card(secondaryCol).also { card ->
             dynamicRow(card, getString(R.string.setting_notification_access), trailingIcon = R.drawable.ic_play, subProvider = {
                 getString(
@@ -533,8 +552,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             }) { showWeatherCityEditor() }
         }
 
+    }
+
+    private fun buildCustomizeSection(secondaryCol: LinearLayout) {
         // 6. CUSTOMIZATION (placed cleanly at the end so defaults feel effortless and serene)
-        SettingsUi.section(secondaryCol, getString(R.string.nt_section_customize), accent())
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_customize), accentColor())
         SettingsUi.card(secondaryCol).also { card ->
             SettingsUi.accentSwatchRow(card, getString(R.string.nt_setting_accent), {
                 getString(prefs.accentPalette.labelRes)
@@ -749,8 +771,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
+    }
+
+    private fun buildGesturesSection(secondaryCol: LinearLayout) {
         // 7. GESTURES & LAYOUT DETAILS
-        SettingsUi.section(secondaryCol, getString(R.string.nt_section_gestures), accent())
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_gestures), accentColor())
         SettingsUi.card(secondaryCol).also { card ->
             SettingsUi.switchRow(
                 card,
@@ -793,8 +818,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // 6. PRESETS, BACKUP & HUB
-        SettingsUi.section(secondaryCol, getString(R.string.nt_section_setup_backup), accent())
+    }
+
+    private fun buildBackupSection(secondaryCol: LinearLayout) {
+        // 8. PRESETS, BACKUP & HUB
+        SettingsUi.section(secondaryCol, getString(R.string.nt_section_setup_backup), accentColor())
         SettingsUi.card(secondaryCol).also { card ->
             SettingsUi.actionRow(card, getString(R.string.nt_setting_open_hub), null) {
                 startActivity(Intent(this, LauncherEntryActivity::class.java))
@@ -810,8 +838,11 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
         }
 
-        // 7. SYSTEM
-        SettingsUi.section(secondaryCol, getString(R.string.section_system), accent())
+    }
+
+    private fun buildSystemSection(secondaryCol: LinearLayout) {
+        // 9. SYSTEM
+        SettingsUi.section(secondaryCol, getString(R.string.section_system), accentColor())
         SettingsUi.card(secondaryCol).also { card ->
             dynamicRow(card, getString(R.string.setting_default), trailingIcon = R.drawable.ic_home, subProvider = {
                 getString(if (isDefaultHome()) R.string.setting_default_on else R.string.setting_default_off)
@@ -837,14 +868,19 @@ class NothingSettingsActivity : AppCompatActivity() {
                 postureText()
             )
             statusRefreshers += { postureRow.rowSubtitle.text = postureText() }
-            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { "28.0" }))
+            SettingsUi.infoRow(card, getString(R.string.setting_about), getString(R.string.about_body, versionName().ifEmpty { com.nothinglauncher.BuildConfig.VERSION_NAME }))
         }
-        refreshAll()
     }
 
     private fun applySettingsBackdrop() {
-        if (prefs.background == NothingPrefs.Background.BLACK) {
-            binding.settingsRoot.setBackgroundColor(getColor(R.color.nothing_bg))
+        val isBlack = prefs.background == NothingPrefs.Background.BLACK
+        val lightBars = NothingIconLogic.isNight(this) != 1 && !isBlack
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
+        if (isBlack) {
+            binding.settingsRoot.setBackgroundColor(android.graphics.Color.BLACK)
         } else {
             binding.settingsRoot.background = DotGridDrawable.forTier(this)
         }

@@ -166,9 +166,7 @@ object CommandEngine {
             ) { ctx ->
                 val p = NothingPrefs.get(ctx)
                 p.timerStopwatchMode = false
-                p.timerDurationMs = mins * 60_000L
-                p.timerRemainingMs = p.timerDurationMs
-                p.timerRunning = false
+                FocusTimerRepository.setPresetMinutes(ctx, mins)
                 FocusTimerRepository.toggleStartPause(ctx)
                 Toast.makeText(ctx, "${mins}m Focus Timer started", Toast.LENGTH_SHORT).show()
             }
@@ -437,16 +435,31 @@ object CommandEngine {
             }
             low == "brown" -> CommandResult(
                 Kind.ACTION, "SOUND", "Play Brown Noise", "Warm low-frequency focus noise"
-            ) { FocusSoundEngine.setProfile(FocusSoundEngine.Profile.BROWN) }
+            ) { ctx ->
+                FocusSoundEngine.setContext(ctx)
+                NothingPrefs.get(ctx).soundscapePreset = FocusSoundEngine.Profile.BROWN.ordinal
+                FocusSoundEngine.setProfile(FocusSoundEngine.Profile.BROWN)
+            }
             low == "rain" -> CommandResult(
                 Kind.ACTION, "SOUND", "Play Rain Soundscape", "Gentle procedural rainfall"
-            ) { FocusSoundEngine.setProfile(FocusSoundEngine.Profile.RAIN) }
+            ) { ctx ->
+                FocusSoundEngine.setContext(ctx)
+                NothingPrefs.get(ctx).soundscapePreset = FocusSoundEngine.Profile.RAIN.ordinal
+                FocusSoundEngine.setProfile(FocusSoundEngine.Profile.RAIN)
+            }
             low == "40hz" || low == "gamma" -> CommandResult(
                 Kind.ACTION, "SOUND", "Play 40Hz Gamma Focus", "Binaural-inspired cognitive pulse"
-            ) { FocusSoundEngine.setProfile(FocusSoundEngine.Profile.GAMMA_40HZ) }
+            ) { ctx ->
+                FocusSoundEngine.setContext(ctx)
+                NothingPrefs.get(ctx).soundscapePreset = FocusSoundEngine.Profile.GAMMA_40HZ.ordinal
+                FocusSoundEngine.setProfile(FocusSoundEngine.Profile.GAMMA_40HZ)
+            }
             low == "noise off" || low == "sound off" -> CommandResult(
                 Kind.ACTION, "SOUND", "Stop Ambient Soundscape", "Silence focus audio stream"
-            ) { FocusSoundEngine.stop() }
+            ) { ctx ->
+                NothingPrefs.get(ctx).soundscapePreset = FocusSoundEngine.Profile.OFF.ordinal
+                FocusSoundEngine.stop()
+            }
             low == "sessions" || low == "stats" -> {
                 val (count, mins) = FocusTimerRepository.todayStats(context)
                 CommandResult(
@@ -659,11 +672,11 @@ object CommandEngine {
             }
         }
         if (low == "week" || low == "day of year") {
-            val cal = Calendar.getInstance()
-            val week = cal.get(Calendar.WEEK_OF_YEAR)
-            val doy = cal.get(Calendar.DAY_OF_YEAR)
+            val today = java.time.LocalDate.now()
+            val week = com.nothinglauncher.core.DateWeekUtils.isoWeekNumber(Calendar.getInstance())
+            val doy = today.dayOfYear
             val out = String.format(Locale.US, "W%02d · Day %d", week, doy)
-            return List4("DATE", out, "${cal.get(Calendar.YEAR)} calendar · Tap to copy", out)
+            return List4("DATE", out, "${today.year} ISO calendar · Tap to copy", out)
         }
         DAYS_UNTIL_RE.matchEntire(low)?.let { m ->
             val y = m.groupValues[1].toIntOrNull() ?: return null

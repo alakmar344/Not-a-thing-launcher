@@ -177,12 +177,7 @@ class NothingDreamService : DreamService() {
                 addAction(Intent.ACTION_BATTERY_CHANGED)
                 addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
             }
-            ContextCompat.registerReceiver(
-                this,
-                telemetryReceiver,
-                filter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
+            registerReceiver(telemetryReceiver, filter)
             receiverRegistered = true
         } catch (_: Throwable) {
             receiverRegistered = false
@@ -336,7 +331,7 @@ class NothingDreamService : DreamService() {
         val weather = cachedWeather ?: WeatherRepository.cached(prefs).also { cachedWeather = it }
         val alarm = (getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
         val alarmStr = alarm?.let {
-            val pat = if (DateFormat.is24HourFormat(this)) "HH:mm" else "h:mm a"
+            val pat = if (DateFormat.is24HourFormat(this)) "EEE HH:mm" else "EEE h:mm a"
             getString(R.string.nt_desk_alarm_fmt, DateFormat.format(pat, it.triggerTime)).uppercase(Locale.getDefault())
         }
         val media = MediaSessionRepository.state

@@ -321,8 +321,8 @@ class EssentialSpaceOverlay(
                         val idx = ev.findPointerIndex(activePointerId)
                         if (idx < 0) return super.onInterceptTouchEvent(ev)
                         tracker?.addMovement(ev)
-                        val dx = ev.rawX - downX
-                        val dy = ev.rawY - downY
+                        val dx = ev.getX(idx) - downX
+                        val dy = ev.getY(idx) - downY
                         val closingDrag = if (isRtl) dx > slop else dx < -slop
                         if (closingDrag && abs(dx) > abs(dy) * 1.4f) {
                             dragging = true
@@ -332,9 +332,11 @@ class EssentialSpaceOverlay(
                     }
                     MotionEvent.ACTION_POINTER_UP -> {
                         val upIdx = ev.actionIndex
-                        if (ev.getPointerId(upIdx) == activePointerId) {
+                        if (ev.getPointerId(upIdx) == activePointerId && ev.pointerCount > 1) {
                             val newIdx = if (upIdx == 0) 1 else 0
                             activePointerId = ev.getPointerId(newIdx)
+                            downX = ev.getX(newIdx)
+                            downY = ev.getY(newIdx)
                         }
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -352,19 +354,28 @@ class EssentialSpaceOverlay(
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         activePointerId = ev.getPointerId(0)
-                        downX = ev.rawX
-                        downY = ev.rawY
+                        downX = ev.getX(0)
+                        downY = ev.getY(0)
                         dragging = false
                         tracker?.recycle()
                         tracker = VelocityTracker.obtain().apply { addMovement(ev) }
                         return true
                     }
+                    MotionEvent.ACTION_POINTER_UP -> {
+                        val upIdx = ev.actionIndex
+                        if (ev.getPointerId(upIdx) == activePointerId && ev.pointerCount > 1) {
+                            val newIdx = if (upIdx == 0) 1 else 0
+                            activePointerId = ev.getPointerId(newIdx)
+                            downX = ev.getX(newIdx)
+                            downY = ev.getY(newIdx)
+                        }
+                    }
                     MotionEvent.ACTION_MOVE -> {
                         val idx = ev.findPointerIndex(activePointerId)
                         if (idx < 0) return true
                         tracker?.addMovement(ev)
-                        val dx = ev.rawX - downX
-                        val dy = ev.rawY - downY
+                        val dx = ev.getX(idx) - downX
+                        val dy = ev.getY(idx) - downY
                         val closingDrag = if (isRtl) dx > slop else dx < -slop
                         if (!dragging && closingDrag && abs(dx) > abs(dy) * 1.4f) {
                             dragging = true
@@ -978,8 +989,13 @@ class EssentialSpaceOverlay(
         } ?: ""
         view.findViewById<TextView?>(R.id.spaceVitalsText)?.text = "$storage  ·  $ram$screen"
         view.findViewById<TextView?>(R.id.spaceBatteryBadge)?.apply {
-            text = if (bat.charging) "⚡ ${bat.levelPct}%" else launcher.getString(R.string.nt_vitals_battery_fmt, bat.levelPct)
-            setTextColor(if (bat.charging || bat.levelPct <= 20) accent else launcher.getColor(R.color.text_secondary))
+            val known = bat.levelPct in 0..100
+            text = when {
+                !known -> "--%"
+                bat.charging -> "⚡ ${bat.levelPct}%"
+                else -> launcher.getString(R.string.nt_vitals_battery_fmt, bat.levelPct)
+            }
+            setTextColor(if (bat.charging || (known && bat.levelPct <= 20)) accent else launcher.getColor(R.color.text_secondary))
         }
         view.findViewById<DotBarView?>(R.id.spaceStorageBar)?.apply {
             accentColor = accent
@@ -1219,31 +1235,36 @@ class EssentialSpaceOverlay(
             })
             row.setOnClickListener { clicked ->
                 Tactile.tick(clicked)
-                val pi = entry.contentIntent
-                val sent = try {
-                    if (pi != null) {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                            val opts = android.app.ActivityOptions.makeBasic().apply {
-                                @Suppress("DEPRECATION")
-                                val mode = if (android.os.Build.VERSION.SDK_INT >= 36) {
-                                    android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
-                                } else {
-                                    android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                val proceed = {
+                    val pi = entry.contentIntent
+                    val sent = try {
+                        if (pi != null) {
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                val opts = android.app.ActivityOptions.makeBasic().apply {
+                                    @Suppress("DEPRECATION")
+                                    val mode = if (android.os.Build.VERSION.SDK_INT >= 36) {
+                                        android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                                    } else {
+                                        android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                                    }
+                                    pendingIntentBackgroundActivityStartMode = mode
                                 }
-                                pendingIntentBackgroundActivityStartMode = mode
+                                pi.send(launcher, 0, null, null, null, null, opts.toBundle())
+                            } else {
+                                pi.send()
                             }
-                            pi.send(launcher, 0, null, null, null, null, opts.toBundle())
+                            true
                         } else {
-                            pi.send()
+                            false
                         }
-                        true
-                    } else {
+                    } catch (_: Throwable) {
                         false
                     }
-                } catch (_: Throwable) {
-                    false
+                    if (!sent) Intents.openApp(launcher, entry.packageName, clicked)
                 }
-                if (!sent) Intents.openApp(launcher, entry.packageName, clicked)
+                if (!com.nothinglauncher.core.LauncherBridge.maybeInterceptLaunch(launcher, entry.packageName, proceed)) {
+                    proceed()
+                }
             }
             container.addView(row)
         }

@@ -45,10 +45,10 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
 
         fun bind() {
             val state = FocusTimerRepository.snapshot(ctx)
-            val accent = AccentTheme.accentColor(ctx)
             AccentTheme.applyWidgetSurface(root, ctx, "timer", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "timer", defaultLight = false)
-            AccentTheme.tintDot(dot, ctx)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
+            AccentTheme.tintDot(dot, ctx, sc)
             dot.alpha = if (state.running) 1f else 0.45f
             modeLabel.setTextColor(sc.textSecondary)
             resetBtn.setTextColor(sc.textPrimary)

@@ -150,7 +150,9 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
                         }
                     }
                     Sensor.TYPE_STEP_COUNTER -> {
-                        val total = event.values.firstOrNull()?.toInt() ?: return
+                        val raw = event.values.firstOrNull() ?: return
+                        if (!raw.isFinite() || raw < 0f) return
+                        val total = raw.toInt()
                         syncStepBaseline(total)
                         stepsSinceBoot = total
                         if (stepMode) updateReading()

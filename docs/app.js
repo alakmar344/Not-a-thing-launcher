@@ -182,7 +182,7 @@
     });
   }
 
-  // --- Command Search Sandbox (mirrors v28.5 CommandEngine behavior) ---
+  // --- Command Search Sandbox (mirrors v28.6 CommandEngine behavior) ---
   const cmdInput = document.getElementById('cmdInput');
   const cmdResult = document.getElementById('cmdResult');
   const cmdBadge = document.getElementById('cmdBadge');

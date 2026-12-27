@@ -42,13 +42,15 @@ class IntentionWidget(context: Context) : NothingWidget(context) {
             AccentTheme.applyWidgetSurface(root, ctx, "intention", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "intention", defaultLight = false)
             val accent = AccentTheme.accentColorFor(ctx, sc)
-            AccentTheme.tintDot(accentDot, ctx)
+            AccentTheme.tintDot(accentDot, ctx, sc)
 
             modePill.text = FocusModes.effectiveLabel(ctx, prefs)
+            AccentTheme.applySurfacePill(modePill, sc, active = false)
             modePill.setTextColor(sc.textSecondary)
 
             val saved = MindfulPauseManager.impulsesSavedToday(prefs)
             savedPill.text = ctx.getString(R.string.nt_mindful_saved_pill, saved)
+            AccentTheme.applySurfacePill(savedPill, sc, active = false)
             savedPill.setTextColor(if (saved > 0) accent else sc.textSecondary)
 
             ecoBadge.isVisible = prefs.ultraEcoMode

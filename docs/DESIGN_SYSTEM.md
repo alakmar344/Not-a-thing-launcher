@@ -1,6 +1,6 @@
-# Design System — Matte Obsidian & Warm Gallery Paper (v28.5)
+# Design System — Matte Obsidian & Warm Gallery Paper (v28.6)
 
-**Not a Thing Launcher v28.5** applies Tesler's Law to a calm Nothing OS × Pixel × One UI 7 × iOS design language: true matte obsidian in dark mode (`#07080A`), warm gallery paper in light mode (`#F4F3EE`), crisp `Plus Jakarta Sans` editorial hierarchy with dot-matrix strictly as hardware punctuation, muted **Slate Indigo** default accents, frameless Home typography, and a thumb-zone bottom-anchored App Drawer.
+**Not a Thing Launcher v28.6** applies Tesler's Law to a calm Nothing OS × Pixel × One UI 7 × iOS design language: true matte obsidian in dark mode (`#07080A`), warm gallery paper in light mode (`#F4F3EE`), crisp `Plus Jakarta Sans` editorial hierarchy with dot-matrix strictly as hardware punctuation, muted **Slate Indigo** default accents, frameless Home typography, and a thumb-zone bottom-anchored App Drawer.
 
 ---
 

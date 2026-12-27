@@ -137,7 +137,8 @@ class LiquidGlassDrawable(
             shapePath.addRoundRect(cardRect, effectiveRadius, effectiveRadius, Path.Direction.CW)
         }
 
-        val sheenH = (h * 0.28f).coerceIn(8f, maxOf(effectiveRadius * 1.1f, h * 0.28f))
+        val maxSheen = maxOf(effectiveRadius * 1.1f, h * 0.28f).coerceAtMost(h.toFloat())
+        val sheenH = (h * 0.28f).coerceIn(minOf(8f, maxSheen), maxSheen)
         sheenRect.set(l, t, r, (t + sheenH).coerceAtMost(b))
 
         if (bounds.left != lastL || bounds.top != lastT || w != lastW || h != lastH) {

@@ -47,7 +47,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
             footer.setTextColor(sc.textSecondary)
             ring.accentColor = AccentTheme.accentColorFor(ctx, sc)
             ring.applySurfaceColors(sc)
-            AccentTheme.tintDot(dot, ctx)
+            AccentTheme.tintDot(dot, ctx, sc)
             when (mode) {
                 0 -> {
                     label.setText(R.string.vitals_storage)
@@ -67,14 +67,15 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                 }
                 2 -> {
                     label.setText(R.string.battery)
-                    ring.progress01 = bat.levelPct / 100f
-                    ring.highlightActive = bat.charging || bat.levelPct <= 20
-                    ring.centerText = "${bat.levelPct}%"
+                    val known = bat.levelPct in 0..100
+                    ring.progress01 = if (known) bat.levelPct / 100f else 0f
+                    ring.highlightActive = bat.charging || (known && bat.levelPct <= 20)
+                    ring.centerText = if (known) "${bat.levelPct}%" else "--%"
                     ring.subtitle = if (bat.charging) "CHRG" else if (bat.powerSaveMode) "SAVE" else "BAT"
-                    footer.text = if (bat.tempCelsius > 0f) {
+                    footer.text = if (bat.tempCelsius != 0f) {
                         String.format(Locale.US, "%.1f°C · %s", bat.tempCelsius, if (bat.charging) "CHARGING" else "IDLE")
                     } else {
-                        if (bat.charging) "CHARGING" else if (bat.powerSaveMode) "POWER SAVE" else "BATTERY OK"
+                        if (bat.charging) "CHARGING" else if (bat.powerSaveMode) "POWER SAVE" else if (known) "BATTERY OK" else "UNAVAILABLE"
                     }
                 }
                 else -> {
@@ -124,11 +125,9 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
         val wrapper = LifecycleFrameLayout(ctx) { visible ->
             if (visible && !batRegistered) {
                 try {
-                    androidx.core.content.ContextCompat.registerReceiver(
-                        appCtx,
+                    appCtx.registerReceiver(
                         batReceiver,
-                        android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                        android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)
                     )
                     batRegistered = true
                 } catch (_: Throwable) {}

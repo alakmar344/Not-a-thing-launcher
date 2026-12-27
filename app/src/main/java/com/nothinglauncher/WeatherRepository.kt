@@ -228,10 +228,12 @@ object WeatherRepository {
                     val idx = startIdx + i
                     if (idx < tArr.length()) {
                         val tv = tArr.optDouble(idx, Double.NaN)
-                        if (!tv.isNaN()) hTemps += tv.roundToInt()
-                    }
-                    if (rArr != null && idx < rArr.length()) {
-                        hRain += rArr.optInt(idx, 0).coerceIn(0, 100)
+                        if (!tv.isNaN()) {
+                            hTemps += tv.roundToInt()
+                            if (rArr != null && idx < rArr.length()) {
+                                hRain += rArr.optInt(idx, 0).coerceIn(0, 100)
+                            }
+                        }
                     }
                 }
             }
@@ -294,8 +296,7 @@ object WeatherRepository {
         }
         resolveCoarseLocation(context)?.let { return it }
         ipLocation()?.let { return it }
-        val fallback = geocode("London") ?: return null
-        return Triple(fallback.first, fallback.second, "London")
+        return null
     }
 
     @VisibleForTesting

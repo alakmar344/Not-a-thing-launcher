@@ -28,8 +28,9 @@ class WeatherWidget(context: Context) : NothingWidget(context) {
         val weatherView = root.findViewById<WeatherDotsView>(R.id.weatherView)
         fun bindWeather(w: WeatherRepository.Weather?) {
             AccentTheme.applyWidgetSurface(root, ctx, "weather", defaultLight = false)
-            weatherView.accentColor = AccentTheme.accentColor(ctx)
-            weatherView.applySurfaceColors(AccentTheme.surfaceColors(ctx, "weather", defaultLight = false))
+            val sc = AccentTheme.surfaceColors(ctx, "weather", defaultLight = false)
+            weatherView.accentColor = AccentTheme.accentColorFor(ctx, sc)
+            weatherView.applySurfaceColors(sc)
             weatherView.bind(w)
         }
         val listener: (WeatherRepository.Weather?) -> Unit = { weather ->

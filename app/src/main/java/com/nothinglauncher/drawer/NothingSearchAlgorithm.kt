@@ -19,10 +19,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * - Injects offline [CommandEngine] answers, unit/timezone conversions, quick actions, contacts, and web search
  */
 class NothingSearchAlgorithm(
-    private val context: Context
+    context: Context
 ) : SearchAlgorithm<AdapterItem> {
 
-    private val appState = LauncherAppState.getInstance(context)
+    private val context: Context = context.applicationContext ?: context
+    private val appState = LauncherAppState.getInstance(this.context)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val searchSeq = AtomicInteger(0)
 
@@ -38,8 +39,10 @@ class NothingSearchAlgorithm(
 
         override fun isContentSame(other: AdapterItem): Boolean =
             other is CommandAdapterItem &&
+                other.command.badge == command.badge &&
                 other.command.title == command.title &&
-                other.command.subtitle == command.subtitle
+                other.command.subtitle == command.subtitle &&
+                other.command.previewColor == command.previewColor
     }
 
     override fun cancel(interruptActiveRequests: Boolean) {

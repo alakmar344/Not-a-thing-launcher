@@ -64,7 +64,7 @@ object HomeSurfaceVisibility {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
             }
-            ContextCompat.registerReceiver(app, screenStateReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            app.registerReceiver(screenStateReceiver, filter)
             screenReceiverContext = app
         } catch (_: Throwable) {
         }

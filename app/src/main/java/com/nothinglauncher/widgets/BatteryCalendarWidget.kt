@@ -83,7 +83,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             monthTv.setTextColor(calColors.textSecondary)
             dayDots.dotColor = calColors.onDot
             weekdayTv.setTextColor(calColors.textSecondary)
-            weekdayPill?.setTextColor(calColors.textPrimary)
+            weekdayPill?.let { AccentTheme.applySurfacePill(it, calColors, active = false) }
             monthTv.text = DateFormat.format("MMMM", now).toString()
             dayDots.text = now.get(Calendar.DAY_OF_MONTH).toString()
             weekdayPill?.text = "W${com.nothinglauncher.core.DateWeekUtils.isoWeekNumber(now)}"
@@ -115,9 +115,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                     addAction(Intent.ACTION_TIMEZONE_CHANGED)
                     addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
                 }
-                androidx.core.content.ContextCompat.registerReceiver(
-                    appCtx, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
-                )
+                appCtx.registerReceiver(receiver, filter)
                 receiverRegistered = true
                 bindCalendar()
             } else if (!want && receiverRegistered) {

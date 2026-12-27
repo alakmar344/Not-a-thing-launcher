@@ -322,6 +322,7 @@ class DeskHudActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        PipCompanionSheet.dismissActive()
         deskCanvas.animate().cancel()
         findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
         super.onDestroy()
@@ -345,7 +346,7 @@ class DeskHudActivity : AppCompatActivity() {
                     0, 4 -> 1
                     1 -> 2
                     2 -> 3
-                    else -> 4
+                    else -> 0
                 }
                 bindClockMeta(Calendar.getInstance())
                 true
@@ -417,7 +418,7 @@ class DeskHudActivity : AppCompatActivity() {
                 0, 4 -> 1
                 1 -> 2
                 2 -> 3
-                else -> 4
+                else -> 0
             }
             bindClockMeta(Calendar.getInstance())
         }
@@ -812,7 +813,7 @@ class DeskHudActivity : AppCompatActivity() {
     }
 
     private fun bindTopBar() {
-        val activeAwake = prefs.deskKeepAwake
+        val activeAwake = prefs.deskKeepAwake || prefs.caffeineEnabled
         awakeBtn.setBackgroundResource(if (activeAwake) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
         awakeBtn.setTextColor(getColor(if (activeAwake) R.color.pill_active_text else R.color.text_secondary))
 

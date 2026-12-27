@@ -179,8 +179,12 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             titleTv.text = prefs.pipName
             titleTv.setTextColor(sc.textPrimary)
             statusTv.setTextColor(sc.textSecondary)
+            AccentTheme.applySurfacePill(moodPill, sc, active = false)
             moodPill.setTextColor(sc.textSecondary)
-            actionPill?.setTextColor(AccentTheme.accentColorFor(ctx, sc))
+            actionPill?.let {
+                AccentTheme.applySurfacePill(it, sc, active = false)
+                it.setTextColor(AccentTheme.accentColorFor(ctx, sc))
+            }
 
             mascot.visibility = if (prefs.showMascot) View.VISIBLE else View.GONE
             val (resolvedMood, status) = resolveMoodAndStatus()
@@ -209,11 +213,9 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             val want = HomeSurfaceVisibility.isActive(root)
             if (want && !batteryRegistered) {
                 try {
-                    val sticky = ContextCompat.registerReceiver(
-                        appCtx,
+                    val sticky = appCtx.registerReceiver(
                         batteryReceiver,
-                        IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                        ContextCompat.RECEIVER_NOT_EXPORTED
+                        IntentFilter(Intent.ACTION_BATTERY_CHANGED)
                     )
                     readBatteryFromIntent(sticky)
                     batteryRegistered = true
