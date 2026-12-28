@@ -1,0 +1,3 @@
+- F-Droid & reproducible build preparation: pinned literal versionCode (2200), stripped Google DEPENDENCY_INFO_BLOCK from APKs/AABs, enabled v2/v3-only release signing, and added Gradle 9.9.4 wrapper SHA-256 checksum.
+- Added Plus Jakarta Sans SIL OFL 1.1 license text and updated NOTICE attribution.
+- Transparently documented optional Weather widget network endpoints (Open-Meteo and ipwho.is/ipapi.co fallback) in Fastlane metadata.

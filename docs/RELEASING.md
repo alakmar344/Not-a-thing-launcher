@@ -12,23 +12,22 @@ Every push to `main`, `pull_request` to `main`, `workflow_dispatch`, or matching
 2. Sets up **JDK 21** (`temurin`) and restores Gradle caches.
 3. Runs `./gradlew recordPaparazziDebug` and `./gradlew testDebugUnitTest` (**251 tests / 36 suites**).
 4. Uploads rendered Paparazzi PNGs (`NotAThingLauncher-screenshots`).
-5. Decodes the release signing keystore from GitHub Actions secrets into `${RUNNER_TEMP}/release.p12` (`chmod 600`; fork PRs without secrets use debug signing for R8 checks only).
-6. Runs `./gradlew assembleDebug` and `./gradlew assembleRelease` (including `minifyReleaseWithR8`, `lintVitalRelease`, `compileReleaseArtProfile`, and automatic **`verifyReleaseReflection`**).
+5. Decodes the release signing keystore from GitHub Actions secrets into `${RUNNER_TEMP}/release.p12` (`chmod 600`; fork PRs without secrets emit an unsigned release APK for R8 verification).
+6. Runs `./gradlew assembleDebug` and `./gradlew assembleRelease` (including `minifyReleaseWithR8`, `lintVitalRelease`, `compileReleaseArtProfile`, and automatic **`verifyReleaseReflection`**), followed by a Python check confirming Google's `DEPENDENCY_INFO_BLOCK` (`0x504b4453`) is absent.
 7. Uploads `NotAThingLauncher-debug` and `NotAThingLauncher-release` artifacts.
 8. On `main` or `v*` tags, generates `SHA256SUMS.txt` and publishes **Release `v<versionName>`** (`make_latest: true`, `generate_release_notes: true`) via `softprops/action-gh-release@v2` attaching `app-release.apk` and `SHA256SUMS.txt` (while keeping `app-debug.apk` and rendered `*.png` screenshots as workflow artifacts).
 
 ---
 
-## 2. Signing Identity & Current Published Release
+## 2. Signing Identity & F-Droid Release Settings
 
 | Field | Value |
 | :--- | :--- |
-| Latest Release | **[v29.0](https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v29.0)** (`2026-12-28T06:42:02Z`, `35` assets) |
-| Signed `app-release.apk` | **`5,095,575` bytes** (`4.86 MB`) — local debug-signed check: `5,091,483` bytes (`classes.dex`: `3,546,476` bytes, `resources.arsc`: `681,916` bytes) |
-| `app-debug.apk` | **`27,912,914` bytes** |
-| Verification | `251/251` unit/Robolectric/Paparazzi tests across `36` suites · `verifyReleaseReflection`: **21/21 targets, 0 problems** |
-| Signing Key | 4096-bit RSA (`notathing-release`) via `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` |
-| Monotonic `versionCode` | `2000 + GITHUB_RUN_NUMBER` (overrideable with `VERSION_CODE`) |
+| Current Source Version | **`v29.1`** (`versionCode 2200` — literal integer in [`app/build.gradle`](../app/build.gradle), bumped manually per release for F-Droid `AutoUpdateMode: Version`) |
+| Last Verified Published Release | **[v29.0](https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v29.0)** (`5,095,575` bytes / `4.86 MB` signed `app-release.apk`) |
+| Verification | `251/251` unit/Robolectric/Paparazzi tests across `36` suites · `verifyReleaseReflection`: **21/21 targets, 0 problems** · `DEPENDENCY_INFO_BLOCK` (`0x504b4453`) stripped (`includeInApk = false`, `includeInBundle = false`) |
+| Signing Key | 4096-bit RSA (`notathing-release`), **v2 + v3 signing only** (`enableV1Signing false` for F-Droid reproducible builds) via `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` |
+| F-Droid Metadata | [`fdroid/com.nothinglauncher.yml`](../fdroid/com.nothinglauncher.yml) + [`fastlane/metadata/android/en-US/`](../fastlane/metadata/android/en-US/) (`changelogs/<versionCode>.txt`) |
 | **Certificate SHA-256** | `9F:53:42:FE:6B:3A:C5:96:18:D7:DF:13:AC:3E:14:1F:03:7A:24:DD:9F:5B:4A:F3:A2:97:19:A7:53:69:5B:97` |
 
 Every GitHub Release since `v14.1` updates in place while preserving layouts, widgets, habits, notes, and Hidden Vault. Legacy `v14.0` or pre-`v11.0` installs require a one-time uninstall.

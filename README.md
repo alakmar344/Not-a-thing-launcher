@@ -11,7 +11,7 @@ Matte Obsidian (`#07080A`) and Warm Gallery Paper (`#F4F3EE`), WCAG AA legibilit
 
 - **Website & Interactive Preview:** [not-a-thing-launcher-docs.vercel.app](https://not-a-thing-launcher-docs.vercel.app) (source in [`docs/`](docs/))
 - **Scan-to-Copy Setups:** [not-a-thing-launcher-docs.vercel.app/#setups](https://not-a-thing-launcher-docs.vercel.app/#setups)
-- **Current Release:** [v29.0](https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v29.0) · Android 12–17 (`minSdk 31`, `targetSdk 37`) · `4.86 MB` (`5,095,575` bytes) signed APK
+- **Current Release:** [v29.1](https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v29.1) (`versionCode 2200`) · Android 12–17 (`minSdk 31`, `targetSdk 37`) · Signed release APK
 
 <p>
   <img src="app/src/test/snapshots/images/com.nothinglauncher_ScreensLightTest_homeColor.png" width="24%" alt="Warm Gallery Paper Home with frameless Hero" />
@@ -28,11 +28,11 @@ Matte Obsidian (`#07080A`) and Warm Gallery Paper (`#F4F3EE`), WCAG AA legibilit
 - **Portable QR Setup Sharing:** Export or scan ISO 18004 `nothing://setup` QR posters to copy any look (theme, canvas, icons, shape, accent, drawer layout) in one tap — zero personal or hidden data ever leaves your phone.
 - **Unmodified AOSP Reliability:** Built directly on upstream AOSP Launcher3 (`android-16.0.0_r4`) with **251/251 passing tests across 36 suites** and **`verifyReleaseReflection` (21/21 targets, 0 problems)**.
 
-| | Not a Thing v29.0 | Ad-Supported / Sub Launchers | Stock OEM Launchers |
+| | Not a Thing v29.1 | Ad-Supported / Sub Launchers | Stock OEM Launchers |
 | :--- | :--- | :--- | :--- |
 | **Ads & telemetry** | None (0 trackers) | Ads or paid tiers | Varies by OEM |
 | **Price & license** | Free, Apache-2.0 | Often freemium / subscription | Proprietary |
-| **APK size** | 4.86 MB (signed) | 15–60 MB+ | System-bundled |
+| **APK size** | ~4.86 MB (signed) | 15–60 MB+ | System-bundled |
 | **Idle battery** | 0 fps at rest + Ultra Eco | Often polls in background | Basic |
 | **Setup sharing** | Offline `nothing://setup` QR | Proprietary or none | Rare |
 
@@ -40,7 +40,8 @@ Matte Obsidian (`#07080A`) and Warm Gallery Paper (`#F4F3EE`), WCAG AA legibilit
 
 1. **Direct APK (Recommended):** Download **`app-release.apk`** from [Releases](https://github.com/alakmar344/Not-a-thing-launcher/releases/latest). Every release since `v14.1` shares the same 4096-bit RSA key and updates in place.
 2. **Automatic Updates via [Obtainium](https://github.com/ImranR98/Obtainium):** Tap the **Get it on Obtainium** badge above, or import [`obtainium/com.nothinglauncher.json`](obtainium/com.nothinglauncher.json).
-3. **Verify Signature (optional):**
+3. **F-Droid / IzzyOnDroid:** Repository includes Fastlane metadata ([`fastlane/metadata/android/en-US/`](fastlane/metadata/android/en-US/)), F-Droid recipe ([`fdroid/com.nothinglauncher.yml`](fdroid/com.nothinglauncher.yml)), stripped `DEPENDENCY_INFO_BLOCK`, pinned `versionCode`, and v2/v3-only release signing for reproducible builds.
+4. **Verify Signature (optional):**
    ```text
    SHA-256: 9F:53:42:FE:6B:3A:C5:96:18:D7:DF:13:AC:3E:14:1F:03:7A:24:DD:9F:5B:4A:F3:A2:97:19:A7:53:69:5B:97
    ```
