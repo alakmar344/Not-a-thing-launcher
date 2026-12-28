@@ -1,13 +1,21 @@
 # Roadmap
 
-Concise forward direction after **v29.0** (Security & Privacy hardening, WCAG AA palette, TalkBack & RTL polish, Tactile feel refinements, off-main-thread responsiveness, ISO 18004 QR & caching fixes, and Modern Web product website).
+Forward direction following **[v29.0](https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v29.0)** (Security & Privacy hardening, WCAG AA contrast, TalkBack & RTL polish, Tactile single-pulse haptics, off-main-thread I/O, ISO 18004 QR sharing, refreshed docs archive, and redesigned product website).
 
-## Near Term (v29.1+)
-- **Upstream `LauncherAppState` limitation:** `LauncherBaseAppComponent` exposes `getIDP()` and deprecated `getLauncherAppState()` — it does not expose `model` or `iconCache` directly without editing `third_party/aosp/**`. Keep remaining calls isolated until upstream adds direct Dagger accessors.
-- **Advance Paparazzi past `2.0.0-alpha05.1`:** Once AGP advances its built-in Kotlin compiler past `2.2` (currently caps metadata at `2.3.0`, blocking `2.0.0-alpha06`'s `kotlin-stdlib:2.4.21`).
-- **Remaining craft follow-ups:** Theme-token colors for `DotWaveIndexView` drag bubble, optional in-Settings search/filter pill, `OnBackAnimationCallback` predictive-back animation inside `EssentialSpaceOverlay`, subtle ripple drawables on remaining secondary cards (`sheet_habit_log`, `widget_desk_briefing`, `dream_nothing_standby`, `widget_smart_folder`, `widget_essential_note`, `item_drawer_cluster_pair`), restore-position UX for Hidden Vault removing home/dock/folder shortcuts, moving `ContactsContract` and `NothingShortcuts` icon-pack preview off main thread, and `MediaSessionRepository.start` ref-counting cleanup.
+---
 
-## Mid Term (v30+)
-- **User-curated per-app icon pack picker polish** and live preview inside Appearance → Customize.
-- **Optional localized string packs** once core English copy stabilizes.
-- **Evaluate future AOSP Launcher3 tags** only if upstream restores a standalone non-Quickstep target (Android 17 `r2` removed `src_no_quickstep`).
+## Near Term (`v29.1+`)
+
+- **Remaining craft polish:** Theme-token colors for `DotWaveIndexView`'s drag bubble (currently hardcoded constants), subtle ripple drawables on secondary cards (`sheet_habit_log`, `widget_desk_briefing`, `dream_nothing_standby`, `widget_smart_folder`, `widget_essential_note`, `item_drawer_cluster_pair`), and an optional in-Settings search/filter pill.
+- **Predictive back inside overlays:** Add `OnBackAnimationCallback` choreography inside `EssentialSpaceOverlay` matching the manifest opt-in already live on `LauncherEntryActivity` and `DeskHudActivity`.
+- **Hidden Vault restore UX & remaining background work:** Restore-position guidance when un-hiding previously placed shortcuts; move `ContactsContract` and `NothingShortcuts` icon-pack previews off the main thread; tidy `MediaSessionRepository.start` ref-counting.
+- **Upstream `LauncherAppState` tracking:** Keep deprecated `LauncherBaseAppComponent.getLauncherAppState()` calls isolated until upstream exposes direct Dagger accessors without editing `third_party/aosp/**`.
+- **Paparazzi upgrade:** Advance past `2.0.0-alpha05.1` once AGP moves its built-in Kotlin compiler past `2.2` (metadata limit `2.3.0`).
+
+---
+
+## Mid Term (`v30+`)
+
+- **Per-app icon pack picker polish:** Live preview inside Appearance → Customize.
+- **Optional localized string packs:** Expand beyond English once core copy settles.
+- **Upstream AOSP watch:** Re-evaluate newer Launcher3 tags only if AOSP restores a standalone non-Quickstep target.
