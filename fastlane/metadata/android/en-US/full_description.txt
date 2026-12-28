@@ -12,4 +12,9 @@ Key features:
 * Offline QR setup sharing (nothing://setup) to copy aesthetic looks without leaking personal data
 * On-device Command Search for quick math, unit conversions, colors, timers, and notes
 
-Open-source (Apache-2.0). Credit: based on unmodified upstream AOSP Launcher3 (android-16.0.0_r4). Zero ads, zero analytics, zero accounts.
+Network & permissions note:
+* Zero analytics, ads, crash reporters, accounts, or Google Play Services.
+* Internet access is used only when the optional Weather widget is enabled: forecasts and geocoding use Open-Meteo (coordinates rounded to 0.01 deg), with optional IP-based city lookup fallback via ipwho.is / ipapi.co when location permission is denied and no manual city is set. Web search commands open DuckDuckGo in your external browser.
+* Optional AccessibilityService is offered solely if you assign the Double-Tap or Pinch Lock Screen gesture (never reads screen content).
+
+Open-source (Apache-2.0). Credit: based on unmodified upstream AOSP Launcher3 (android-16.0.0_r4).

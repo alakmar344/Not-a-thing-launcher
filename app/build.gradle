@@ -29,13 +29,9 @@ def envKeystorePath = System.getenv('RELEASE_KEYSTORE_FILE')
 def hasEnvKeystore = envKeystorePath != null && !envKeystorePath.trim().isEmpty() && file(envKeystorePath).exists()
 def hasReleaseSigning = hasEnvKeystore || keystorePropertiesFile.exists()
 
-// versionCode must increase with every build so Android treats it as an update:
-//   VERSION_CODE env (explicit override) > 2000 + GITHUB_RUN_NUMBER (set automatically by
-//   GitHub Actions, so every CI build installs over the previous one) > 2000 for local builds.
-//   The 2000 offset keeps every build newer than all pre-11.0 releases. See docs/RELEASING.md.
-def envInt = { String name -> def v = System.getenv(name); (v != null && v.trim().isInteger()) ? v.trim().toInteger() : null }
-def resolvedVersionCode = envInt('VERSION_CODE') ?: (envInt('GITHUB_RUN_NUMBER') != null ? 2000 + envInt('GITHUB_RUN_NUMBER') : 2000)
-
+// Explicit literal versionCode and versionName for F-Droid AutoUpdateMode: Version and
+// reproducible builds (never derive versionCode from CI env vars). Increment monotonically
+// on every tagged release (2200 is strictly above all CI run-number builds through #167).
 android {
     namespace 'com.nothinglauncher'
     compileSdk libs.versions.compileSdk.get().toInteger()
@@ -47,16 +43,27 @@ android {
         // (android-16.0.0_r4) no longer references removed android:attr/materialColor* tokens.
         // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode resolvedVersionCode
-        versionName "29.0"
+        versionCode 2200
+        versionName "29.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.
         resourceConfigurations += ['en']
     }
 
+    dependenciesInfo {
+        // Strip Google-encrypted DEPENDENCY_INFO_BLOCK (0x504b4453) for F-Droid & IzzyOnDroid.
+        includeInApk = false
+        includeInBundle = false
+    }
+
     signingConfigs {
         release {
+            // minSdk is 31 (Android 12+): v2+v3 schemes avoid v1 META-INF signature diffs
+            // for F-Droid reproducible builds (apksigcopier).
+            enableV1Signing false
+            enableV2Signing true
+            enableV3Signing true
             if (hasEnvKeystore) {
                 storeFile file(envKeystorePath)
                 storePassword System.getenv('RELEASE_KEYSTORE_PASSWORD')
@@ -85,7 +92,9 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
                     rootProject.file('third_party/aosp/launcher3/proguard.flags'),
                     'proguard-rules.pro'
-            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
         debug {
             minifyEnabled false

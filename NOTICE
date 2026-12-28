@@ -7,6 +7,9 @@ This product includes software developed as part of the Android Open Source Proj
     Licensed under the Apache License, Version 2.0 (`LICENSE`).
 
 Third-Party Fonts:
+  - Plus Jakarta Sans (`app/src/main/res/font/plus_jakarta_*.ttf`)
+    Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
+    Licensed under the SIL Open Font License, Version 1.1 (`licenses/PlusJakartaSans-OFL.txt`).
   - Space Grotesk (`app/src/main/res/font/space_grotesk_*.ttf`)
     Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
     Licensed under the SIL Open Font License, Version 1.1 (`licenses/SpaceGrotesk-OFL.txt`).

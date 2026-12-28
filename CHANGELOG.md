@@ -6,13 +6,16 @@ dates.
 
 ## [Unreleased]
 
+## [29.1] — F-Droid Readiness, Reproducible Builds & Launch Pack (2026-12-28)
+
 ### Added
+- **F-Droid & Reproducible Build Readiness (`app/build.gradle`, `gradle/wrapper/gradle-wrapper.properties`, `fdroid/com.nothinglauncher.yml`, `licenses/PlusJakartaSans-OFL.txt`):** Pinned literal `versionCode 2200` / `versionName "29.1"`, disabled Google's encrypted `DEPENDENCY_INFO_BLOCK` (`dependenciesInfo { includeInApk = false; includeInBundle = false }`), switched release signing to v2/v3-only (`minSdk 31`, unsigned when keystore is absent), pinned Gradle `9.9.4` `distributionSha256Sum`, added verbatim `PlusJakartaSans-OFL.txt` and `NOTICE` attribution, added a CI check asserting `0x504b4453` is absent, and drafted the canonical `fdroid/com.nothinglauncher.yml` recipe with `changelogs/2200.txt`.
 - **Product Website (`docs/`):** Added Open Graph / Twitter Card social preview (`site-assets/og-preview.png`, `1200×630`), `apple-touch-icon.png`, canonical URL, `JSON-LD` `SoftwareApplication` metadata, `robots.txt`, `sitemap.xml`, a **Scan-to-Copy Setup Gallery** (`#setups`) with 4 real `SetupCodec` v2 ISO 18004 QR codes (`docs/site-assets/setups/*.svg`), and a one-tap **Obtainium** auto-update bar (`obtainium/com.nothinglauncher.json`).
-- **Distribution & Community Templates:** Added IzzyOnDroid/F-Droid/Play Store Fastlane metadata (`fastlane/metadata/android/en-US/` with `icon.png`, `featureGraphic.png`, phone/tablet screenshots, descriptions, and `changelogs/2165.txt`) and GitHub issue forms (`share_setup.yml`, `bug_report.yml`).
+- **Distribution & Community Templates:** Added IzzyOnDroid/F-Droid/Play Store Fastlane metadata (`fastlane/metadata/android/en-US/` with `icon.png`, `featureGraphic.png`, phone/tablet screenshots, transparent network disclosure, and changelogs) and GitHub issue forms (`share_setup.yml`, `bug_report.yml`).
 
 ### Changed
 - **GitHub Releases & CI (`.github/workflows/build.yml`):** Public GitHub Releases now attach only `app-release.apk` and `SHA256SUMS.txt` with `generate_release_notes: true`; `app-debug.apk` and Paparazzi PNGs stay in workflow artifacts.
-- **README & Docs (`README.md`, `docs/RELEASING.md`):** Reframed positioning around calm zero-telemetry AOSP Launcher3 craft, added Obtainium badge, comparison table, and synced release documentation.
+- **README & Docs (`README.md`, `docs/RELEASING.md`):** Reframed positioning around calm zero-telemetry AOSP Launcher3 craft, added Obtainium badge, comparison table, and synced release documentation for `v29.1` (`versionCode 2200`).
 
 ## [29.0] — Security, Privacy, Reliability, WCAG AA Design System & Modern Web Docs (2026-12-28)
 
