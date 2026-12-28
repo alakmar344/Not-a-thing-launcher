@@ -385,13 +385,16 @@ object QrMatrixEncoder {
                 if (bitLength % 8 == 0) {
                     out.write(currentByte)
                     currentByte = 0
+                    cachedBytes = null
                 }
             }
         }
 
+        private var cachedBytes: ByteArray? = null
+
         fun getBit(index: Int): Boolean {
             if (index >= bitLength) return false
-            val byteArr = out.toByteArray()
+            val byteArr = cachedBytes ?: out.toByteArray().also { cachedBytes = it }
             val byteIdx = index / 8
             val b = if (byteIdx < byteArr.size) byteArr[byteIdx].toInt() and 0xFF else currentByte shl (8 - (bitLength % 8))
             return ((b ushr (7 - (index % 8))) and 1) != 0
@@ -420,7 +423,7 @@ object QrMatrixEncoder {
             val r = min(bounds.width(), bounds.height()) * 0.08f
             canvas.drawRoundRect(bounds, r, r, bgPaint)
         }
-        val quiet = 3
+        val quiet = 4
         val total = matrix.size + quiet * 2
         val side = min(bounds.width(), bounds.height())
         val cell = side / total

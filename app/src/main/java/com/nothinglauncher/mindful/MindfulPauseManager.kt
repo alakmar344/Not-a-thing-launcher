@@ -63,8 +63,17 @@ object MindfulPauseManager {
     @Volatile private var bypassExpiresAtUptimeMs: Long = 0L
     private val lastOpenTimestamps = HashMap<String, Long>()
     private var activePauseDialog: Dialog? = null
+    private val trackedDialogs = ArrayList<java.lang.ref.WeakReference<Dialog>>()
 
     fun isPauseShowing(): Boolean = activePauseDialog?.isShowing == true
+
+    private fun trackDialog(dialog: Dialog) {
+        trackedDialogs.removeAll { it.get() == null }
+        trackedDialogs.add(java.lang.ref.WeakReference(dialog))
+        dialog.setOnDismissListener {
+            trackedDialogs.removeAll { it.get() == null || it.get() === dialog }
+        }
+    }
 
     fun dismissActive() {
         try {
@@ -72,6 +81,15 @@ object MindfulPauseManager {
         } catch (_: Throwable) {
         }
         activePauseDialog = null
+        val snapshot = trackedDialogs.toList()
+        trackedDialogs.clear()
+        for (ref in snapshot) {
+            val dlg = ref.get() ?: continue
+            try {
+                if (dlg.isShowing) dlg.dismiss()
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     /** Grants a short one-shot launch bypass so "Open anyway" uses normal Launcher3 animations. */
@@ -366,13 +384,14 @@ object MindfulPauseManager {
             showAppsPickerSheet(context, onChanged)
         }
 
+        trackDialog(dialog)
         Sheets.showSafely(context, dialog)
         return dialog
     }
 
     fun showIntentionEditor(context: Context, onChanged: () -> Unit = {}) {
         val prefs = NothingPrefs.get(context)
-        Sheets.showTextInput(
+        val dialog = Sheets.showTextInput(
             context,
             context.getString(R.string.nt_intention_set_title),
             context.getString(R.string.nt_intention_hint),
@@ -384,6 +403,7 @@ object MindfulPauseManager {
             AccentTheme.notifyThemeChanged()
             onChanged()
         }
+        trackDialog(dialog)
     }
 
     /** Fast async picker for choosing which apps trigger Mindful Pause. */
@@ -535,10 +555,11 @@ object MindfulPauseManager {
             } catch (_: Throwable) {
                 emptyList()
             }
+            val hiddenSnapshot = prefs.hiddenPackages
             val map = LinkedHashMap<String, String>()
             for (ri in resolved) {
                 val pkg = ri.activityInfo?.packageName ?: continue
-                if (pkg == selfPkg || pkg in map) continue
+                if (pkg == selfPkg || pkg in hiddenSnapshot || pkg in map) continue
                 val label = try {
                     ri.loadLabel(pm).toString().ifBlank { pkg.substringAfterLast('.') }
                 } catch (_: Throwable) {
@@ -553,7 +574,8 @@ object MindfulPauseManager {
                 val hostAlive = host !is android.app.Activity ||
                     (!host.isFinishing && !host.isDestroyed)
                 if (hostAlive && dlg.isShowing) {
-                    allApps = loaded
+                    val hiddenNow = prefs.hiddenPackages
+                    allApps = loaded.filter { it.first !in hiddenNow }
                     socialBtn.isEnabled = true
                     socialBtn.alpha = 1f
                     renderList(searchBox.text?.toString().orEmpty())
@@ -561,6 +583,7 @@ object MindfulPauseManager {
             }
         }
 
+        trackDialog(dialog)
         Sheets.showSafely(context, dialog)
         return dialog
     }

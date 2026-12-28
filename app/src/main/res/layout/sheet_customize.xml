@@ -372,18 +372,21 @@
                 <TextView
                     android:id="@+id/chipSurfaces"
                     android:layout_width="wrap_content"
-                    android:layout_height="26dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="36dp"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="@font/plus_jakarta_medium"
                     android:foreground="@drawable/fg_ripple_pill"
                     android:gravity="center"
-                    android:paddingStart="11dp"
-                    android:paddingEnd="11dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
                     android:text="@string/nt_customize_surfaces"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="11.5sp" />
             </LinearLayout>
 
             <!-- Icons -->
@@ -405,7 +408,8 @@
                 <TextView
                     android:id="@+id/chipIconColor"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -422,7 +426,8 @@
                 <TextView
                     android:id="@+id/chipIconMono"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -439,7 +444,8 @@
                 <TextView
                     android:id="@+id/chipIconGlass"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -456,7 +462,8 @@
                 <TextView
                     android:id="@+id/chipIconDots"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -489,7 +496,8 @@
                 <TextView
                     android:id="@+id/chipShapeSquircle"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -506,7 +514,8 @@
                 <TextView
                     android:id="@+id/chipShapeCircle"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -538,7 +547,8 @@
                 <TextView
                     android:id="@+id/chipBgSilk"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -555,7 +565,8 @@
                 <TextView
                     android:id="@+id/chipBgDots"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -572,7 +583,8 @@
                 <TextView
                     android:id="@+id/chipBgBlack"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
@@ -589,7 +601,8 @@
                 <TextView
                     android:id="@+id/chipBgWall"
                     android:layout_width="0dp"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="38dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"

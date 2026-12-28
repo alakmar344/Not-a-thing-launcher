@@ -601,11 +601,14 @@
                         android:layout_height="46dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_tile_dark"
+                        android:foreground="@drawable/fg_ripple_tile"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:ellipsize="end"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/toggle_torch"
-                        android:textSize="9.5sp" />
+                        android:textSize="10.5sp" />
 
                     <Space android:layout_width="6dp" android:layout_height="1dp" />
 
@@ -616,11 +619,14 @@
                         android:layout_height="46dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_tile_dark"
+                        android:foreground="@drawable/fg_ripple_tile"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:ellipsize="end"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/toggle_focus"
-                        android:textSize="9.5sp" />
+                        android:textSize="10.5sp" />
 
                     <Space android:layout_width="6dp" android:layout_height="1dp" />
 
@@ -631,11 +637,14 @@
                         android:layout_height="46dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_tile_dark"
+                        android:foreground="@drawable/fg_ripple_tile"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:ellipsize="end"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/toggle_sound"
-                        android:textSize="9.5sp" />
+                        android:textSize="10.5sp" />
 
                     <Space android:layout_width="6dp" android:layout_height="1dp" />
 
@@ -646,13 +655,14 @@
                         android:layout_height="46dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_tile_dark"
+                        android:foreground="@drawable/fg_ripple_tile"
                         android:clickable="true"
                         android:ellipsize="end"
                         android:focusable="true"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/habit_log"
-                        android:textSize="9.5sp" />
+                        android:textSize="10.5sp" />
                 </LinearLayout>
 
                 <LinearLayout

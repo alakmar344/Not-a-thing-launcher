@@ -1021,14 +1021,20 @@ class NothingPrefs private constructor(context: Context) {
                     }
                     customAppLabels = m
                 } ?: run {
-                    if (decryptedVault != null && decryptedVault.hiddenLabels.isNotEmpty()) {
-                        customAppLabels = customAppLabels + decryptedVault.hiddenLabels
+                    if (decryptedVault != null) {
+                        val cleaned = customAppLabels.filterKeys { it.substringBefore('/') !in currentHidden }
+                        customAppLabels = if (decryptedVault.hiddenLabels.isNotEmpty()) {
+                            cleaned + decryptedVault.hiddenLabels
+                        } else {
+                            cleaned
+                        }
                     }
                 }
 
                 if (o.has("maxAppComponent")) {
                     val rawComp = o.optString("maxAppComponent", "").trim().take(256)
-                    maxAppComponent = if (rawComp.isNotEmpty() && rawComp.substringBefore('/') !in currentHidden) {
+                    val pkg = rawComp.substringBefore('/')
+                    maxAppComponent = if (rawComp.isNotEmpty() && PACKAGE_REGEX.matches(pkg) && pkg !in currentHidden) {
                         rawComp
                     } else {
                         ""
@@ -1041,7 +1047,10 @@ class NothingPrefs private constructor(context: Context) {
                     val cap = arr.length().coerceAtMost(24)
                     quickFolderApps = (0 until cap)
                         .mapNotNull { arr.optString(it).trim().take(256).takeIf(String::isNotBlank) }
-                        .filter { it.substringBefore('/') !in currentHidden }
+                        .filter { comp ->
+                            val pkg = comp.substringBefore('/')
+                            PACKAGE_REGEX.matches(pkg) && pkg !in currentHidden
+                        }
                 }
                 o.optJSONObject("widgetSurfaces")?.let { obj ->
                     val m = LinkedHashMap<String, String>()
@@ -1119,8 +1128,13 @@ class NothingPrefs private constructor(context: Context) {
                     }
                     customAppIcons = m
                 } ?: run {
-                    if (decryptedVault != null && decryptedVault.hiddenIcons.isNotEmpty()) {
-                        customAppIcons = customAppIcons + decryptedVault.hiddenIcons
+                    if (decryptedVault != null) {
+                        val cleaned = customAppIcons.filterKeys { it.substringBefore('/') !in currentHidden }
+                        customAppIcons = if (decryptedVault.hiddenIcons.isNotEmpty()) {
+                            cleaned + decryptedVault.hiddenIcons
+                        } else {
+                            cleaned
+                        }
                     }
                 }
             }

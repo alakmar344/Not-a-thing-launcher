@@ -43,7 +43,11 @@
         android:letterSpacing="-0.045"
         android:maxLines="1"
         android:textColor="@color/text_primary"
-        android:textSize="66sp" />
+        android:textSize="66sp"
+        app:autoSizeMaxTextSize="66sp"
+        app:autoSizeMinTextSize="42sp"
+        app:autoSizeStepGranularity="2sp"
+        app:autoSizeTextType="uniform" />
 
     <com.nothinglauncher.DotMatrixClockView
         android:id="@+id/heroDotClock"

@@ -523,12 +523,13 @@
 
                             <ImageView
                                 android:id="@+id/spaceMemoPlay"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
                                 android:background="@drawable/bg_pill_white"
                                 android:clickable="true"
+                                android:contentDescription="@string/media_play_cd"
                                 android:focusable="true"
-                                android:padding="7dp"
+                                android:padding="10dp"
                                 android:src="@drawable/ic_play"
                                 android:tint="@color/pill_active_text" />
 
@@ -543,12 +544,13 @@
 
                             <ImageView
                                 android:id="@+id/spaceMemoDelete"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
                                 android:background="@drawable/fg_ripple_oval"
                                 android:clickable="true"
+                                android:contentDescription="@string/nt_memo_delete_cd"
                                 android:focusable="true"
-                                android:padding="7dp"
+                                android:padding="10dp"
                                 android:src="@drawable/ic_trash"
                                 android:tint="@color/text_secondary" />
                         </LinearLayout>
@@ -756,30 +758,33 @@
 
                             <ImageView
                                 android:id="@+id/spaceMediaPrev"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
                                 android:background="@drawable/fg_ripple_oval"
-                                android:padding="6dp"
+                                android:contentDescription="@string/media_prev_cd"
+                                android:padding="10dp"
                                 android:src="@drawable/ic_skip_previous"
                                 android:tint="@color/text_secondary" />
 
                             <ImageView
                                 android:id="@+id/spaceMediaPlayPause"
-                                android:layout_width="36dp"
-                                android:layout_height="36dp"
-                                android:layout_marginStart="20dp"
-                                android:layout_marginEnd="20dp"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginEnd="16dp"
                                 android:background="@drawable/bg_pill_white"
-                                android:padding="7dp"
+                                android:contentDescription="@string/media_play_cd"
+                                android:padding="9dp"
                                 android:src="@drawable/ic_pause"
                                 android:tint="@color/pill_active_text" />
 
                             <ImageView
                                 android:id="@+id/spaceMediaNext"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
                                 android:background="@drawable/fg_ripple_oval"
-                                android:padding="6dp"
+                                android:contentDescription="@string/media_next_cd"
+                                android:padding="10dp"
                                 android:src="@drawable/ic_skip_next"
                                 android:tint="@color/text_secondary" />
                         </LinearLayout>

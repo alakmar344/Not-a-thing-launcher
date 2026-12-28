@@ -142,9 +142,13 @@ object Sheets {
         b.noteInput.setText(initial)
         b.noteInput.setSelection(b.noteInput.text.length)
         Tactile.press(b.noteCancel)
-        Tactile.press(b.noteSave)
-        b.noteCancel.setOnClickListener { dialog.dismiss() }
+        Tactile.press(b.noteSave, tickOnUp = false)
+        b.noteCancel.setOnClickListener {
+            Tactile.tick(it)
+            dialog.dismiss()
+        }
         b.noteSave.setOnClickListener {
+            Tactile.confirm(it)
             dialog.dismiss()
             onSave(b.noteInput.text.toString().trim())
         }
@@ -160,9 +164,16 @@ object Sheets {
         b.confirmBody.setText(body)
         b.confirmOk.setText(ok)
         Tactile.press(b.confirmCancel)
-        Tactile.press(b.confirmOk)
-        b.confirmCancel.setOnClickListener { dialog.dismiss() }
-        b.confirmOk.setOnClickListener { dialog.dismiss(); onOk() }
+        Tactile.press(b.confirmOk, tickOnUp = false)
+        b.confirmCancel.setOnClickListener {
+            Tactile.tick(it)
+            dialog.dismiss()
+        }
+        b.confirmOk.setOnClickListener {
+            Tactile.confirm(it)
+            dialog.dismiss()
+            onOk()
+        }
         showSafely(context, dialog)
         return dialog
     }
@@ -291,12 +302,13 @@ object Sheets {
     }
 
     /** Opens the keyboard with the sheet and lets the IME "Done" key confirm single-line fields. */
-    @Suppress("DEPRECATION")
     private fun setupTextInput(dialog: Dialog, input: EditText, allowDone: Boolean, onDone: () -> Unit) {
-        dialog.window?.setSoftInputMode(
-            WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        )
         input.requestFocus()
+        input.post {
+            val window = dialog.window ?: return@post
+            androidx.core.view.WindowCompat.getInsetsController(window, input)
+                .show(androidx.core.view.WindowInsetsCompat.Type.ime())
+        }
         if (allowDone) {
             input.setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_DONE) {

@@ -281,6 +281,8 @@ class NothingSearchAdapterProvider(
             Tactile.tick(it)
             SmartClusterSheet.show(ctx, cluster.title, cluster.apps)
         }
+        Tactile.press(side.title, 0.96f)
+        Tactile.press(side.card, 0.97f)
         side.title.setOnClickListener(openSheet)
         side.card.setOnClickListener(openSheet)
 
@@ -314,7 +316,7 @@ class NothingSearchAdapterProvider(
             side.icons[3].visibility = View.GONE
             side.icons[3].setImageDrawable(null)
             side.miniQuad.visibility = View.VISIBLE
-            side.miniQuad.contentDescription = cluster.title
+            side.miniQuad.contentDescription = ctx.getString(R.string.nt_cluster_open_cd, cluster.title, apps.size)
             Tactile.press(side.miniQuad, 0.92f)
             side.miniQuad.setOnClickListener(openSheet)
             for (m in 0 until 4) {
@@ -517,18 +519,19 @@ class NothingSearchAdapterProvider(
                 iconView.setImageDrawable(cachedDrawable)
             } else {
                 iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
+                val appCtx = ctx.applicationContext ?: ctx
                 com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
                     val customDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
-                        IconPackManager.loadOverrideDrawable(ctx, spec)
+                        IconPackManager.loadOverrideDrawable(appCtx, spec)
                     }
                     val packIcon = customDrawable ?: if (packPkg.isNotBlank() && cn != null) {
-                        IconPackManager.loadIconForComponent(ctx, packPkg, cn)
+                        IconPackManager.loadIconForComponent(appCtx, packPkg, cn)
                     } else {
                         null
                     }
-                    val d = packIcon ?: try { ctx.packageManager.getApplicationIcon(pkg) } catch (_: Throwable) { null }
+                    val d = packIcon ?: try { appCtx.packageManager.getApplicationIcon(pkg) } catch (_: Throwable) { null }
                     val rendered = d?.let {
-                        IconFactory.render(ctx.resources, it, style, size, cacheKey = cacheKey, shape = shape)
+                        IconFactory.render(appCtx.resources, it, style, size, cacheKey = cacheKey, shape = shape)
                     }
                     if (rendered != null) {
                         iconView.post {
@@ -548,10 +551,12 @@ class NothingSearchAdapterProvider(
         val v = highlighted ?: return false
         val tag = v.tag
         if (tag is com.nothinglauncher.search.CommandEngine.CommandResult) {
+            Tactile.confirm(v)
             tag.action(v.context)
             return true
         }
         if (tag is ItemInfo) {
+            Tactile.confirm(v)
             return mLauncher.startActivitySafely(v, tag.intent, tag) != null
         }
         return super.launchHighlightedItem()

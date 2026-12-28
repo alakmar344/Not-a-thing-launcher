@@ -163,7 +163,8 @@ object SettingsUi {
             val innerH = (height - padPx * 2).toFloat()
             if (innerW <= 0f || innerH <= 0f || count <= 0) return
             val segW = innerW / count
-            val left = padPx + thumbPos * segW
+            val visualPos = if (layoutDirection == LAYOUT_DIRECTION_RTL) (count - 1 - thumbPos) else thumbPos
+            val left = padPx + visualPos * segW
             pillRect.set(left, padPx.toFloat(), left + segW, padPx + innerH)
             val radius = innerH * 0.5f
             canvas.drawRoundRect(pillRect, radius, radius, pillPaint)
@@ -209,7 +210,9 @@ object SettingsUi {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                minimumHeight = (38 * d).toInt()
+                minimumHeight = (44 * d).toInt()
+                setPadding((4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt())
+                foreground = ContextCompat.getDrawable(ctx, R.drawable.fg_ripple_pill)
                 isClickable = true
                 isFocusable = true
                 contentDescription = "$title: $label"
@@ -220,7 +223,7 @@ object SettingsUi {
                 }
             }
             views += tv
-            labelRow.addView(tv, LinearLayout.LayoutParams(0, (38 * d).toInt(), 1f))
+            labelRow.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         container.addView(labelRow, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         paint(initialSel, animateThumb = false)
@@ -301,6 +304,7 @@ object SettingsUi {
         subtitle: String?,
         destructive: Boolean = false,
         trailingIcon: Int = R.drawable.ic_chevron_right,
+        playTick: Boolean = true,
         onClick: () -> Unit
     ): ItemSettingRowBinding {
         val b = row(card, title, subtitle)
@@ -314,7 +318,7 @@ object SettingsUi {
         b.rowTrailing.addView(icon, FrameLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()))
         if (destructive) b.rowTitle.setTextColor(ContextCompat.getColor(ctx, R.color.nothing_red))
         b.root.setOnClickListener {
-            Tactile.tick(it)
+            if (playTick) Tactile.tick(it)
             onClick()
         }
         return b

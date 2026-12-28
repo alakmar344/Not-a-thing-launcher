@@ -42,33 +42,56 @@ object Tactile {
     }
 
     @SuppressLint("ClickableViewAccessibility") // Never consumes the event; clicks and long-press pass through.
-    fun press(view: View, pressedScale: Float = 0.965f) {
+    fun press(view: View, pressedScale: Float = 0.965f, tickOnUp: Boolean = true) {
         val bounds = Rect()
+        val slop = android.view.ViewConfiguration.get(view.context).scaledTouchSlop
+        var downX = 0f
+        var downY = 0f
+        var pressed = false
+        fun release(v: View) {
+            if (!pressed && v.scaleX == 1f && v.scaleY == 1f) return
+            pressed = false
+            if (VisualTier.motionAllowed(v.context)) {
+                spring(v, DynamicAnimation.SCALE_X, 1f, 380f, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
+                spring(v, DynamicAnimation.SCALE_Y, 1f, 380f, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
+            } else {
+                v.scaleX = 1f
+                v.scaleY = 1f
+            }
+        }
         view.setOnTouchListener { v, e ->
             if (!v.isEnabled) return@setOnTouchListener false
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> if (VisualTier.motionAllowed(v.context)) {
-                    spring(v, DynamicAnimation.SCALE_X, pressedScale, 720f, SpringForce.DAMPING_RATIO_NO_BOUNCY)
-                    spring(v, DynamicAnimation.SCALE_Y, pressedScale, 720f, SpringForce.DAMPING_RATIO_NO_BOUNCY)
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.x
+                    downY = e.y
+                    pressed = true
+                    if (VisualTier.motionAllowed(v.context)) {
+                        spring(v, DynamicAnimation.SCALE_X, pressedScale, 720f, SpringForce.DAMPING_RATIO_NO_BOUNCY)
+                        spring(v, DynamicAnimation.SCALE_Y, pressedScale, 720f, SpringForce.DAMPING_RATIO_NO_BOUNCY)
+                    }
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (e.actionMasked == MotionEvent.ACTION_UP) {
-                        bounds.set(0, 0, v.width, v.height)
-                        if (v.isClickable && bounds.contains(e.x.toInt(), e.y.toInt())) {
+                MotionEvent.ACTION_MOVE -> {
+                    if (pressed) {
+                        bounds.set(-slop, -slop, v.width + slop, v.height + slop)
+                        if (!bounds.contains(e.x.toInt(), e.y.toInt())) {
+                            release(v)
+                        }
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (tickOnUp && pressed) {
+                        bounds.set(-slop, -slop, v.width + slop, v.height + slop)
+                        val dx = kotlin.math.abs(e.x - downX)
+                        val dy = kotlin.math.abs(e.y - downY)
+                        if (v.isClickable && bounds.contains(e.x.toInt(), e.y.toInt()) && (dx <= slop * 3 || dy <= slop * 3)) {
                             lastPressTickMs = android.os.SystemClock.uptimeMillis()
                             TactileEngine.hapticTick(v)
                         }
                     }
-                    if (v.scaleX != 1f || v.scaleY != 1f) {
-                        if (VisualTier.motionAllowed(v.context)) {
-                            spring(v, DynamicAnimation.SCALE_X, 1f, 380f, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
-                            spring(v, DynamicAnimation.SCALE_Y, 1f, 380f, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
-                        } else {
-                            v.scaleX = 1f
-                            v.scaleY = 1f
-                        }
-                    }
+                    release(v)
                 }
+                MotionEvent.ACTION_CANCEL -> release(v)
             }
             false
         }

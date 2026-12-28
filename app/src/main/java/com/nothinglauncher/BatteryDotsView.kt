@@ -236,7 +236,8 @@ class BatteryDotsView @JvmOverloads constructor(
         }
 
         // Bold watchOS-style tabular value paired with a lighter scaled "%" unit suffix
-        val showStatus = (charging || low) && size >= 84f * density
+        val tallCard = availH > availW * 1.25f
+        val showStatus = (charging || low || tallCard) && size >= 84f * density
         val mainSize = (size * 0.255f).coerceIn(15f * density, 32f * density)
         val unitSize = mainSize * 0.56f
         percentPaint.color = if (low) accentPaint.color else onPaint.color
@@ -254,9 +255,13 @@ class BatteryDotsView @JvmOverloads constructor(
         canvas.drawText("%", startX + numW + gap, pctY, unitPaint)
 
         if (showStatus) {
-            val status = if (charging) labelCharging else labelLow
+            val status = when {
+                charging -> labelCharging
+                low -> labelLow
+                else -> context.getString(R.string.nt_battery_ready)
+            }
             labelPaint.color = if (low) accentPaint.color else onPaint.color
-            labelPaint.alpha = if (low) 255 else 165
+            labelPaint.alpha = if (low) 255 else 155
             labelPaint.textSize = (size * 0.088f).coerceIn(9.5f * density, 11.5f * density)
             canvas.drawText(status, cx, pctY + 14.5f * density, labelPaint)
             labelPaint.alpha = 255

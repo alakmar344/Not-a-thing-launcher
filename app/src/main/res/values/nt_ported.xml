@@ -9,7 +9,7 @@
     <color name="ink_secondary">#5A606E</color>
     <color name="nothing_bg">#F4F3EE</color>
     <color name="nothing_black">#14171E</color>
-    <color name="nothing_red">#B8534E</color>
+    <color name="nothing_red">#A84742</color>
     <color name="accent_brand">#4A5E82</color>
     <color name="nothing_white">#FFFFFF</color>
     <color name="paper">#FFFFFF</color>
@@ -31,7 +31,7 @@
     <color name="text_highlight">#264A5E82</color>
     <color name="text_primary">#1B1F28</color>
     <color name="text_secondary">#545A68</color>
-    <color name="text_tertiary">#6E7482</color>
+    <color name="text_tertiary">#5E6472</color>
     <dimen name="card_radius">24dp</dimen>
     <dimen name="clock_matrix_height">96dp</dimen>
     <dimen name="page_margin">18dp</dimen>

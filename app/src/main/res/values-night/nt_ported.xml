@@ -31,7 +31,7 @@
     <color name="text_highlight">#367E96C2</color>
     <color name="text_primary">#F4F3EF</color>
     <color name="text_secondary">#9EA4B2</color>
-    <color name="text_tertiary">#788090</color>
+    <color name="text_tertiary">#8991A1</color>
     <style name="Theme.NothingLauncher" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/pill_active_bg</item>
         <item name="colorPrimaryVariant">@color/text_secondary</item>

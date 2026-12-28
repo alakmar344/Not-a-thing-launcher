@@ -70,7 +70,7 @@ class NothingSearchAlgorithm(
                 val data = apps.data
                 for (i in 0 until data.size) {
                     val info = data[i]
-                    val pkg = info.componentName?.packageName
+                    val pkg = info.componentName?.packageName ?: info.targetPackage
                     if (pkg != null && hidden.contains(pkg)) continue
                     val title = info.title?.toString() ?: continue
                     val compKey = info.componentName?.flattenToString()

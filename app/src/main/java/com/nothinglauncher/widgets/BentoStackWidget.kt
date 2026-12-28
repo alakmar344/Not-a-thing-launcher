@@ -377,7 +377,9 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                     AccentTheme.addThemeListener(themeListener)
                     WeatherRepository.addListener(prefs, weatherListener)
                     FocusTimerRepository.addListener(timerListener)
-                    WeatherRepository.refresh(ctx, prefs, force = false) { if (root.isAttachedToWindow) bind(0) }
+                    if (currentPageKey() == "WEATHER") {
+                        WeatherRepository.refresh(ctx, prefs, force = false) { if (root.isAttachedToWindow) bind(0) }
+                    }
                     bind(0)
                 }
 

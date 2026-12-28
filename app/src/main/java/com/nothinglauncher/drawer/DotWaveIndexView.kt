@@ -42,7 +42,9 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val density = context.resources.displayMetrics.density
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 10f * density
+        textSize = android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP, 10f, context.resources.displayMetrics
+        )
         typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
     }
     private val hairlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -57,7 +59,9 @@ class DotWaveIndexView @JvmOverloads constructor(
     }
     private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 18f * density
+        textSize = android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP, 18f, context.resources.displayMetrics
+        )
         typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
     }
     private val bubbleRect = RectF()
@@ -104,6 +108,7 @@ class DotWaveIndexView @JvmOverloads constructor(
                 if (idx != lastEmittedIndex) {
                     lastEmittedIndex = idx
                     Tactile.tick(this)
+                    announceForAccessibility(LETTERS[idx])
                     onLetterSelected?.invoke(LETTERS[idx])
                 }
                 onScrubStateChanged?.invoke(LETTERS[idx])

@@ -21,7 +21,7 @@
     <string name="section_system">System</string>
     <string name="setting_about">About</string>
     <string name="setting_background">Background</string>
-    <string name="setting_background_sub">Dot grid, pure black or your wallpaper</string>
+    <string name="setting_background_sub">Silk canvas, dot grid, pure black or wallpaper</string>
     <string name="setting_capabilities">Permissions &amp; capabilities</string>
     <string name="setting_default">Default home app</string>
     <string name="setting_default_off">Tap to make Not a Thing your home screen</string>
@@ -37,7 +37,7 @@
     <string name="setting_weather_city">Weather location</string>
     <string name="setting_weather_manual">Custom city: %1$s</string>
     <string name="weather_city_hint">City name (empty for auto)</string>
-    <string name="weather_city_title">WEATHER CITY</string>
+    <string name="weather_city_title">Weather city</string>
 
     <!-- Not a Thing on Launcher3 -->
     <string name="nt_all_apps">All apps</string>
@@ -301,9 +301,9 @@
     <string name="nt_kinetic_hint_snake">Score %1$d</string>
     <string name="nt_kinetic_hint_snake_over">Game over · %1$d</string>
     <string name="nt_digest_title">Notifications</string>
-    <string name="nt_digest_empty" translatable="false"></string>
+    <string name="nt_digest_empty">All caught up</string>
     <string name="nt_digest_grant">Enable notification access</string>
-    <string name="nt_digest_grant_sub" translatable="false"></string>
+    <string name="nt_digest_grant_sub">Shows priority messages and media controls on-device</string>
     <string name="nt_digest_shielded">Focus · %1$d silenced</string>
     <string name="nt_sound_off">Sound: Off</string>
     <string name="nt_sound_brown">Brown</string>
@@ -683,4 +683,25 @@
     <string name="nt_hero_charging_fmt">Charging · %1$d%%</string>
     <string name="nt_setting_clock_frameless">Frameless Home Hero</string>
     <string name="nt_setting_clock_frameless_sub">Bare editorial clock &amp; telemetry directly on canvas</string>
+
+    <!-- v29.0 Craft, Accessibility & Localization -->
+    <string name="nt_state_on">On</string>
+    <string name="nt_state_off">Off</string>
+    <string name="nt_state_selected">Selected</string>
+    <string name="nt_state_not_selected">Not selected</string>
+    <string name="nt_action_enable">Enable</string>
+    <string name="nt_cluster_open_cd">Open %1$s, %2$d apps</string>
+    <string name="nt_space_rec_fmt">Rec %1$s</string>
+    <string name="nt_habit_streak_short_fmt">%1$dd</string>
+    <string name="nt_desk_preset_fmt">%1$dm</string>
+    <string name="nt_desk_gain_fmt">%1$d%%</string>
+    <string name="nt_battery_ready">Ready</string>
+    <string name="nt_weather_feels_fmt">Feels %1$d°</string>
+    <string name="nt_weather_hum_fmt">Humidity %1$d%%</string>
+    <string name="nt_weather_uv_fmt">UV %1$d</string>
+    <string name="nt_weather_wind_fmt">Wind %1$d km/h</string>
+    <string name="nt_weather_rain_fmt">Rain %1$d%%</string>
+    <string name="nt_weather_12h_fmt">12h %1$d..%2$d° · Rain %3$d%%</string>
+    <string name="nt_settings_no_matches">No matching preferences</string>
+    <string name="nt_memo_delete_cd">Delete voice memo</string>
 </resources>

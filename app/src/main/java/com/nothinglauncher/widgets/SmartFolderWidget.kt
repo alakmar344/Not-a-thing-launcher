@@ -92,11 +92,16 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
 
         fun launchComponent(v: View, cn: ComponentName) {
             Tactile.confirm(v)
-            prefs.recordAppLaunch(cn.flattenToString())
             val launch = Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setComponent(cn)
-            Intents.start(ctx, launch, v)
+            val proceed: () -> Unit = {
+                prefs.recordAppLaunch(cn.flattenToString())
+                Intents.start(ctx, launch, v)
+            }
+            if (!com.nothinglauncher.core.LauncherBridge.maybeInterceptLaunch(ctx, cn.packageName, proceed)) {
+                proceed()
+            }
         }
 
         val labelCache = java.util.concurrent.ConcurrentHashMap<String, CharSequence>()
@@ -217,16 +222,6 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
         fun showAppPicker() {
             val hidden = prefs.hiddenPackages
             val la = try { ctx.getSystemService(LauncherApps::class.java) } catch (_: Throwable) { null } ?: return
-            val allApps = try {
-                la.getActivityList(null, Process.myUserHandle())
-                    .filter {
-                        val pkg = it.applicationInfo.packageName
-                        pkg != ctx.packageName && !hidden.contains(pkg)
-                    }
-                    .sortedBy { it.label.toString().lowercase() }
-            } catch (_: Throwable) {
-                emptyList()
-            }
             val selected = prefs.quickFolderApps.toMutableList()
             val d = ctx.resources.displayMetrics.density
             val pad = (16 * d).toInt()
@@ -282,7 +277,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                 val titleTv: TextView,
                 val badgeTv: TextView
             )
-            val rowRefs = ArrayList<PickerRow>(allApps.size)
+            val rowRefs = ArrayList<PickerRow>()
 
             fun updateSelectionUi() {
                 rowRefs.forEach { ref ->
@@ -299,89 +294,10 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
 
             val night = NothingIconLogic.isNight(ctx)
             val appCtx = ctx.applicationContext ?: ctx
-            allApps.forEach { info ->
-                val flat = info.componentName.flattenToString()
-                val titleTv = TextView(ctx).apply {
-                    text = prefs.customAppLabels[flat] ?: info.label
-                    textSize = 13.5f
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setPadding((12 * d).toInt(), 0, (8 * d).toInt(), 0)
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                val badgeTv = TextView(ctx).apply {
-                    textSize = 11f
-                    setTextColor(accent)
-                    isVisible = false
-                }
-                val packPkg = prefs.iconPackPackage
-                val customSpec = prefs.customAppIcons[flat].orEmpty()
-                val cacheKey = "picker:$flat:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
-                val iconView = ImageView(ctx).apply {
-                    tag = cacheKey
-                    val cached = IconFactory.getCached(ctx.resources, style, iconPx, cacheKey, shape)
-                    if (cached != null) {
-                        setImageDrawable(cached)
-                    } else {
-                        setImageResource(R.drawable.nt_ic_apps)
-                        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
-                            val rawIcon = customSpec.takeIf { it.isNotBlank() }?.let {
-                                com.nothinglauncher.icons.IconPackManager.loadOverrideDrawable(appCtx, it)
-                            } ?: if (packPkg.isNotBlank()) {
-                                com.nothinglauncher.icons.IconPackManager.loadIconForComponent(appCtx, packPkg, info.componentName)
-                                    ?: info.getBadgedIcon(0)
-                            } else {
-                                info.getBadgedIcon(0)
-                            }
-                            val rendered = IconFactory.render(
-                                appCtx.resources,
-                                rawIcon,
-                                style,
-                                iconPx,
-                                cacheKey = cacheKey,
-                                shape = shape
-                            )
-                            post {
-                                if (tag == cacheKey && rendered != null) {
-                                    setImageDrawable(rendered)
-                                }
-                            }
-                        }
-                    }
-                }
-                val row = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = (6 * d).toInt() }
-                    addView(iconView, LinearLayout.LayoutParams(iconPx, iconPx))
-                    addView(titleTv)
-                    addView(badgeTv)
-                }
-                row.setOnClickListener {
-                    Tactile.tick(it)
-                    if (selected.contains(flat)) selected.remove(flat)
-                    else if (selected.size < 4) selected.add(flat)
-                    else {
-                        selected.removeAt(0)
-                        selected.add(flat)
-                    }
-                    prefs.quickFolderApps = selected
-                    updateSelectionUi()
-                    bind()
-                }
-                rowRefs += PickerRow(
-                    flat = flat,
-                    searchKey = "${titleTv.text} $flat".lowercase(),
-                    row = row,
-                    titleTv = titleTv,
-                    badgeTv = badgeTv
-                )
-                list.addView(row)
-            }
+            val selfPkg = ctx.packageName
+            val hostRef = java.lang.ref.WeakReference(ctx)
+            val dlgRef = java.lang.ref.WeakReference(dlg)
+
             searchBox.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
@@ -392,7 +308,115 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                     }
                 }
             })
-            updateSelectionUi()
+
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val allApps = try {
+                    la.getActivityList(null, Process.myUserHandle())
+                        .filter {
+                            val pkg = it.applicationInfo.packageName
+                            pkg != selfPkg && !hidden.contains(pkg)
+                        }
+                        .sortedBy { it.label.toString().lowercase() }
+                } catch (_: Throwable) {
+                    emptyList()
+                }
+                com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                    val host = hostRef.get() ?: return@execute
+                    val activeDlg = dlgRef.get() ?: return@execute
+                    val alive = host !is android.app.Activity || (!host.isFinishing && !host.isDestroyed)
+                    if (!alive || !activeDlg.isShowing) return@execute
+                    val needle = searchBox.text?.toString()?.trim()?.lowercase().orEmpty()
+                    list.removeAllViews()
+                    rowRefs.clear()
+                    allApps.forEach { info ->
+                        val flat = info.componentName.flattenToString()
+                        val titleTv = TextView(host).apply {
+                            text = prefs.customAppLabels[flat] ?: info.label
+                            textSize = 13.5f
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            setPadding((12 * d).toInt(), 0, (8 * d).toInt(), 0)
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        }
+                        val badgeTv = TextView(host).apply {
+                            textSize = 11f
+                            setTextColor(accent)
+                            isVisible = false
+                        }
+                        val packPkg = prefs.iconPackPackage
+                        val customSpec = prefs.customAppIcons[flat].orEmpty()
+                        val cacheKey = "picker:$flat:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
+                        val iconView = ImageView(host).apply {
+                            tag = cacheKey
+                            val cached = IconFactory.getCached(host.resources, style, iconPx, cacheKey, shape)
+                            if (cached != null) {
+                                setImageDrawable(cached)
+                            } else {
+                                setImageResource(R.drawable.nt_ic_apps)
+                                com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                                    val rawIcon = customSpec.takeIf { it.isNotBlank() }?.let {
+                                        com.nothinglauncher.icons.IconPackManager.loadOverrideDrawable(appCtx, it)
+                                    } ?: if (packPkg.isNotBlank()) {
+                                        com.nothinglauncher.icons.IconPackManager.loadIconForComponent(appCtx, packPkg, info.componentName)
+                                            ?: info.getBadgedIcon(0)
+                                    } else {
+                                        info.getBadgedIcon(0)
+                                    }
+                                    val rendered = IconFactory.render(
+                                        appCtx.resources,
+                                        rawIcon,
+                                        style,
+                                        iconPx,
+                                        cacheKey = cacheKey,
+                                        shape = shape
+                                    )
+                                    post {
+                                        if (tag == cacheKey && rendered != null) {
+                                            setImageDrawable(rendered)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        val row = LinearLayout(host).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            minimumHeight = (48 * d).toInt()
+                            setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { bottomMargin = (6 * d).toInt() }
+                            addView(iconView, LinearLayout.LayoutParams(iconPx, iconPx))
+                            addView(titleTv)
+                            addView(badgeTv)
+                        }
+                        row.setOnClickListener {
+                            Tactile.tick(it)
+                            if (selected.contains(flat)) selected.remove(flat)
+                            else if (selected.size < 4) selected.add(flat)
+                            else {
+                                selected.removeAt(0)
+                                selected.add(flat)
+                            }
+                            prefs.quickFolderApps = selected
+                            updateSelectionUi()
+                            bind()
+                        }
+                        val key = "${titleTv.text} $flat".lowercase()
+                        row.isVisible = needle.isEmpty() || key.contains(needle)
+                        rowRefs += PickerRow(
+                            flat = flat,
+                            searchKey = key,
+                            row = row,
+                            titleTv = titleTv,
+                            badgeTv = badgeTv
+                        )
+                        list.addView(row)
+                    }
+                    updateSelectionUi()
+                }
+            }
             Sheets.showSafely(ctx, dlg)
         }
 

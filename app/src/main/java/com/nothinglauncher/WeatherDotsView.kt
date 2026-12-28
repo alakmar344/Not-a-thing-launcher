@@ -215,18 +215,18 @@ class WeatherDotsView @JvmOverloads constructor(
         highLow = when (detailMode) {
             1 -> {
                 val parts = ArrayList<String>(3)
-                if (weather.feelsLike != Int.MIN_VALUE) parts += "FL ${weather.feelsLike}\u00B0"
-                if (weather.humidity >= 0) parts += "HUM ${weather.humidity}%"
-                if (weather.uvIndex >= 0f) parts += "UV ${weather.uvIndex.roundToInt()}"
-                if (parts.isEmpty()) "WIND ${weather.windKmh}KM/H" else parts.joinToString(" \u00B7 ")
+                if (weather.feelsLike != Int.MIN_VALUE) parts += context.getString(R.string.nt_weather_feels_fmt, weather.feelsLike)
+                if (weather.humidity >= 0) parts += context.getString(R.string.nt_weather_hum_fmt, weather.humidity)
+                if (weather.uvIndex >= 0f) parts += context.getString(R.string.nt_weather_uv_fmt, weather.uvIndex.roundToInt())
+                if (parts.isEmpty()) context.getString(R.string.nt_weather_wind_fmt, weather.windKmh) else parts.joinToString(" \u00B7 ")
             }
             2 -> {
                 val maxRain = weather.hourlyRainProbs.take(12).maxOrNull() ?: 0
                 val temps = weather.hourlyTemps.take(12)
                 if (temps.isNotEmpty()) {
-                    "12H ${temps.min()}..${temps.max()}\u00B0 \u00B7 RAIN ${maxRain}%"
+                    context.getString(R.string.nt_weather_12h_fmt, temps.min(), temps.max(), maxRain)
                 } else {
-                    "RAIN ${maxRain}% \u00B7 WIND ${weather.windKmh}KM/H"
+                    "${context.getString(R.string.nt_weather_rain_fmt, maxRain)} \u00B7 ${context.getString(R.string.nt_weather_wind_fmt, weather.windKmh)}"
                 }
             }
             else -> if (weather.windKmh > 0) {
@@ -236,8 +236,7 @@ class WeatherDotsView @JvmOverloads constructor(
             }
         }
         displayFooter = when (detailMode) {
-            1 -> highLow.replace("FL ", "Feels ").replace("HUM ", "Humidity ").replace("WIND ", "Wind ")
-            2 -> highLow.replace("12H ", "12h ").replace("RAIN ", "Rain ").replace("WIND ", "Wind ")
+            1, 2 -> highLow
             else -> "${weather.high}\u00B0 / ${weather.low}\u00B0"
         }
     }
@@ -262,7 +261,7 @@ class WeatherDotsView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (width <= 0 || height <= 0) return
         val compact = width < height * 1.45f
-        val showSpark = hourlyTemps.size >= 4 && (!compact || height >= 160f * density)
+        val showSpark = hourlyTemps.size >= 4 && (!compact || height >= 132f * density)
         val padX = (if (compact) 12f else 14f) * density
         val padY = (if (compact) 14f else 16f) * density
 

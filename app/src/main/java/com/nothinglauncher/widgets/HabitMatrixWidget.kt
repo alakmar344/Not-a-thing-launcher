@@ -253,10 +253,26 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             }
         }
 
+        private var activeHistoryDialog: java.lang.ref.WeakReference<android.app.Dialog>? = null
+
+        fun dismissActive() {
+            val dlg = activeHistoryDialog?.get()
+            activeHistoryDialog = null
+            try {
+                if (dlg?.isShowing == true) dlg.dismiss()
+            } catch (_: Throwable) {
+            }
+        }
+
         fun showHistorySheet(context: Context, onChanged: (() -> Unit)? = null) {
+            dismissActive()
             val prefs = NothingPrefs.get(context)
             val root = LayoutInflater.from(context).inflate(R.layout.sheet_habit_log, null)
             val dialog = Sheets.create(context, root)
+            activeHistoryDialog = java.lang.ref.WeakReference(dialog)
+            dialog.setOnDismissListener {
+                if (activeHistoryDialog?.get() === dialog) activeHistoryDialog = null
+            }
 
             val titleTv = root.findViewById<TextView>(R.id.habitSheetTitle)
             val renameBtn = root.findViewById<TextView>(R.id.habitSheetRename)

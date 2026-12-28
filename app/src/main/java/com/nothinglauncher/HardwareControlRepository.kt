@@ -398,13 +398,35 @@ object HardwareControlRepository {
                 midnightCal.set(Calendar.MILLISECOND, 0)
                 midnightCal.timeInMillis
             }
-            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, midnightMs, now)
-            if (stats == null) {
+            val prefs = NothingPrefs.get(appCtx)
+            val hidden = prefs.hiddenPackages
+            val selfPkg = appCtx.packageName
+            val events = usm.queryEvents(midnightMs, now)
+            if (events == null) {
                 0
             } else {
+                val activeStarts = HashMap<String, Long>()
+                val event = android.app.usage.UsageEvents.Event()
                 var totalMs = 0L
-                for (i in 0 until stats.size) {
-                    totalMs += stats[i].totalTimeInForeground
+                while (events.hasNextEvent()) {
+                    events.getNextEvent(event)
+                    val pkg = event.packageName ?: continue
+                    if (pkg == selfPkg || pkg in hidden) continue
+                    val key = "$pkg/${event.className.orEmpty()}"
+                    val ts = event.timeStamp.coerceIn(midnightMs, now)
+                    when (event.eventType) {
+                        android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
+                            activeStarts[key] = ts
+                        }
+                        android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
+                        android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED -> {
+                            val start = activeStarts.remove(key) ?: continue
+                            if (ts > start) totalMs += (ts - start)
+                        }
+                    }
+                }
+                for (start in activeStarts.values) {
+                    if (now > start) totalMs += (now - start)
                 }
                 (totalMs / 60_000L).toInt().coerceAtLeast(0)
             }

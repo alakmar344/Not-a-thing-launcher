@@ -172,7 +172,7 @@ object CommandEngine {
             }
         }
         if (low.startsWith("note ") && q.length > 5) {
-            val noteBody = q.substring(5).trim()
+            val noteBody = q.substring(5).trim().take(2000)
             if (noteBody.isNotEmpty()) {
                 return CommandResult(
                     Kind.ACTION, "NOTE",

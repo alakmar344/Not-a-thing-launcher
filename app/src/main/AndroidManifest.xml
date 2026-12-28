@@ -126,6 +126,8 @@
             android:theme="@style/HomeSettings.Theme" />
         <activity
             android:name="com.nothinglauncher.LauncherEntryActivity"
+            android:enableOnBackInvokedCallback="true"
+            tools:targetApi="33"
             android:exported="true"
             android:label="@string/nt_entry_label"
             android:launchMode="singleTop"
@@ -157,6 +159,8 @@
         <activity
             android:name="com.nothinglauncher.DeskHudActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:enableOnBackInvokedCallback="true"
+            tools:targetApi="33"
             android:exported="false"
             android:label="@string/nt_desk_title"
             android:resizeableActivity="true"

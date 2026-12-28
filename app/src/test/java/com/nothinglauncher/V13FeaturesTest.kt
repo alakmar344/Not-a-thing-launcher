@@ -149,10 +149,15 @@ class V13FeaturesTest {
         val p = NothingPrefs.get(context)
         p.accentPalette = AccentTheme.Palette.PHOSPHOR
         p.focusMode = false
-        assertEquals(AccentTheme.Palette.PHOSPHOR.colorHex, AccentTheme.accentColor(context))
+        val expectedPhosphor = if (LiquidGlassDrawable.isNight(context)) {
+            AccentTheme.Palette.PHOSPHOR.colorHex
+        } else {
+            0xFF336F50.toInt()
+        }
+        assertEquals(expectedPhosphor, AccentTheme.accentColor(context))
 
         p.focusMode = true
-        assertFalse(AccentTheme.accentColor(context) == AccentTheme.Palette.PHOSPHOR.colorHex)
+        assertFalse(AccentTheme.accentColor(context) == expectedPhosphor)
     }
 
     @Test

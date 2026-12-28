@@ -310,8 +310,8 @@ class EssentialSpaceOverlay(
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         activePointerId = ev.getPointerId(0)
-                        downX = ev.rawX
-                        downY = ev.rawY
+                        downX = ev.getX(0)
+                        downY = ev.getY(0)
                         dragging = false
                         tracker?.recycle()
                         tracker = VelocityTracker.obtain().apply { addMovement(ev) }
@@ -559,18 +559,30 @@ class EssentialSpaceOverlay(
             bindMemoRow()
         }
 
-        view.findViewById<View>(R.id.spaceMemoPlay).setOnClickListener {
-            val latest = VoiceMemoRepository.listMemos(launcher).firstOrNull() ?: return@setOnClickListener
-            Tactile.tick(it)
-            VoiceMemoRepository.togglePlayback(latest)
-            bindMemoRow()
+        view.findViewById<View>(R.id.spaceMemoPlay).setOnClickListener { clicked ->
+            Tactile.tick(clicked)
+            val appCtx = launcher.applicationContext ?: launcher
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val latest = VoiceMemoRepository.listMemos(appCtx).firstOrNull() ?: return@execute
+                com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                    if (launcher.isFinishing || launcher.isDestroyed) return@execute
+                    VoiceMemoRepository.togglePlayback(latest, appCtx)
+                    bindMemoRow()
+                }
+            }
         }
 
-        view.findViewById<View>(R.id.spaceMemoDelete).setOnClickListener {
-            val latest = VoiceMemoRepository.listMemos(launcher).firstOrNull() ?: return@setOnClickListener
-            Tactile.confirm(it)
-            VoiceMemoRepository.deleteMemo(latest)
-            bindMemoRow()
+        view.findViewById<View>(R.id.spaceMemoDelete).setOnClickListener { clicked ->
+            Tactile.confirm(clicked)
+            val appCtx = launcher.applicationContext ?: launcher
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val latest = VoiceMemoRepository.listMemos(appCtx).firstOrNull() ?: return@execute
+                VoiceMemoRepository.deleteMemo(latest, appCtx)
+                com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                    if (launcher.isFinishing || launcher.isDestroyed) return@execute
+                    bindMemoRow()
+                }
+            }
         }
 
         view.findViewById<View>(R.id.spaceTimerMode).setOnClickListener {
@@ -807,12 +819,23 @@ class EssentialSpaceOverlay(
             val pattern = if (DateFormat.is24HourFormat(launcher)) "EEE HH:mm" else "EEE h:mm a"
             launcher.getString(R.string.nt_desk_alarm_fmt, DateFormat.format(pattern, it.triggerTime))
         }
-        val event = HardwareControlRepository.queryNextCalendarEvent(launcher)
-        val eventStr = event?.let { "${it.timeLabel} · ${it.title}" }
-        val sub = listOfNotNull(eventStr, alarmStr).joinToString("   ·   ")
-        view.findViewById<TextView>(R.id.essentialBriefingSub).apply {
-            text = sub
-            isVisible = sub.isNotBlank()
+        val subView = view.findViewById<TextView>(R.id.essentialBriefingSub)
+        val initialSub = listOfNotNull(alarmStr).joinToString("   ·   ")
+        subView.text = initialSub
+        subView.isVisible = initialSub.isNotBlank()
+        val appCtx = launcher.applicationContext ?: launcher
+        val viewRef = java.lang.ref.WeakReference(subView)
+        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+            val event = HardwareControlRepository.queryNextCalendarEvent(appCtx)
+            val eventStr = event?.let { "${it.timeLabel} · ${it.title}" }
+            val sub = listOfNotNull(eventStr, alarmStr).joinToString("   ·   ")
+            com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                val tv = viewRef.get() ?: return@execute
+                if (!launcher.isFinishing && !launcher.isDestroyed) {
+                    tv.text = sub
+                    tv.isVisible = sub.isNotBlank()
+                }
+            }
         }
     }
 
@@ -820,8 +843,6 @@ class EssentialSpaceOverlay(
         val view = rootView ?: return
         val prefs = NothingPrefs.get(launcher)
         val accent = AccentTheme.accentColor(launcher)
-        val normalIcon = launcher.getColor(R.color.text_primary)
-        val dimText = launcher.getColor(R.color.text_secondary)
 
         fun styleTile(id: Int, iconId: Int, labelId: Int, active: Boolean) {
             val tile = view.findViewById<View>(id)
@@ -831,6 +852,11 @@ class EssentialSpaceOverlay(
             val tint = if (active) accent else tileColors.textPrimary
             icon.setColorFilter(tint)
             label.setTextColor(if (active) tileColors.textPrimary else tileColors.textSecondary)
+            tile.isSelected = active
+            androidx.core.view.ViewCompat.setStateDescription(
+                tile,
+                launcher.getString(if (active) R.string.nt_state_on else R.string.nt_state_off)
+            )
         }
 
         styleTile(R.id.spaceTorchBtn, R.id.spaceTorchIcon, R.id.spaceTorchLabel, HardwareControlRepository.torchOn)
@@ -893,6 +919,16 @@ class EssentialSpaceOverlay(
                     else PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
                     bindNote()
                 }
+                androidx.core.view.ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.isCheckable = true
+                        info.isChecked = checked
+                    }
+                })
             }
             val dot = View(launcher).apply {
                 val sz = (14 * d).toInt()
@@ -941,14 +977,29 @@ class EssentialSpaceOverlay(
         val rec = VoiceMemoRepository.isRecording
         voiceBtn.setText(if (rec) R.string.memo_stop else R.string.nt_space_voice_short)
         voiceBtn.setTextColor(if (rec) AccentTheme.accentColor(launcher) else launcher.getColor(R.color.text_primary))
-
-        val latest = VoiceMemoRepository.listMemos(launcher).firstOrNull()
-        memoRow.isVisible = latest != null && !rec
-        if (latest != null) {
-            val playing = VoiceMemoRepository.activePlayingPath == latest.file.absolutePath
-            playBtn.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
-            playBtn.contentDescription = launcher.getString(if (playing) R.string.media_pause_cd else R.string.media_play_cd)
-            memoLabel.text = latest.label
+        if (rec) {
+            memoRow.isVisible = false
+            return
+        }
+        val appCtx = launcher.applicationContext ?: launcher
+        val rowRef = java.lang.ref.WeakReference(memoRow)
+        val playRef = java.lang.ref.WeakReference(playBtn)
+        val labelRef = java.lang.ref.WeakReference(memoLabel)
+        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+            val latest = VoiceMemoRepository.listMemos(appCtx).firstOrNull()
+            com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                if (launcher.isFinishing || launcher.isDestroyed || VoiceMemoRepository.isRecording) return@execute
+                val mr = rowRef.get() ?: return@execute
+                mr.isVisible = latest != null
+                if (latest != null) {
+                    val playing = VoiceMemoRepository.activePlayingPath == latest.file.absolutePath
+                    playRef.get()?.apply {
+                        setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+                        contentDescription = launcher.getString(if (playing) R.string.media_pause_cd else R.string.media_play_cd)
+                    }
+                    labelRef.get()?.text = latest.label
+                }
+            }
         }
     }
 
@@ -971,7 +1022,7 @@ class EssentialSpaceOverlay(
         if (VoiceMemoRepository.isRecording) {
             val bars = ((VoiceMemoRepository.amplitude01() * 6).toInt()).coerceIn(1, 6)
             view.findViewById<TextView>(R.id.spaceVoiceBtn).text =
-                "REC " + "●".repeat(bars)
+                launcher.getString(R.string.nt_space_rec_fmt, "●".repeat(bars))
         }
     }
 
@@ -979,31 +1030,39 @@ class EssentialSpaceOverlay(
         val view = rootView ?: return
         val card = view.findViewById<View?>(R.id.spaceVitalsCard)
         if (card != null && card.visibility != View.VISIBLE) return
-        val v = HardwareControlRepository.readVitals(launcher)
-        val bat = HardwareControlRepository.readBattery(launcher)
+        val appCtx = launcher.applicationContext ?: launcher
         val accent = AccentTheme.accentColor(launcher)
-        val storage = launcher.getString(R.string.nt_vitals_storage_fmt, v.freeStorageGb, v.totalStorageGb)
-        val ram = launcher.getString(R.string.nt_vitals_ram_fmt, v.availRamGb, v.totalRamGb)
-        val screen = v.screenTimeMinutesToday?.let { mins ->
-            launcher.getString(R.string.nt_vitals_screen_fmt, mins / 60, mins % 60)
-        } ?: ""
-        view.findViewById<TextView?>(R.id.spaceVitalsText)?.text = "$storage  ·  $ram$screen"
-        view.findViewById<TextView?>(R.id.spaceBatteryBadge)?.apply {
-            val known = bat.levelPct in 0..100
-            text = when {
-                !known -> "--%"
-                bat.charging -> "⚡ ${bat.levelPct}%"
-                else -> launcher.getString(R.string.nt_vitals_battery_fmt, bat.levelPct)
+        val viewRef = java.lang.ref.WeakReference(view)
+        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+            val v = HardwareControlRepository.readVitals(appCtx)
+            val bat = HardwareControlRepository.readBattery(appCtx)
+            com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                val root = viewRef.get() ?: return@execute
+                if (launcher.isFinishing || launcher.isDestroyed) return@execute
+                val storage = launcher.getString(R.string.nt_vitals_storage_fmt, v.freeStorageGb, v.totalStorageGb)
+                val ram = launcher.getString(R.string.nt_vitals_ram_fmt, v.availRamGb, v.totalRamGb)
+                val screen = v.screenTimeMinutesToday?.let { mins ->
+                    launcher.getString(R.string.nt_vitals_screen_fmt, mins / 60, mins % 60)
+                } ?: ""
+                root.findViewById<TextView?>(R.id.spaceVitalsText)?.text = "$storage  ·  $ram$screen"
+                root.findViewById<TextView?>(R.id.spaceBatteryBadge)?.apply {
+                    val known = bat.levelPct in 0..100
+                    text = when {
+                        !known -> "--%"
+                        bat.charging -> launcher.getString(R.string.nt_hero_charging_fmt, bat.levelPct)
+                        else -> launcher.getString(R.string.nt_vitals_battery_fmt, bat.levelPct)
+                    }
+                    setTextColor(if (bat.charging || (known && bat.levelPct <= 20)) accent else launcher.getColor(R.color.text_secondary))
+                }
+                root.findViewById<DotBarView?>(R.id.spaceStorageBar)?.apply {
+                    accentColor = accent
+                    progress01 = v.storageUsedPct / 100f
+                }
+                root.findViewById<DotBarView?>(R.id.spaceRamBar)?.apply {
+                    accentColor = accent
+                    progress01 = v.ramUsedPct / 100f
+                }
             }
-            setTextColor(if (bat.charging || (known && bat.levelPct <= 20)) accent else launcher.getColor(R.color.text_secondary))
-        }
-        view.findViewById<DotBarView?>(R.id.spaceStorageBar)?.apply {
-            accentColor = accent
-            progress01 = v.storageUsedPct / 100f
-        }
-        view.findViewById<DotBarView?>(R.id.spaceRamBar)?.apply {
-            accentColor = accent
-            progress01 = v.ramUsedPct / 100f
         }
     }
 
@@ -1020,12 +1079,18 @@ class EssentialSpaceOverlay(
         view.findViewById<TextView?>(R.id.spaceHabitTitle)?.text =
             prefs.habitTitle.trim().lowercase(Locale.getDefault())
                 .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-        view.findViewById<TextView?>(R.id.spaceHabitStreak)?.text = "${streak}d"
+        view.findViewById<TextView?>(R.id.spaceHabitStreak)?.text =
+            launcher.getString(R.string.nt_habit_streak_short_fmt, streak)
         view.findViewById<TextView?>(R.id.spaceHabitToggle)?.apply {
             setText(if (doneToday) R.string.habit_done else R.string.habit_log)
             setBackgroundResource(if (doneToday) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
             setTextColor(
                 launcher.getColor(if (doneToday) R.color.pill_active_text else R.color.text_primary)
+            )
+            isSelected = doneToday
+            androidx.core.view.ViewCompat.setStateDescription(
+                this,
+                launcher.getString(if (doneToday) R.string.habit_done else R.string.habit_log)
             )
         }
         grid.refreshForCurrentDay(dates)
@@ -1091,6 +1156,11 @@ class EssentialSpaceOverlay(
         btn.setTextColor(
             launcher.getColor(if (active) R.color.pill_active_text else R.color.text_secondary)
         )
+        btn.isSelected = active
+        androidx.core.view.ViewCompat.setStateDescription(
+            btn,
+            launcher.getString(if (active) R.string.nt_state_on else R.string.nt_state_off)
+        )
     }
 
     private fun bindDigest(snap: NotificationDigestRepository.Snapshot) {
@@ -1124,21 +1194,41 @@ class EssentialSpaceOverlay(
         if (!snap.permissionGranted) {
             countView?.text = ""
             val row = LinearLayout(launcher).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                minimumHeight = (48 * d).toInt()
                 isClickable = true
                 isFocusable = true
                 setBackgroundResource(R.drawable.fg_ripple_card)
                 setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
-                addView(TextView(launcher).apply {
-                    text = launcher.getString(R.string.nt_digest_grant)
-                    textSize = 11.5f
-                    setTextColor(launcher.getColor(R.color.text_primary))
-                    letterSpacing = 0.08f
+                addView(LinearLayout(launcher).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    addView(TextView(launcher).apply {
+                        text = launcher.getString(R.string.nt_digest_grant)
+                        textSize = 12.5f
+                        setTextColor(launcher.getColor(R.color.text_primary))
+                    })
+                    val subText = launcher.getString(R.string.nt_digest_grant_sub)
+                    if (subText.isNotBlank()) {
+                        addView(TextView(launcher).apply {
+                            text = subText
+                            textSize = 11f
+                            setTextColor(launcher.getColor(R.color.text_secondary))
+                            setPadding(0, (2 * d).toInt(), 0, 0)
+                        })
+                    }
                 })
                 addView(TextView(launcher).apply {
-                    text = launcher.getString(R.string.nt_digest_grant_sub)
+                    text = launcher.getString(R.string.nt_action_enable)
                     textSize = 11f
-                    setTextColor(launcher.getColor(R.color.text_secondary))
+                    setTextColor(launcher.getColor(R.color.text_primary))
+                    setBackgroundResource(R.drawable.bg_pill_outline)
+                    setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = (10 * d).toInt() }
                 })
                 setOnClickListener {
                     Tactile.tick(it)
@@ -1155,14 +1245,15 @@ class EssentialSpaceOverlay(
         } else {
             snap.entries
         }
-        if (snap.permissionGranted && visibleEntries.isEmpty() && !prefs.focusMode) {
+        if (visibleEntries.isEmpty() && snap.totalCount == 0) {
             lastDigestSig = "HIDDEN"
             digestCard?.isVisible = false
             return
         }
         digestCard?.isVisible = true
         countView?.text = when {
-            prefs.focusMode -> launcher.getString(R.string.nt_digest_shielded, snap.totalCount)
+            prefs.focusMode && visibleEntries.isEmpty() -> ""
+            prefs.focusMode -> "${snap.totalCount}"
             snap.totalCount > 0 -> "${snap.totalCount}"
             else -> ""
         }

@@ -548,6 +548,7 @@
                         android:layout_marginTop="6dp"
                         android:layout_weight="1"
                         android:clickable="true"
+                        android:contentDescription="@string/timer_ring_cd"
                         android:focusable="true" />
 
                     <LinearLayout
@@ -562,15 +563,17 @@
                             android:id="@+id/deskPreset5"
                             style="@style/Text.Label"
                             android:layout_width="0dp"
-                            android:layout_height="30dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="36dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_outline"
+                            android:foreground="@drawable/fg_ripple_pill"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="5M"
+                            android:text="5m"
                             android:textColor="@color/text_secondary"
-                            android:textSize="9.5sp" />
+                            android:textSize="11sp" />
 
                         <Space android:layout_width="8dp" android:layout_height="1dp" />
 
@@ -578,15 +581,17 @@
                             android:id="@+id/deskPreset15"
                             style="@style/Text.Label"
                             android:layout_width="0dp"
-                            android:layout_height="30dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="36dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_outline"
+                            android:foreground="@drawable/fg_ripple_pill"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="15M"
+                            android:text="15m"
                             android:textColor="@color/text_secondary"
-                            android:textSize="9.5sp" />
+                            android:textSize="11sp" />
 
                         <Space android:layout_width="8dp" android:layout_height="1dp" />
 
@@ -594,15 +599,17 @@
                             android:id="@+id/deskPreset25"
                             style="@style/Text.Label"
                             android:layout_width="0dp"
-                            android:layout_height="30dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="36dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_outline"
+                            android:foreground="@drawable/fg_ripple_pill"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="25M"
+                            android:text="25m"
                             android:textColor="@color/text_secondary"
-                            android:textSize="9.5sp" />
+                            android:textSize="11sp" />
 
                         <Space android:layout_width="8dp" android:layout_height="1dp" />
 
@@ -610,15 +617,17 @@
                             android:id="@+id/deskPreset45"
                             style="@style/Text.Label"
                             android:layout_width="0dp"
-                            android:layout_height="30dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="36dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_outline"
+                            android:foreground="@drawable/fg_ripple_pill"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:text="45M"
+                            android:text="45m"
                             android:textColor="@color/text_secondary"
-                            android:textSize="9.5sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -656,7 +665,7 @@
                             style="@style/Text.Label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:textSize="9sp"
+                            android:textSize="10.5sp"
                             android:visibility="gone" />
                     </LinearLayout>
 
@@ -699,7 +708,7 @@
                                 android:ellipsize="end"
                                 android:fontFamily="@font/plus_jakarta"
                                 android:maxLines="1"
-                                android:textSize="10sp" />
+                                android:textSize="11sp" />
 
                             <com.nothinglauncher.MediaDotsView
                                 android:id="@+id/deskMediaBars"
@@ -718,30 +727,33 @@
 
                         <ImageView
                             android:id="@+id/deskMediaPrev"
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
                             android:background="@drawable/fg_ripple_oval"
-                            android:padding="5dp"
+                            android:contentDescription="@string/media_prev_cd"
+                            android:padding="10dp"
                             android:src="@drawable/ic_skip_previous"
                             android:tint="@color/text_secondary" />
 
                         <ImageView
                             android:id="@+id/deskMediaPlayPause"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:layout_marginStart="20dp"
-                            android:layout_marginEnd="20dp"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="18dp"
+                            android:layout_marginEnd="18dp"
                             android:background="@drawable/bg_pill_white"
-                            android:padding="7dp"
+                            android:contentDescription="@string/media_play_cd"
+                            android:padding="9dp"
                             android:src="@drawable/ic_pause"
                             android:tint="@color/pill_active_text" />
 
                         <ImageView
                             android:id="@+id/deskMediaNext"
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
                             android:background="@drawable/fg_ripple_oval"
-                            android:padding="5dp"
+                            android:contentDescription="@string/media_next_cd"
+                            android:padding="10dp"
                             android:src="@drawable/ic_skip_next"
                             android:tint="@color/text_secondary" />
                     </LinearLayout>
