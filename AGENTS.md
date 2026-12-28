@@ -4,67 +4,35 @@ Instructions for AI coding agents working in this repository. Read this before m
 
 ## What this is
 
-Not a Thing Launcher (`com.nothinglauncher`) is a Nothing OS–style Android home screen. Since
-**v11.0** it is **stock AOSP Launcher3 with a design layer on top** — it is not a launcher
-written from scratch. Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
-[`docs/FEATURES.md`](docs/FEATURES.md) first; they describe the current codebase. Everything
-under [`docs/archive/`](docs/archive/) describes the pre-v11.0 from-scratch launcher and is
-**historical only** — none of those classes exist anymore. Do not use the archive to understand
-or justify changes to current code, and do not "restore" anything from it unless a human
-explicitly asks for that feature to be rebuilt.
+Not a Thing Launcher (`com.nothinglauncher`) is a calm, zero-telemetry Android home screen. Since **v11.0** it is **stock AOSP Launcher3 (`android-16.0.0_r4`) with a design and product layer on top** — it is not written from scratch. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), and [`docs/FEATURES.md`](docs/FEATURES.md); they reflect the current **v29.0** codebase. Everything under [`docs/archive/`](docs/archive/README.md) is **historical only** (spanning the retired pre-v11.0 bespoke launcher and prior documentation snapshots through `v29.0`) — never use archived files to justify or "restore" old architecture unless a human explicitly asks.
 
 ## Hard rule: don't touch vendored AOSP code
 
-`third_party/aosp/**` is an **unmodified** copy of upstream AOSP Launcher3/SystemUI sources
-(see `third_party/aosp/README.md` for exact revisions). Never edit files there. If Launcher3's
-behaviour needs to change:
+`third_party/aosp/**` is an **unmodified** copy of upstream AOSP Launcher3/SystemUI sources (see [`third_party/aosp/README.md`](third_party/aosp/README.md) for exact revisions). Never edit files there. When Launcher3's behavior needs to change:
 
-- Prefer overriding/extending it from `app/` (subclassing `Launcher`/`SettingsActivity`,
-  replacing resources via `res.srcDirs`, registering a `CustomWidgetPlugin`), the same way
-  `NothingLauncher` and `NothingSettingsActivity` already do.
-- `launcher3/src/overrides/java` (`src_ui_overrides`) is AOSP's own designated extension point
-  and the one place outside `third_party/` where Launcher3-adjacent code is expected to live.
-- `launcher3/src/config/java` holds stand-ins for platform-generated classes (`Flags`,
-  `BuildConfig`); regenerate `Flags.java` with `tools/gen_launcher_flags.py`, don't hand-edit it.
-- If something truly requires patching vendored code, say so explicitly and explain why an
-  override isn't possible — don't silently fork AOSP sources.
+- Prefer overriding or extending from `app/src/main/java/com/nothinglauncher/**` (subclassing `Launcher` / `SettingsActivity` / `Workspace`, replacing resources via `res.srcDirs`, registering a `CustomWidgetPlugin`), matching `NothingLauncher`, `NothingSettingsActivity`, and `NothingWorkspace`.
+- `launcher3/src/overrides/java` (`src_ui_overrides`) and `iconloader/src/overrides/java` are the designated extension points outside `third_party/` for Launcher3-adjacent seams (Dagger bindings, `NothingWidgetHolder`, `NothingIconThemeFactory`, `FirstScreenBroadcastHelperCompat`, `BitmapRenderer` software fallback).
+- `launcher3/src/config/java` holds stand-ins for platform-generated classes (`Flags`, `BuildConfig`); regenerate `Flags.java` with `tools/gen_launcher_flags.py`, never hand-edit it.
+- If a change truly requires patching vendored code, say so explicitly and explain why an override is impossible — never silently fork AOSP sources.
 
-The actual product code to work in is `app/src/main/java/com/nothinglauncher/**`.
+Product code lives in `app/src/main/java/com/nothinglauncher/**`.
 
 ## Building and testing
 
-JDK 17 + Android SDK (compileSdk 35, minSdk 26, targetSdk 36) are required.
+**JDK 21+** + **Android SDK** (`platforms;android-37.0`, `build-tools;37.0.0`, `minSdk 31`, `compileSdk 37`, `targetSdk 37`) + **Python 3** are required. Current build stack: Gradle `9.9.4`, AGP `9.4.1`, Paparazzi `2.0.0-alpha05.1`.
 
 ```bash
+./gradlew recordPaparazziDebug   # (re)generate screenshot goldens in app/src/test/snapshots/images/
+./gradlew testDebugUnitTest      # 251 unit, Robolectric 4.18.1 & Paparazzi golden diff tests
 ./gradlew assembleDebug          # debug APK
-./gradlew assembleRelease        # release APK (R8 minified)
-./gradlew recordPaparazziDebug   # (re)generate screenshot goldens in app/src/test/snapshots
-./gradlew testDebugUnitTest      # unit + Robolectric tests, incl. layout regression vs goldens
+./gradlew assembleRelease        # R8-minified APK + automatic verifyReleaseReflection
 ```
 
-CI (`.github/workflows/build.yml`) runs `recordPaparazziDebug` *before* assembling — if you
-change any layout, string, or drawable that affects a rendered screen, you must re-run
-`recordPaparazziDebug` and commit the updated PNGs in `app/src/test/snapshots/images/`, or CI's
-`testDebugUnitTest` will fail the diff.
+CI ([`.github/workflows/build.yml`](.github/workflows/build.yml)) runs `recordPaparazziDebug` *before* `testDebugUnitTest` and assembling. Whenever you change any layout, string, color, font, or drawable affecting a rendered screen, re-run `recordPaparazziDebug`, visually inspect the updated PNGs, commit them in `app/src/test/snapshots/images/`, and copy the corresponding site renders into `docs/site-assets/`.
 
-**Before claiming a build or test fix works, actually run the relevant Gradle task and read the
-output.** Don't guess from reading code alone — this codebase has previously shipped a Kotlin
-compile error straight to CI (null-safety on a nullable `SharedPreferences`, see CHANGELOG) that
-a build attempt would have caught immediately.
+**Always run the relevant Gradle task and read its output before claiming a change works.** Never assume a build or test passes by reading code alone.
 
-If your sandbox has a constrained memory cgroup (check `cat /sys/fs/cgroup/memory.max`), the
-Gradle daemon can be OOM-killed on dex/R8-heavy tasks like `assembleRelease` even though the
-code is fine — GitHub's runners have 16 GB. If a local build dies with
-"Gradle build daemon disappeared unexpectedly", first distinguish a real compile/test failure
-(read the log for `error:`/`e:` lines or a stack trace with a real exception) from an
-environment OOM (no compiler error, daemon just vanishes) before concluding anything is broken.
-Lowering `-Xmx`/`-XX:MaxMetaspaceSize` and `--max-workers=1` via
-`-Dorg.gradle.jvmargs=...  --no-daemon` can get further in a memory-constrained sandbox.
-
-Measured in a 3 GB cgroup: R8 itself peaks at ~1.7 GB RSS over this app; the OOMs come from
-*other* JVMs sitting next to it — most often a leftover Kotlin compile daemon (~1.1 GB, check
-`pgrep -af KotlinCompileDaemon` and kill it). With nothing else resident, this completes a full
-release build in ~6 min:
+If your sandbox has a tight memory cgroup (`cat /sys/fs/cgroup/memory.max`), lingering Kotlin compile daemons (`pgrep -af KotlinCompileDaemon`) next to R8 can trigger OOM kills. Confirm whether a failure is a real compile/test error or a vanished daemon before diagnosing code, and use:
 
 ```bash
 ./gradlew assembleRelease -x lintVitalRelease --no-daemon --max-workers=1 \
@@ -72,17 +40,11 @@ release build in ~6 min:
   -Pkotlin.compiler.execution.strategy=in-process
 ```
 
-(It must be `-P`: passed as `-D` it is ignored and a ~1 GB Kotlin daemon still starts.) For
-`testDebugUnitTest`, which forks a separate Robolectric/Paparazzi JVM, give Gradle itself *less*
-heap instead, e.g. `-Dorg.gradle.jvmargs="-Xmx1200m -XX:MaxMetaspaceSize=450m -XX:+UseSerialGC"`.
+(Pass `-P`, not `-D`, for `kotlin.compiler.execution.strategy`.) For `testDebugUnitTest`, give the Gradle daemon less heap (e.g. `-Xmx1200m -XX:MaxMetaspaceSize=450m -XX:+UseSerialGC`) so the forked Robolectric/Paparazzi JVM has room.
 
 ## Release builds must be checked, not assumed
 
-Debug builds are not minified, so **no unit/Robolectric/Paparazzi test can tell you whether R8
-broke the release build.** Launcher3 instantiates several classes purely by name from resources
-(`R.array.custom_widget_providers`, `ResourceBasedOverride` `*_class` strings), which R8 can't
-see. If you touch any keep rule, add a widget, or add a `*_class` override, build the release
-APK and run:
+Debug builds are unminified, so **no unit, Robolectric, or Paparazzi test tells you whether R8 broke the release build.** Launcher3 loads several classes purely by name from resources (`R.array.custom_widget_providers`, `ResourceBasedOverride` `*_class` strings). `verifyReleaseReflection` runs automatically at the end of every `assembleRelease` (`app/build.gradle`) via:
 
 ```bash
 python3 tools/verify_release_reflection.py --apk app/build/outputs/apk/release/app-release.apk \
@@ -90,47 +52,25 @@ python3 tools/verify_release_reflection.py --apk app/build/outputs/apk/release/a
   --sources third_party/aosp/launcher3/src launcher3/src app/src/main/java
 ```
 
-You normally don't need to: it runs automatically at the end of every `assembleRelease`
-(`verifyReleaseReflection` in `app/build.gradle`), so CI's existing release step runs it too. It
-exists because 11.1 shipped a release build with every Not a Thing widget stripped out while all
-tests were green. When you claim a size/perf win from a build change,
-measure it on the release artifact (APK and `classes.dex` sizes, dex method/field counts) and say
-what you could *not* measure.
+Keep rules live in `app/proguard-rules.pro` and `launcher3/consumer-rules.pro`; resource keep rules live in `app/src/main/res/raw/keep.xml`. Never reorder or delete items in `R.array.custom_widget_providers` (`app/src/main/res/values/nt_config.xml`) — **append only**, because persisted widget IDs derive from list index.
 
-Never commit anything under `*/build/` (Gradle output) even though some such directories are
-unfortunately already tracked in git history — `git status` before committing and leave build
-artifacts alone.
+When claiming a size or performance improvement, measure it on the release artifact (`APK`, `classes.dex`, `resources.arsc`) and note what could *not* be measured (e.g., if `/dev/kvm` is unavailable for an emulator).
+
+Never commit anything under `*/build/`, keystores, or `keystore.properties` — check `git status` before committing.
 
 ## GitHub workflows
 
-Agents **may** edit `.github/workflows/` directly when CI changes are needed. Before relying on
-anything the workflow does, read the live [`.github/workflows/build.yml`](.github/workflows/build.yml);
-it is the only CI there is.
+Agents **may** edit `.github/workflows/` directly when CI changes are needed. Read the live [`.github/workflows/build.yml`](.github/workflows/build.yml) before relying on CI behavior; it is the only workflow.
 
 ## Docs & website policy
 
-- **Product website (`docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/site-assets/`):**
-  **Update the website every time you make any change in the code** — keep the version, feature
-  descriptions, design tokens, widget list, test count, interactive preview, and
-  `docs/site-assets/*.png` screenshots (copied from updated Paparazzi goldens) in sync with the
-  current codebase in the same change.
-- `README.md` — project overview, build/signing instructions. Keep it short and current; link
-  out to `docs/` for depth instead of duplicating detail.
-- `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/FEATURES.md`, `docs/SCREENSHOTS.md`,
-  `docs/RELEASING.md` — must describe the **current** codebase only. When you change behaviour,
-  update these in the same change, don't leave them to drift.
-- `CHANGELOG.md` — add an entry under `[Unreleased]` for any user-visible fix or feature in the
-  same commit/PR that makes the change. Follow the existing Keep-a-Changelog-ish style (Added /
-  Changed / Fixed / Removed).
-- `docs/archive/` — append-only historical record. Don't edit old entries; don't add new ones
-  unless a whole subsystem is being retired the way the pre-v11.0 launcher was.
-- If you discover a doc describing something that no longer exists, fix or archive it in the
-  same change rather than leaving it stale for the next person.
+- **Product website (`docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/site-assets/`):** Keep the version, features, WCAG AA design tokens, 17-widget list, test count, interactive preview, and `docs/site-assets/*.png` screenshots synced with the current codebase in the same change. Follow Modern Web Guidance (`<dialog closedby="any">`, `<meta name="color-scheme">`, accessible `tabs`/`responsive-table`/`copy-button`, `prefers-reduced-motion`).
+- **`README.md`:** Short, current project overview, build/install summary, and links to `docs/`.
+- **`docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/FEATURES.md`, `docs/SCREENSHOTS.md`, `docs/RELEASING.md`, `docs/CONTRIBUTING.md`, `docs/ROADMAP.md`:** Must describe the **current** codebase only. Update them alongside behavior changes.
+- **`CHANGELOG.md`:** Add entries under `[Unreleased]` for any user-visible change using Keep-a-Changelog sections (`Added` / `Changed` / `Fixed` / `Removed`).
+- **`docs/archive/`:** Append-only historical record. Never edit old entries; add new snapshots only when explicitly archiving a documentation generation or retiring a subsystem.
 
 ## Commit hygiene
 
-- One logical change per commit, with a message explaining *why*, not just *what* (see existing
-  `git log` for the house style).
-- Run the narrowest Gradle task that actually proves your change (`compileDebugKotlin` for a
-  quick compile check, `recordPaparazziDebug`/`testDebugUnitTest` for UI changes,
-  `assembleDebug`/`assembleRelease` before claiming the build is fixed) before committing.
+- One logical change per commit, with messages explaining *why*, not just *what*.
+- Run the narrowest Gradle task that proves your change before committing (`compileDebugKotlin` for quick checks, `recordPaparazziDebug` + `testDebugUnitTest` for UI changes, `assembleDebug` + `assembleRelease` for release/keep-rule/manifest changes).

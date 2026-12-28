@@ -1,60 +1,65 @@
 # Design System — Matte Obsidian & Warm Gallery Paper (v29.0)
 
-**Not a Thing Launcher v29.0** applies Tesler's Law to a calm Nothing OS × Pixel × One UI 7 × iOS design language: true matte obsidian in dark mode (`#07080A`), warm gallery paper in light mode (`#F4F3EE`), crisp `Plus Jakarta Sans` editorial hierarchy with dot-matrix strictly as hardware punctuation, muted **Slate Indigo** default accents, frameless Home typography, and a thumb-zone bottom-anchored App Drawer.
+**Not a Thing Launcher v29.0** pairs Tesler's Law restraint with hardware-grade legibility: **Matte Obsidian** (`#07080A`) in dark mode, **Warm Gallery Paper** (`#F4F3EE`) in light mode, **WCAG AA** contrast across tertiary copy and light-mode accents, `Plus Jakarta Sans` editorial typography with dot-matrix strictly as instrumentation, muted **Slate Indigo** default accents, and tactile spring physics.
 
 ---
 
 ## 1. Color Tokens (`nt_ported.xml`)
 
-Defined in [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (Light / Warm Gallery Paper) and [`values-night/nt_ported.xml`](../app/src/main/res/values-night/nt_ported.xml) (Dark / Matte Obsidian).
+Source of truth: [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (Light / Warm Gallery Paper) and [`values-night/nt_ported.xml`](../app/src/main/res/values-night/nt_ported.xml) (Dark / Matte Obsidian).
 
-| Token | Light (Warm Paper) | Dark (Matte Obsidian) | Purpose |
+| Token | Light (Warm Paper) | Dark (Matte Obsidian) | Role |
 | :--- | :--- | :--- | :--- |
-| `nothing_bg` | `#F4F3EE` | `#07080A` | Default **Silk** canvas |
-| `surface` | `#FFFFFF` | `#13151A` | Elevated tonal cards, widgets & 2×2 Smart Clusters |
+| `nothing_bg` | `#F4F3EE` | `#07080A` | Default **Silk** canvas & dynamic Drawer/Settings scrims |
+| `nothing_black` | `#14171E` | `#050608` | Deep obsidian ink / contrast anchor |
+| `surface` | `#FFFFFF` | `#13151A` | Tonal cards, widgets & 2×2 Smart Clusters |
 | `surface_dark` | `#161920` | `#0E1015` | High-contrast instrument tiles |
-| `surface_raised` | `#ECEAE3` | `#1C2028` | Control wells & badge pills |
-| `surface_frosted` | `#F5FFFFFF` | `#E8171A20` | Dock & search pill translucent glass |
-| `surface_sheet` | `#FCFCFA` | `#FA111318` | Bottom sheets & folders |
-| `hairline_glass` | `#141A1E28` | `#16FFFFFF` | Crisp optical rim (`0.6dp`) |
-| `dot_on` / `dot_off` | `#1E222B` / `#E1DFD8` | `#F4F3EF` / `#262B34` | Active / unlit LED dots |
+| `surface_raised` | `#ECEAE3` | `#1C2028` | Control wells, badge pills & chip surfaces |
+| `surface_frosted` | `#F5FFFFFF` | `#E8171A20` | Translucent Dock & Search pill glass |
+| `surface_sheet` | `#FCFCFA` | `#FA111318` | Bottom sheets & expanded folders |
+| `hairline` / `hairline_strong` | `#EAE8E2` / `#D5D2CA` | `#1E222A` / `#2C313C` | Dividers & structural strokes |
+| `hairline_glass` | `#141A1E28` | `#16FFFFFF` | Optical `0.55dp–0.6dp` glass rim |
+| `dot_on` / `dot_off` | `#1E222B` / `#E1DFD8` | `#F4F3EF` / `#262B34` | Lit / unlit dot-matrix LEDs |
 | `accent_brand` | `#4A5E82` | `#7E96C2` | Default **Slate Indigo** accent |
-| `nothing_red` | `#A84742` | `#C96864` | Destructive / alert indicator (WCAG AA) |
-| `text_primary` | `#1B1F28` | `#F4F3EF` | Headings, Hero time & primary copy |
+| `nothing_red` | `#A84742` *(AA)* | `#C96864` | Alert / destructive indicator |
+| `text_primary` | `#1B1F28` | `#F4F3EF` | Hero time, titles & primary copy |
 | `text_secondary` | `#545A68` | `#9EA4B2` | Labels & secondary metadata |
-| `text_tertiary` | `#5E6472` | `#8991A1` | Quiet captions & resting edge hairline (WCAG AA) |
-| `segmented_thumb_bg` | `#FFFFFF` | `#282C35` | Floating active pill inside track |
-| `segmented_track_bg` | `#E8E6DF` | `#121419` | Borderless segmented capsule track |
+| `text_tertiary` | `#5E6472` *(AA)* | `#8991A1` *(AA)* | Quiet captions, hints & resting edge hairline |
+| `pill_active_bg` / `pill_active_text` | `#1F2430` / `#FAF9F7` | `#F4F3EF` / `#101217` | Selected pills & primary sheet buttons |
+| `segmented_thumb_bg` / `segmented_track_bg` | `#FFFFFF` / `#E8E6DF` | `#282C35` / `#121419` | Floating capsule thumb & track |
 
 ---
 
 ## 2. Accent Palettes (`AccentTheme.Palette`)
 
-Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for backup compatibility. Light-mode variants are darkened inside `AccentTheme.rawAccentColor()` to meet WCAG AA (≥ 4.5:1) against white cards and Warm Gallery Paper.
+Enum ordinal order is preserved for backup compatibility. In light mode, `AccentTheme.rawAccentColor()` applies darkened **WCAG AA (≥ 4.5:1)** variants so text and indicators remain crisp over white cards and Warm Gallery Paper.
 
-| Enum | Label | Light Hex (AA) | Dark / Notes |
-| :--- | :--- | :--- | :--- |
-| `RED` | Signal Red | `#A84742` | Resolves `#C96864` in dark mode |
-| `AMBER` | Warm Amber | `#945E21` | Warm late-night filament tone (`#C2874A` swatch) |
-| `PHOSPHOR` | Phosphor Green | `#336F50` | Quiet botanical/instrument green (`#4B8E6C` swatch) |
-| `COBALT` | **Slate Indigo** *(default)* | `#4A5E82` | Resolves `#7E96C2` in dark mode |
-| `MONO` | Pure Monochrome | `#5A606E` | Strictly neutral across Living Modes (`#7D828E` swatch) |
-| `DYNAMIC` | Wallpaper Dynamic | HSV-clamped | Extracts muted tone from wallpaper (API 27+, falls back to Slate Indigo) |
-
----
-
-## 3. Home, Surfaces & Geometry
-
-- **Frameless Viewing Area (~38%) / Bottom Interaction Area (~55%):** Bare typography (`Sat, Dec 26 · W52`, bold tabular `10:09`, inline `• 78% · 21° Clear`) prints directly on the canvas with zero card fill or border, separated by open negative space from the thumb-reachable app grid below.
-- **Grounded Dock + Compact Centered `Search` Pill:** A single translucent `18dp` concentric Dock anchors at the bottom edge above the gesture bar so square/squircle outer icons sit comfortably inside the pill corners; a compact `38dp` centered `Search` pill hovers `12dp` above it.
-- **Default Backdrop:** Smooth **Silk** (`Background.SILK`) with zero dot-grid noise and soft ambient glow. Dot **Grid**, flat **Black**, and system **Wallpaper** remain available under **Customize**.
-- **Optical Surfaces:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) uses matte obsidian / warm porcelain satin vertical elevation, softened top sheen, `0.55dp` rims, optional focus `accentStrokeColor`, and G2 squircle geometry for folder wells (`NothingFolderIcon`).
-- **Typography & Radii:** `Plus Jakarta Sans` throughout (`plus_jakarta_semibold` for Hero time, Battery dial & sheet titles; `plus_jakarta_medium` for labels, Search pill & app names); `DotFont` / `DotMatrixView` reserved for opt-in dot-matrix instrumentation; `card_radius = 24dp`, `tile_radius = 26dp`, dock capsule `18dp`.
+| Enum | Label | Light Mode (Resolved AA) | Dark Mode (Resolved) | Enum Base Swatch |
+| :--- | :--- | :--- | :--- | :--- |
+| `RED` | Signal Red | `#A84742` | `#C96864` | `#B8534E` |
+| `AMBER` | Warm Amber | `#945E21` | `#C2874A` | `#C2874A` |
+| `PHOSPHOR` | Phosphor Green | `#336F50` | `#4B8E6C` | `#4B8E6C` |
+| `COBALT` | **Slate Indigo** *(default)* | `#4A5E82` | `#7E96C2` | `#4A5E82` |
+| `MONO` | Pure Monochrome | `#5A606E` | `#7D828E` | `#7D828E` |
+| `DYNAMIC` | Wallpaper Dynamic | HSV-clamped | HSV-clamped | Falls back to Slate Indigo |
 
 ---
 
-## 4. Icons, Drawer & Pip Presence
+## 3. Surfaces, Typography & Layout Geometry
 
-- **Unified Icon Factory (`IconFactory` + `OpticalShapes` + `NothingBubbleTextView`):** Analytic G2-continuous `SQUIRCLE` (`cornerRatio = 0.24`, `smoothing = 0.62`) or classic `CIRCLE` across **Pure** (`COLOR`), **Ink** (`MONO`), **Glass** (`GLASS`), and **Matrix** (`DOTS`). Applied identically across Home, Dock, Folders, Frequent row, Drawer Grid, List, Smart Clusters, expanded cluster sheets, and Search Results via `NothingBubbleTextView` (`shouldUseTheme() = true`) and `NothingIconLogic.drawableForInfo()`.
-- **Bottom-Anchored App Drawer Hierarchy:** Whisper grabber handle at top → borderless 4-icon **Frequent** row → `0.5dp` hairline divider → spacious vertical A–Z grid → `24dp` fade-to-solid bottom scrim → single bottom **Search + `⋮` / `✕` capsule** with smooth IME lifting and bottom-up search matches. `DotWaveIndexView` rests as a whisper-faint edge hairline; cosine letter fan-out and G2 squircle loupe appear strictly during active drag.
-- **Default Pip Presence:** **`WIDGET_ONLY`** — the compact `Search` pill stays whisper-minimal with zero mascot or 9-dot noise by default. Users can opt back into **`PILL`**, **`STAGE`**, or the **Pip Companion** widget from Settings.
+- **Frameless Viewing Area (~38%) / Interaction Area (~55%):** Bare `Sat, Dec 26 · W52`, auto-sizing bold tabular `10:09` (`42sp–66sp`), and inline telemetry (`• 78% · 21° Clear`) sit directly on the canvas with zero card fill or border.
+- **Grounded Dock + Centered `Search` Pill:** Concentric `18dp` translucent Dock anchored above the gesture bar; compact `38dp` centered `Search` pill hovering `12dp` above it.
+- **Canvas Options:** Smooth **Silk** (default), Dot **Grid**, true **Black** (`Color.BLACK` across Home, Drawer, Entry Hub, and Settings with matched scrims), and system **Wallpaper**.
+- **Theme Cards (`CustomizeSheet`):** Active selection rings use a crisp `2.2dp` stroke, with pure-black **Monolith** (`#000000`) visibly distinct from dark-slate **Obsidian** (`#1A1E26`).
+- **Optical Material:** [`LiquidGlassDrawable`](../app/src/main/java/com/nothinglauncher/LiquidGlassDrawable.kt) renders matte obsidian / warm porcelain satin gradients, subtle top sheen, `0.55dp` rims, focus strokes, and tiny-bound guards.
+- **Typography & Radii:** `Plus Jakarta Sans` (`plus_jakarta_semibold` for Hero time, dials & titles; `plus_jakarta_medium` for labels, Search pill & app names). `DotFont` / `DotMatrixView` stays reserved for instrumentation. Radii: `card_radius = 24dp`, `tile_radius = 26dp`, dock capsule `18dp`.
+
+---
+
+## 4. Touch Targets, Haptics, Accessibility & RTL
+
+- **Generous Interactive Sizing:** Drawer trailing action **`48dp`**, Settings segmented rows / hero actions / accent swatches **`44dp`**, media and voice-memo controls **`40dp`**, Appearance chips **`36dp–38dp`** (`wrap_content` height), and unclipped Habit Matrix `"+ Log"` pill (`minWidth 36dp`, `minHeight 32dp`). Interactive surfaces carry `fg_ripple_pill` or `fg_ripple_tile`.
+- **Single-Pulse Tactile Grammar:** `Tactile` enforces `ViewConfiguration.scaledTouchSlop`, drag-out rebound on `ACTION_MOVE`, and `tickOnUp = false` for confirm/save/switch actions so controls never emit double haptic ticks.
+- **TalkBack & Text Scaling:** Explicit `isSelected`, `isCheckable`, `isChecked`, and `stateDescription` delegates on switches, accent swatches, look cards, chips, quick tiles, habits, soundscapes, and checklist rows. Complete `contentDescription` labels cover StandBy Desk HUD, Essential Space, Media, Timer Ring, Voice Memos, and Smart Clusters. `DotWaveIndexView` scales glyphs in `sp` and announces scrubbed letters.
+- **Motion & RTL:** Desk HUD burn-in shifting respects `VisualTier.motionAllowed`. `NothingSwitch` and `SegmentedCapsuleView` mirror cleanly in RTL layouts, and folder icons use `paddingStart` / `paddingEnd`.
+- **Unified Icon Factory:** Analytic G2 squircle (`cornerRatio = 0.24`, `smoothing = 0.62`) or classic circle across **Pure**, **Ink**, **Glass**, and **Matrix**, applied identically on Home, Dock, Folders, Frequent row, Drawer Grid, List, Smart Clusters, expanded sheets, and Search Results.
