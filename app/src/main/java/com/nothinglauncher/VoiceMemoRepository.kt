@@ -174,9 +174,10 @@ object VoiceMemoRepository {
         }
     }
 
-    fun togglePlayback(memo: Memo): Boolean {
+    fun togglePlayback(memo: Memo, context: Context? = null): Boolean {
+        val expectedDir = context?.let { File(it.filesDir, "voice_memos") }
         val playing = synchronized(lock) {
-            if (!isSafeMemoFile(memo.file)) return@synchronized false
+            if (!isSafeMemoFile(memo.file, expectedDir)) return@synchronized false
             if (playingPath == memo.file.absolutePath) {
                 stopPlaybackLocked()
                 false
@@ -207,10 +208,20 @@ object VoiceMemoRepository {
                         if (changed) notifyListeners()
                         true
                     }
-                    p.prepare()
-                    p.start()
                     player = p
                     playingPath = memo.file.absolutePath
+                    p.setOnPreparedListener { mp ->
+                        val shouldStart = synchronized(lock) { player === mp }
+                        if (shouldStart) {
+                            try {
+                                mp.start()
+                            } catch (_: Throwable) {
+                                synchronized(lock) { if (player === mp) stopPlaybackLocked() }
+                                notifyListeners()
+                            }
+                        }
+                    }
+                    p.prepareAsync()
                     true
                 } catch (_: Throwable) {
                     try { p?.release() } catch (_: Throwable) {}
@@ -223,10 +234,11 @@ object VoiceMemoRepository {
         return playing
     }
 
-    fun deleteMemo(memo: Memo) {
+    fun deleteMemo(memo: Memo, context: Context? = null) {
+        val expectedDir = context?.let { File(it.filesDir, "voice_memos") }
         synchronized(lock) {
             if (recordingFile?.absolutePath == memo.file.absolutePath) return@synchronized
-            if (!isSafeMemoFile(memo.file)) return@synchronized
+            if (!isSafeMemoFile(memo.file, expectedDir)) return@synchronized
             if (playingPath == memo.file.absolutePath) stopPlaybackLocked()
             try { memo.file.delete() } catch (_: Throwable) {}
         }

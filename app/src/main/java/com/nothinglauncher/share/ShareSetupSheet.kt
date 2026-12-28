@@ -34,7 +34,8 @@ object ShareSetupSheet {
         val pad = (20 * d).toInt()
         val code = SetupCodec.encode(context)
         val uriString = SetupCodec.toUri(code)
-        val poster = SetupPosterRenderer.renderPoster(context, code)
+        var renderedPoster: android.graphics.Bitmap? = null
+        val appCtx = context.applicationContext ?: context
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -90,7 +91,10 @@ object ShareSetupSheet {
                 textSize = 12f
                 setTextColor(context.getColor(R.color.text_primary))
                 setBackgroundResource(R.drawable.bg_pill_outline)
-                setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                foreground = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.fg_ripple_pill)
+                minHeight = (40 * d).toInt()
+                gravity = Gravity.CENTER
+                setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
                 Tactile.press(this)
                 setOnClickListener {
                     dialog.dismiss()
@@ -109,9 +113,9 @@ object ShareSetupSheet {
         body.addView(header)
 
         val preview = ImageView(context).apply {
-            setImageBitmap(poster)
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = context.getString(R.string.nt_share_title)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (300 * d).toInt()
@@ -132,11 +136,13 @@ object ShareSetupSheet {
                 setText(labelRes)
                 textSize = 13f
                 gravity = Gravity.CENTER
+                minHeight = (44 * d).toInt()
                 setBackgroundResource(if (primary) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
+                foreground = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.fg_ripple_pill)
                 setTextColor(context.getColor(if (primary) R.color.pill_active_text else R.color.text_primary))
                 val pv = (11 * d).toInt()
                 setPadding((8 * d).toInt(), pv, (8 * d).toInt(), pv)
-                Tactile.press(this)
+                Tactile.press(this, tickOnUp = false)
                 setOnClickListener {
                     Tactile.confirm(it)
                     onClick()
@@ -144,27 +150,70 @@ object ShareSetupSheet {
             }
         }
 
+        val hostRef = java.lang.ref.WeakReference(context)
+        val dialogRef = java.lang.ref.WeakReference(dialog)
+        fun isHostAlive(): Boolean {
+            val host = hostRef.get() ?: return false
+            return host !is android.app.Activity || (!host.isFinishing && !host.isDestroyed)
+        }
+
         val btnShare = pill(R.string.nt_share_send_poster, true) {
-            val uri = SetupPosterRenderer.exportToShareCacheUri(context, poster)
-            if (uri != null) {
-                dialog.dismiss()
-                SetupPosterRenderer.launchShareIntent(context, uri, code)
-            } else {
-                Toast.makeText(context, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
+            val bmp = renderedPoster ?: return@pill
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val uri = SetupPosterRenderer.exportToShareCacheUri(appCtx, bmp)
+                com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                    val host = hostRef.get() ?: return@execute
+                    if (!isHostAlive()) return@execute
+                    if (uri != null) {
+                        dialogRef.get()?.dismiss()
+                        SetupPosterRenderer.launchShareIntent(host, uri, code)
+                    } else {
+                        Toast.makeText(host, R.string.nt_backup_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
+        }.apply {
+            isEnabled = false
+            alpha = 0.55f
         }
         val btnSave = pill(R.string.nt_share_save_poster, false) {
-            val saved = SetupPosterRenderer.savePosterToPictures(context, poster)
-            Toast.makeText(
-                context,
-                if (saved != null) R.string.nt_share_saved else R.string.nt_backup_failed,
-                Toast.LENGTH_SHORT
-            ).show()
+            val bmp = renderedPoster ?: return@pill
+            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                val saved = SetupPosterRenderer.savePosterToPictures(appCtx, bmp)
+                com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                    val host = hostRef.get() ?: return@execute
+                    if (!isHostAlive()) return@execute
+                    Toast.makeText(
+                        host,
+                        if (saved != null) R.string.nt_share_saved else R.string.nt_backup_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }.apply {
+            isEnabled = false
+            alpha = 0.55f
         }
         val btnCopy = pill(R.string.nt_share_copy_link, false) {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             cm?.setPrimaryClip(ClipData.newPlainText("Not a Thing setup", uriString))
             Toast.makeText(context, R.string.nt_share_copied, Toast.LENGTH_SHORT).show()
+        }
+
+        com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+            val poster = SetupPosterRenderer.renderPoster(appCtx, code)
+            com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                val dlg = dialogRef.get()
+                if (!isHostAlive() || dlg == null || !dlg.isShowing) {
+                    return@execute
+                }
+                renderedPoster = poster
+                preview.setImageBitmap(poster)
+                btnShare.isEnabled = true
+                btnShare.alpha = 1f
+                btnSave.isEnabled = true
+                btnSave.alpha = 1f
+            }
         }
 
         actions.addView(btnShare, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f))

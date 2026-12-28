@@ -52,15 +52,23 @@
 
         <TextView
             android:id="@+id/habitToggle"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="36dp"
+            android:minHeight="32dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
             android:background="@drawable/bg_pill_outline"
+            android:foreground="@drawable/fg_ripple_pill"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="@font/plus_jakarta_medium"
             android:gravity="center"
+            android:maxLines="1"
             android:text="@string/habit_log"
-            android:textSize="13sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <com.nothinglauncher.widgets.HabitPegboardView

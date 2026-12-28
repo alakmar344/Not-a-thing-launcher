@@ -190,17 +190,20 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 state.packageName.isNotBlank() -> Intents.openApp(it.context, state.packageName, it)
             }
         }
+        com.nothinglauncher.Tactile.press(playPause, 0.92f, tickOnUp = false)
+        com.nothinglauncher.Tactile.press(next, 0.90f)
+        com.nothinglauncher.Tactile.press(prev, 0.90f)
         playPause.setOnClickListener {
+            com.nothinglauncher.Tactile.confirm(it)
             MediaSessionRepository.playPause()
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
         next.setOnClickListener {
+            com.nothinglauncher.Tactile.tick(it)
             MediaSessionRepository.next()
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
         prev.setOnClickListener {
+            com.nothinglauncher.Tactile.tick(it)
             MediaSessionRepository.previous()
-            it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
         return root
     }

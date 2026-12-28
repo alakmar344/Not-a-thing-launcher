@@ -42,6 +42,7 @@ class HotseatSearchPill @JvmOverloads constructor(
         Tactile.press(this, 0.96f)
         setOnClickListener { openDrawer(search = true) }
         setOnLongClickListener {
+            Tactile.confirm(it)
             val launcher = try {
                 Launcher.getLauncher(context)
             } catch (_: RuntimeException) {

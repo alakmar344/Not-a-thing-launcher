@@ -59,6 +59,8 @@ class NothingSettingsActivity : AppCompatActivity() {
     private val prefs by lazy { NothingPrefs.get(this) }
     private var dialog: Dialog? = null
     private var studioMascotRef: MascotView? = null
+    private var topScrimView: View? = null
+    private var bottomScrimView: View? = null
     private val statusRefreshers = mutableListOf<() -> Unit>()
 
     private val launcherPrefs by lazy {
@@ -70,17 +72,19 @@ class NothingSettingsActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        applySettingsBackdrop()
-        binding.backButton.setOnClickListener { finish() }
+        Tactile.press(binding.backButton, 0.92f)
+        binding.backButton.setOnClickListener {
+            Tactile.tick(it)
+            finish()
+        }
 
         val density = resources.displayMetrics.density
         val column = binding.settingsColumn
         BigScreenUi.applyMaxWidth(column, 1040)
         val baseLeft = column.paddingLeft
         val baseRight = column.paddingRight
-        val scrimColor = (getColor(R.color.nothing_bg) and 0x00FFFFFF) or 0xF0000000.toInt()
-        val topScrim = android.view.View(this).apply { setBackgroundColor(scrimColor) }
-        val bottomScrim = android.view.View(this).apply { setBackgroundColor(scrimColor) }
+        val topScrim = android.view.View(this).also { topScrimView = it }
+        val bottomScrim = android.view.View(this).also { bottomScrimView = it }
         binding.settingsRoot.addView(
             topScrim,
             android.widget.FrameLayout.LayoutParams(
@@ -97,6 +101,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 android.view.Gravity.BOTTOM
             )
         )
+        applySettingsBackdrop()
         ViewCompat.setOnApplyWindowInsetsListener(binding.settingsRoot) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -160,6 +165,7 @@ class NothingSettingsActivity : AppCompatActivity() {
         com.nothinglauncher.drawer.HiddenVaultSheet.dismissActive()
         com.nothinglauncher.share.ShareSetupSheet.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
+        com.nothinglauncher.widgets.HabitMatrixWidget.dismissActive()
         binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { PipInteractions.unregister(it) }
         studioMascotRef?.let { PipInteractions.unregister(it) }
         studioMascotRef = null
@@ -530,7 +536,7 @@ class NothingSettingsActivity : AppCompatActivity() {
         // 5. PERMISSIONS & CAPABILITIES
         SettingsUi.section(secondaryCol, getString(R.string.setting_capabilities), accentColor())
         SettingsUi.card(secondaryCol).also { card ->
-            dynamicRow(card, getString(R.string.setting_notification_access), trailingIcon = R.drawable.ic_play, subProvider = {
+            dynamicRow(card, getString(R.string.setting_notification_access), trailingIcon = R.drawable.ic_chevron_right, subProvider = {
                 getString(
                     if (MediaSessionRepository.hasNotificationAccess(this)) R.string.setting_notification_on
                     else R.string.setting_notification_off
@@ -683,7 +689,8 @@ class NothingSettingsActivity : AppCompatActivity() {
                 card,
                 getString(R.string.nt_setting_sound_preview),
                 getString(R.string.nt_setting_sound_preview_sub),
-                trailingIcon = R.drawable.ic_volume
+                trailingIcon = R.drawable.ic_volume,
+                playTick = false
             ) {
                 val am = getSystemService(android.media.AudioManager::class.java)
                 if (am != null && am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL) {
@@ -879,6 +886,10 @@ class NothingSettingsActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = lightBars
             isAppearanceLightNavigationBars = lightBars
         }
+        val baseBg = if (isBlack) android.graphics.Color.BLACK else getColor(R.color.nothing_bg)
+        val scrimColor = (baseBg and 0x00FFFFFF) or 0xF0000000.toInt()
+        topScrimView?.setBackgroundColor(scrimColor)
+        bottomScrimView?.setBackgroundColor(scrimColor)
         if (isBlack) {
             binding.settingsRoot.setBackgroundColor(android.graphics.Color.BLACK)
         } else {
@@ -983,13 +994,15 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
         val enterDesk = TextView(this).apply {
             setText(R.string.nt_standby_hud_pill)
-            textSize = 11f
+            textSize = 11.5f
             setTextColor(getColor(R.color.pill_active_text))
             setBackgroundResource(R.drawable.bg_pill_white)
+            foreground = androidx.core.content.ContextCompat.getDrawable(this@NothingSettingsActivity, R.drawable.fg_ripple_pill)
+            minHeight = (44 * d).toInt()
             gravity = android.view.Gravity.CENTER
-            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            setPadding((16 * d).toInt(), (8 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            Tactile.press(this)
+            Tactile.press(this, tickOnUp = false)
             setOnClickListener {
                 Tactile.confirm(it)
                 DeskHudActivity.launch(this@NothingSettingsActivity)
@@ -997,11 +1010,13 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
         val surfacesBtn = TextView(this).apply {
             setText(R.string.nt_setting_widget_surfaces)
-            textSize = 11f
+            textSize = 11.5f
             setTextColor(getColor(R.color.text_primary))
             setBackgroundResource(R.drawable.bg_pill_outline)
+            foreground = androidx.core.content.ContextCompat.getDrawable(this@NothingSettingsActivity, R.drawable.fg_ripple_pill)
+            minHeight = (44 * d).toInt()
             gravity = android.view.Gravity.CENTER
-            setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            setPadding((16 * d).toInt(), (8 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT

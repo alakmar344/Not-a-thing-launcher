@@ -1,4 +1,4 @@
-# Features (v28.6)
+# Features (v29.0)
 
 Every feature ships offline-first on top of unmodified AOSP Launcher3 (`android-16.0.0_r4`), with zero analytics, zero ads, and zero background polling at rest (Android 12–17, `minSdk 31`).
 

@@ -237,13 +237,13 @@ class V16DeepStudioTest {
         assertTrue(view.highLow.contains("18KM/H"))
 
         assertEquals(1, view.cycleDetailMode())
-        assertTrue(view.highLow.contains("FL 18"))
-        assertTrue(view.highLow.contains("HUM 74%"))
+        assertTrue(view.highLow.contains("Feels 18"))
+        assertTrue(view.highLow.contains("Humidity 74%"))
         assertTrue(view.highLow.contains("UV 4"))
 
         assertEquals(2, view.cycleDetailMode())
-        assertTrue(view.highLow.contains("12H 16..23"))
-        assertTrue(view.highLow.contains("RAIN 80%"))
+        assertTrue(view.highLow.contains("12h 16..23"))
+        assertTrue(view.highLow.contains("Rain 80%"))
 
         assertEquals(0, view.cycleDetailMode())
         assertTrue(view.highLow.contains("H:23"))

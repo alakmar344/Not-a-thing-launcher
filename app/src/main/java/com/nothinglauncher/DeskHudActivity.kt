@@ -115,7 +115,12 @@ class DeskHudActivity : AppCompatActivity() {
                     val d = resources.displayMetrics.density
                     val dx = when (shiftStep) { 1 -> 2f; 3 -> -2f; else -> 0f } * d
                     val dy = when (shiftStep) { 2 -> 2f; 3 -> -2f; else -> 0f } * d
-                    deskCanvas.animate().translationX(dx).translationY(dy).setDuration(900L).start()
+                    if (com.nothinglauncher.perf.VisualTier.motionAllowed(this@DeskHudActivity)) {
+                        deskCanvas.animate().translationX(dx).translationY(dy).setDuration(900L).start()
+                    } else {
+                        deskCanvas.translationX = dx
+                        deskCanvas.translationY = dy
+                    }
                 }
             } else if (deskCanvas.translationX != 0f || deskCanvas.translationY != 0f) {
                 deskCanvas.translationX = 0f
@@ -323,6 +328,8 @@ class DeskHudActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         PipCompanionSheet.dismissActive()
+        com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
+        com.nothinglauncher.widgets.HabitMatrixWidget.dismissActive()
         deskCanvas.animate().cancel()
         findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
         super.onDestroy()

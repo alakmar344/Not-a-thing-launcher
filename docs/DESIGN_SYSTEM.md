@@ -1,6 +1,6 @@
-# Design System — Matte Obsidian & Warm Gallery Paper (v28.6)
+# Design System — Matte Obsidian & Warm Gallery Paper (v29.0)
 
-**Not a Thing Launcher v28.6** applies Tesler's Law to a calm Nothing OS × Pixel × One UI 7 × iOS design language: true matte obsidian in dark mode (`#07080A`), warm gallery paper in light mode (`#F4F3EE`), crisp `Plus Jakarta Sans` editorial hierarchy with dot-matrix strictly as hardware punctuation, muted **Slate Indigo** default accents, frameless Home typography, and a thumb-zone bottom-anchored App Drawer.
+**Not a Thing Launcher v29.0** applies Tesler's Law to a calm Nothing OS × Pixel × One UI 7 × iOS design language: true matte obsidian in dark mode (`#07080A`), warm gallery paper in light mode (`#F4F3EE`), crisp `Plus Jakarta Sans` editorial hierarchy with dot-matrix strictly as hardware punctuation, muted **Slate Indigo** default accents, frameless Home typography, and a thumb-zone bottom-anchored App Drawer.
 
 ---
 
@@ -19,10 +19,10 @@ Defined in [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (L
 | `hairline_glass` | `#141A1E28` | `#16FFFFFF` | Crisp optical rim (`0.6dp`) |
 | `dot_on` / `dot_off` | `#1E222B` / `#E1DFD8` | `#F4F3EF` / `#262B34` | Active / unlit LED dots |
 | `accent_brand` | `#4A5E82` | `#7E96C2` | Default **Slate Indigo** accent |
-| `nothing_red` | `#B8534E` | `#C96864` | Destructive / alert indicator |
+| `nothing_red` | `#A84742` | `#C96864` | Destructive / alert indicator (WCAG AA) |
 | `text_primary` | `#1B1F28` | `#F4F3EF` | Headings, Hero time & primary copy |
 | `text_secondary` | `#545A68` | `#9EA4B2` | Labels & secondary metadata |
-| `text_tertiary` | `#6E7482` | `#788090` | Quiet captions & resting edge hairline |
+| `text_tertiary` | `#5E6472` | `#8991A1` | Quiet captions & resting edge hairline (WCAG AA) |
 | `segmented_thumb_bg` | `#FFFFFF` | `#282C35` | Floating active pill inside track |
 | `segmented_track_bg` | `#E8E6DF` | `#121419` | Borderless segmented capsule track |
 
@@ -30,15 +30,15 @@ Defined in [`values/nt_ported.xml`](../app/src/main/res/values/nt_ported.xml) (L
 
 ## 2. Accent Palettes (`AccentTheme.Palette`)
 
-Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for backup compatibility.
+Default is **Slate Indigo** (`COBALT`). Enum ordinal order is preserved for backup compatibility. Light-mode variants are darkened inside `AccentTheme.rawAccentColor()` to meet WCAG AA (≥ 4.5:1) against white cards and Warm Gallery Paper.
 
-| Enum | Label | Light Hex | Dark / Notes |
+| Enum | Label | Light Hex (AA) | Dark / Notes |
 | :--- | :--- | :--- | :--- |
-| `RED` | Signal Red | `#B8534E` | Muted crimson hardware indicator |
-| `AMBER` | Warm Amber | `#C2874A` | Warm late-night filament tone |
-| `PHOSPHOR` | Phosphor Green | `#4B8E6C` | Quiet botanical/instrument green |
+| `RED` | Signal Red | `#A84742` | Resolves `#C96864` in dark mode |
+| `AMBER` | Warm Amber | `#945E21` | Warm late-night filament tone (`#C2874A` swatch) |
+| `PHOSPHOR` | Phosphor Green | `#336F50` | Quiet botanical/instrument green (`#4B8E6C` swatch) |
 | `COBALT` | **Slate Indigo** *(default)* | `#4A5E82` | Resolves `#7E96C2` in dark mode |
-| `MONO` | Pure Monochrome | `#7D828E` | Strictly neutral across Living Modes |
+| `MONO` | Pure Monochrome | `#5A606E` | Strictly neutral across Living Modes (`#7D828E` swatch) |
 | `DYNAMIC` | Wallpaper Dynamic | HSV-clamped | Extracts muted tone from wallpaper (API 27+, falls back to Slate Indigo) |
 
 ---

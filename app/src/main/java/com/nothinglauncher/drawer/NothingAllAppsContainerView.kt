@@ -115,6 +115,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var trailingActionBtn: ImageView? = null
     private var bottomSearchScrim: View? = null
     private var lastBottomScrimNight: Boolean? = null
+    private var lastBottomScrimBg: NothingPrefs.Background? = null
     private var stateSub: LauncherStateStore.Subscription? = null
     private var lastNavBottomInset = 0
     private var lastImeLiftPx = 0
@@ -419,17 +420,17 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             return
         }
         val d = resources.displayMetrics.density
-        val size = (44 * d).toInt()
+        val size = (48 * d).toInt()
         val lp = RelativeLayout.LayoutParams(size, size).apply {
             addRule(RelativeLayout.ALIGN_END, R.id.search_container_all_apps)
             addRule(RelativeLayout.ALIGN_TOP, R.id.search_container_all_apps)
             addRule(RelativeLayout.ALIGN_BOTTOM, R.id.search_container_all_apps)
-            marginEnd = (4 * d).toInt()
+            marginEnd = (2 * d).toInt()
         }
         val btn = ImageView(context).apply {
             id = R.id.drawerSearchAction
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding((11 * d).toInt(), (11 * d).toInt(), (11 * d).toInt(), (11 * d).toInt())
+            setPadding((13 * d).toInt(), (13 * d).toInt(), (13 * d).toInt(), (13 * d).toInt())
             setBackgroundResource(R.drawable.fg_ripple_oval)
             isClickable = true
             isFocusable = true
@@ -474,14 +475,16 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val fadePx = 24f * d
         val desiredH = boxBottom + boxH + fadePx.toInt()
         val dark = com.nothinglauncher.LiquidGlassDrawable.isNight(context)
+        val bgMode = prefs.background
         val lp = scrim.layoutParams as? RelativeLayout.LayoutParams
         val heightChanged = lp != null && lp.height != desiredH
-        if (lastBottomScrimNight != dark || scrim.background == null || heightChanged) {
+        if (lastBottomScrimNight != dark || lastBottomScrimBg != bgMode || scrim.background == null || heightChanged) {
             lastBottomScrimNight = dark
-            val solid = when {
-                prefs.background == NothingPrefs.Background.BLACK -> android.graphics.Color.BLACK
-                dark -> 0xFF07080A.toInt()
-                else -> 0xFFF4F3EE.toInt()
+            lastBottomScrimBg = bgMode
+            val solid = if (bgMode == NothingPrefs.Background.BLACK) {
+                android.graphics.Color.BLACK
+            } else {
+                ContextCompat.getColor(context, R.color.nothing_bg)
             }
             val rgb = solid and 0x00FFFFFF
             val fadeStop = (fadePx / desiredH.coerceAtLeast(1)).coerceIn(0.1f, 0.45f)
@@ -670,10 +673,10 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         bottomSearchScrim?.visibility = if (isSearching) View.GONE else View.VISIBLE
         searchRecyclerView?.let { srv ->
             if (isSearching) {
-                val color = when {
-                    prefs.background == NothingPrefs.Background.BLACK -> android.graphics.Color.BLACK
-                    com.nothinglauncher.LiquidGlassDrawable.isNight(context) -> 0xFF07080A.toInt()
-                    else -> 0xFFF4F3EE.toInt()
+                val color = if (prefs.background == NothingPrefs.Background.BLACK) {
+                    android.graphics.Color.BLACK
+                } else {
+                    ContextCompat.getColor(context, R.color.nothing_bg)
                 }
                 srv.setBackgroundColor(color)
             } else {
@@ -939,12 +942,15 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         forceRebuild: Boolean
     ) {
         if (list == null || adapter == null) return
-        val items = list.adapterItems
         if (!forceRebuild) {
-            for (i in 0 until items.size) {
-                if (items[i] is ClusterPairAdapterItem) return
+            val current = list.adapterItems
+            for (i in 0 until current.size) {
+                if (current[i] is ClusterPairAdapterItem) return
             }
+        } else {
+            list.updateAdapterItems()
         }
+        val items = list.adapterItems
         val seen = HashSet<ComponentKey>(items.size)
         val grouped = EnumMap<AppCategorizer.Bucket, ArrayList<AppInfo>>(AppCategorizer.Bucket::class.java)
         for (i in 0 until items.size) {

@@ -78,7 +78,10 @@ class NothingSwitch @JvmOverloads constructor(
         isClickable = true
         isFocusable = true
         refreshAccent()
-        setOnClickListener { setChecked(!isChecked, animate = true, notify = true) }
+        setOnClickListener {
+            Tactile.tick(it)
+            setChecked(!isChecked, animate = true, notify = true)
+        }
     }
 
     fun setChecked(checked: Boolean, animate: Boolean = false, notify: Boolean = false) {
@@ -144,7 +147,8 @@ class NothingSwitch @JvmOverloads constructor(
         val thumbR = (rect.height() - pad * 2f) * 0.5f
         val startX = rect.left + pad + thumbR
         val endX = rect.right - pad - thumbR
-        val cx = startX + (endX - startX) * p
+        val visualP = if (layoutDirection == LAYOUT_DIRECTION_RTL) 1f - p else p
+        val cx = startX + (endX - startX) * visualP
         val cy = rect.centerY()
         canvas.drawCircle(cx, cy, thumbR, thumbPaint)
     }

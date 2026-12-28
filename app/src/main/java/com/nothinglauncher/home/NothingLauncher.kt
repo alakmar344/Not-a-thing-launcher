@@ -576,6 +576,7 @@ class NothingLauncher : Launcher() {
         com.nothinglauncher.share.ShareSetupSheet.dismissActive()
         NothingShortcuts.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
+        com.nothinglauncher.widgets.HabitMatrixWidget.dismissActive()
         restoreWidgetVisibilityTrackerForDestroy()
         super.onDestroy()
     }

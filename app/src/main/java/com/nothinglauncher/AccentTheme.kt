@@ -262,6 +262,10 @@ object AccentTheme {
             palette == Palette.DYNAMIC -> resolveDynamicAccent(context)
             palette == Palette.COBALT && isNight -> 0xFF7E96C2.toInt()
             palette == Palette.RED && isNight -> 0xFFC96864.toInt()
+            palette == Palette.RED && !isNight -> 0xFFA84742.toInt()
+            palette == Palette.AMBER && !isNight -> 0xFF945E21.toInt()
+            palette == Palette.PHOSPHOR && !isNight -> 0xFF336F50.toInt()
+            palette == Palette.MONO && !isNight -> 0xFF5A606E.toInt()
             else -> palette.colorHex
         }
     }
@@ -363,13 +367,23 @@ object AccentTheme {
                 isDuplicateParentStateEnabled = true
             }
             val dotLp = android.widget.FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER)
-            val touchSizePx = maxOf(sizePx, (42f * d).toInt())
+            val touchSizePx = maxOf(sizePx, (44f * d).toInt())
             val hit = android.widget.FrameLayout(context).apply {
                 contentDescription = context.getString(palette.labelRes)
                 isClickable = true
                 isFocusable = true
                 Tactile.press(this, 0.90f)
                 addView(dot, dotLp)
+                androidx.core.view.ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.isCheckable = true
+                        info.isChecked = host.isSelected
+                    }
+                })
                 setOnClickListener {
                     prefs.accentPalette = palette
                     updateSelectionUi(palette)

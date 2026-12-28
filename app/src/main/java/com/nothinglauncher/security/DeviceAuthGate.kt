@@ -159,6 +159,7 @@ object DeviceAuthGate {
     fun revokeActionGrant(token: String?): Any? {
         if (token.isNullOrBlank()) return null
         val payload = actionGrants.remove(token)?.payload
+        (payload as? DisposablePayload)?.dispose()
         return payload
     }
 

@@ -94,6 +94,11 @@ object CustomizeSheet {
         fun styleChip(view: TextView, active: Boolean) {
             view.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
             view.setTextColor(launcher.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+            view.isSelected = active
+            androidx.core.view.ViewCompat.setStateDescription(
+                view,
+                launcher.getString(if (active) R.string.nt_state_selected else R.string.nt_state_not_selected)
+            )
         }
 
         fun applyThemeCardAppearance() {
@@ -109,7 +114,7 @@ object CustomizeSheet {
                 useGlass: Boolean = false
             ) {
                 val selected = activePreset == preset
-                val strokeWidth = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.75f * d).toInt().coerceAtLeast(1)
+                val strokeWidth = if (selected) (2.2f * d).toInt().coerceAtLeast(3) else (0.75f * d).toInt().coerceAtLeast(1)
                 if (useGlass) {
                     card.background = LiquidGlassDrawable.forCard(
                         launcher,
@@ -120,18 +125,23 @@ object CustomizeSheet {
                     card.background = GradientDrawable().apply {
                         cornerRadius = radius
                         setColor(fill)
-                        val stroke = if (selected) ((accent and 0x00FFFFFF) or 0xD8000000.toInt())
+                        val stroke = if (selected) ((accent and 0x00FFFFFF) or 0xFF000000.toInt())
                         else ContextCompat.getColor(launcher, R.color.hairline_strong)
                         setStroke(strokeWidth, stroke)
                     }
                 }
-                card.scaleX = if (selected) 1.01f else 1f
-                card.scaleY = if (selected) 1.01f else 1f
+                card.isSelected = selected
+                androidx.core.view.ViewCompat.setStateDescription(
+                    card,
+                    launcher.getString(if (selected) R.string.nt_state_selected else R.string.nt_state_not_selected)
+                )
+                card.scaleX = if (selected) 1.02f else 1f
+                card.scaleY = if (selected) 1.02f else 1f
             }
 
             styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF1A1E26.toInt())
             styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFFFFFFF.toInt())
-            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF111318.toInt())
+            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF000000.toInt())
             styleCard(
                 b.themeCardLiquid,
                 AccentTheme.SurfacePreset.LIQUID,
@@ -170,7 +180,7 @@ object CustomizeSheet {
         }
 
         fun wireThemeCard(card: View, preset: AccentTheme.SurfacePreset) {
-            Tactile.press(card, 0.96f)
+            Tactile.press(card, 0.96f, tickOnUp = false)
             card.setOnClickListener {
                 Tactile.confirm(it)
                 val keepHeroClock = prefs.clockFrameless
@@ -420,6 +430,11 @@ object CustomizeSheet {
                 val sel = preset == activePreset
                 chip.setBackgroundResource(if (sel) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
                 chip.setTextColor(context.getColor(if (sel) R.color.pill_active_text else R.color.text_primary))
+                chip.isSelected = sel
+                androidx.core.view.ViewCompat.setStateDescription(
+                    chip,
+                    context.getString(if (sel) R.string.nt_state_selected else R.string.nt_state_not_selected)
+                )
             }
         }
 
@@ -445,8 +460,9 @@ object CustomizeSheet {
             val chip = TextView(context).apply {
                 setText(preset.labelRes)
                 textSize = 11.5f
-                setPadding((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
-                minHeight = (34 * d).toInt()
+                setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+                minHeight = (38 * d).toInt()
+                foreground = ContextCompat.getDrawable(context, R.drawable.fg_ripple_pill)
                 gravity = android.view.Gravity.CENTER
                 Tactile.press(this)
                 setOnClickListener {
