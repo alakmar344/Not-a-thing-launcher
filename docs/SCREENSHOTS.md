@@ -1,4 +1,4 @@
-# Screenshots (v28.6)
+# Screenshots (v29.0)
 
 All visual goldens are rendered directly from the real layouts via Paparazzi in [`app/src/test/snapshots/images/`](../app/src/test/snapshots/images/) and verified on every CI run.
 
