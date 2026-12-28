@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a crash, layout issue, or unexpected behavior in Not a Thing Launcher.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Launcher version
+      placeholder: e.g. v29.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone model & Android version
+      placeholder: e.g. Pixel 8, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: 1. Open ...\n2. Tap ...\n3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshot or log snippet (optional)
+      description: Please avoid sharing personal notes or hidden app lists.

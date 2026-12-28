@@ -1,0 +1,15 @@
+A calm, zero-telemetry Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4).
+
+Not a Thing Launcher strips out feeds, ads, tracking SDKs, and background polling — replacing them with Matte Obsidian and Warm Gallery Paper surfaces, WCAG AA legibility, a thumb-zone bottom-anchored App Drawer, 17 native widgets, and 0 fps at rest inside a 4.86 MB APK.
+
+Key features:
+* Frameless Editorial Home Hero (date, ISO week, tabular clock, battery & weather) or classic boxed Clock faces
+* Bottom-anchored App Drawer & Search with reverse-ordered results, Smart Clusters (2x2 categories), and Whisper A-Z Scrubber
+* 17 built-in native widgets including Weather sparkline, Battery dot dial, Focus Timer, 28-day Habit Matrix, Essential Note, Smart Folder, StandBy Briefing, Media halftone art, and Kinetic Matrix
+* Mindful Pause breathing gate (3s / 5s / 8s) with zero AccessibilityService requirement to interrupt distracting launches
+* Hidden Vault with biometric lock and passphrase-encrypted backups (210,000 PBKDF2-HMAC-SHA256 iterations)
+* -1 Today Space and StandBy Desk HUD designed for phones, tablets, and foldables
+* Offline QR setup sharing (nothing://setup) to copy aesthetic looks without leaking personal data
+* On-device Command Search for quick math, unit conversions, colors, timers, and notes
+
+Open-source (Apache-2.0). Credit: based on unmodified upstream AOSP Launcher3 (android-16.0.0_r4). Zero ads, zero analytics, zero accounts.

@@ -6,6 +6,14 @@ dates.
 
 ## [Unreleased]
 
+### Added
+- **Product Website (`docs/`):** Added Open Graph / Twitter Card social preview (`site-assets/og-preview.png`, `1200×630`), `apple-touch-icon.png`, canonical URL, `JSON-LD` `SoftwareApplication` metadata, `robots.txt`, `sitemap.xml`, a **Scan-to-Copy Setup Gallery** (`#setups`) with 4 real `SetupCodec` v2 ISO 18004 QR codes (`docs/site-assets/setups/*.svg`), and a one-tap **Obtainium** auto-update bar (`obtainium/com.nothinglauncher.json`).
+- **Distribution & Community Templates:** Added IzzyOnDroid/F-Droid/Play Store Fastlane metadata (`fastlane/metadata/android/en-US/` with `icon.png`, `featureGraphic.png`, phone/tablet screenshots, descriptions, and `changelogs/2165.txt`) and GitHub issue forms (`share_setup.yml`, `bug_report.yml`).
+
+### Changed
+- **GitHub Releases & CI (`.github/workflows/build.yml`):** Public GitHub Releases now attach only `app-release.apk` and `SHA256SUMS.txt` with `generate_release_notes: true`; `app-debug.apk` and Paparazzi PNGs stay in workflow artifacts.
+- **README & Docs (`README.md`, `docs/RELEASING.md`):** Reframed positioning around calm zero-telemetry AOSP Launcher3 craft, added Obtainium badge, comparison table, and synced release documentation.
+
 ## [29.0] — Security, Privacy, Reliability, WCAG AA Design System & Modern Web Docs (2026-12-28)
 
 ### Security, Privacy & Reliability (Zero Edits to `third_party/aosp/**`)

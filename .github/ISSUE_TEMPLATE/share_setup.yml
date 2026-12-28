@@ -1,0 +1,34 @@
+name: Share a Setup
+description: "Submit your home screen setup poster or NT2: code to be featured on the Not a Thing Launcher website."
+title: "[Setup] "
+labels: ["setup-showcase"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Export your setup from **Appearance → Share** in Not a Thing Launcher.
+        Setup codes (`NT2:...`) contain only visual preferences — never hidden Vault apps, notes, or personal data.
+  - type: input
+    id: setup_name
+    attributes:
+      label: Setup name
+      placeholder: e.g. Obsidian Desk, Warm Paper Reader
+    validations:
+      required: true
+  - type: input
+    id: setup_code
+    attributes:
+      label: "Setup code (NT2:...) or nothing://setup link"
+      placeholder: "NT2:..."
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Short recipe / notes
+      placeholder: Theme, icon style, shape, accent, drawer mode, and why you like it.
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or exported setup poster (optional)
+      description: Drag and drop a PNG screenshot or poster image here.
