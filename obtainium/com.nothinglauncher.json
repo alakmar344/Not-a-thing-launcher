@@ -1,0 +1,13 @@
+{
+  "apps": [
+    {
+      "id": "com.nothinglauncher",
+      "url": "https://github.com/alakmar344/Not-a-thing-launcher",
+      "author": "alakmar344",
+      "name": "Not a Thing Launcher",
+      "preferredApkIndex": 0,
+      "additionalSettings": "{\"includePrereleases\":false,\"fallbackToOlderReleases\":true,\"filterReleaseTitlesByRegEx\":\"\",\"filterReleaseNotesByRegEx\":\"\",\"verifyLatestTag\":false,\"dontSortReleasesList\":false,\"useLatestAssetDateAsReleaseDate\":false,\"trackOnly\":false,\"versionExtractionRegEx\":\"\",\"matchGroupToUse\":\"\",\"versionDetection\":true,\"releaseDateAsVersion\":false,\"useVersionCodeAsOSVersion\":false,\"apkFilterRegEx\":\"app-release\\\\.apk$\",\"invertAPKFilter\":false,\"autoApkFilterByArch\":true,\"appName\":\"Not a Thing Launcher\",\"shizukuPretendToBeGooglePlay\":false,\"exemptFromBackgroundUpdates\":false,\"skipUpdateNotifications\":false,\"about\":\"A calm, zero-telemetry Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4). 4.86 MB, 0 fps at rest, 17 native widgets, and QR setup sharing.\"}"
+    }
+  ],
+  "settings": null
+}

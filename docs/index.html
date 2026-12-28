@@ -3,12 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Not a Thing Launcher v29.0 — Calm Android Home Screen</title>
-  <meta name="description" content="A calm, zero-telemetry Android 12–17 home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4). Matte Obsidian and Warm Gallery Paper, WCAG AA contrast, 17 native widgets, bottom-anchored App Drawer, Smart Clusters, Hidden Vault, and 0 fps at rest.">
+  <title>Not a Thing Launcher v29.0 — Calm, Zero-Telemetry Android Home Screen</title>
+  <meta name="description" content="A calm, zero-telemetry Android 12–17 home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4). 4.86 MB APK, 0 fps at rest, 17 native widgets, bottom-anchored App Drawer, Smart Clusters, Hidden Vault, and scannable QR setup sharing.">
+  <link rel="canonical" href="https://not-a-thing-launcher-docs.vercel.app/">
   <meta name="color-scheme" content="light dark">
   <script>try{var s=localStorage.getItem('color-scheme');if(s==='dark'||s==='light'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.setAttribute('data-theme',s);}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.setAttribute('data-theme','dark');}}catch(_){}</script>
   <meta name="theme-color" content="#F4F3EE">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2307080A'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23F4F3EF'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="site-assets/apple-touch-icon.png">
+  <!-- Open Graph / Social Sharing Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Not a Thing Launcher">
+  <meta property="og:title" content="Not a Thing Launcher — Calm, Zero-Telemetry Android Home Screen">
+  <meta property="og:description" content="4.86 MB open-source launcher built on unmodified AOSP Launcher3. Matte Obsidian &amp; Warm Gallery Paper, 17 native widgets, Smart Clusters, Mindful Pause, and scannable QR setup sharing.">
+  <meta property="og:url" content="https://not-a-thing-launcher-docs.vercel.app/">
+  <meta property="og:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Not a Thing Launcher v29.0 showing Warm Gallery Paper, Matte Obsidian Ink icons, and native dot-matrix widgets">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Not a Thing Launcher — Calm Android Home Screen">
+  <meta name="twitter:description" content="4.86 MB, zero telemetry, 0 fps at rest. Unmodified AOSP Launcher3 with 17 native widgets, Hidden Vault, and scannable QR setup cards.">
+  <meta name="twitter:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Not a Thing Launcher",
+    "operatingSystem": "Android 12–17",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "29.0",
+    "fileSize": "4.86 MB",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "url": "https://not-a-thing-launcher-docs.vercel.app/",
+    "downloadUrl": "https://github.com/alakmar344/Not-a-thing-launcher/releases/latest",
+    "codeRepository": "https://github.com/alakmar344/Not-a-thing-launcher",
+    "image": "https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "description": "A calm, zero-telemetry open-source Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4) with Matte Obsidian and Warm Gallery Paper themes, 17 native widgets, Mindful Pause, and offline QR setup sharing."
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -48,10 +86,10 @@
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#whats-new">What's New</a>
-        <a href="#palette">Palette</a>
         <a href="#lab">Interactive</a>
         <a href="#widgets">Widgets</a>
         <a href="#gallery">Gallery</a>
+        <a href="#setups">Setups</a>
         <a href="#install">Install</a>
       </nav>
       <div class="nav-actions">
@@ -695,8 +733,142 @@
       </div>
     </section>
 
+    <!-- Scan-to-Copy Setup Gallery (Real SetupCodec v2 QR Presets) -->
+    <section id="setups" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Scan to copy</p>
+          <h2>Share your whole phone look in one QR.</h2>
+          <p>Point your camera at any ISO 18004 card below or tap <strong>Open on phone</strong> to apply its exact canvas, icons, accent, and drawer layout via offline <code>nothing://setup</code> links. Zero hidden apps, zero personal data.</p>
+        </div>
+
+        <div class="setup-grid">
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/home-mono.png" alt="Obsidian Ink home screen with monochrome icons on matte dark" loading="lazy">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-obsidian-ink.svg" alt="QR code for Obsidian Ink setup" loading="lazy">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch" style="background:#07080A" aria-hidden="true"></span>Obsidian Ink</h3>
+              <span class="setup-badge">Default Dark</span>
+            </header>
+            <div class="setup-content">
+              <p>Obsidian · Ink squircles · Slate Indigo · Smart Clusters</p>
+              <code class="setup-code" id="setup-code-obsidian">NT2:8wthYmRmYFIRYGBgYmBgUAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmRmYFIRYGBgYmBgUAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-obsidian" aria-label="Copy Obsidian Ink setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/home-light.png" alt="Gallery Paper home screen on warm alabaster background" loading="lazy">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-gallery-paper.svg" alt="QR code for Gallery Paper setup" loading="lazy">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch" style="background:#F4F3EE" aria-hidden="true"></span>Gallery Paper</h3>
+              <span class="setup-badge">Daylight</span>
+            </header>
+            <div class="setup-content">
+              <p>Alabaster · Pure squircles · Slate Indigo · A–Z Grid</p>
+              <code class="setup-code" id="setup-code-paper">NT2:8wthYmZmZFARYGBgZmBgUAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmZmZFARYGBgZmBgUAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-paper" aria-label="Copy Gallery Paper setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/drawer-clusters-dark.png" alt="Monolith Focus dark monochrome clusters layout" loading="lazy">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-monolith-focus.svg" alt="QR code for Monolith Focus setup" loading="lazy">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch" style="background:#000000" aria-hidden="true"></span>Monolith Focus</h3>
+              <span class="setup-badge">Deep Work</span>
+            </header>
+            <div class="setup-content">
+              <p>Pure Black · Matrix circles · Labels off · List drawer</p>
+              <code class="setup-code" id="setup-code-monolith">NT2:8wthYmRhYrwnwsDAyMDAoAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmRhYrwnwsDAyMDAoAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-monolith" aria-label="Copy Monolith Focus setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/home-dark.png" alt="Crystal Glass dark home screen setup with vibrant dock" loading="lazy">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-crystal-editorial.svg" alt="QR code for Crystal Glass setup" loading="lazy">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch" style="background:#C2874A" aria-hidden="true"></span>Crystal Glass</h3>
+              <span class="setup-badge">Expressive</span>
+            </header>
+            <div class="setup-content">
+              <p>Wallpaper glass · Amber · Labels off · Pip on</p>
+              <code class="setup-code" id="setup-code-crystal">NT2:8wthYmJkZjJjZGBgZWBgUAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmJkZjJjZGBgZWBgUAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-crystal" aria-label="Copy Crystal Glass setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+        </div>
+
+        <div class="setup-share-bar">
+          <span><strong>Built a cleaner home screen?</strong> Export a poster from <em>Appearance → Share</em> and submit your <code>NT2:</code> code to be featured here.</span>
+          <a class="btn btn-secondary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/issues/new?template=share_setup.yml" target="_blank" rel="noopener noreferrer">Submit setup</a>
+        </div>
+      </div>
+    </section>
+
     <!-- Accessible Responsive Comparison Table -->
-    <section id="compare" class="section section-alt">
+    <section id="compare" class="section">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Comparison</p>
@@ -771,7 +943,7 @@
     </section>
 
     <!-- Install & Verify SHA-256 -->
-    <section id="install" class="section">
+    <section id="install" class="section section-alt">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Install</p>
@@ -799,6 +971,17 @@
           </div>
         </div>
 
+        <div class="obtainium-bar">
+          <div class="obtainium-copy">
+            <strong>Automatic updates with Obtainium</strong>
+            <span>Skip manual APK checks—track signed GitHub Releases automatically, filtered strictly to <code>app-release.apk</code>.</span>
+          </div>
+          <div class="obtainium-actions">
+            <a class="btn btn-primary btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.nothinglauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Falakmar344%252FNot-a-thing-launcher%2522%252C%2522author%2522%253A%2522alakmar344%2522%252C%2522name%2522%253A%2522Not%2520a%2520Thing%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522dontSortReleasesList%255C%2522%253Afalse%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522app-release%255C%255C%255C%255C.apk%2524%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522Not%2520a%2520Thing%2520Launcher%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522A%2520calm%252C%2520zero-telemetry%2520Android%2520home%2520screen%2520built%2520on%2520unmodified%2520AOSP%2520Launcher3%2520%2528android-16.0.0_r4%2529.%25204.86%2520MB%252C%25200%2520fps%2520at%2520rest%252C%252017%2520native%2520widgets%252C%2520and%2520QR%2520setup%2520sharing.%255C%2522%257D%2522%257D" target="_blank" rel="noopener noreferrer">Add to Obtainium</a>
+            <a class="btn btn-secondary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/obtainium/com.nothinglauncher.json" target="_blank" rel="noopener noreferrer">JSON config</a>
+          </div>
+        </div>
+
         <div class="sha-bar">
           <div class="sha-text">
             <span class="sha-label">Release Certificate SHA-256</span>
@@ -817,7 +1000,7 @@
     </section>
 
     <!-- FAQ -->
-    <section id="faq" class="section section-alt">
+    <section id="faq" class="section">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Questions</p>

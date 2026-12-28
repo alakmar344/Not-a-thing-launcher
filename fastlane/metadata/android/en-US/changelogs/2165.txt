@@ -1,0 +1,4 @@
+- Security & privacy hardening: Hidden Vault scrubbing across Search, Media, Digest, Dream, and screen time; 210,000 PBKDF2 iterations on encrypted backups.
+- WCAG AA contrast across Matte Obsidian and Warm Gallery Paper with TalkBack and RTL polish.
+- Off-main-thread I/O for posters, Smart Folders, calendar, memos, and vitals.
+- ISO 18004 QR setup sharing with 4-module quiet zone.

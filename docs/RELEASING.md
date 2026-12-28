@@ -15,7 +15,7 @@ Every push to `main`, `pull_request` to `main`, `workflow_dispatch`, or matching
 5. Decodes the release signing keystore from GitHub Actions secrets into `${RUNNER_TEMP}/release.p12` (`chmod 600`; fork PRs without secrets use debug signing for R8 checks only).
 6. Runs `./gradlew assembleDebug` and `./gradlew assembleRelease` (including `minifyReleaseWithR8`, `lintVitalRelease`, `compileReleaseArtProfile`, and automatic **`verifyReleaseReflection`**).
 7. Uploads `NotAThingLauncher-debug` and `NotAThingLauncher-release` artifacts.
-8. On `main` or `v*` tags, publishes **Release `v<versionName>`** (`make_latest: true`) via `softprops/action-gh-release@v2` attaching `app-release.apk`, `app-debug.apk`, and rendered `*.png` screenshots.
+8. On `main` or `v*` tags, generates `SHA256SUMS.txt` and publishes **Release `v<versionName>`** (`make_latest: true`, `generate_release_notes: true`) via `softprops/action-gh-release@v2` attaching `app-release.apk` and `SHA256SUMS.txt` (while keeping `app-debug.apk` and rendered `*.png` screenshots as workflow artifacts).
 
 ---
 

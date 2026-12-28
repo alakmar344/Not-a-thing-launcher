@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://not-a-thing-launcher-docs.vercel.app/sitemap.xml
