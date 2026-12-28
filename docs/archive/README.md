@@ -53,3 +53,13 @@ and [`../FEATURES.md`](../FEATURES.md) instead.
 | `FEATURES.v27_1_1.md` | Feature catalog snapshot as of v27.1.1 |
 | `RELEASING.v27_1_1.md` | Release & signing guide snapshot as of v27.1.1 |
 | `SCREENSHOTS.v27_1_1.md` | Screenshot catalog snapshot as of v27.1.1 |
+| `README.v29_0.md` | Root README snapshot prior to the v29.0 docs & website refresh |
+| `AGENTS.v29_0.md` | Agent instructions snapshot (contained pre-v28.5 JDK 17 / minSdk 26 notes) |
+| `ARCHITECTURE.v29_0.md` | Architecture snapshot as of v29.0 launch |
+| `DESIGN_SYSTEM.v29_0.md` | Design system snapshot as of v29.0 launch |
+| `FEATURES.v29_0.md` | Feature catalog snapshot as of v29.0 launch |
+| `SCREENSHOTS.v29_0.md` | Screenshot catalog snapshot as of v29.0 launch |
+| `RELEASING.v29_0.md` | Release & signing guide snapshot as of v29.0 launch |
+| `CONTRIBUTING.v29_0.md` | Contributing guide snapshot prior to v29.0 docs refresh |
+| `ROADMAP.v29_0.md` | Roadmap snapshot prior to v29.0 docs refresh |
+| `site-v29_0/` | Previous product website (`index.html`, `styles.css`, `app.js`) prior to the full redesign |
