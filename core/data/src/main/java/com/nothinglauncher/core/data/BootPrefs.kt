@@ -184,7 +184,7 @@ object BootPrefs {
     }
 
     /** Test-only reset helper. */
-    internal fun resetForTest() {
+    fun resetForTest() {
         cached = BootSnapshot()
         prefsRef = null
     }

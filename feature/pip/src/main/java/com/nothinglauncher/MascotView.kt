@@ -1390,17 +1390,17 @@ class MascotView @JvmOverloads constructor(
     }
 
     @androidx.annotation.VisibleForTesting
-    internal fun activeParticleCount(): Int {
+    fun activeParticleCount(): Int {
         var count = 0
         for (active in pActive) if (active) count++
         return count
     }
 
     @androidx.annotation.VisibleForTesting
-    internal fun isDozing(): Boolean = cozyDoze
+    fun isDozing(): Boolean = cozyDoze
 
     @androidx.annotation.VisibleForTesting
-    internal fun forceIdleTickForTests() {
+    fun forceIdleTickForTests() {
         lastInteractionMs -= (COZY_DOZE_IDLE_MS + 5_000L)
         cozyDoze = mood == Mood.CALM && ambientIdleEnabled
         idleTickCount++
@@ -2368,7 +2368,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     @androidx.annotation.VisibleForTesting
-    internal fun chassisColorsForTone(isDark: Boolean): IntArray = when (finish) {
+    fun chassisColorsForTone(isDark: Boolean): IntArray = when (finish) {
         PipFinish.STEEL -> if (isDark) {
             intArrayOf(0xFFA2C2D6.toInt(), 0xFF7496AC.toInt(), 0xFF4F6F84.toInt())
         } else {

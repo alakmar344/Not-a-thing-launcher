@@ -3,7 +3,7 @@
     xmlns:launcher="http://schemas.android.com/apk/res-auto"
     style="@style/BaseIcon.AllApps"
     android:id="@+id/icon"
-    android:fontFamily="@font/plus_jakarta_medium"
+    android:fontFamily="@font/geist_medium"
     android:letterSpacing="-0.005"
     android:lines="2"
     android:singleLine="false"

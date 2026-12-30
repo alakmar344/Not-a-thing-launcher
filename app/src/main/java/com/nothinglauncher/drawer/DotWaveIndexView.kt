@@ -45,7 +45,7 @@ class DotWaveIndexView @JvmOverloads constructor(
         textSize = android.util.TypedValue.applyDimension(
             android.util.TypedValue.COMPLEX_UNIT_SP, 10f, context.resources.displayMetrics
         )
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
+        typeface = try { ResourcesCompat.getFont(context, R.font.geist_medium) } catch (_: Exception) { null }
     }
     private val hairlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND

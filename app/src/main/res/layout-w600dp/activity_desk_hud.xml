@@ -40,7 +40,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/geist_medium"
                 android:maxLines="1"
                 android:text="@string/nt_desk_title"
                 android:textColor="@color/text_primary"
@@ -452,7 +452,7 @@
                                 android:layout_marginTop="8dp"
                                 android:layout_weight="1"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/plus_jakarta"
+                                android:fontFamily="@font/geist"
                                 android:maxLines="5"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -695,7 +695,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/plus_jakarta_medium"
+                                android:fontFamily="@font/geist_medium"
                                 android:maxLines="1"
                                 android:textSize="13sp" />
 
@@ -706,7 +706,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/plus_jakarta"
+                                android:fontFamily="@font/geist"
                                 android:maxLines="1"
                                 android:textSize="11sp" />
 
@@ -836,7 +836,7 @@
                         style="@style/Text.Body"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:textColor="@color/text_primary"
                         android:textSize="16sp" />
                 </LinearLayout>

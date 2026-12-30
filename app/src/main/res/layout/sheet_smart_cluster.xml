@@ -41,7 +41,7 @@
             style="@style/Text.Label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/plus_jakarta"
+            android:fontFamily="@font/geist"
             android:fontFeatureSettings="tnum"
             android:textColor="@color/text_tertiary"
             android:textSize="12.5sp" />

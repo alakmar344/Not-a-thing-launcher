@@ -28,7 +28,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/geist_medium"
             android:text="@string/essential_note_title"
             android:textSize="12sp" />
     </LinearLayout>
@@ -41,7 +41,7 @@
         android:layout_marginTop="10dp"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:fontFamily="@font/plus_jakarta"
+        android:fontFamily="@font/geist"
         android:lineSpacingExtra="3dp"
         android:maxLines="4"
         android:textSize="13sp" />
