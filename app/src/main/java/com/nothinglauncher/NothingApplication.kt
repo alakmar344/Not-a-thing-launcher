@@ -71,12 +71,10 @@ class NothingApplication : LauncherApplication() {
                 p.hiddenPackages = if (hidden) p.hiddenPackages + packageNames else p.hiddenPackages - packageNames.toSet()
             }
             override fun openDeepDebloat(context: android.content.Context) {
-                val cls = runCatching { Class.forName("com.nothinglauncher.feature.debloat.DebloatActivity") }.getOrNull()
-                if (cls != null) {
-                    context.startActivity(
-                        android.content.Intent(context, cls).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
+                context.startActivity(
+                    android.content.Intent(context, com.nothinglauncher.feature.debloat.DebloatActivity::class.java)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
             }
         })
         NothingIconLogic.registerThemeBridge()
