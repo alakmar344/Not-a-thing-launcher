@@ -13,6 +13,9 @@ import com.nothinglauncher.perf.VisualTier
 class NothingApplication : LauncherApplication() {
 
     override fun onCreate() {
+        // Fix #4: read tiny synchronous frame-1 boot snapshot once (no runBlocking, no theme flash).
+        com.nothinglauncher.core.data.BootPrefs.init(this)
+        com.nothinglauncher.core.data.BootPrefs.migrateFromLegacyIfNeeded(this)
         NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()
@@ -31,9 +34,10 @@ class NothingApplication : LauncherApplication() {
                 false
             }
         }
-        // Android 11+: if the system killed home for memory last time, Auto quality goes Lite.
+        // Android 12+: if the system killed home for memory last time, Auto quality goes Lite.
         VisualTier.checkPastExits(this)
         IconFactory.configureForTier(this)
+        WeatherRepository.schedulePeriodicRefresh(this)
     }
 
     /**

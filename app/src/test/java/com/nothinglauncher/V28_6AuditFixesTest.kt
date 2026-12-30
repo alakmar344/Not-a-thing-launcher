@@ -93,7 +93,7 @@ class V28_6AuditFixesTest {
         val src = f.readText()
         assertFalse("Must not fall back silently to London", src.contains("""geocode("London")"""))
         val tBlock = src.indexOf("hTemps += tv.roundToInt()")
-        val rBlock = src.indexOf("hRain += rArr.optInt")
+        val rBlock = src.indexOf("if (rp != null) hRain +=")
         assertTrue("Hourly rain append must stay inside valid-temperature block", tBlock > 0 && rBlock > tBlock && (rBlock - tBlock) < 160)
     }
 

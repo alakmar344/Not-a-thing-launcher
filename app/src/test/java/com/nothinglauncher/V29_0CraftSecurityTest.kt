@@ -141,12 +141,12 @@ class V29_0CraftSecurityTest {
     }
 
     @Test
-    fun qrMatrixEncoder_usesIso4ModuleQuietZoneAndCachesBitBuffer() {
+    fun qrMatrixEncoder_usesIso4ModuleQuietZoneAndZxingBackend() {
         val f = File("src/main/java/com/nothinglauncher/share/QrMatrixEncoder.kt").takeIf { it.exists() }
             ?: File("app/src/main/java/com/nothinglauncher/share/QrMatrixEncoder.kt")
         val src = f.readText()
         assertTrue("QR quiet zone must be 4 modules per ISO 18004", src.contains("val quiet = 4"))
-        assertTrue("BitBuffer must cache out.toByteArray()", src.contains("cachedBytes"))
+        assertTrue("QR encoder must delegate to ZXing", src.contains("com.google.zxing"))
         val matrix = QrMatrixEncoder.encode("NT2:hello-v29")
         assertTrue(matrix.size >= 21)
     }

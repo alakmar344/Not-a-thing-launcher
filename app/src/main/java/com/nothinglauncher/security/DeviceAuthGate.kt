@@ -5,22 +5,25 @@ import android.app.Dialog
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
-import android.hardware.biometrics.BiometricManager
-import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
 import android.util.Base64
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import com.nothinglauncher.R
 import com.nothinglauncher.drawer.VaultAuthActivity
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Shared fail-closed device/biometric authentication gate and single-use session
- * token authority for sensitive surfaces (Hidden Vault, Data Export, Data Import).
+ * Shared fail-closed device/biometric authentication gate backed by **androidx.biometric:biometric**
+ * (`1.4.0`, Apache-2.0) and single-use session token authority for sensitive surfaces
+ * (Hidden Vault, Data Export, Data Import, and V0.2 Debloat Expert unlock).
  */
 object DeviceAuthGate {
 
@@ -50,14 +53,15 @@ object DeviceAuthGate {
     private const val PENDING_AUTH_TTL_MS = 180_000L
     private const val ACTION_GRANT_TTL_MS = 120_000L
     private const val MAX_TRACKED_TOKENS = 32
+    private const val ALLOWED_AUTHENTICATORS =
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
     private val random = SecureRandom()
     private val pendingAuths = ConcurrentHashMap<String, PendingAuth>()
     private val actionGrants = ConcurrentHashMap<String, ActionGrant>()
 
-    /**
-     * Pure decision helper mapping lock state + SDK level to the authentication path.
-     */
+    /** Pure decision helper mapping lock state + SDK level to the authentication path. */
     @JvmStatic
     fun determineAuthPath(
         itemCount: Int,
@@ -95,9 +99,9 @@ object DeviceAuthGate {
     }
 
     /**
-     * Authenticates the user with BiometricPrompt (API 29+) or confirm-device-credential
-     * (API 26-28, plus fallback on OEM biometric errors).
-     * Returns a [CancellationSignal] when BiometricPrompt is active so callers can cancel on teardown.
+     * Authenticates directly with AndroidX [BiometricPrompt] when [context] is a [FragmentActivity],
+     * or via translucent [VaultAuthActivity] (also hosting AndroidX [BiometricPrompt]) for plain
+     * [Activity] / Launcher3 hosts.
      */
     fun authenticate(
         context: Context,
@@ -111,17 +115,76 @@ object DeviceAuthGate {
             onUnsecured?.invoke()
             return null
         }
-        val path = determineAuthPath(itemCount = 1, isDeviceSecure = true)
-        return when (path) {
+        return when (determineAuthPath(itemCount = 1, isDeviceSecure = true)) {
             AuthPath.DIRECT -> {
                 onUnsecured?.invoke()
                 null
             }
-            AuthPath.BIOMETRIC_PROMPT -> tryBiometricAuth(context, title, subtitle, onSuccess, onFailure)
+            AuthPath.BIOMETRIC_PROMPT -> {
+                if (context is FragmentActivity) {
+                    authenticateWithFragmentActivity(context, title, subtitle, onSuccess, onFailure)
+                } else {
+                    launchCredentialFallback(context, title, subtitle, onSuccess, onFailure)
+                    null
+                }
+            }
             AuthPath.CREDENTIAL_ACTIVITY -> {
                 launchCredentialFallback(context, title, subtitle, onSuccess, onFailure)
                 null
             }
+        }
+    }
+
+    private fun authenticateWithFragmentActivity(
+        activity: FragmentActivity,
+        title: String,
+        subtitle: String,
+        onSuccess: () -> Unit,
+        onFailure: (() -> Unit)?
+    ): CancellationSignal? {
+        val signal = CancellationSignal()
+        val appCtx = activity.applicationContext ?: activity
+        return try {
+            val prompt = BiometricPrompt(
+                activity,
+                ContextCompat.getMainExecutor(activity),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        onSuccess()
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        when (errorCode) {
+                            BiometricPrompt.ERROR_NO_BIOMETRICS,
+                            BiometricPrompt.ERROR_HW_NOT_PRESENT,
+                            BiometricPrompt.ERROR_HW_UNAVAILABLE,
+                            BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL,
+                            BiometricPrompt.ERROR_UNABLE_TO_PROCESS -> {
+                                launchCredentialFallback(activity, title, subtitle, onSuccess, onFailure)
+                            }
+                            BiometricPrompt.ERROR_USER_CANCELED,
+                            BiometricPrompt.ERROR_CANCELED -> onFailure?.invoke()
+                            else -> {
+                                val msg = errString.takeIf { it.isNotBlank() }
+                                    ?: appCtx.getString(R.string.vault_auth_required)
+                                Toast.makeText(appCtx, msg, Toast.LENGTH_SHORT).show()
+                                onFailure?.invoke()
+                            }
+                        }
+                    }
+                }
+            )
+            signal.setOnCancelListener { prompt.cancelAuthentication() }
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setSubtitle(subtitle)
+                .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
+                .build()
+            prompt.authenticate(info)
+            signal
+        } catch (_: Throwable) {
+            launchCredentialFallback(activity, title, subtitle, onSuccess, onFailure)
+            null
         }
     }
 
@@ -163,75 +226,6 @@ object DeviceAuthGate {
         return payload
     }
 
-    private fun tryBiometricAuth(
-        context: Context,
-        title: String,
-        subtitle: String,
-        onSuccess: () -> Unit,
-        onFailure: (() -> Unit)?
-    ): CancellationSignal? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            launchCredentialFallback(context, title, subtitle, onSuccess, onFailure)
-            return null
-        }
-        val appCtx = context.applicationContext ?: context
-        val signal = CancellationSignal()
-        try {
-            val builder = BiometricPrompt.Builder(context)
-                .setTitle(title)
-                .setSubtitle(subtitle)
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                builder.setAllowedAuthenticators(authenticators)
-            } else {
-                @Suppress("DEPRECATION")
-                builder.setDeviceCredentialAllowed(true)
-            }
-
-            val prompt = builder.build()
-            prompt.authenticate(
-                signal,
-                context.mainExecutor,
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(
-                        result: BiometricPrompt.AuthenticationResult?
-                    ) {
-                        onSuccess()
-                    }
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                        when (errorCode) {
-                            BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS,
-                            BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT,
-                            BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE,
-                            BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL,
-                            BiometricPrompt.BIOMETRIC_ERROR_UNABLE_TO_PROCESS -> {
-                                // Fall back cleanly to ConfirmDeviceCredential on OEM quirks
-                                launchCredentialFallback(context, title, subtitle, onSuccess, onFailure)
-                            }
-                            BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED,
-                            BiometricPrompt.BIOMETRIC_ERROR_CANCELED -> {
-                                onFailure?.invoke()
-                            }
-                            else -> {
-                                val msg = errString?.takeIf { it.isNotBlank() }
-                                    ?: appCtx.getString(R.string.vault_auth_required)
-                                Toast.makeText(appCtx, msg, Toast.LENGTH_SHORT).show()
-                                onFailure?.invoke()
-                            }
-                        }
-                    }
-                }
-            )
-            return signal
-        } catch (_: Exception) {
-            launchCredentialFallback(context, title, subtitle, onSuccess, onFailure)
-            return null
-        }
-    }
-
     internal fun launchCredentialFallback(
         context: Context,
         title: String,
@@ -264,7 +258,6 @@ object DeviceAuthGate {
         }
     }
 
-    /** Invoked by [VaultAuthActivity] when device credential verification succeeds. */
     internal fun completeAuthToken(token: String): Boolean {
         purgeExpiredPendingAuths()
         val pending = pendingAuths.remove(token) ?: return false
@@ -277,7 +270,6 @@ object DeviceAuthGate {
         }
     }
 
-    /** Invoked by [VaultAuthActivity] when authentication is canceled or fails. */
     internal fun cancelAuthToken(token: String) {
         purgeExpiredPendingAuths()
         pendingAuths.remove(token)?.onFailure?.invoke()

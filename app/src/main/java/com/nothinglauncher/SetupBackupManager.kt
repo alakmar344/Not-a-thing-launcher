@@ -494,14 +494,14 @@ object SetupBackupManager {
     internal fun inspectBackup(raw: String): BackupInspection? {
         if (raw.length > MAX_BACKUP_BYTES || !NothingPrefs.isSafeJsonDepth(raw)) return null
         return try {
-            val o = JSONObject(raw)
-            val version = o.opt("version") as? Int ?: return null
-            if (version !in 1..1000) return null
-            if (o.has("encryptedVault") && o.optJSONObject("encryptedVault") == null) return null
-            val hasEncVault = o.optJSONObject("encryptedVault") != null
-            val legacyCount = o.optJSONArray("hiddenPackages")?.length() ?: 0
+            val dto = com.nothinglauncher.core.data.NtJson.decodeFromString<com.nothinglauncher.core.data.BackupEnvelopeHeaderDto>(raw)
+            if (dto.version !in 1..1000) return null
+            val encElem = dto.encryptedVault
+            if (encElem != null && encElem !is kotlinx.serialization.json.JsonObject) return null
+            val hasEncVault = encElem is kotlinx.serialization.json.JsonObject
+            val legacyCount = dto.hiddenPackages.size
             BackupInspection(
-                schemaVersion = version,
+                schemaVersion = dto.version,
                 hasEncryptedVault = hasEncVault,
                 hasLegacyPlaintextHidden = !hasEncVault && legacyCount > 0
             )

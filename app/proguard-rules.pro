@@ -51,3 +51,29 @@
 
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
+
+# kotlinx.serialization (keeps generated $serializer companions used reflectively on backup/weather models)
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.nothinglauncher.**$$serializer { *; }
+-keepclassmembers class com.nothinglauncher.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.nothinglauncher.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# OkHttp optional platform integrations not shipped on Android
+-dontwarn okhttp3.internal.platform.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+# exp4j / Room safe annotations
+-dontwarn java.lang.management.**
