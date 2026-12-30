@@ -282,6 +282,10 @@ class NothingPrefs private constructor(context: Context) {
         }
         set(value) = putInt(K_PIP_FLAIR, value.ordinal)
 
+    var folderLayoutName: String
+        get() = getStr("folder_layout_v0", "GRID")
+        set(value) = putStr("folder_layout_v0", value)
+
     var pipStageSize: PipStageSize
         get() = PipStageSize.entries.getOrElse(getInt(K_PIP_SIZE, PipStageSize.STANDARD.ordinal)) {
             PipStageSize.STANDARD

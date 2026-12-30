@@ -59,6 +59,26 @@ class NothingApplication : LauncherApplication() {
             override fun removeVisibilityListener(listener: () -> Unit) =
                 com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(listener)
         })
+        com.nothinglauncher.feature.debloat.DeclutterBridge.register(object : com.nothinglauncher.feature.debloat.DeclutterBridge.Host {
+            override fun hiddenPackages(context: android.content.Context): Set<String> =
+                NothingPrefs.get(context).hiddenPackages
+            override fun setPackageHidden(context: android.content.Context, packageName: String, hidden: Boolean) {
+                val p = NothingPrefs.get(context)
+                p.hiddenPackages = if (hidden) p.hiddenPackages + packageName else p.hiddenPackages - packageName
+            }
+            override fun setPackagesHidden(context: android.content.Context, packageNames: Collection<String>, hidden: Boolean) {
+                val p = NothingPrefs.get(context)
+                p.hiddenPackages = if (hidden) p.hiddenPackages + packageNames else p.hiddenPackages - packageNames.toSet()
+            }
+            override fun openDeepDebloat(context: android.content.Context) {
+                val cls = runCatching { Class.forName("com.nothinglauncher.feature.debloat.DebloatActivity") }.getOrNull()
+                if (cls != null) {
+                    context.startActivity(
+                        android.content.Intent(context, cls).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+        })
         NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()

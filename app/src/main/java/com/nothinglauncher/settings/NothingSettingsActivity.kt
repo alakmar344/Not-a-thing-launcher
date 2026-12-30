@@ -256,16 +256,101 @@ class NothingSettingsActivity : AppCompatActivity() {
         if (twoColumns) {
             addStudioHeroCard(rightList)
         }
+        addSettingsSearchBar(leftList, rightList)
         buildHomeSection(leftList)
         buildMindfulSection(leftList)
         buildEssentialSection(leftList)
         buildBatterySection(secondaryCol)
         buildCapabilitiesSection(secondaryCol)
+        buildCleanAndDebloatSection(secondaryCol)
         buildCustomizeSection(secondaryCol)
         buildGesturesSection(secondaryCol)
         buildBackupSection(secondaryCol)
         buildSystemSection(secondaryCol)
+        addPixelLabFooter(secondaryCol)
         refreshAll()
+    }
+
+    private fun addSettingsSearchBar(leftList: LinearLayout, rightList: LinearLayout) {
+        val d = resources.displayMetrics.density
+        val searchBox = android.widget.EditText(this).apply {
+            hint = "Search settings…"
+            isSingleLine = true
+            textSize = 14f
+            setTextColor(getColor(R.color.text_primary))
+            setHintTextColor(getColor(R.color.text_tertiary))
+            setPadding((16 * d).toInt(), (11 * d).toInt(), (16 * d).toInt(), (11 * d).toInt())
+            background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
+                cornerRadiusPx = 16f * d,
+                darkMode = com.nothinglauncher.LiquidGlassDrawable.isNight(this@NothingSettingsActivity),
+                density = d,
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (10 * d).toInt() }
+        }
+        searchBox.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                filterSettingsColumns(s?.toString().orEmpty().trim().lowercase(), leftList, rightList, searchBox)
+            }
+        })
+        leftList.addView(searchBox, 0)
+    }
+
+    private fun filterSettingsColumns(query: String, left: LinearLayout, right: LinearLayout, searchBox: View) {
+        fun viewContainsText(v: View): Boolean {
+            if (v is TextView && v.text?.toString()?.lowercase()?.contains(query) == true) return true
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) if (viewContainsText(v.getChildAt(i))) return true
+            }
+            return false
+        }
+        for (col in listOf(left, right)) {
+            for (i in 0 until col.childCount) {
+                val child = col.getChildAt(i)
+                if (child === searchBox) continue
+                child.isVisible = query.isEmpty() || viewContainsText(child)
+            }
+        }
+    }
+
+    private fun buildCleanAndDebloatSection(col: LinearLayout) {
+        SettingsUi.section(col, "Clean & Debloat", accentColor())
+        SettingsUi.card(col).also { card ->
+            SettingsUi.actionRow(
+                card,
+                "Instant Declutter (No root)",
+                "Hide OEM/carrier clutter, duplicate utilities, unused & archived apps",
+                trailingIcon = R.drawable.ic_chevron_right
+            ) {
+                Intents.start(this, Intent(this, com.nothinglauncher.feature.debloat.DeclutterActivity::class.java))
+            }
+            SettingsUi.actionRow(
+                card,
+                "Deep Debloat (Shizuku)",
+                "Reversible --user 0 disable/restore with OEM bootloop protection",
+                trailingIcon = R.drawable.ic_chevron_right
+            ) {
+                com.nothinglauncher.feature.debloat.DeclutterBridge.openDeepDebloat(this)
+            }
+        }
+    }
+
+    private fun addPixelLabFooter(col: LinearLayout) {
+        SettingsUi.section(col, "Advanced", accentColor())
+        SettingsUi.card(col).also { card ->
+            SettingsUi.actionRow(
+                card,
+                "Pixel Lab",
+                "Frost slider, Geist/Jakarta/Grotesk fonts, HCT Hue & Intensity, Folder Architect, optional Pip",
+                trailingIcon = R.drawable.ic_chevron_right
+            ) {
+                Intents.start(this, Intent(this, PixelLabActivity::class.java))
+            }
+        }
     }
 
     private fun buildHomeSection(leftList: LinearLayout) {
