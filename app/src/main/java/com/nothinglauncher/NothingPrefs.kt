@@ -1,5 +1,8 @@
 package com.nothinglauncher
 
+import com.nothinglauncher.core.design.PipFinish
+import com.nothinglauncher.core.design.PipFlair
+
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
@@ -1168,10 +1171,6 @@ class NothingPrefs private constructor(context: Context) {
     enum class PipPresenceMode { STAGE, PILL, WIDGET_ONLY }
 
     enum class PipAnchor { DOCK_RIGHT, DOCK_CENTER, DOCK_LEFT, EDGE_PEEK_LEFT, EDGE_PEEK_RIGHT, CUSTOM }
-
-    enum class PipFinish { STEEL, OBSIDIAN, CERAMIC, COPPER, SAGE }
-
-    enum class PipFlair { BEACON, SPROUT, STAR, HALO }
 
     enum class PipStageSize(val dp: Int) { COMPACT(56), STANDARD(68), HERO(80) }
 

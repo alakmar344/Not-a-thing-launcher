@@ -1,7 +1,6 @@
 package com.nothinglauncher.core.data
 
 import android.content.Context
-import com.nothinglauncher.BuildConfig
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -11,7 +10,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Shared OkHttp 4.12 LTS client (Apache-2.0) replacing raw `HttpURLConnection` loops across the
- * launcher (Open-Meteo weather now, opt-in community debloat catalog in V0.2).
+ * launcher (Open-Meteo weather now, opt-in community debloat catalog in Phase 6).
  *
  * Security & privacy contract:
  * - HTTPS only (rejects non-HTTPS URLs before opening any socket).
@@ -22,7 +21,8 @@ import java.util.concurrent.TimeUnit
 object HttpClients {
 
     const val DEFAULT_MAX_BYTES = 1024 * 1024L // 1 MB
-    val USER_AGENT: String = "NotAThingLauncher/${BuildConfig.VERSION_NAME} (Android)"
+    @Volatile var appVersion: String = "0"
+    val USER_AGENT: String get() = "NotAThingLauncher/$appVersion (Android)"
 
     @Volatile private var shared: OkHttpClient? = null
 

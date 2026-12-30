@@ -190,7 +190,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
             val (resolvedMood, status) = resolveMoodAndStatus()
             if (prefs.showMascot) {
                 mascot.syncFromPrefs(ctx)
-                mascot.applySurfaceColors(sc)
+                mascot.applySurfaceColors(sc.textPrimary)
                 mascot.mood = resolvedMood
             }
             statusTv.text = status

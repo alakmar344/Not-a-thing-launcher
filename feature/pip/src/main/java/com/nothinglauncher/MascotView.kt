@@ -18,8 +18,11 @@ import androidx.core.content.res.use
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
-import com.nothinglauncher.perf.HomeSurfaceVisibility
-import com.nothinglauncher.perf.VisualTier
+import com.nothinglauncher.core.design.PipChirp
+import com.nothinglauncher.core.design.PipFinish
+import com.nothinglauncher.core.design.PipFlair
+import com.nothinglauncher.core.design.SurfaceRuntime
+import com.nothinglauncher.feature.pip.R
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -122,7 +125,7 @@ class MascotView @JvmOverloads constructor(
             }
         }
 
-    var finish: NothingPrefs.PipFinish = NothingPrefs.PipFinish.STEEL
+    var finish: PipFinish = PipFinish.STEEL
         set(value) {
             if (field != value) {
                 field = value
@@ -131,7 +134,7 @@ class MascotView @JvmOverloads constructor(
             }
         }
 
-    var flair: NothingPrefs.PipFlair = NothingPrefs.PipFlair.BEACON
+    var flair: PipFlair = PipFlair.BEACON
         set(value) {
             if (field != value) {
                 field = value
@@ -139,7 +142,7 @@ class MascotView @JvmOverloads constructor(
             }
         }
 
-    var accentColor: Int = AccentTheme.accentColor(context)
+    var accentColor: Int = SurfaceRuntime.accentColor(context)
         set(value) {
             if (field != value) {
                 field = value
@@ -259,7 +262,7 @@ class MascotView @JvmOverloads constructor(
         }
 
     private fun onLookTargetChanged() {
-        if (staticPreview || !running || !VisualTier.motionAllowed(context) || isInEditMode) {
+        if (staticPreview || !running || !SurfaceRuntime.isMotionAllowed(context) || isInEditMode) {
             renderLookX = (lookX + idleGlanceX).coerceIn(-1f, 1f)
             renderLookY = (lookY + idleGlanceY).coerceIn(-1f, 1f)
             invalidate()
@@ -386,7 +389,7 @@ class MascotView @JvmOverloads constructor(
     private var lastShadeW = -1
     private var lastShadeH = -1
     private var lastNight = false
-    private var lastFinish = NothingPrefs.PipFinish.STEEL
+    private var lastFinish = PipFinish.STEEL
     private var lastHaloR = -1f
     private var lastHaloColor = 0
     private var lastCheekR = -1f
@@ -569,7 +572,7 @@ class MascotView @JvmOverloads constructor(
 
             // Re-check visibility/alpha inside the runnable so occluded or faded hosts drop straight to 0 fps.
             val parentAlpha = (parent as? View)?.alpha ?: 1f
-            if (!HomeSurfaceVisibility.isActive(this@MascotView) || alpha <= 0.01f || parentAlpha <= 0.01f) {
+            if (!SurfaceRuntime.isSurfaceActive(this@MascotView) || alpha <= 0.01f || parentAlpha <= 0.01f) {
                 running = false
                 blinking = false
                 blinkFactor = 0f
@@ -671,7 +674,7 @@ class MascotView @JvmOverloads constructor(
         if (contentDescription.isNullOrBlank()) {
             contentDescription = context.getString(R.string.nt_mascot_name)
         }
-        circleShape = NothingPrefs.get(context).iconShape == NothingPrefs.IconShape.CIRCLE
+        circleShape = SurfaceRuntime.isCircleShape(context)
     }
 
     private fun handlePrimaryTap() {
@@ -819,19 +822,19 @@ class MascotView @JvmOverloads constructor(
         return super.onHoverEvent(event)
     }
 
-    fun applySurfaceColors(sc: AccentTheme.SurfaceColors) {
-        val darkText = Color.luminance(sc.textPrimary) > 0.5f
+    fun applySurfaceColors(textPrimary: Int) {
+        val darkText = Color.luminance(textPrimary) > 0.5f
         surfaceTone = if (darkText) SurfaceTone.DARK else SurfaceTone.LIGHT
         invalidate()
     }
 
     fun syncFromPrefs(context: Context = this.context) {
-        val prefs = NothingPrefs.get(context)
-        accentColor = AccentTheme.accentColor(context)
-        circleShape = prefs.iconShape == NothingPrefs.IconShape.CIRCLE
-        finish = prefs.pipFinish
-        flair = prefs.pipFlair
-        ambientIdleEnabled = prefs.pipAmbientEnabled
+        val cfg = SurfaceRuntime.readPipConfig(context)
+        accentColor = cfg.accentColor
+        circleShape = cfg.circleShape
+        finish = cfg.finish
+        flair = cfg.flair
+        ambientIdleEnabled = cfg.ambientIdleEnabled
     }
 
     fun wakeFromDoze() {
@@ -863,7 +866,7 @@ class MascotView @JvmOverloads constructor(
     /** Continuously leans chassis + whips antenna during workspace swipes or drawer flings. */
     fun applyWindMomentum(dxVelocityNorm: Float, dyVelocityNorm: Float = 0f) {
         wakeFromDoze()
-        if (staticPreview || !VisualTier.motionAllowed(context)) return
+        if (staticPreview || !SurfaceRuntime.isMotionAllowed(context)) return
         val lean = (dxVelocityNorm * 11f).coerceIn(-14f, 14f)
         windLeanDeg = lean
         if (abs(dxVelocityNorm) > 0.05f || abs(dyVelocityNorm) > 0.05f) {
@@ -919,7 +922,7 @@ class MascotView @JvmOverloads constructor(
             else -> Unit
         }
         onMascotReaction?.invoke(reaction)
-        if (!staticPreview && VisualTier.motionAllowed(context) && isAttachedToWindow) {
+        if (!staticPreview && SurfaceRuntime.isMotionAllowed(context) && isAttachedToWindow) {
             lastFrameMs = SystemClock.uptimeMillis()
             removeCallbacks(frameRunnable)
             post(frameRunnable)
@@ -950,8 +953,8 @@ class MascotView @JvmOverloads constructor(
 
     fun reactTap() {
         if (canEmitCue()) {
-            Tactile.tick(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.HAPPY)
+            SurfaceRuntime.tick(this)
+            SurfaceRuntime.playChirp(context, PipChirp.HAPPY)
         }
         triggerReaction(Reaction.TAP_HAPPY)
         playBounce(startVal = 1f, startVel = -3.6f, wobbleTarget = 4.5f)
@@ -960,23 +963,23 @@ class MascotView @JvmOverloads constructor(
 
     fun reactDoubleTap() {
         if (canEmitCue()) {
-            Tactile.confirm(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.LOVE)
+            SurfaceRuntime.confirm(this)
+            SurfaceRuntime.playChirp(context, PipChirp.LOVE)
         }
         triggerReaction(Reaction.DOUBLE_TAP_LOVE)
         playBounce(startVal = 1.25f, startVel = -4.2f, wobbleTarget = -5f)
     }
 
     fun reactLongPress() {
-        if (canEmitCue()) Tactile.confirm(this)
+        if (canEmitCue()) SurfaceRuntime.confirm(this)
         triggerReaction(Reaction.SMART_AHA)
         playBounce(startVal = 0.8f, startVel = -2.6f, wobbleTarget = 0f)
     }
 
     fun reactPet() {
         if (canEmitCue()) {
-            Tactile.tick(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.LOVE)
+            SurfaceRuntime.tick(this)
+            SurfaceRuntime.playChirp(context, PipChirp.LOVE)
         }
         triggerReaction(Reaction.PET_BLISS)
         playBounce(startVal = 0.55f, startVel = -1.6f, wobbleTarget = 3.5f)
@@ -984,8 +987,8 @@ class MascotView @JvmOverloads constructor(
 
     fun reactAntennaPoke() {
         if (canEmitCue()) {
-            Tactile.confirm(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.PING)
+            SurfaceRuntime.confirm(this)
+            SurfaceRuntime.playChirp(context, PipChirp.PING)
         }
         antennaLagVel += 64f
         triggerReaction(Reaction.FLASH_BEACON)
@@ -994,11 +997,11 @@ class MascotView @JvmOverloads constructor(
 
     fun reactFlip() {
         if (canEmitCue()) {
-            Tactile.confirm(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
+            SurfaceRuntime.confirm(this)
+            SurfaceRuntime.playChirp(context, PipChirp.CELEBRATE)
         }
         triggerReaction(Reaction.CELEBRATE, 1400L)
-        if (!staticPreview && VisualTier.motionAllowed(context) && isAttachedToWindow) {
+        if (!staticPreview && SurfaceRuntime.isMotionAllowed(context) && isAttachedToWindow) {
             val anim = flipSpring ?: SpringAnimation(this, SpinProp, 0f).apply {
                 spring = SpringForce(0f).apply {
                     stiffness = 220f
@@ -1016,8 +1019,8 @@ class MascotView @JvmOverloads constructor(
 
     fun reactDance() {
         if (canEmitCue()) {
-            Tactile.confirm(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
+            SurfaceRuntime.confirm(this)
+            SurfaceRuntime.playChirp(context, PipChirp.CELEBRATE)
         }
         spawnParticle(PK_NOTE, -0.28f, -0.45f, -0.12f, -0.52f, 1.05f, accentColor)
         spawnParticle(PK_NOTE, 0.30f, -0.42f, 0.14f, -0.58f, 1.05f, 0xFFF6F4EC.toInt())
@@ -1027,7 +1030,7 @@ class MascotView @JvmOverloads constructor(
 
     fun reactScroll(dx: Float, dy: Float, fast: Boolean = false) {
         wakeFromDoze()
-        if (staticPreview || !VisualTier.motionAllowed(context)) return
+        if (staticPreview || !SurfaceRuntime.isMotionAllowed(context)) return
         if (abs(dx) > 0.01f) {
             lookX = (dx / 32f).coerceIn(-0.9f, 0.9f)
             scrollCuriousTilt = (dx / 24f).coerceIn(-1f, 1f) * 6f
@@ -1084,8 +1087,8 @@ class MascotView @JvmOverloads constructor(
 
     fun reactCelebrate() {
         if (interactive) {
-            Tactile.confirm(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.CELEBRATE)
+            SurfaceRuntime.confirm(this)
+            SurfaceRuntime.playChirp(context, PipChirp.CELEBRATE)
         }
         triggerReaction(Reaction.CELEBRATE)
         playBounce(startVal = 1.3f, startVel = -4.5f, wobbleTarget = -6f)
@@ -1102,15 +1105,15 @@ class MascotView @JvmOverloads constructor(
     }
 
     fun reactBeaconFlare() {
-        if (interactive) PipChirpEngine.play(context, PipChirpEngine.Chirp.PING)
+        if (interactive) SurfaceRuntime.playChirp(context, PipChirp.PING)
         triggerReaction(Reaction.FLASH_BEACON)
         playBounce(startVal = 0.45f, startVel = -1.8f, wobbleTarget = 0f)
     }
 
     fun reactDizzy(impulseDeg: Float = 16f) {
         if (interactive) {
-            Tactile.tick(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.DIZZY)
+            SurfaceRuntime.tick(this)
+            SurfaceRuntime.playChirp(context, PipChirp.DIZZY)
         }
         triggerReaction(Reaction.FLING_DIZZY)
         playBounce(startVal = 0.85f, startVel = -3.0f, wobbleTarget = impulseDeg)
@@ -1118,8 +1121,8 @@ class MascotView @JvmOverloads constructor(
 
     fun reactStartled() {
         if (interactive) {
-            Tactile.tick(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.STARTLED)
+            SurfaceRuntime.tick(this)
+            SurfaceRuntime.playChirp(context, PipChirp.STARTLED)
         }
         triggerReaction(Reaction.STARTLED)
         playBounce(startVal = 1.15f, startVel = -4.2f, wobbleTarget = -7f)
@@ -1127,8 +1130,8 @@ class MascotView @JvmOverloads constructor(
 
     fun reactGreetWave() {
         if (interactive) {
-            Tactile.tick(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.HAPPY)
+            SurfaceRuntime.tick(this)
+            SurfaceRuntime.playChirp(context, PipChirp.HAPPY)
         }
         triggerReaction(Reaction.GREET_WAVE)
         playBounce(startVal = 0.9f, startVel = -3.4f, wobbleTarget = 4f)
@@ -1137,7 +1140,7 @@ class MascotView @JvmOverloads constructor(
 
     fun reactHelping() {
         if (interactive) {
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.PING)
+            SurfaceRuntime.playChirp(context, PipChirp.PING)
         }
         triggerReaction(Reaction.HELPING_PULSE)
         playBounce(startVal = 0.6f, startVel = -2.2f, wobbleTarget = -2.5f)
@@ -1145,15 +1148,15 @@ class MascotView @JvmOverloads constructor(
 
     fun reactCheekBlush() {
         if (interactive) {
-            Tactile.tick(this)
-            PipChirpEngine.play(context, PipChirpEngine.Chirp.LOVE)
+            SurfaceRuntime.tick(this)
+            SurfaceRuntime.playChirp(context, PipChirp.LOVE)
         }
         triggerReaction(Reaction.CHEEK_BLUSH)
         playBounce(startVal = 0.7f, startVel = -2.4f, wobbleTarget = 4f)
     }
 
     private fun triggerBlink() {
-        if (!staticPreview && VisualTier.motionAllowed(context) && isAttachedToWindow) {
+        if (!staticPreview && SurfaceRuntime.isMotionAllowed(context) && isAttachedToWindow) {
             blinking = true
             blinkProgress = 0f
             doubleBlinkPending = false
@@ -1161,7 +1164,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     private fun playBounce(startVal: Float, startVel: Float, wobbleTarget: Float) {
-        if (staticPreview || !VisualTier.motionAllowed(context) || !isAttachedToWindow) {
+        if (staticPreview || !SurfaceRuntime.isMotionAllowed(context) || !isAttachedToWindow) {
             invalidate()
             return
         }
@@ -1196,7 +1199,7 @@ class MascotView @JvmOverloads constructor(
     private fun resolveDarkSurface(): Boolean = when (surfaceTone) {
         SurfaceTone.DARK -> true
         SurfaceTone.LIGHT -> false
-        SurfaceTone.AUTO -> LiquidGlassDrawable.isNight(context)
+        SurfaceTone.AUTO -> SurfaceRuntime.isNight(context)
     }
 
     private fun resolveEffectiveMood(): Mood {
@@ -1270,7 +1273,7 @@ class MascotView @JvmOverloads constructor(
     }
 
     private fun spawnAmbientLoopParticles(em: Mood, dt: Float) {
-        if (staticPreview || !ambientIdleEnabled || VisualTier.current(context) == VisualTier.Tier.LITE) return
+        if (staticPreview || !ambientIdleEnabled || SurfaceRuntime.isLiteTier(context)) return
         ambientParticleTimer += dt
         val interval = when (em) {
             Mood.JAMMING -> 0.85f
@@ -1411,7 +1414,7 @@ class MascotView @JvmOverloads constructor(
     private fun needsGentleIdleLoop(): Boolean = false
 
     private fun needsContinuousLoop(): Boolean {
-        if (!ambientIdleEnabled || NothingPrefs.get(context).ultraEcoMode) return false
+        if (!ambientIdleEnabled || SurfaceRuntime.isUltraEco(context)) return false
         val em = resolveEffectiveMood()
         // Only genuinely active motion moods animate continuously; resting, focus, charging, and doze stay at 0 fps.
         return em == Mood.JAMMING || em == Mood.DIZZY || em == Mood.EXCITED
@@ -1419,7 +1422,7 @@ class MascotView @JvmOverloads constructor(
 
     private fun scheduleNextBlink() {
         removeCallbacks(blinkTriggerRunnable)
-        if (!running || !ambientIdleEnabled || NothingPrefs.get(context).ultraEcoMode) return
+        if (!running || !ambientIdleEnabled || SurfaceRuntime.isUltraEco(context)) return
         val em = resolveEffectiveMood()
         if (isIdleBlinkMood(em)) {
             postDelayed(blinkTriggerRunnable, IDLE_BLINK_INTERVAL_MS)
@@ -1427,9 +1430,9 @@ class MascotView @JvmOverloads constructor(
     }
 
     private fun updateAnimationLoop() {
-        val tierOk = VisualTier.current(context) != VisualTier.Tier.LITE
-        val motionOk = !staticPreview && !isInEditMode && VisualTier.motionAllowed(context) && tierOk
-        val shouldRun = motionOk && alpha > 0.01f && HomeSurfaceVisibility.isActive(this)
+        val tierOk = !SurfaceRuntime.isLiteTier(context)
+        val motionOk = !staticPreview && !isInEditMode && SurfaceRuntime.isMotionAllowed(context) && tierOk
+        val shouldRun = motionOk && alpha > 0.01f && SurfaceRuntime.isSurfaceActive(this)
         if (shouldRun == running) return
         running = shouldRun
         removeCallbacks(frameRunnable)
@@ -1457,13 +1460,13 @@ class MascotView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        HomeSurfaceVisibility.addListener(visibilityListener)
+        SurfaceRuntime.addVisibilityListener(visibilityListener)
         syncFromPrefs()
         updateAnimationLoop()
     }
 
     override fun onDetachedFromWindow() {
-        HomeSurfaceVisibility.removeListener(visibilityListener)
+        SurfaceRuntime.removeVisibilityListener(visibilityListener)
         removeCallbacks(longPressRunnable)
         running = false
         blinking = false
@@ -1563,7 +1566,7 @@ class MascotView @JvmOverloads constructor(
             Shader.TileMode.CLAMP
         )
 
-        val lightChassis = finish == NothingPrefs.PipFinish.CERAMIC
+        val lightChassis = finish == PipFinish.CERAMIC
         sheenPaint.shader = LinearGradient(
             0f, -halfH, 0f, 0f,
             if (lightChassis) 0x45FFFFFF else if (isDark) 0x2CFFFFFF else 0x36FFFFFF,
@@ -1871,7 +1874,7 @@ class MascotView @JvmOverloads constructor(
         val beaconR = (size * 0.062f).coerceAtLeast(2.0f * density)
         val haloR = beaconR * (1.85f + 0.55f * effectiveFlare)
         when (flair) {
-            NothingPrefs.PipFlair.SPROUT -> {
+            PipFlair.SPROUT -> {
                 val leafLen = beaconR * 2.15f
                 val leafW = beaconR * 1.05f
                 val sway = sin(animPhase * 1.2f) * 0.16f
@@ -1896,7 +1899,7 @@ class MascotView @JvmOverloads constructor(
                 beaconPaint.alpha = if (em == Mood.SLEEPY) 140 else 230
                 canvas.drawCircle(beaconX, beaconY, beaconR * 0.52f, beaconPaint)
             }
-            NothingPrefs.PipFlair.STAR -> {
+            PipFlair.STAR -> {
                 if (em != Mood.SLEEPY) {
                     ensureHaloShader(haloR * 1.1f)
                     val hSave = canvas.save()
@@ -1914,7 +1917,7 @@ class MascotView @JvmOverloads constructor(
                     canvas.drawCircle(beaconX, beaconY, beaconR * 0.38f, beaconSpecPaint)
                 }
             }
-            NothingPrefs.PipFlair.HALO -> {
+            PipFlair.HALO -> {
                 if (em != Mood.SLEEPY) {
                     ensureHaloShader(haloR)
                     val hSave = canvas.save()
@@ -1934,7 +1937,7 @@ class MascotView @JvmOverloads constructor(
                 canvas.drawOval(earRect, haloRingPaint)
                 canvas.restoreToCount(ringSave)
             }
-            NothingPrefs.PipFlair.BEACON -> {
+            PipFlair.BEACON -> {
                 if (em != Mood.SLEEPY) {
                     ensureHaloShader(haloR)
                     val hSave = canvas.save()
@@ -2366,27 +2369,27 @@ class MascotView @JvmOverloads constructor(
 
     @androidx.annotation.VisibleForTesting
     internal fun chassisColorsForTone(isDark: Boolean): IntArray = when (finish) {
-        NothingPrefs.PipFinish.STEEL -> if (isDark) {
+        PipFinish.STEEL -> if (isDark) {
             intArrayOf(0xFFA2C2D6.toInt(), 0xFF7496AC.toInt(), 0xFF4F6F84.toInt())
         } else {
             intArrayOf(0xFF7EA1B8.toInt(), 0xFF5A7E96.toInt(), 0xFF3C5C72.toInt())
         }
-        NothingPrefs.PipFinish.OBSIDIAN -> if (isDark) {
+        PipFinish.OBSIDIAN -> if (isDark) {
             intArrayOf(0xFF565E6D.toInt(), 0xFF393F4B.toInt(), 0xFF222730.toInt())
         } else {
             intArrayOf(0xFF454C59.toInt(), 0xFF2E343F.toInt(), 0xFF1C2028.toInt())
         }
-        NothingPrefs.PipFinish.CERAMIC -> if (isDark) {
+        PipFinish.CERAMIC -> if (isDark) {
             intArrayOf(0xFFF4F1E9.toInt(), 0xFFDCD6CA.toInt(), 0xFFB8B1A3.toInt())
         } else {
             intArrayOf(0xFFEBE7DC.toInt(), 0xFFD0C9BC.toInt(), 0xFFA9A294.toInt())
         }
-        NothingPrefs.PipFinish.COPPER -> if (isDark) {
+        PipFinish.COPPER -> if (isDark) {
             intArrayOf(0xFFD2A174.toInt(), 0xFFA26E45.toInt(), 0xFF6E472A.toInt())
         } else {
             intArrayOf(0xFFBA8456.toInt(), 0xFF8C5B35.toInt(), 0xFF5D3B20.toInt())
         }
-        NothingPrefs.PipFinish.SAGE -> if (isDark) {
+        PipFinish.SAGE -> if (isDark) {
             intArrayOf(0xFF9EC0B1.toInt(), 0xFF6D9283.toInt(), 0xFF45665A.toInt())
         } else {
             intArrayOf(0xFF7CA192.toInt(), 0xFF557A6B.toInt(), 0xFF365549.toInt())

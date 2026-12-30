@@ -47,8 +47,8 @@ object SetupCodec {
         val explicitSurfaces: Map<String, AccentTheme.WidgetSurface>,
         val iconShape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE,
         val showMascot: Boolean = true,
-        val pipFinish: NothingPrefs.PipFinish = NothingPrefs.PipFinish.STEEL,
-        val pipFlair: NothingPrefs.PipFlair = NothingPrefs.PipFlair.BEACON,
+        val pipFinish: com.nothinglauncher.core.design.PipFinish = com.nothinglauncher.core.design.PipFinish.STEEL,
+        val pipFlair: com.nothinglauncher.core.design.PipFlair = com.nothinglauncher.core.design.PipFlair.BEACON,
         val pipStageSize: NothingPrefs.PipStageSize = NothingPrefs.PipStageSize.STANDARD
     ) {
         fun recipeSummary(context: Context): String {
@@ -261,11 +261,11 @@ object SetupCodec {
                     if (key != null && surf != null) surfaces[key] = surf
                 }
                 val pipLookByte = if (inp.available() > 0) inp.readUnsignedByte() else 0
-                val pipFinish = NothingPrefs.PipFinish.entries.getOrElse(pipLookByte and 0x07) {
-                    NothingPrefs.PipFinish.STEEL
+                val pipFinish = com.nothinglauncher.core.design.PipFinish.entries.getOrElse(pipLookByte and 0x07) {
+                    com.nothinglauncher.core.design.PipFinish.STEEL
                 }
-                val pipFlair = NothingPrefs.PipFlair.entries.getOrElse((pipLookByte ushr 3) and 0x03) {
-                    NothingPrefs.PipFlair.BEACON
+                val pipFlair = com.nothinglauncher.core.design.PipFlair.entries.getOrElse((pipLookByte ushr 3) and 0x03) {
+                    com.nothinglauncher.core.design.PipFlair.BEACON
                 }
                 val pipStageSize = NothingPrefs.PipStageSize.entries.getOrElse((pipLookByte ushr 5) and 0x03) {
                     NothingPrefs.PipStageSize.STANDARD

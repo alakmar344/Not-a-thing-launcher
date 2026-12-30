@@ -61,8 +61,8 @@ class V24AestheticPipAndLogTest {
         prefs.essentialNote = ""
         prefs.pipName = "Pip"
         prefs.pipPinnedMood = ""
-        prefs.pipFinish = NothingPrefs.PipFinish.STEEL
-        prefs.pipFlair = NothingPrefs.PipFlair.BEACON
+        prefs.pipFinish = com.nothinglauncher.core.design.PipFinish.STEEL
+        prefs.pipFlair = com.nothinglauncher.core.design.PipFlair.BEACON
         prefs.pipStageSize = NothingPrefs.PipStageSize.STANDARD
         prefs.pipTapAction = NothingPrefs.PipTapAction.WHISPER
         FocusSoundEngine.stop()
@@ -79,8 +79,8 @@ class V24AestheticPipAndLogTest {
         prefs.essentialNote = ""
         prefs.pipName = "Pip"
         prefs.pipPinnedMood = ""
-        prefs.pipFinish = NothingPrefs.PipFinish.STEEL
-        prefs.pipFlair = NothingPrefs.PipFlair.BEACON
+        prefs.pipFinish = com.nothinglauncher.core.design.PipFinish.STEEL
+        prefs.pipFlair = com.nothinglauncher.core.design.PipFlair.BEACON
         prefs.pipStageSize = NothingPrefs.PipStageSize.STANDARD
         prefs.pipTapAction = NothingPrefs.PipTapAction.WHISPER
         IconFactory.clearCache()
@@ -180,8 +180,8 @@ class V24AestheticPipAndLogTest {
         controller.pause().stop().destroy()
 
         // Verify SetupCodec & JSON backup preserve Pip customizations and multi-day habit dates
-        prefs.pipFinish = NothingPrefs.PipFinish.SAGE
-        prefs.pipFlair = NothingPrefs.PipFlair.SPROUT
+        prefs.pipFinish = com.nothinglauncher.core.design.PipFinish.SAGE
+        prefs.pipFlair = com.nothinglauncher.core.design.PipFlair.SPROUT
         prefs.pipStageSize = NothingPrefs.PipStageSize.HERO
         prefs.pipTapAction = NothingPrefs.PipTapAction.CHECKLIST
         val day1 = HabitMatrixWidget.todayKey()
@@ -191,16 +191,16 @@ class V24AestheticPipAndLogTest {
         val setupCode = SetupCodec.encode(context)
         val decoded = SetupCodec.decode(setupCode)
         assertNotNull(decoded)
-        assertEquals(NothingPrefs.PipFinish.SAGE, decoded!!.pipFinish)
-        assertEquals(NothingPrefs.PipFlair.SPROUT, decoded.pipFlair)
+        assertEquals(com.nothinglauncher.core.design.PipFinish.SAGE, decoded!!.pipFinish)
+        assertEquals(com.nothinglauncher.core.design.PipFlair.SPROUT, decoded.pipFlair)
         assertEquals(NothingPrefs.PipStageSize.HERO, decoded.pipStageSize)
 
         val json = prefs.exportToJson()
-        prefs.pipFinish = NothingPrefs.PipFinish.STEEL
+        prefs.pipFinish = com.nothinglauncher.core.design.PipFinish.STEEL
         prefs.pipTapAction = NothingPrefs.PipTapAction.WHISPER
         prefs.habitDates = emptySet()
         assertTrue(prefs.importFromJson(json))
-        assertEquals(NothingPrefs.PipFinish.SAGE, prefs.pipFinish)
+        assertEquals(com.nothinglauncher.core.design.PipFinish.SAGE, prefs.pipFinish)
         assertEquals(NothingPrefs.PipTapAction.CHECKLIST, prefs.pipTapAction)
         assertTrue(day1 in prefs.habitDates && day2 in prefs.habitDates)
     }

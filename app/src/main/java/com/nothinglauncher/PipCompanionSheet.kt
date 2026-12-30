@@ -258,11 +258,11 @@ object PipCompanionSheet {
             // Finishes
             finishRow.removeAllViews()
             val finishes = listOf(
-                NothingPrefs.PipFinish.STEEL to R.string.nt_pip_finish_steel,
-                NothingPrefs.PipFinish.CERAMIC to R.string.nt_pip_finish_ceramic,
-                NothingPrefs.PipFinish.SAGE to R.string.nt_pip_finish_sage,
-                NothingPrefs.PipFinish.COPPER to R.string.nt_pip_finish_copper,
-                NothingPrefs.PipFinish.OBSIDIAN to R.string.nt_pip_finish_obsidian
+                com.nothinglauncher.core.design.PipFinish.STEEL to R.string.nt_pip_finish_steel,
+                com.nothinglauncher.core.design.PipFinish.CERAMIC to R.string.nt_pip_finish_ceramic,
+                com.nothinglauncher.core.design.PipFinish.SAGE to R.string.nt_pip_finish_sage,
+                com.nothinglauncher.core.design.PipFinish.COPPER to R.string.nt_pip_finish_copper,
+                com.nothinglauncher.core.design.PipFinish.OBSIDIAN to R.string.nt_pip_finish_obsidian
             )
             finishes.forEachIndexed { idx, (fin, labelRes) ->
                 val active = prefs.pipFinish == fin
@@ -290,10 +290,10 @@ object PipCompanionSheet {
             // Flairs + Sizes combined cleanly on flairRow
             flairRow.removeAllViews()
             val flairs = listOf(
-                NothingPrefs.PipFlair.SPROUT to R.string.nt_pip_flair_sprout,
-                NothingPrefs.PipFlair.STAR to R.string.nt_pip_flair_star,
-                NothingPrefs.PipFlair.HALO to R.string.nt_pip_flair_halo,
-                NothingPrefs.PipFlair.BEACON to R.string.nt_pip_flair_beacon
+                com.nothinglauncher.core.design.PipFlair.SPROUT to R.string.nt_pip_flair_sprout,
+                com.nothinglauncher.core.design.PipFlair.STAR to R.string.nt_pip_flair_star,
+                com.nothinglauncher.core.design.PipFlair.HALO to R.string.nt_pip_flair_halo,
+                com.nothinglauncher.core.design.PipFlair.BEACON to R.string.nt_pip_flair_beacon
             )
             flairs.forEachIndexed { idx, (flair, labelRes) ->
                 val active = prefs.pipFlair == flair

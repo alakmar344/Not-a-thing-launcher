@@ -113,7 +113,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
                 m.isVisible = show
                 if (show) {
                     m.syncFromPrefs(ctx)
-                    m.applySurfaceColors(sc)
+                    m.applySurfaceColors(sc.textPrimary)
                     m.mood = when {
                         prefs.focusMode -> MascotView.Mood.FOCUS
                         h >= 22 || h < 6 -> MascotView.Mood.SLEEPY

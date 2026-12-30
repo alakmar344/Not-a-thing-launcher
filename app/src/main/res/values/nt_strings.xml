@@ -460,7 +460,6 @@
     <string name="clock_mode_matrix">Matrix</string>
 
     <!-- Pip Mascot & Companion Widget -->
-    <string name="nt_mascot_name">Pip</string>
     <string name="nt_setting_show_mascot">Mascot companion</string>
     <string name="nt_setting_show_mascot_sub">Show Pip across home, drawer &amp; sheets</string>
     <string name="element_companion">Pip Companion</string>
