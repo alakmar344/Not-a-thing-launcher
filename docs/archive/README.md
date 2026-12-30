@@ -63,3 +63,4 @@ and [`../FEATURES.md`](../FEATURES.md) instead.
 | `CONTRIBUTING.v29_0.md` | Contributing guide snapshot prior to v29.0 docs refresh |
 | `ROADMAP.v29_0.md` | Roadmap snapshot prior to v29.0 docs refresh |
 | `site-v29_0/` | Previous product website (`index.html`, `styles.css`, `app.js`) prior to the full redesign |
+| `v29.1/` | Complete snapshot of `README.md`, `docs/*.md`, and product website (`index.html`, `styles.css`, `app.js`, `site-assets/`) prior to the V0 clean-slate reboot |
