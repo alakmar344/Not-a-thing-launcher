@@ -772,7 +772,8 @@ class NothingLauncher : Launcher() {
                 NothingShortcuts.TOGGLE_MINDFUL,
                 NothingShortcuts.CHANGE_ICON,
                 NothingShortcuts.RENAME_APP,
-                NothingShortcuts.HIDE_IN_VAULT
+                NothingShortcuts.HIDE_IN_VAULT,
+                NothingShortcuts.QUICK_DECLUTTER
             )
         )
     }

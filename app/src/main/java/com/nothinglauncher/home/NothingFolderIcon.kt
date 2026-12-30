@@ -99,6 +99,22 @@ class NothingFolderIcon @JvmOverloads constructor(
             tmpBounds.set(left, top, left + scaledSize, top + scaledSize)
             glass?.bounds = tmpBounds
             glass?.draw(canvas)
+
+            val layout = FolderArchitect.Layout.fromName(NothingPrefs.get(ctx).folderLayoutName)
+            if (layout != FolderArchitect.Layout.GRID) {
+                val dotPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (night) 0x30FFFFFF else 0x22141517
+                }
+                val rDot = (scaledSize * 0.032f).coerceAtLeast(1.5f)
+                FolderArchitect.computeSlots(layout, 4).forEach { slot ->
+                    canvas.drawCircle(
+                        left + slot.cx * scaledSize,
+                        top + slot.cy * scaledSize,
+                        rDot,
+                        dotPaint
+                    )
+                }
+            }
         }
 
         override fun drawBackgroundStroke(canvas: Canvas) {

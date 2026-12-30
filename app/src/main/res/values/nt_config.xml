@@ -23,6 +23,9 @@
         <item>com.nothinglauncher.widgets.YearDotsWidget</item>
         <item>com.nothinglauncher.widgets.CompanionWidget</item>
         <item>com.nothinglauncher.widgets.IntentionWidget</item>
+        <item>com.nothinglauncher.widgets.AwayTimeWidget</item>
+        <item>com.nothinglauncher.widgets.CollectorWidget</item>
+        <item>com.nothinglauncher.widgets.QuickTile1x1Widget</item>
     </string-array>
 
     <!-- Hide the setup studio launcher icon inside our own drawer (visible in external launchers). -->

@@ -62,6 +62,33 @@ object NothingShortcuts {
             ChangeIconShortcut(launcher, itemInfo, originalView, component)
         }
 
+    val QUICK_DECLUTTER: SystemShortcut.Factory<NothingLauncher> =
+        SystemShortcut.Factory { launcher, itemInfo, originalView ->
+            val component = itemInfo.targetComponent ?: return@Factory null
+            if (component.packageName == launcher.packageName || component.packageName.isBlank()) return@Factory null
+            if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) return@Factory null
+            QuickDeclutterShortcut(launcher, itemInfo, originalView)
+        }
+
+    private class QuickDeclutterShortcut(
+        launcher: NothingLauncher,
+        itemInfo: ItemInfo,
+        originalView: View,
+    ) : SystemShortcut<NothingLauncher>(
+        R.drawable.ic_tune,
+        R.string.nt_shortcut_declutter,
+        launcher,
+        itemInfo,
+        originalView
+    ) {
+        override fun onClick(view: View) {
+            dismissTaskMenuView()
+            mTarget.startActivity(
+                android.content.Intent(mTarget, com.nothinglauncher.feature.debloat.DeclutterActivity::class.java)
+            )
+        }
+    }
+
     private class ToggleMindfulShortcut(
         launcher: NothingLauncher,
         itemInfo: ItemInfo,

@@ -1,0 +1,130 @@
+package com.nothinglauncher.widgets
+
+import android.appwidget.AppWidgetHostView
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.R
+import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.feature.space.AwayTimeTracker
+import java.util.concurrent.TimeUnit
+
+/**
+ * 18th home element (index 17 — append-only): Nothing OS 5 **Away Time** widget.
+ * Shows today's screen-free duration, longest break, and 7-day trend dots from `UsageEvents`.
+ */
+class AwayTimeWidget(context: Context) : NothingWidget(context) {
+    override val labelRes = R.string.nt_element_away_time
+    override val descriptionRes = R.string.nt_element_away_time_sub
+    override val spanX = 2
+    override val spanY = 1
+    override val minSpanX = 2
+    override val minSpanY = 1
+
+    override fun createView(host: AppWidgetHostView): View {
+        val ctx = host.context
+        val d = ctx.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val eyebrow = TextView(ctx).apply {
+            text = "AWAY TIME"
+            textSize = 10f
+            letterSpacing = 0.08f
+            FontHelper.applySelected(this)
+        }
+        val valueTv = TextView(ctx).apply {
+            text = "—"
+            textSize = 24f
+            FontHelper.applySelected(this)
+        }
+        val subTv = TextView(ctx).apply {
+            text = "Tap for Usage Access"
+            textSize = 11.5f
+            FontHelper.applySelected(this)
+        }
+        val dotsRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, 0)
+        }
+        root.addView(eyebrow)
+        root.addView(valueTv)
+        root.addView(subTv)
+        root.addView(dotsRow)
+
+        fun bind() {
+            AccentTheme.applyWidgetSurface(root, ctx, "away_time", defaultLight = false)
+            val sc = AccentTheme.surfaceColors(ctx, "away_time", defaultLight = false)
+            val accent = AccentTheme.accentColorFor(ctx, sc)
+            eyebrow.setTextColor(sc.textSecondary)
+            valueTv.setTextColor(sc.textPrimary)
+            subTv.setTextColor(sc.textSecondary)
+
+            val days = AwayTimeTracker.loadLast7Days(ctx)
+            dotsRow.removeAllViews()
+            if (days.isEmpty()) {
+                valueTv.text = "0m"
+                subTv.text = "Enable Usage Access"
+                return
+            }
+            val today = days.last()
+            val mins = TimeUnit.MILLISECONDS.toMinutes(today.totalAwayMs)
+            val longestMins = TimeUnit.MILLISECONDS.toMinutes(today.longestBreakMs)
+            valueTv.text = if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m"
+            subTv.text = if (today.breakCount > 0) "Longest ${longestMins}m · ${today.breakCount} breaks" else "No breaks logged yet"
+
+            val maxMs = days.maxOf { it.totalAwayMs }.coerceAtLeast(1L)
+            days.forEachIndexed { idx, day ->
+                val ratio = (day.totalAwayMs.toFloat() / maxMs).coerceIn(0.15f, 1f)
+                val isToday = idx == days.lastIndex
+                val dotColor = if (isToday) accent else (if (day.totalAwayMs > 0L) sc.onDot else sc.offDot)
+                val dot = View(ctx).apply {
+                    alpha = if (isToday) 1f else 0.4f + ratio * 0.5f
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(dotColor)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
+                        if (idx > 0) marginStart = dp(5)
+                    }
+                }
+                dotsRow.addView(dot)
+            }
+        }
+
+        root.setOnClickListener {
+            runCatching {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+
+        val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
+        return LifecycleFrameLayout(ctx) { visible -> if (visible) bind() }.apply {
+            addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    AccentTheme.addThemeListener(themeListener)
+                    bind()
+                }
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    AccentTheme.removeThemeListener(themeListener)
+                }
+            })
+        }
+    }
+}

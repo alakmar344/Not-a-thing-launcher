@@ -9,6 +9,11 @@ android {
 
     defaultConfig {
         minSdk libs.versions.minSdk.get().toInteger()
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    buildFeatures {
+        aidl true
     }
 
     compileOptions {
@@ -26,6 +31,8 @@ android {
 dependencies {
     implementation project(':core:design')
     implementation project(':core:data')
+    api libs.shizuku.api
+    api libs.shizuku.provider
     implementation libs.material
     implementation libs.androidx.core.ktx
     implementation libs.androidx.activity.ktx
