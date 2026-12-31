@@ -1,0 +1,8 @@
+v0.1 (versionCode 3010):
+- Fixed App Drawer search dropping queries after the first character (eliminated duplicate TextWatcher registration and moved search off MODEL_EXECUTOR onto a dedicated daemon thread with snapshot-based lookup)
+- Added MIT-licensed info.debatty:java-string-similarity (Damerau-Levenshtein + Jaro-Winkler) fuzzy matching with exact prefix-window transposition handling, Unicode diacritic folding, package-name fallback, non-blocking Contacts, and a calm no-apps empty state
+- Removed the recently opened apps row and its divider from the App Drawer and Settings for a clean A-Z grid
+- Eliminated redundant 2-3x drawer grid refreshes on open (unchanged hidden-package skip, CATEGORIES-only list observer, signature-deduped cluster rebuilds)
+- Fixed idle battery drain: opt-in 3h weather worker (skips screen-off & Power Saver), screen-off rollover/battery receiver gating, HomeSurfaceVisibility interactivity-first check, static dot-matrix clock colons by default, sleeping KineticMatrix accelerometer guard, and widget caches (AwayTime 5m, Collector 60s)
+- Hardened product website with self-hosted Geist fonts, strict CSP via vercel.json, zero-eval math parser, DOM-safe rendering, content-visibility deferral, and fuzzy search demo
+- Includes all V0 bug-audit fixes (DataStore non-destructive migration, Android 12 readNBytes fix, Debloater DynamicProtectedState & keep rules, and 20 native widgets)
