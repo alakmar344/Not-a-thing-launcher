@@ -20,7 +20,6 @@ import com.nothinglauncher.perf.VisualTier
 object Sheets {
 
     fun create(context: Context, content: View): Dialog {
-        applySheetSurface(context, content)
         val dialog = Dialog(context, R.style.Theme_NothingLauncher_Sheet)
         dialog.setContentView(content)
         dialog.setCanceledOnTouchOutside(true)
@@ -39,8 +38,24 @@ object Sheets {
                 content.background = LiquidGlassDrawable.forSheet(context, blurActive = blurActive)
             }
         }
+        // Release via window detach instead of setOnDismissListener so callers setting their own
+        // OnDismissListener never overwrite and leak WindowManager's cross-window blur listener.
         if (blurHandle != null) {
-            dialog.setOnDismissListener { blurHandle.release() }
+            var released = false
+            val releaseOnce = {
+                if (!released) {
+                    released = true
+                    blurHandle.release()
+                }
+            }
+            dialog.window?.decorView?.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+                override fun onViewDetachedFromWindow(v: View) {
+                    releaseOnce()
+                    v.removeOnAttachStateChangeListener(this)
+                }
+            })
+            dialog.setOnDismissListener { releaseOnce() }
         }
         // Keep tall sheets scroll-safe on short landscape phones, foldables, and split-screen windows.
         var clampedForMaxH = -1

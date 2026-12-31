@@ -256,51 +256,95 @@ class NothingSettingsActivity : AppCompatActivity() {
         if (twoColumns) {
             addStudioHeroCard(rightList)
         }
-        addSettingsSearchBar(leftList, rightList)
+        val emptyView = addSettingsSearchBar(leftList, rightList)
+
+        // Calm 5-group progressive-disclosure layout (zero lost controls; Pixel Lab tucked at the end).
         buildHomeSection(leftList)
         buildMindfulSection(leftList)
         buildEssentialSection(leftList)
-        buildBatterySection(secondaryCol)
-        buildCapabilitiesSection(secondaryCol)
         buildCleanAndDebloatSection(secondaryCol)
         buildCustomizeSection(secondaryCol)
         buildGesturesSection(secondaryCol)
+        buildBatterySection(secondaryCol)
+        buildCapabilitiesSection(secondaryCol)
         buildBackupSection(secondaryCol)
         buildSystemSection(secondaryCol)
         addPixelLabFooter(secondaryCol)
+
+        emptyView.tag = "settings_empty_state"
+        leftList.addView(emptyView)
         refreshAll()
     }
 
-    private fun addSettingsSearchBar(leftList: LinearLayout, rightList: LinearLayout) {
+    private fun addSettingsSearchBar(leftList: LinearLayout, rightList: LinearLayout): TextView {
         val d = resources.displayMetrics.density
-        val searchBox = android.widget.EditText(this).apply {
-            hint = "Search settings…"
-            isSingleLine = true
-            textSize = 14f
-            setTextColor(getColor(R.color.text_primary))
-            setHintTextColor(getColor(R.color.text_tertiary))
-            setPadding((16 * d).toInt(), (11 * d).toInt(), (16 * d).toInt(), (11 * d).toInt())
+        val row = LinearLayout(this).apply {
+            tag = "settings_search_bar"
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
             background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
                 cornerRadiusPx = 16f * d,
                 darkMode = com.nothinglauncher.LiquidGlassDrawable.isNight(this@NothingSettingsActivity),
                 density = d,
             )
+            setPadding((14 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = (10 * d).toInt() }
         }
+        val searchBox = android.widget.EditText(this).apply {
+            setHint(R.string.nt_settings_search_hint)
+            isSingleLine = true
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            background = null
+            textSize = 14f
+            setTextColor(getColor(R.color.text_primary))
+            setHintTextColor(getColor(R.color.text_tertiary))
+            setPadding(0, (10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt())
+            com.nothinglauncher.core.FontHelper.applySelected(this)
+        }
+        val clearBtn = TextView(this).apply {
+            text = "×"
+            textSize = 18f
+            gravity = android.view.Gravity.CENTER
+            contentDescription = getString(R.string.nt_drawer_clear_search_cd)
+            setTextColor(getColor(R.color.text_secondary))
+            setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+            isVisible = false
+            setOnClickListener { searchBox.setText("") }
+        }
+        val emptyView = TextView(this).apply {
+            setText(R.string.nt_settings_no_matches)
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(getColor(R.color.text_tertiary))
+            setPadding(0, (28 * d).toInt(), 0, (28 * d).toInt())
+            com.nothinglauncher.core.FontHelper.applySelected(this)
+            isVisible = false
+        }
+        row.addView(searchBox, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(clearBtn)
         searchBox.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: android.text.Editable?) {
-                filterSettingsColumns(s?.toString().orEmpty().trim().lowercase(), leftList, rightList, searchBox)
+                val q = s?.toString().orEmpty().trim().lowercase()
+                clearBtn.isVisible = q.isNotEmpty()
+                filterSettingsColumns(q, leftList, rightList, row, emptyView)
             }
         })
-        leftList.addView(searchBox, 0)
+        leftList.addView(row, 0)
+        return emptyView
     }
 
-    private fun filterSettingsColumns(query: String, left: LinearLayout, right: LinearLayout, searchBox: View) {
+    private fun filterSettingsColumns(
+        query: String,
+        left: LinearLayout,
+        right: LinearLayout,
+        searchBar: View,
+        emptyView: TextView,
+    ) {
         fun viewContainsText(v: View): Boolean {
             if (v is TextView && v.text?.toString()?.lowercase()?.contains(query) == true) return true
             if (v is android.view.ViewGroup) {
@@ -308,30 +352,56 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
             return false
         }
+        var anyMatch = false
         for (col in listOf(left, right)) {
-            for (i in 0 until col.childCount) {
+            var i = 0
+            while (i < col.childCount) {
                 val child = col.getChildAt(i)
-                if (child === searchBox) continue
-                child.isVisible = query.isEmpty() || viewContainsText(child)
+                if (child === searchBar || child === emptyView) {
+                    i++
+                    continue
+                }
+                if (query.isEmpty()) {
+                    child.isVisible = true
+                    i++
+                    continue
+                }
+                val next = if (i + 1 < col.childCount) col.getChildAt(i + 1) else null
+                // Keep (section header, card) pairs synchronized so headers never orphan or disappear.
+                if (child is TextView && next != null && next !== emptyView && next !== searchBar && next is LinearLayout) {
+                    val headerHit = viewContainsText(child)
+                    val cardHit = viewContainsText(next)
+                    val showPair = headerHit || cardHit
+                    child.isVisible = showPair
+                    next.isVisible = showPair
+                    if (showPair) anyMatch = true
+                    i += 2
+                } else {
+                    val hit = viewContainsText(child)
+                    child.isVisible = hit
+                    if (hit) anyMatch = true
+                    i++
+                }
             }
         }
+        emptyView.isVisible = query.isNotEmpty() && !anyMatch
     }
 
     private fun buildCleanAndDebloatSection(col: LinearLayout) {
-        SettingsUi.section(col, "Clean & Debloat", accentColor())
+        SettingsUi.section(col, getString(R.string.nt_section_clean_debloat), accentColor())
         SettingsUi.card(col).also { card ->
             SettingsUi.actionRow(
                 card,
-                "Instant Declutter (No root)",
-                "Hide OEM/carrier clutter, duplicate utilities, unused & archived apps",
+                getString(R.string.nt_setting_instant_declutter),
+                getString(R.string.nt_setting_instant_declutter_sub),
                 trailingIcon = R.drawable.ic_chevron_right
             ) {
                 Intents.start(this, Intent(this, com.nothinglauncher.feature.debloat.DeclutterActivity::class.java))
             }
             SettingsUi.actionRow(
                 card,
-                "Deep Debloat (Shizuku)",
-                "Reversible --user 0 disable/restore with OEM bootloop protection",
+                getString(R.string.nt_setting_deep_debloat),
+                getString(R.string.nt_setting_deep_debloat_sub),
                 trailingIcon = R.drawable.ic_chevron_right
             ) {
                 com.nothinglauncher.feature.debloat.DeclutterBridge.openDeepDebloat(this)
@@ -340,12 +410,12 @@ class NothingSettingsActivity : AppCompatActivity() {
     }
 
     private fun addPixelLabFooter(col: LinearLayout) {
-        SettingsUi.section(col, "Advanced", accentColor())
+        SettingsUi.section(col, getString(R.string.nt_section_advanced), accentColor())
         SettingsUi.card(col).also { card ->
             SettingsUi.actionRow(
                 card,
-                "Pixel Lab",
-                "Frost slider, Geist/Jakarta/Grotesk fonts, HCT Hue & Intensity, Folder Architect, optional Pip",
+                getString(R.string.nt_pixel_lab_title),
+                getString(R.string.nt_pixel_lab_sub),
                 trailingIcon = R.drawable.ic_chevron_right
             ) {
                 Intents.start(this, Intent(this, PixelLabActivity::class.java))

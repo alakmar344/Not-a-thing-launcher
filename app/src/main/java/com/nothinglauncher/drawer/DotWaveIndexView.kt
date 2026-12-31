@@ -123,12 +123,15 @@ class DotWaveIndexView @JvmOverloads constructor(
                 parent?.requestDisallowInterceptTouchEvent(false)
                 onScrubStateChanged?.invoke(null)
                 PipInteractions.notifyGaze(PipInteractions.Scope.DRAWER, 0f, 0f)
+                if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
                 invalidate()
                 return true
             }
         }
         return super.onTouchEvent(event)
     }
+
+    override fun performClick(): Boolean = super.performClick()
 
     fun setActiveLetter(letter: String) {
         val norm = letter.trim().uppercase().take(1)

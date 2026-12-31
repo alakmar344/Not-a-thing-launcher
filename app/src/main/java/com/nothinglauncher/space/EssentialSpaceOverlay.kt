@@ -403,10 +403,13 @@ class EssentialSpaceOverlay(
                             animateTo(if (keepOpen) 1f else 0f)
                             return true
                         }
+                        if (ev.actionMasked == MotionEvent.ACTION_UP) performClick()
                     }
                 }
                 return super.onTouchEvent(ev)
             }
+
+            override fun performClick(): Boolean = super.performClick()
         }
         val content = LayoutInflater.from(launcher).inflate(R.layout.essential_space_overlay, wrapper, false)
         mountedWideLayout = launcher.resources.configuration.screenWidthDp >= 600
@@ -791,15 +794,12 @@ class EssentialSpaceOverlay(
         val prefs = NothingPrefs.get(launcher)
         cal.timeZone = java.util.TimeZone.getDefault()
         cal.timeInMillis = System.currentTimeMillis()
-        val hour = cal.get(Calendar.HOUR_OF_DAY)
-        val greeting = when {
-            hour < 12 -> launcher.getString(R.string.greeting_morning)
-            hour < 17 -> launcher.getString(R.string.greeting_afternoon)
-            else -> launcher.getString(R.string.greeting_evening)
-        }
+        val localTime = java.time.LocalTime.of(
+            cal.get(Calendar.HOUR_OF_DAY),
+            cal.get(Calendar.MINUTE)
+        )
         view.findViewById<TextView>(R.id.essentialGreeting).text =
             DateFormat.format("EEEE, MMM d", cal).toString()
-        view.findViewById<TextView>(R.id.essentialBriefingHeadline).text = greeting
 
         view.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
             val show = prefs.showMascot
@@ -810,7 +810,7 @@ class EssentialSpaceOverlay(
             }
         }
 
-        val weather = WeatherRepository.cached(NothingPrefs.get(launcher))
+        val weather = WeatherRepository.cached(prefs)
         view.findViewById<TextView>(R.id.essentialWeatherPill).text =
             if (weather != null) "  ${weather.temperature}\u00B0 ${weather.city}" else ""
 
@@ -819,21 +819,49 @@ class EssentialSpaceOverlay(
             val pattern = if (DateFormat.is24HourFormat(launcher)) "EEE HH:mm" else "EEE h:mm a"
             launcher.getString(R.string.nt_desk_alarm_fmt, DateFormat.format(pattern, it.triggerTime))
         }
-        val subView = view.findViewById<TextView>(R.id.essentialBriefingSub)
-        val initialSub = listOfNotNull(alarmStr).joinToString("   ·   ")
-        subView.text = initialSub
-        subView.isVisible = initialSub.isNotBlank()
+        val timerSnap = FocusTimerRepository.snapshot(launcher)
+        val focusMinsLeft = if (timerSnap.running && !timerSnap.isStopwatch) {
+            ((1f - timerSnap.progress01) * timerSnap.durationMinutes).toInt().coerceAtLeast(1)
+        } else {
+            0
+        }
+        val (checkDone, checkTotal) = com.nothinglauncher.feature.space.ChecklistLogic.progress(prefs.essentialNote)
+        val priorityCount = NotificationDigestRepository.current(launcher).priorityCount
+
+        fun renderDeck(eventTitle: String?, eventWhen: String?) {
+            val deck = com.nothinglauncher.feature.space.NowBriefEngine.compose(
+                com.nothinglauncher.feature.space.NowBriefEngine.BriefInput(
+                    localTime = localTime,
+                    nextEventTitle = eventTitle,
+                    nextEventWhen = eventWhen,
+                    weatherTempC = weather?.temperature,
+                    weatherCondition = weather?.condition,
+                    rainChancePct = weather?.hourlyRainProbs?.maxOrNull(),
+                    priorityDigestCount = priorityCount,
+                    activeFocusTimerMinutesLeft = focusMinsLeft,
+                    dailyIntention = prefs.dailyIntention.takeIf { it.isNotBlank() },
+                    checklistDone = checkDone,
+                    checklistTotal = checkTotal,
+                )
+            )
+            view.findViewById<TextView>(R.id.essentialBriefingHeadline).text = deck.greeting
+            val subView = view.findViewById<TextView>(R.id.essentialBriefingSub)
+            val deckLine = deck.items.take(2).joinToString("   ·   ") {
+                if (it.detail.isNotBlank() && it.badge == "NEXT") "${it.detail} · ${it.title}" else it.title
+            }
+            val sub = listOfNotNull(deckLine.takeIf { it.isNotBlank() }, alarmStr).joinToString("   ·   ")
+            subView.text = sub
+            subView.isVisible = sub.isNotBlank()
+        }
+
+        renderDeck(null, null)
         val appCtx = launcher.applicationContext ?: launcher
-        val viewRef = java.lang.ref.WeakReference(subView)
+        val viewRef = java.lang.ref.WeakReference(view)
         com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
             val event = HardwareControlRepository.queryNextCalendarEvent(appCtx)
-            val eventStr = event?.let { "${it.timeLabel} · ${it.title}" }
-            val sub = listOfNotNull(eventStr, alarmStr).joinToString("   ·   ")
             com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
-                val tv = viewRef.get() ?: return@execute
-                if (!launcher.isFinishing && !launcher.isDestroyed) {
-                    tv.text = sub
-                    tv.isVisible = sub.isNotBlank()
+                if (viewRef.get() != null && !launcher.isFinishing && !launcher.isDestroyed) {
+                    renderDeck(event?.title, event?.timeLabel)
                 }
             }
         }
@@ -1363,6 +1391,8 @@ class EssentialSpaceOverlay(
 
     private var mountedWideLayout: Boolean? = null
 
+    // Re-inflates essential_space_overlay inside wrapper, so looking up essentialScroll again reads the new instance.
+    @android.annotation.SuppressLint("CutPasteId")
     fun onPostureChanged(snapshot: com.nothinglauncher.core.DevicePostureManager.PostureSnapshot) {
         val wrapper = rootView as? ViewGroup ?: return
         val wantWide = snapshot.windowWidthDp >= 600

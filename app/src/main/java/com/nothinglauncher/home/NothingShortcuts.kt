@@ -70,6 +70,32 @@ object NothingShortcuts {
             QuickDeclutterShortcut(launcher, itemInfo, originalView)
         }
 
+    val BATCH_SELECT: SystemShortcut.Factory<NothingLauncher> =
+        SystemShortcut.Factory { launcher, itemInfo, originalView ->
+            if (itemInfo.container != LauncherSettings.Favorites.CONTAINER_DESKTOP) return@Factory null
+            if (itemInfo.id == ItemInfo.NO_ID) return@Factory null
+            val alreadySelected = launcher.batchEdit.isSelected(itemInfo.id.toLong())
+            BatchSelectShortcut(launcher, itemInfo, originalView, alreadySelected)
+        }
+
+    private class BatchSelectShortcut(
+        launcher: NothingLauncher,
+        itemInfo: ItemInfo,
+        originalView: View,
+        alreadySelected: Boolean,
+    ) : SystemShortcut<NothingLauncher>(
+        R.drawable.ic_check,
+        if (alreadySelected) R.string.nt_shortcut_batch_unselect else R.string.nt_shortcut_batch_select,
+        launcher,
+        itemInfo,
+        originalView
+    ) {
+        override fun onClick(view: View) {
+            dismissTaskMenuView()
+            mTarget.toggleBatchSelect(mItemInfo)
+        }
+    }
+
     private class QuickDeclutterShortcut(
         launcher: NothingLauncher,
         itemInfo: ItemInfo,

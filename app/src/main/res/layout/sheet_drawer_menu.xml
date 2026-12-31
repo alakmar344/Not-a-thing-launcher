@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v28.0 calm DrawerMenuSheet triggered by the ⋮ overflow icon inside the bottom Search capsule. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_sheet"
@@ -110,7 +111,7 @@
             android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_lock"
-            android:tint="@color/text_primary" />
+            app:tint="@color/text_primary" />
 
         <TextView
             style="@style/Text.Body"
@@ -128,7 +129,7 @@
             android:layout_height="16dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_chevron_right"
-            android:tint="@color/text_tertiary" />
+            app:tint="@color/text_tertiary" />
     </LinearLayout>
 
     <LinearLayout
@@ -148,7 +149,7 @@
             android:layout_height="20dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_tune"
-            android:tint="@color/text_primary" />
+            app:tint="@color/text_primary" />
 
         <TextView
             style="@style/Text.Body"
@@ -166,7 +167,7 @@
             android:layout_height="16dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_chevron_right"
-            android:tint="@color/text_tertiary" />
+            app:tint="@color/text_tertiary" />
     </LinearLayout>
 
     <TextView

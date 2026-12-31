@@ -18,7 +18,7 @@
         android:layout_height="14dp"
         android:importantForAccessibility="no"
         android:src="@drawable/ic_search_sm"
-        android:tint="@color/text_secondary"
+        app:tint="@color/text_secondary"
         android:visibility="visible" />
 
     <com.nothinglauncher.MascotView
@@ -61,6 +61,6 @@
         android:contentDescription="@string/nt_all_apps"
         android:padding="7dp"
         android:src="@drawable/nt_ic_apps"
-        android:tint="@color/text_primary"
+        app:tint="@color/text_primary"
         android:visibility="gone" />
 </com.nothinglauncher.home.HotseatSearchPill>

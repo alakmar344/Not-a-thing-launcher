@@ -76,7 +76,7 @@
                     android:contentDescription="@string/back"
                     android:padding="8dp"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_secondary" />
+                    app:tint="@color/text_secondary" />
             </LinearLayout>
 
             <!-- Morning Briefing Hero -->
@@ -103,6 +103,7 @@
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:layout_marginStart="12dp"
+                    android:visibility="gone"
                     app:mascotInteractive="true"
                     app:mascotMood="calm" />
             </LinearLayout>
@@ -169,7 +170,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_flashlight"
-                        android:tint="@color/text_primary" />
+                        app:tint="@color/text_primary" />
 
                     <TextView
                         android:id="@+id/spaceTorchLabel"
@@ -203,7 +204,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_focus"
-                        android:tint="@color/text_primary" />
+                        app:tint="@color/text_primary" />
 
                     <TextView
                         android:id="@+id/spaceFocusLabel"
@@ -237,7 +238,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_caffeine"
-                        android:tint="@color/text_primary" />
+                        app:tint="@color/text_primary" />
 
                     <TextView
                         android:id="@+id/spaceCaffeineLabel"
@@ -271,7 +272,7 @@
                         android:layout_height="20dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_volume"
-                        android:tint="@color/text_primary" />
+                        app:tint="@color/text_primary" />
 
                     <TextView
                         android:id="@+id/spaceSoundLabel"
@@ -476,7 +477,7 @@
                         android:focusable="true"
                         android:padding="10dp"
                         android:src="@drawable/ic_play"
-                        android:tint="@color/pill_active_text" />
+                        app:tint="@color/pill_active_text" />
 
                     <TextView
                         android:id="@+id/spaceMemoLabel"
@@ -498,7 +499,7 @@
                         android:focusable="true"
                         android:padding="10dp"
                         android:src="@drawable/ic_trash"
-                        android:tint="@color/text_secondary" />
+                        app:tint="@color/text_secondary" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -649,7 +650,7 @@
                         android:contentDescription="@string/media_prev_cd"
                         android:padding="10dp"
                         android:src="@drawable/ic_skip_previous"
-                        android:tint="@color/text_secondary" />
+                        app:tint="@color/text_secondary" />
 
                     <ImageView
                         android:id="@+id/spaceMediaPlayPause"
@@ -661,7 +662,7 @@
                         android:contentDescription="@string/media_play_cd"
                         android:padding="9dp"
                         android:src="@drawable/ic_pause"
-                        android:tint="@color/pill_active_text" />
+                        app:tint="@color/pill_active_text" />
 
                     <ImageView
                         android:id="@+id/spaceMediaNext"
@@ -671,7 +672,7 @@
                         android:contentDescription="@string/media_next_cd"
                         android:padding="10dp"
                         android:src="@drawable/ic_skip_next"
-                        android:tint="@color/text_secondary" />
+                        app:tint="@color/text_secondary" />
                 </LinearLayout>
             </LinearLayout>
 

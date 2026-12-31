@@ -99,7 +99,7 @@
                 android:layout_height="12dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_alarm"
-                android:tint="@color/text_secondary" />
+                app:tint="@color/text_secondary" />
 
             <TextView
                 android:id="@+id/calAlarm"

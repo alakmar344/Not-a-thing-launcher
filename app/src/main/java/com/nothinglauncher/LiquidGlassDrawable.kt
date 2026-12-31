@@ -63,6 +63,9 @@ class LiquidGlassDrawable(
     private var lastT = Int.MIN_VALUE
     private var lastW = -1
     private var lastH = -1
+    private var appliedFrostPct = com.nothinglauncher.core.data.BootPrefs.snapshot.frostLevelPct
+    private var appliedLook: com.nothinglauncher.core.data.BootPrefs.LookPreset? =
+        com.nothinglauncher.core.data.BootPrefs.snapshot.lookPreset
     private var effectiveRadius = cornerRadiusPx
     private var hotspotShader: RadialGradient? = null
     private var hotspotShaderRadius = -1f
@@ -74,12 +77,16 @@ class LiquidGlassDrawable(
         style: Style,
         accentStrokeColor: Int = 0,
         squircle: Boolean = false
-    ): Boolean =
-        this.darkMode == darkMode &&
+    ): Boolean {
+        val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
+        return this.darkMode == darkMode &&
             this.style == style &&
             this.accentStrokeColor == accentStrokeColor &&
             this.squircle == squircle &&
+            this.appliedFrostPct == snap.frostLevelPct &&
+            this.appliedLook == snap.lookPreset &&
             kotlin.math.abs(this.cornerRadiusPx - radiusPx) < 0.5f
+    }
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
@@ -142,17 +149,24 @@ class LiquidGlassDrawable(
         val sheenH = (h * 0.28f).coerceIn(minOf(8f, maxSheen), maxSheen)
         sheenRect.set(l, t, r, (t + sheenH).coerceAtMost(b))
 
-        if (bounds.left != lastL || bounds.top != lastT || w != lastW || h != lastH) {
+        val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
+        if (bounds.left != lastL || bounds.top != lastT || w != lastW || h != lastH ||
+            appliedFrostPct != snap.frostLevelPct || appliedLook != snap.lookPreset
+        ) {
             lastL = bounds.left
             lastT = bounds.top
             lastW = w
             lastH = h
+            appliedFrostPct = snap.frostLevelPct
+            appliedLook = snap.lookPreset
             rebuildShaders(l, t, r, b, sheenRect.bottom)
         }
     }
 
     private fun rebuildShaders(l: Float, t: Float, r: Float, b: Float, sheenBottom: Float) {
         val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
+        appliedFrostPct = snap.frostLevelPct
+        appliedLook = snap.lookPreset
         val look = when (snap.lookPreset) {
             com.nothinglauncher.core.data.BootPrefs.LookPreset.CLASSIC -> com.nothinglauncher.core.design.LucentSurfaceDrawable.Look.CLASSIC
             com.nothinglauncher.core.data.BootPrefs.LookPreset.LUCENT -> com.nothinglauncher.core.design.LucentSurfaceDrawable.Look.LUCENT
@@ -208,10 +222,21 @@ class LiquidGlassDrawable(
                     withAlpha(0xF7F6F2, frostAlpha)
                 )
             }
-            Style.ICON -> if (darkMode) {
-                intArrayOf(0xF01D2028.toInt(), 0xE8171A20.toInt(), 0xE413151A.toInt())
-            } else {
-                intArrayOf(0xFCFFFFFF.toInt(), 0xF5F3F1EC.toInt(), 0xEEECEAE4.toInt())
+            Style.ICON -> {
+                val iconAlpha = (frostAlpha + 36).coerceIn(170, 250)
+                if (darkMode) {
+                    intArrayOf(
+                        withAlpha(0x1D2028, (iconAlpha + 6).coerceAtMost(255)),
+                        withAlpha(0x171A20, iconAlpha),
+                        withAlpha(0x13151A, (iconAlpha - 4).coerceAtLeast(165))
+                    )
+                } else {
+                    intArrayOf(
+                        withAlpha(0xFFFFFF, (iconAlpha + 8).coerceAtMost(255)),
+                        withAlpha(0xF3F1EC, iconAlpha),
+                        withAlpha(0xECEAE4, (iconAlpha - 6).coerceAtLeast(168))
+                    )
+                }
             }
             Style.TILE_FLAT,
             Style.CARD -> if (darkMode) {
@@ -256,6 +281,10 @@ class LiquidGlassDrawable(
 
     override fun draw(canvas: Canvas) {
         if (cardRect.isEmpty || shapePath.isEmpty) return
+        val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
+        if (appliedFrostPct != snap.frostLevelPct || appliedLook != snap.lookPreset) {
+            rebuildShaders(cardRect.left, cardRect.top, cardRect.right, cardRect.bottom, sheenRect.bottom)
+        }
 
         canvas.drawPath(shapePath, bodyPaint)
 

@@ -22,7 +22,9 @@
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:fadingEdgeLength="24dp"
         android:overScrollMode="never"
+        android:requiresFadingEdge="vertical"
         android:scrollbars="none">
 
         <LinearLayout
@@ -42,6 +44,7 @@
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_marginEnd="10dp"
+                    android:visibility="gone"
                     app:mascotInteractive="true"
                     app:mascotMood="calm" />
 
@@ -657,6 +660,58 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:orientation="horizontal" />
+            </LinearLayout>
+
+            <!-- V0 Progressive Disclosure: Frost / Readability slider + Pixel Lab CTA -->
+            <LinearLayout
+                android:id="@+id/customizeFrostSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/customizeFrostLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/geist_medium"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11.5sp" />
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/customizeFrostSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:theme="@style/Theme.NothingLauncher.Sheet"
+                    android:contentDescription="@string/nt_sheet_customize_details"
+                    android:stepSize="5"
+                    android:value="70"
+                    android:valueFrom="0"
+                    android:valueTo="100"
+                    app:labelBehavior="gone"
+                    app:thumbColor="@color/accent_brand"
+                    app:trackColorActive="@color/accent_brand"
+                    app:trackColorInactive="@color/hairline_strong" />
+
+                <TextView
+                    android:id="@+id/customizePixelLabBtn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:minHeight="40dp"
+                    android:background="@drawable/bg_pill_outline"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/geist_medium"
+                    android:foreground="@drawable/fg_ripple_pill"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/nt_pixel_lab_cta"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

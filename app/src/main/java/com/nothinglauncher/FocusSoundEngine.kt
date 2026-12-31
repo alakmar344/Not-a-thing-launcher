@@ -282,6 +282,8 @@ object FocusSoundEngine {
         }
     }
 
+    // AudioManager.AUDIO_SESSION_ID_GENERATE is 0, which Lint flags against the >=1 session ID range annotation.
+    @android.annotation.SuppressLint("Range")
     private fun streamLoop(session: Long) {
         val minBuf = try {
             AudioTrack.getMinBufferSize(

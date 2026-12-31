@@ -527,7 +527,7 @@
     <string name="nt_pip_greet_evening">Evening wind-down</string>
     <string name="nt_pip_greet_night">Up late tonight</string>
     <string name="nt_pip_whisper_charging">Plugged in · %1$d%%</string>
-    <string name="nt_pip_whisper_charged">100% charged!</string>
+    <string name="nt_pip_whisper_charged" formatted="false">100% charged!</string>
     <string name="nt_pip_whisper_low_battery">Low power · %1$d%%</string>
     <string name="nt_pip_whisper_media">♪ %1$s</string>
     <string name="nt_pip_whisper_notif">New priority ping</string>
@@ -710,4 +710,54 @@
     <string name="nt_weather_12h_fmt">12h %1$d..%2$d° · Rain %3$d%%</string>
     <string name="nt_settings_no_matches">No matching preferences</string>
     <string name="nt_memo_delete_cd">Delete voice memo</string>
+
+    <!-- V0 Bug Audit: localized strings for widgets, onboarding, CustomizeSheet, Settings & Pixel Lab -->
+    <string name="nt_widget_away_eyebrow">AWAY TIME</string>
+    <string name="nt_widget_away_enable">Enable Usage Access</string>
+    <string name="nt_widget_away_longest_fmt">Longest %1$dm · %2$d breaks</string>
+    <string name="nt_widget_away_none">No breaks logged yet</string>
+    <string name="nt_widget_collector_eyebrow">COLLECTOR</string>
+    <string name="nt_widget_collector_empty">Empty shelf · tap Pixel Lab</string>
+    <string name="nt_widget_collector_count_fmt">%1$d collected</string>
+    <string name="nt_widget_quick_tile_cd">%1$s quick tile. Long press to switch tile.</string>
+    <string name="nt_customize_frost_fmt">Frost / Readability · %1$d%%</string>
+    <string name="nt_pixel_lab_title">Pixel Lab</string>
+    <string name="nt_pixel_lab_cta">Pixel Lab ›</string>
+    <string name="nt_pixel_lab_sub">Frost slider, Geist/Jakarta/Grotesk fonts, HCT Hue &amp; Intensity, Folder Architect, Collector &amp; optional Pip</string>
+    <string name="nt_settings_search_hint">Search settings…</string>
+    <string name="nt_section_clean_debloat">Clean &amp; Debloat</string>
+    <string name="nt_setting_instant_declutter">Instant Declutter (No root)</string>
+    <string name="nt_setting_instant_declutter_sub">Hide OEM/carrier clutter, duplicate utilities, unused &amp; archived apps</string>
+    <string name="nt_setting_deep_debloat">Deep Debloat (Shizuku)</string>
+    <string name="nt_setting_deep_debloat_sub">Reversible --user 0 disable/restore with OEM bootloop protection</string>
+    <string name="nt_section_advanced">Advanced</string>
+    <string name="nt_onboarding_step_look">1 · Look</string>
+    <string name="nt_onboarding_step_tune">2 · Frost &amp; Hue</string>
+    <string name="nt_onboarding_step_home">3 · Set Home</string>
+    <string name="nt_collector_add">Add Collector Sticker</string>
+    <string name="nt_collector_clear">Clear Collector Shelf</string>
+    <string name="nt_batch_edit_hint">Batch edit: %1$d selected</string>
+    <string name="nt_shortcut_batch_select">Select for batch</string>
+    <string name="nt_shortcut_batch_unselect">Remove from batch</string>
+    <string name="nt_batch_group_folder">Group into folder</string>
+    <string name="nt_batch_move_page">Move to next page</string>
+    <string name="nt_batch_remove">Remove selected</string>
+    <string name="nt_batch_clear">Clear selection</string>
+    <string name="nt_batch_remove_confirm">Remove %1$d selected items from Home?</string>
+    <string name="nt_batch_done_fmt">Updated %1$d items</string>
+    <string name="nt_pixel_lab_back">← Settings</string>
+    <string name="nt_pixel_lab_intro">Tune every visual detail — surfaces, typography, Hue/Intensity, folders, Collector &amp; tools.</string>
+    <string name="nt_pixel_lab_sticker_added">Added sticker to Collector shelf.</string>
+    <string name="nt_pixel_lab_sticker_failed">Could not import image.</string>
+    <string name="nt_pixel_lab_hue_readout_fmt">%1$s · %2$d%% · AA %3$.1f:1</string>
+    <string name="nt_pixel_lab_hue_reset">Reset to preset palette</string>
+    <string name="nt_pixel_lab_hue_preset">Using preset palette</string>
+    <string name="nt_pixel_lab_wallpaper_tint">Wallpaper-tinted icons (v3 theme)</string>
+    <string name="nt_pixel_lab_show_pip">Show Pip Companion (optional)</string>
+    <string name="nt_pixel_lab_font_selected_fmt">%1$s selected</string>
+    <string name="nt_pixel_lab_folder_fmt">Folder layout: %1$s</string>
+    <string name="nt_pixel_lab_declutter">Clean &amp; Declutter Apps</string>
+    <string name="nt_pixel_lab_export_backup">Export Encrypted Backup</string>
+    <string name="nt_pixel_lab_import_backup">Import Backup / Preset</string>
+    <string name="nt_pixel_lab_stock_settings">Stock Launcher3 Home Settings ›</string>
 </resources>

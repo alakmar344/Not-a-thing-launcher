@@ -121,6 +121,11 @@ class NothingPrefs private constructor(context: Context) {
         else -> v
     }
 
+    @androidx.annotation.VisibleForTesting
+    internal fun clearMemCacheForTest(key: String) {
+        memFallback.remove(key)
+    }
+
     private object Unset
 
     private fun getBool(key: String, def: Boolean): Boolean {
@@ -235,7 +240,7 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putBool(K_SHOW_SEARCH_PILL, value)
 
     var showMascot: Boolean
-        get() = getBool(K_SHOW_MASCOT, true)
+        get() = getBool(K_SHOW_MASCOT, false)
         set(value) = putBool(K_SHOW_MASCOT, value)
 
     var pipPresenceMode: PipPresenceMode

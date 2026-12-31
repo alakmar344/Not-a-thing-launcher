@@ -102,6 +102,30 @@ class NothingLauncher : Launcher() {
     private var lastConfigWidthDp = -1
     private var lastConfigHeightDp = -1
     private var lastConfigNight = -1
+    private var lastBootSnap: com.nothinglauncher.core.data.BootPrefs.BootSnapshot? = null
+
+    val batchEdit = BatchEditController()
+    private var batchDialog: android.app.Dialog? = null
+
+    private val bootPrefListener: (com.nothinglauncher.core.data.BootPrefs.BootSnapshot) -> Unit = { snap ->
+        val prev = lastBootSnap
+        lastBootSnap = snap
+        window?.decorView?.post {
+            if (isDestroyed) return@post
+            appearance.applyDockGlass(forceRefresh = true)
+            workspace?.invalidate()
+            invalidateFolderIcons()
+            AccentTheme.notifyThemeChanged()
+            val iconTintChanged = prev != null && (
+                prev.wallpaperTintIcons != snap.wallpaperTintIcons ||
+                    (snap.wallpaperTintIcons &&
+                        (prev.accentHueDeg != snap.accentHueDeg || prev.accentIntensityPct != snap.accentIntensityPct))
+                )
+            if (iconTintChanged) {
+                NothingIconLogic.refreshAll(this)
+            }
+        }
+    }
 
     // Kept as a field on NothingLauncher for V27_1CrashFixTest reflection parity.
     private var disabledVisibilityTracker: Any? = null
@@ -124,6 +148,7 @@ class NothingLauncher : Launcher() {
         when (key) {
             NothingPrefs.K_CAFFEINE -> appearance.applyCaffeineFlag()
             NothingPrefs.K_HIDE_HOME_LABELS -> appearance.applyHomeLabelsVisibility()
+            "folder_layout_v0" -> invalidateFolderIcons()
             NothingPrefs.K_HOME_MODE,
             NothingPrefs.K_AUTO_SCHEDULE_MODES,
             NothingPrefs.K_ULTRA_ECO -> {
@@ -160,6 +185,7 @@ class NothingLauncher : Launcher() {
                 barInsets.refreshDrawerHeader()
                 barInsets.refreshSearchPillVisibility()
                 pipStage?.refreshFromPrefs(reposition = false)
+                invalidateFolderIcons()
             }
             NothingPrefs.K_DRAWER_MODE -> {
                 appliedDrawerMode = prefs.drawerLayoutMode
@@ -172,6 +198,7 @@ class NothingLauncher : Launcher() {
                 appearance.applyBackdrop()
                 barInsets.refreshDrawerHeader()
                 barInsets.refreshSearchPillVisibility()
+                invalidateFolderIcons()
                 AccentTheme.notifyThemeChanged()
             }
             NothingPrefs.K_BACKGROUND,
@@ -194,6 +221,21 @@ class NothingLauncher : Launcher() {
         }
     }
 
+    private fun invalidateFolderIcons() {
+        val ws = workspace ?: return
+        fun walk(v: View) {
+            if (v is FolderIcon) {
+                v.invalidate()
+                return
+            }
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+        }
+        walk(ws)
+        hotseat?.let { walk(it) }
+    }
+
     override fun getDefaultOverlay(): LauncherOverlayManager {
         return EssentialSpaceOverlay(
             this,
@@ -214,6 +256,10 @@ class NothingLauncher : Launcher() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE && batchEdit.isActive) {
+            batchEdit.clear()
+            return true
+        }
         if (shortcuts.handleKeyUp(keyCode, event, essentialOverlay?.isShown == true) {
                 essentialOverlay?.hideOverlay(220)
             }
@@ -223,11 +269,18 @@ class NothingLauncher : Launcher() {
         return super.onKeyUp(keyCode, event)
     }
 
+    // API 34+ dispatches predictive back through Launcher3's OnBackInvokedCallback -> onStateBack();
+    // this fallback only runs on API 31–32.
+    @android.annotation.SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             @Suppress("DEPRECATION")
             super.onBackPressed()
+            return
+        }
+        if (batchEdit.isActive) {
+            batchEdit.clear()
             return
         }
         if (isInAutoCancelActionMode) {
@@ -247,6 +300,10 @@ class NothingLauncher : Launcher() {
     }
 
     override fun onStateBack() {
+        if (batchEdit.isActive) {
+            batchEdit.clear()
+            return
+        }
         val overlay = essentialOverlay
         if (overlay != null && overlay.isShown) {
             overlay.hideOverlay(260)
@@ -324,7 +381,9 @@ class NothingLauncher : Launcher() {
         wireWorkspaceInteractions()
         mountPipStageOverlay()
         window?.decorView?.let { HomeSurfaceVisibility.registerHost(it, workspace) }
+        lastBootSnap = com.nothinglauncher.core.data.BootPrefs.snapshot
         prefs.addListener(prefListener)
+        com.nothinglauncher.core.data.BootPrefs.addListener(bootPrefListener)
         val night = NothingIconLogic.isNight(this)
         if (prefs.iconsRenderedNight != night) {
             val firstRender = prefs.iconsRenderedNight == -1
@@ -468,6 +527,7 @@ class NothingLauncher : Launcher() {
         workspace?.removeCallbacks(settlePageVisibility)
         HomeSurfaceVisibility.unregisterHost(window?.decorView)
         prefs.removeListener(prefListener)
+        com.nothinglauncher.core.data.BootPrefs.removeListener(bootPrefListener)
         CustomizeSheet.dismissActive()
         PipCompanionSheet.dismissActive()
         DrawerMenuSheet.dismissActive()
@@ -769,6 +829,7 @@ class NothingLauncher : Launcher() {
         return Stream.concat(
             super.getSupportedShortcuts(itemInfo) as Stream<SystemShortcut.Factory<*>>,
             Stream.of(
+                NothingShortcuts.BATCH_SELECT,
                 NothingShortcuts.TOGGLE_MINDFUL,
                 NothingShortcuts.CHANGE_ICON,
                 NothingShortcuts.RENAME_APP,
@@ -776,6 +837,178 @@ class NothingLauncher : Launcher() {
                 NothingShortcuts.QUICK_DECLUTTER
             )
         )
+    }
+
+    override fun removeItem(v: View?, itemInfo: ItemInfo, deleteFromDb: Boolean, reason: String?): Boolean {
+        val removed = super.removeItem(v, itemInfo, deleteFromDb, reason)
+        if (removed && deleteFromDb && itemInfo is com.android.launcher3.model.data.LauncherAppWidgetInfo) {
+            com.nothinglauncher.widgets.QuickTile1x1Widget.removeState(this, itemInfo.appWidgetId)
+        }
+        return removed
+    }
+
+    internal fun toggleBatchSelect(itemInfo: ItemInfo) {
+        if (itemInfo.id == ItemInfo.NO_ID) return
+        val selected = batchEdit.toggle(
+            BatchEditController.SelectedItem(
+                id = itemInfo.id.toLong(),
+                screenId = itemInfo.screenId,
+                cellX = itemInfo.cellX,
+                cellY = itemInfo.cellY,
+                spanX = itemInfo.spanX.coerceAtLeast(1),
+                spanY = itemInfo.spanY.coerceAtLeast(1),
+                title = itemInfo.title?.toString().orEmpty(),
+            )
+        )
+        Tactile.tick(dragLayer)
+        if (!selected && !batchEdit.isActive) {
+            batchDialog?.dismiss()
+            batchDialog = null
+            return
+        }
+        showBatchActions()
+    }
+
+    private fun showBatchActions() {
+        val count = batchEdit.count
+        if (count == 0) return
+        batchDialog?.dismiss()
+        val d = resources.displayMetrics.density
+        val pad = (20 * d).toInt()
+        val col = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+        }
+        val title = android.widget.TextView(this).apply {
+            text = getString(R.string.nt_batch_edit_hint, count)
+            textSize = 18f
+            setTextColor(getColor(R.color.text_primary))
+            com.nothinglauncher.core.FontHelper.applySelected(this)
+        }
+        col.addView(title)
+        val groupPlan = batchEdit.planGroupIntoFolder()
+        fun addAction(labelRes: Int, enabled: Boolean = true, onClick: () -> Unit) {
+            val btn = com.google.android.material.button.MaterialButton(
+                this,
+                null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle
+            ).apply {
+                text = getString(labelRes)
+                isEnabled = enabled
+                isAllCaps = false
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (10 * d).toInt() }
+                setOnClickListener {
+                    batchDialog?.dismiss()
+                    batchDialog = null
+                    onClick()
+                }
+            }
+            col.addView(btn)
+        }
+        addAction(R.string.nt_batch_group_folder, enabled = groupPlan is BatchEditController.BatchPlan.GroupIntoFolder) {
+            executeBatchPlan(groupPlan)
+        }
+        addAction(R.string.nt_batch_move_page) {
+            val order = workspace?.screenOrder
+            if (order == null || order.size() == 0) {
+                executeBatchPlan(BatchEditController.BatchPlan.NoOp)
+            } else {
+                val curIdx = (workspace?.currentPage ?: 0).coerceIn(0, order.size() - 1)
+                val targetScreenId = if (order.size() > 1) {
+                    order.get((curIdx + 1) % order.size())
+                } else {
+                    order.get(0)
+                }
+                executeBatchPlan(batchEdit.planMoveToPage(targetScreenId))
+            }
+        }
+        addAction(R.string.nt_batch_remove) {
+            val plan = batchEdit.planRemoveSelected()
+            if (plan is BatchEditController.BatchPlan.RemoveItems) {
+                android.app.AlertDialog.Builder(this)
+                    .setMessage(getString(R.string.nt_batch_remove_confirm, plan.itemIds.size))
+                    .setPositiveButton(android.R.string.ok) { _, _ -> executeBatchPlan(plan) }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
+        addAction(R.string.nt_batch_clear) { batchEdit.clear() }
+        val dialog = com.nothinglauncher.Sheets.create(this, col)
+        batchDialog = dialog
+        com.nothinglauncher.Sheets.showSafely(this, dialog)
+    }
+
+    private fun executeBatchPlan(plan: BatchEditController.BatchPlan) {
+        val ws = workspace ?: return
+        val itemMap = HashMap<Long, Pair<ItemInfo, View>>()
+        ws.mapOverItems { info, view ->
+            if (info != null && view != null && info.id != ItemInfo.NO_ID) {
+                itemMap[info.id.toLong()] = info to view
+            }
+            false
+        }
+        var updated = 0
+        when (plan) {
+            is BatchEditController.BatchPlan.MoveToPage -> {
+                val targetLayout = ws.getScreenWithId(plan.targetScreenId)
+                if (targetLayout != null) {
+                    val tmpCell = IntArray(2)
+                    for (id in plan.itemIds) {
+                        val (info, view) = itemMap[id] ?: continue
+                        if (info.screenId == plan.targetScreenId) continue
+                        if (targetLayout.findCellForSpan(tmpCell, info.spanX.coerceAtLeast(1), info.spanY.coerceAtLeast(1))) {
+                            modelWriter.moveItemInDatabase(
+                                info,
+                                LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                                plan.targetScreenId,
+                                tmpCell[0],
+                                tmpCell[1]
+                            )
+                            (view.parent as? ViewGroup)?.removeView(view)
+                            ws.addInScreen(view, LauncherSettings.Favorites.CONTAINER_DESKTOP, plan.targetScreenId, tmpCell[0], tmpCell[1], info.spanX.coerceAtLeast(1), info.spanY.coerceAtLeast(1))
+                            updated++
+                        }
+                    }
+                }
+            }
+            is BatchEditController.BatchPlan.GroupIntoFolder -> {
+                val layout = ws.getScreenWithId(plan.targetScreenId)
+                val eligible = plan.itemIds.mapNotNull { id ->
+                    val pair = itemMap[id] ?: return@mapNotNull null
+                    if (pair.first is com.android.launcher3.model.data.WorkspaceItemInfo) pair else null
+                }
+                if (layout != null && eligible.size >= 2) {
+                    eligible.forEach { (_, view) -> (view.parent as? ViewGroup)?.removeView(view) }
+                    val fi = addFolder(
+                        layout,
+                        LauncherSettings.Favorites.CONTAINER_DESKTOP,
+                        plan.targetScreenId,
+                        plan.anchorX,
+                        plan.anchorY
+                    )
+                    fi.mInfo.title = plan.folderTitle
+                    eligible.forEach { (info, _) ->
+                        fi.folder.addFolderContent(info as com.android.launcher3.model.data.WorkspaceItemInfo)
+                        updated++
+                    }
+                    modelWriter.updateItemInDatabase(fi.mInfo)
+                }
+            }
+            is BatchEditController.BatchPlan.RemoveItems -> {
+                for (id in plan.itemIds) {
+                    val (info, view) = itemMap[id] ?: continue
+                    if (removeItem(view, info, true, "batch_edit")) updated++
+                }
+            }
+            BatchEditController.BatchPlan.NoOp -> Unit
+        }
+        batchEdit.clear()
+        if (updated > 0) {
+            Toast.makeText(this, getString(R.string.nt_batch_done_fmt, updated), Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun startActivitySafely(v: View?, intent: Intent?, item: ItemInfo?): RunnableList? =

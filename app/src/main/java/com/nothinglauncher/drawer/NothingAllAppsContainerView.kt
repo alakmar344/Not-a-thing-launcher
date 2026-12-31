@@ -831,6 +831,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         applyModeItemsIfNeeded()
     }
 
+    @android.annotation.SuppressLint("NotifyDataSetChanged")
     private fun safeNotifyAdapter(adapter: AllAppsGridAdapter?, rv: RecyclerView?) {
         if (adapter == null) return
         if (rv != null && rv.isComputingLayout) {

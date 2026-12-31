@@ -831,6 +831,7 @@ class PipStageOverlay @JvmOverloads constructor(
                     when {
                         draggingStage -> finishDragAndSnap(vx, vy)
                         ev.actionMasked == MotionEvent.ACTION_UP && !longPressFired && !petTriggered && dist <= touchSlop * 1.3f -> {
+                            v.performClick()
                             val now = SystemClock.uptimeMillis()
                             if (mascot.edgePeekSide != 0) {
                                 prefs.resetPipPerch()

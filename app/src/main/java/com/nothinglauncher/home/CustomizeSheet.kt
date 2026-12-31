@@ -199,49 +199,27 @@ object CustomizeSheet {
         wireThemeCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST)
         wireThemeCard(b.themeCardLiquid, AccentTheme.SurfacePreset.LIQUID)
 
-        // V0 Progressive Disclosure: quick Frost/Readability control + Pixel Lab link tucked at bottom.
-        (b.customizeThemeRow.parent as? LinearLayout)?.let { hostCol ->
-            val d = launcher.resources.displayMetrics.density
-            val frostRow = LinearLayout(launcher).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, (12 * d).toInt(), 0, (4 * d).toInt())
+        // V0 Progressive Disclosure: bind Frost/Readability slider + Pixel Lab CTA directly from XML.
+        val initialFrost = com.nothinglauncher.core.data.BootPrefs.snapshot.frostLevelPct
+        b.customizeFrostLabel.text = launcher.getString(R.string.nt_customize_frost_fmt, initialFrost)
+        com.nothinglauncher.core.FontHelper.applySelected(b.customizeFrostLabel)
+        b.customizeFrostSlider.value = initialFrost.toFloat()
+        b.customizeFrostSlider.contentDescription = launcher.getString(R.string.nt_customize_frost_fmt, initialFrost)
+        b.customizeFrostSlider.addOnChangeListener { _, v, fromUser ->
+            val pct = v.toInt()
+            val lbl = launcher.getString(R.string.nt_customize_frost_fmt, pct)
+            b.customizeFrostLabel.text = lbl
+            b.customizeFrostSlider.contentDescription = lbl
+            if (fromUser) {
+                com.nothinglauncher.core.data.LauncherDataStore.setFrostPct(launcher, pct)
+                (launcher as? NothingLauncher)?.refreshDockAndSearchPublic()
+                AccentTheme.notifyThemeChanged()
             }
-            val frostText = TextView(launcher).apply {
-                textSize = 12f
-                setTextColor(launcher.getColor(R.color.text_secondary))
-                text = "Frost / Readability · ${com.nothinglauncher.core.data.BootPrefs.snapshot.frostLevelPct}%"
-            }
-            frostRow.addView(frostText)
-            val themedSliderCtx = android.view.ContextThemeWrapper(launcher, R.style.Theme_NothingLauncher_Sheet)
-            frostRow.addView(com.google.android.material.slider.Slider(themedSliderCtx).apply {
-                valueFrom = 0f
-                valueTo = 100f
-                stepSize = 5f
-                value = com.nothinglauncher.core.data.BootPrefs.snapshot.frostLevelPct.toFloat()
-                addOnChangeListener { _, v, fromUser ->
-                    val pct = v.toInt()
-                    frostText.text = "Frost / Readability · $pct%"
-                    if (fromUser) {
-                        com.nothinglauncher.core.data.BootPrefs.update(launcher) { s -> s.copy(frostLevelPct = pct) }
-                        (launcher as? NothingLauncher)?.refreshDockAndSearchPublic()
-                        AccentTheme.notifyThemeChanged()
-                    }
-                }
-            })
-            val pixelLabBtn = TextView(launcher).apply {
-                text = "Pixel Lab ›"
-                textSize = 13f
-                setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
-                gravity = android.view.Gravity.CENTER
-                setBackgroundResource(R.drawable.bg_pill_outline)
-                setTextColor(launcher.getColor(R.color.text_primary))
-                setOnClickListener {
-                    dialog.dismiss()
-                    Intents.start(launcher, Intent(launcher, com.nothinglauncher.settings.PixelLabActivity::class.java))
-                }
-            }
-            frostRow.addView(pixelLabBtn)
-            hostCol.addView(frostRow)
+        }
+        com.nothinglauncher.core.FontHelper.applySelected(b.customizePixelLabBtn)
+        b.customizePixelLabBtn.setOnClickListener {
+            dialog.dismiss()
+            Intents.start(launcher, Intent(launcher, com.nothinglauncher.settings.PixelLabActivity::class.java))
         }
 
         fun wireIconChip(v: TextView, style: NothingPrefs.IconStyle) {

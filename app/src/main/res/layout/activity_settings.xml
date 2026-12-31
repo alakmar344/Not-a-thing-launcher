@@ -61,6 +61,7 @@
                     android:layout_width="26dp"
                     android:layout_height="26dp"
                     android:layout_marginStart="10dp"
+                    android:visibility="gone"
                     app:mascotInteractive="true"
                     app:mascotMood="calm" />
             </LinearLayout>
