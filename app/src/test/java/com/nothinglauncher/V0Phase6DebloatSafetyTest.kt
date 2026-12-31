@@ -169,4 +169,37 @@ class V0Phase6DebloatSafetyTest {
             .toList()
         assertTrue("Zero GPL/AGPL debloat lists may be committed in repo: $bundledLists", bundledLists.isEmpty())
     }
+
+    @Test
+    fun arrayCatalogMissingRemovalDefaultsToUncatalogedAndExpandedBlocklistHolds() {
+        val arrayJson = """[{"package":"com.vendor.mystery","list":"Oem","description":"No removal key"}]"""
+        val catalog = CommunityCatalogRepository.parseCatalogJson(arrayJson, source = "import")
+        assertNotNull(catalog)
+        val entry = catalog!!.entries["com.vendor.mystery"]
+        assertNotNull(entry)
+        assertEquals(CommunityCatalogRepository.RemovalTier.UNCATALOGED, entry!!.tier)
+
+        val extraCritical = listOf(
+            "com.android.bluetooth",
+            "com.android.se",
+            "com.google.android.gms",
+            "com.google.android.gsf",
+            "com.android.vending",
+            "com.oppo.launcher",
+            "com.realme.launcher",
+            "com.google.android.apps.nexuslauncher",
+            "com.huawei.android.launcher",
+            "com.motorola.launcher3",
+            "com.nothing.launcher",
+            "com.transsion.hilauncher",
+            "com.sonyericsson.home",
+        )
+        for (pkg in extraCritical) {
+            assertTrue("Expected HardBlocklist to block $pkg", HardBlocklist.isBlocked(pkg))
+        }
+
+        val repoRoot = File(".").canonicalFile.let { if (File(it, "settings.gradle").exists()) it else it.parentFile }
+        val repoSrc = File(repoRoot, "feature/debloat/src/main/java/com/nothinglauncher/feature/debloat/CommunityCatalogRepository.kt").readText()
+        assertFalse("Must not call API 33+ InputStream.readNBytes on minSdk 31", repoSrc.contains(".readNBytes("))
+    }
 }

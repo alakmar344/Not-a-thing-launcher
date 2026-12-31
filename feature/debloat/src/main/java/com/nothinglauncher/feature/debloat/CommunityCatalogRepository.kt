@@ -101,7 +101,7 @@ object CommunityCatalogRepository {
                             packageName = pkg,
                             list = obj["list"]?.jsonPrimitive?.content ?: "Imported",
                             description = obj["description"]?.jsonPrimitive?.content ?: "User preset entry",
-                            removal = obj["removal"]?.jsonPrimitive?.content ?: "Recommended",
+                            removal = obj["removal"]?.jsonPrimitive?.content ?: "Uncataloged",
                         )
                     }
                 }
@@ -112,6 +112,33 @@ object CommunityCatalogRepository {
         } catch (_: Throwable) {
             null
         }
+    }
+
+    private fun writeCacheAtomic(context: Context, raw: String) {
+        val dir = context.filesDir
+        val tmp = File(dir, "$CACHE_FILE.tmp")
+        val dest = File(dir, CACHE_FILE)
+        runCatching {
+            tmp.writeText(raw, Charsets.UTF_8)
+            if (!tmp.renameTo(dest)) {
+                dest.writeText(raw, Charsets.UTF_8)
+                tmp.delete()
+            }
+        }.onFailure { tmp.delete() }
+    }
+
+    private fun readUtf8Bounded(stream: java.io.InputStream, maxBytes: Long): String? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        var total = 0L
+        while (true) {
+            val n = stream.read(buf)
+            if (n == -1) break
+            total += n
+            if (total > maxBytes) return null
+            out.write(buf, 0, n)
+        }
+        return out.toString(Charsets.UTF_8.name())
     }
 
     fun loadCached(context: Context): LoadedCatalog? {
@@ -133,7 +160,7 @@ object CommunityCatalogRepository {
                 followHttpsRedirects = true,
             ) ?: return@withContext null
             val parsed = parseCatalogJson(raw, source = url) ?: return@withContext null
-            runCatching { File(context.filesDir, CACHE_FILE).writeText(raw) }
+            writeCacheAtomic(context, raw)
             parsed
         }
 
@@ -141,15 +168,13 @@ object CommunityCatalogRepository {
         withContext(Dispatchers.IO) {
             val raw = try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val bytes = stream.readNBytes((MAX_CATALOG_BYTES + 1).toInt())
-                    if (bytes.size > MAX_CATALOG_BYTES) return@withContext null
-                    bytes.toString(Charsets.UTF_8)
+                    readUtf8Bounded(stream, MAX_CATALOG_BYTES)
                 }
             } catch (_: Throwable) {
                 null
             } ?: return@withContext null
             val parsed = parseCatalogJson(raw, source = "saf-import") ?: return@withContext null
-            runCatching { File(context.filesDir, CACHE_FILE).writeText(raw) }
+            writeCacheAtomic(context, raw)
             parsed
         }
 

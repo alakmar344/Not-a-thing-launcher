@@ -106,6 +106,7 @@ object DebloatEngine {
         backend: Backend,
         protectedState: HardBlocklist.DynamicProtectedState = HardBlocklist.DynamicProtectedState(),
         expertUnlockedSinglePackage: String? = null,
+        previousStateProvider: (String) -> String = { "ENABLED" },
     ): ExecutionReport {
         val batchId = UUID.randomUUID().toString().take(12)
         val succeeded = mutableListOf<String>()
@@ -113,10 +114,14 @@ object DebloatEngine {
         val failed = linkedMapOf<String, String>()
 
         val isBatch = targets.size > 1
+        val batchResults = if (isBatch) {
+            validateBatch(targets.map { it.first to it.third }, catalog, protectedState)
+        } else {
+            emptyMap()
+        }
         for ((pkg, label, isSystem) in targets) {
             val validation = if (isBatch) {
-                validateBatch(targets.map { it.first to it.third }, catalog, protectedState)[pkg]
-                    ?: ValidationResult.Denied("Blocked by batch validator.")
+                batchResults[pkg] ?: ValidationResult.Denied("Blocked by batch validator.")
             } else {
                 validateSingle(
                     packageName = pkg,
@@ -131,13 +136,14 @@ object DebloatEngine {
                 continue
             }
             val tier = catalog?.entries?.get(pkg)?.tier ?: RemovalTier.UNCATALOGED
+            val prevState = runCatching { previousStateProvider(pkg) }.getOrDefault("ENABLED")
             val rowId = dao.insert(
                 DebloatJournalEntity(
                     batchId = batchId,
                     packageName = pkg,
                     appLabel = label,
                     action = if (kind == ActionKind.DISABLE) "DISABLE" else "UNINSTALL",
-                    previousState = "ENABLED",
+                    previousState = prevState,
                     listTier = tier.name,
                     restored = false,
                 )

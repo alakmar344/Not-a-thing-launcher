@@ -77,3 +77,11 @@
 
 # exp4j / Room safe annotations
 -dontwarn java.lang.management.**
+
+# Shizuku UserService (loaded cross-process by name from UID=2000 Shizuku server)
+-keep class com.nothinglauncher.feature.debloat.DebloatUserService {
+    public <init>();
+    public *;
+}
+-keep class com.nothinglauncher.feature.debloat.IDebloatService$Stub { *; }
+

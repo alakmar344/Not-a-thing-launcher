@@ -8,25 +8,75 @@ import android.util.AttributeSet
 import android.view.View
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.folder.PreviewBackground
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.views.ActivityContext
 import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.NothingPrefs
+import com.nothinglauncher.core.data.BootPrefs
 import com.nothinglauncher.icons.NothingIconLogic
 import kotlin.math.roundToInt
 
 /**
  * Custom [FolderIcon] wired via `res/layout/folder_icon.xml`:
- * renders a frosted translucent Squircle or Circle folder well with a 0.85dp architectural
- * hairline rim around the 2x2 preview icons instead of Launcher3's stock grey circle.
+ * - Renders a frosted translucent Squircle or Circle folder well with a hairline rim.
+ * - Positions real folder preview icons using all 6 One UI 9.5 [FolderArchitect] layouts
+ *   (`GRID`, `MAX_XL`, `ARC`, `RADIAL`, `HERO`, `STACK`) without touching vendored Launcher3.
+ * - Zero per-frame Paint allocation; caches `(night, shape, boxSize, frostPct, lookPreset)`.
  */
 class NothingFolderIcon @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : FolderIcon(context, attrs) {
 
+    private var glassBg: GlassPreviewBackground? = null
+    private val tmpIconRect = Rect()
+
     override fun onFinishInflate() {
         super.onFinishInflate()
-        setFolderBackground(GlassPreviewBackground(context))
+        val bg = GlassPreviewBackground(context)
+        glassBg = bg
+        setFolderBackground(bg)
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        val layout = FolderArchitect.Layout.fromName(NothingPrefs.get(context).folderLayoutName)
+        if (layout == FolderArchitect.Layout.GRID) {
+            super.dispatchDraw(canvas)
+            return
+        }
+        val bg = glassBg ?: run {
+            super.dispatchDraw(canvas)
+            return
+        }
+        // Draw child views (folder title label) without letting stock PreviewItemManager overlap 2x2 icons.
+        val prevVisible = iconVisible
+        for (i in 0 until childCount) {
+            drawChild(canvas, getChildAt(i), drawingTime)
+        }
+        if (!prevVisible) return
+        bg.drawBackground(canvas)
+        val previewItems = getPreviewItemsOnPage(0)
+        if (previewItems.isNotEmpty()) {
+            val slots = FolderArchitect.computeSlots(layout, previewItems.size)
+            val bounds = bg.currentDrawBounds()
+            val wellSize = bounds.width().coerceAtLeast(1)
+            // Draw back-to-front for STACK so slot 0 sits crisp on top.
+            val indices = if (layout == FolderArchitect.Layout.STACK) slots.indices.reversed() else slots.indices
+            for (idx in indices) {
+                val item = previewItems.getOrNull(idx) as? ItemInfoWithIcon ?: continue
+                val slot = slots[idx]
+                val iconDrawable = NothingIconLogic.drawableForInfo(context, item.bitmap)
+                val iconSize = (wellSize * slot.scale).roundToInt().coerceAtLeast(1)
+                val cx = bounds.left + slot.cx * wellSize
+                val cy = bounds.top + slot.cy * wellSize
+                val half = iconSize / 2
+                tmpIconRect.set((cx - half).roundToInt(), (cy - half).roundToInt(), (cx + half).roundToInt(), (cy + half).roundToInt())
+                iconDrawable.bounds = tmpIconRect
+                iconDrawable.alpha = (slot.alpha * 255f).roundToInt().coerceIn(0, 255)
+                iconDrawable.draw(canvas)
+            }
+        }
+        drawDot(canvas)
     }
 
     private class GlassPreviewBackground(private val ctx: Context) : PreviewBackground(ctx) {
@@ -36,10 +86,22 @@ class NothingFolderIcon @JvmOverloads constructor(
         private var glass: LiquidGlassDrawable? = null
         private var lastNight: Boolean? = null
         private var lastShape: NothingPrefs.IconShape? = null
+        private var lastFrostPct = -1
+        private var lastLook: BootPrefs.LookPreset? = null
         private var lastBoxSize = 0
         private var restClipWidth = 0f
         private val clipBounds = RectF()
         private val tmpBounds = Rect()
+
+        fun currentDrawBounds(): Rect {
+            val scale = currentScale()
+            val scaledSize = if (scale == 1f) boxSize else (boxSize * scale).roundToInt()
+            val expand = (scaledSize - boxSize) / 2
+            val left = boxLeft - expand
+            val top = boxTop - expand
+            tmpBounds.set(left, top, left + scaledSize, top + scaledSize)
+            return tmpBounds
+        }
 
         override fun setup(
             context: Context,
@@ -56,17 +118,13 @@ class NothingFolderIcon @JvmOverloads constructor(
             restClipWidth = 0f
         }
 
-        @Suppress("DEPRECATION")
         private fun currentScale(): Float {
-            if (!mIsAccepting && !mIsHovered && mScaleAnimator == null) {
-                if (restClipWidth <= 0f) {
-                    clipPath.computeBounds(clipBounds, true)
-                    restClipWidth = clipBounds.width()
-                }
-                return 1f
-            }
             clipPath.computeBounds(clipBounds, true)
             val cw = clipBounds.width()
+            if (restClipWidth <= 0f && cw > 0f) {
+                restClipWidth = cw
+                return 1f
+            }
             val base = if (restClipWidth > 0f) restClipWidth else boxSize * 1.125f
             return if (base > 0f && cw > 0f) (cw / base).coerceIn(0.8f, 1.35f) else 1f
         }
@@ -78,10 +136,19 @@ class NothingFolderIcon @JvmOverloads constructor(
             }
             val night = LiquidGlassDrawable.isNight(ctx)
             val shape = NothingIconLogic.currentShape(ctx)
-            if (glass == null || lastNight != night || lastShape != shape || lastBoxSize != boxSize) {
+            val snap = BootPrefs.snapshot
+            if (glass == null ||
+                lastNight != night ||
+                lastShape != shape ||
+                lastBoxSize != boxSize ||
+                lastFrostPct != snap.frostLevelPct ||
+                lastLook != snap.lookPreset
+            ) {
                 lastNight = night
                 lastShape = shape
                 lastBoxSize = boxSize
+                lastFrostPct = snap.frostLevelPct
+                lastLook = snap.lookPreset
                 val isSquircle = shape != NothingPrefs.IconShape.CIRCLE
                 val radius = if (isSquircle) boxSize * 0.24f else boxSize * 0.5f
                 glass = LiquidGlassDrawable.forIconDisc(
@@ -91,30 +158,8 @@ class NothingFolderIcon @JvmOverloads constructor(
                     squircle = isSquircle
                 )
             }
-            val scale = currentScale()
-            val scaledSize = if (scale == 1f) boxSize else (boxSize * scale).roundToInt()
-            val expand = (scaledSize - boxSize) / 2
-            val left = boxLeft - expand
-            val top = boxTop - expand
-            tmpBounds.set(left, top, left + scaledSize, top + scaledSize)
-            glass?.bounds = tmpBounds
+            glass?.bounds = currentDrawBounds()
             glass?.draw(canvas)
-
-            val layout = FolderArchitect.Layout.fromName(NothingPrefs.get(ctx).folderLayoutName)
-            if (layout != FolderArchitect.Layout.GRID) {
-                val dotPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    color = if (night) 0x30FFFFFF else 0x22141517
-                }
-                val rDot = (scaledSize * 0.032f).coerceAtLeast(1.5f)
-                FolderArchitect.computeSlots(layout, 4).forEach { slot ->
-                    canvas.drawCircle(
-                        left + slot.cx * scaledSize,
-                        top + slot.cy * scaledSize,
-                        rDot,
-                        dotPaint
-                    )
-                }
-            }
         }
 
         override fun drawBackgroundStroke(canvas: Canvas) {

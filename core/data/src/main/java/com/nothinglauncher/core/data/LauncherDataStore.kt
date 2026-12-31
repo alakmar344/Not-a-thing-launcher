@@ -2,10 +2,8 @@ package com.nothinglauncher.core.data
 
 import android.app.Application
 import android.content.Context
-import android.os.Build
 import android.os.Process
 import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -25,14 +23,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-private const val LEGACY_PREFS_NAME = "not_a_thing"
 private const val DATASTORE_NAME = "nothing_launcher_v0"
 
+/**
+ * Intentionally does NOT attach `SharedPreferencesMigration(context, "not_a_thing")`:
+ * Jetpack DataStore's default `MIGRATE_ALL_KEYS` calls `SharedPreferences.Editor.clear()` in
+ * `cleanUp()`, which would wipe all live `NothingPrefs` settings (Vault, notes, labels, streaks).
+ * One-shot non-destructive legacy seeding happens inside [BootPrefs.migrateFromLegacyIfNeeded].
+ */
 private val Context.internalLauncherDataStore: DataStore<Preferences> by preferencesDataStore(
     name = DATASTORE_NAME,
-    produceMigrations = { context ->
-        listOf(SharedPreferencesMigration(context, LEGACY_PREFS_NAME))
-    }
 )
 
 /**
@@ -72,11 +72,7 @@ object LauncherDataStore {
     @Volatile private var cachedFlow: StateFlow<Preferences>? = null
 
     private fun isMainProcess(context: Context): Boolean {
-        val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            Application.getProcessName()
-        } else {
-            context.packageName
-        }
+        val processName = Application.getProcessName()
         return processName.isNullOrEmpty() || processName == context.packageName
     }
 

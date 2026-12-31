@@ -60,6 +60,8 @@ internal class HomeAppearanceController(
     var dockGlassBg: InsetDrawable? = null
         private set
     private var dockGlassDark: Boolean? = null
+    private var dockGlassFrostPct: Int = -1
+    private var dockGlassLook: com.nothinglauncher.core.data.BootPrefs.LookPreset? = null
     private var lastAppliedLightBars: Boolean? = null
     private var lastAppliedDrawerBarsActive: Boolean? = null
 
@@ -134,17 +136,28 @@ internal class HomeAppearanceController(
             if (dockIcons.background != null) dockIcons.background = null
             dockGlassBg = null
             dockGlassDark = null
+            dockGlassFrostPct = -1
+            dockGlassLook = null
             return
         }
         val isDark = LiquidGlassDrawable.isNight(host)
+        val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
         val existing = dockGlassBg
-        if (!forceRefresh && existing != null && dockGlassDark == isDark && dockIcons.background === existing) {
+        if (!forceRefresh &&
+            existing != null &&
+            dockGlassDark == isDark &&
+            dockGlassFrostPct == snap.frostLevelPct &&
+            dockGlassLook == snap.lookPreset &&
+            dockIcons.background === existing
+        ) {
             return
         }
         val d = host.resources.displayMetrics.density
         val glass = LiquidGlassDrawable.forDock(host, isDark, 18f * d)
         val inset = InsetDrawable(glass, 0, 0, 0, 0)
         dockGlassDark = isDark
+        dockGlassFrostPct = snap.frostLevelPct
+        dockGlassLook = snap.lookPreset
         dockGlassBg = inset
         dockIcons.background = inset
     }

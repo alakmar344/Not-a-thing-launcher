@@ -44,6 +44,11 @@ object HardBlocklist {
         "com.android.externalstorage",
         "com.android.documentsui",
         "com.google.android.documentsui",
+        "com.android.bluetooth",
+        "com.android.se",
+        "com.google.android.gms",
+        "com.google.android.gsf",
+        "com.android.vending",
         "com.nothinglauncher",
 
         // Xiaomi / Redmi / POCO (MIUI & HyperOS) — documented recovery bootloop triggers
@@ -110,6 +115,14 @@ object HardBlocklist {
         "com.sec.android.app.launcher",
         "com.bbk.launcher2",
         "com.oplus.launcher",
+        "com.oppo.launcher",
+        "com.realme.launcher",
+        "com.google.android.apps.nexuslauncher",
+        "com.huawei.android.launcher",
+        "com.motorola.launcher3",
+        "com.nothing.launcher",
+        "com.transsion.hilauncher",
+        "com.sonyericsson.home",
         "com.android.launcher",
     )
 

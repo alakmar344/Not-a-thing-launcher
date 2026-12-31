@@ -38,14 +38,14 @@ object DeclutterAnalyzer {
     )
 
     private val UTILITY_PATTERNS: List<Pair<String, Regex>> = listOf(
-        "Browser" to Regex("(browser|chrome|firefox|brave|edge|opera|kiwi|vivaldi|duckduckgo|sbrowser|mi\\.globalbrowser|heytap\\.browser|vivo\\.browser)", RegexOption.IGNORE_CASE),
-        "Gallery" to Regex("(gallery|photos|album|miui\\.gallery|sec\\.android\\.gallery|coloros\\.gallery)", RegexOption.IGNORE_CASE),
-        "Notes" to Regex("(\\.notes|\\.note|keep|onenote|evernote|notion|obsidian|memo)", RegexOption.IGNORE_CASE),
-        "Calculator" to Regex("(calculator|calc)", RegexOption.IGNORE_CASE),
-        "App Store" to Regex("(vending|galaxyapps|appstore|market|heytap\\.market|bbk\\.appstore|f-droid|fdroid|aurora)", RegexOption.IGNORE_CASE),
-        "Mail" to Regex("(gmail|email|outlook|thunderbird|k9|protonmail|mail)", RegexOption.IGNORE_CASE),
-        "Clock" to Regex("(deskclock|alarmclock|\\.clock)", RegexOption.IGNORE_CASE),
-        "Calendar" to Regex("(calendar)", RegexOption.IGNORE_CASE),
+        "Browser" to Regex("(?<![a-z])(browser|chrome|firefox|brave|edge|opera|kiwi|vivaldi|duckduckgo|sbrowser)(?![a-z])|mi\\.globalbrowser|heytap\\.browser|vivo\\.browser", RegexOption.IGNORE_CASE),
+        "Gallery" to Regex("(?<![a-z])(gallery|photos|album)(?![a-z])|miui\\.gallery|sec\\.android\\.gallery|coloros\\.gallery", RegexOption.IGNORE_CASE),
+        "Notes" to Regex("\\.(notes?|keep|memo)(?![a-z])|(?<![a-z])(onenote|evernote|notion|obsidian|notes|notebook)(?![a-z])", RegexOption.IGNORE_CASE),
+        "Calculator" to Regex("(?<![a-z])(calculator|calc)(?![a-z])", RegexOption.IGNORE_CASE),
+        "App Store" to Regex("(?<![a-z])(vending|galaxyapps|appstore|f-droid|fdroid|aurora)(?![a-z])|heytap\\.market|bbk\\.appstore|xiaomi\\.market", RegexOption.IGNORE_CASE),
+        "Mail" to Regex("(?<![a-z])(gmail|e-?mail|outlook|thunderbird|k9|protonmail|mail)(?![a-z])", RegexOption.IGNORE_CASE),
+        "Clock" to Regex("(?<![a-z])(deskclock|alarmclock|clock)(?![a-z])", RegexOption.IGNORE_CASE),
+        "Calendar" to Regex("(?<![a-z])calendar(?![a-z])", RegexOption.IGNORE_CASE),
     )
 
     private val CORE_ESSENTIAL_PREFIXES = setOf(
@@ -63,6 +63,7 @@ object DeclutterAnalyzer {
         "com.google.android.documentsui",
         "com.android.mms",
         "com.google.android.apps.messaging",
+        "com.android.voicemail",
     )
 
     /** Pure classification helper so unit tests run instantaneously on JVM without PackageManager. */
@@ -119,6 +120,7 @@ object DeclutterAnalyzer {
     }
 
     fun matchUtilityGroup(packageName: String, label: String): String? {
+        if (packageName.contains("voicemail", ignoreCase = true)) return null
         for ((group, regex) in UTILITY_PATTERNS) {
             if (regex.containsMatchIn(packageName) || regex.containsMatchIn(label)) {
                 return group
@@ -191,9 +193,13 @@ object DeclutterAnalyzer {
         val usm = context.getSystemService(UsageStatsManager::class.java) ?: return emptyMap()
         return try {
             val start = nowMs - TimeUnit.DAYS.toMillis(90)
-            usm.queryUsageStats(UsageStatsManager.INTERVAL_MONTHLY, start, nowMs)
-                .orEmpty()
-                .associate { it.packageName to it.lastTimeUsed }
+            val stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_MONTHLY, start, nowMs).orEmpty()
+            val out = HashMap<String, Long>(stats.size)
+            for (s in stats) {
+                val prev = out[s.packageName] ?: 0L
+                if (s.lastTimeUsed > prev) out[s.packageName] = s.lastTimeUsed
+            }
+            out
         } catch (_: Throwable) {
             emptyMap()
         }

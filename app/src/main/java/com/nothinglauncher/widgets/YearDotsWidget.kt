@@ -94,7 +94,6 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
     data class YearProgress(val dayOfYear: Int, val totalDays: Int, val percent: Int)
 
     companion object {
-        @VisibleForTesting
         fun yearProgress(cal: Calendar): YearProgress {
             val total = cal.getActualMaximum(Calendar.DAY_OF_YEAR).coerceIn(365, 366)
             val day = cal.get(Calendar.DAY_OF_YEAR).coerceIn(1, total)

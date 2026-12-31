@@ -371,7 +371,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                                         shape = shape
                                     )
                                     post {
-                                        if (tag == cacheKey && rendered != null) {
+                                        if (tag == cacheKey) {
                                             setImageDrawable(rendered)
                                         }
                                     }

@@ -97,10 +97,50 @@ class V0Phase3DesignSystemTest {
         assertTrue(plain.themeId.startsWith("v3-"))
         assertFalse(plain.themeId.contains("-wt"))
 
-        BootPrefs.update(context) { it.copy(wallpaperTintIcons = true) }
-        val tinted = NothingIconLogic.currentThemeValue(context)
-        assertTrue(tinted.themeId.startsWith("v3-"))
-        assertTrue(tinted.themeId.contains("-wt"))
-        assertEquals(plain.factoryId, tinted.factoryId)
+        BootPrefs.update(context) { it.copy(wallpaperTintIcons = true, accentHueDeg = 12f, accentIntensityPct = 70) }
+        val tintedA = NothingIconLogic.currentThemeValue(context)
+        assertTrue(tintedA.themeId.startsWith("v3-"))
+        assertTrue(tintedA.themeId.contains("-wt"))
+        assertEquals(plain.factoryId, tintedA.factoryId)
+
+        BootPrefs.update(context) { it.copy(wallpaperTintIcons = true, accentHueDeg = 210f, accentIntensityPct = 70) }
+        val tintedB = NothingIconLogic.currentThemeValue(context)
+        assertTrue("Changing accent hue with wallpaper tint on must invalidate icon cache key", tintedA.themeId != tintedB.themeId)
+    }
+
+    @Test
+    fun lucentSurfaceDrawableDrawsOpenTopRimWhenTopOnlyCorners() {
+        val drawable = LucentSurfaceDrawable(
+            cornerRadiusPx = 24f,
+            darkMode = true,
+            density = 2f,
+            frostPct = 70,
+            look = LucentSurfaceDrawable.Look.LUCENT,
+            topOnlyCorners = true,
+        )
+        drawable.setBounds(0, 0, 200, 120)
+        var drawPathCount = 0
+        var drawRoundRectCount = 0
+        val spyCanvas = object : android.graphics.Canvas(
+            android.graphics.Bitmap.createBitmap(200, 120, android.graphics.Bitmap.Config.ARGB_8888)
+        ) {
+            override fun drawPath(path: android.graphics.Path, paint: android.graphics.Paint) {
+                drawPathCount++
+                super.drawPath(path, paint)
+            }
+
+            override fun drawRoundRect(
+                rect: android.graphics.RectF,
+                rx: Float,
+                ry: Float,
+                paint: android.graphics.Paint
+            ) {
+                drawRoundRectCount++
+                super.drawRoundRect(rect, rx, ry, paint)
+            }
+        }
+        drawable.draw(spyCanvas)
+        assertTrue("topOnlyCorners must draw both fill path and open topRimPath", drawPathCount >= 2)
+        assertEquals("topOnlyCorners must NOT stroke closed bottom-rounded drawRoundRect", 0, drawRoundRectCount)
     }
 }

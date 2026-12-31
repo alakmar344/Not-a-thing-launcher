@@ -170,6 +170,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         applyEntryBackdrop()
         buildPresets()
         bindAccentStrip()
+        addV0CalmOnboardingStrip()
         refreshStatus()
         refreshMiniPreview()
     }
@@ -195,22 +196,43 @@ class LauncherEntryActivity : AppCompatActivity() {
 
     private fun addV0CalmOnboardingStrip() {
         val column = findViewById<LinearLayout?>(R.id.entryColumn) ?: return
-        if (column.findViewWithTag<View>("v0_onboarding_strip") != null) return
+        column.findViewWithTag<View>("v0_onboarding_strip")?.let { column.removeView(it) }
         val d = resources.displayMetrics.density
+        val isHome = com.nothinglauncher.core.LauncherBridge.isDefaultHome(this)
+        val activeIdx = if (isHome) 2 else 0
         val row = LinearLayout(this).apply {
             tag = "v0_onboarding_strip"
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, (4 * d).toInt(), 0, (12 * d).toInt())
         }
-        listOf("1 · Look", "2 · Frost & Hue", "3 · Set Home").forEachIndexed { idx, label ->
+        val steps = listOf(
+            R.string.nt_onboarding_step_look to {
+                findViewById<android.widget.ScrollView?>(R.id.entryScroll)?.smoothScrollTo(0, 0)
+            },
+            R.string.nt_onboarding_step_tune to {
+                startActivity(Intent(this, com.nothinglauncher.settings.PixelLabActivity::class.java))
+            },
+            R.string.nt_onboarding_step_home to {
+                promptDefaultHome()
+            },
+        )
+        steps.forEachIndexed { idx, (labelRes, action) ->
             row.addView(TextView(this).apply {
-                text = label
+                setText(labelRes)
                 textSize = 11.5f
                 gravity = Gravity.CENTER
-                setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
-                setBackgroundResource(if (idx == 0) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
-                setTextColor(getColor(if (idx == 0) R.color.pill_active_text else R.color.text_secondary))
+                isClickable = true
+                isFocusable = true
+                setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
+                setBackgroundResource(if (idx == activeIdx) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+                setTextColor(getColor(if (idx == activeIdx) R.color.pill_active_text else R.color.text_secondary))
+                com.nothinglauncher.core.FontHelper.applySelected(this)
+                Tactile.press(this)
+                setOnClickListener {
+                    Tactile.tick(it)
+                    action()
+                }
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (idx > 0) marginStart = (6 * d).toInt()
                 }

@@ -57,7 +57,8 @@ object HttpClients {
         if (!url.startsWith("https://", ignoreCase = true)) return null
         val base = client(context)
         val effective = if (followHttpsRedirects) {
-            base.newBuilder().followRedirects(true).followSslRedirects(true).build()
+            // Keep followSslRedirects(false) so intermediate HTTPS -> HTTP downgrades never go out over plaintext.
+            base.newBuilder().followRedirects(true).followSslRedirects(false).build()
         } else {
             base
         }

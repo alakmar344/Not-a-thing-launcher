@@ -7,7 +7,7 @@
 
 **V0 Reboot — A calm, zero-telemetry Android home screen combining the best of Nothing OS 5, One UI 9, and Android 17 on unmodified AOSP Launcher3 (`android-16.0.0_r4`).**
 
-Geist Sans & Geist Mono, **Lucent Paper & Obsidian** translucent surfaces with a Frost/Readability slider, **honest Android 12+ window blur on overlays**, custom **HCT Hue & Intensity** accents, **20 native widgets**, offline **Now Brief**, **Away Time**, **Collector**, **One UI 9.5 Folder Architect** (6 layouts), **Pixel Lab**, **Mode 1 Instant Declutter**, and a **hardened Shizuku Deep Debloater** — all inside a **5.92 MB** open-source APK (unsigned R8 measurement; **0 fps at rest**).
+Geist Sans & Geist Mono, **Lucent Paper & Obsidian** translucent surfaces with a Frost/Readability slider, **honest Android 12+ window blur on overlays**, custom **HCT Hue & Intensity** accents, **20 native widgets**, offline **Now Brief**, **Away Time**, **Collector**, **One UI 9.5 Folder Architect** (6 layouts), **Pixel Lab**, **Mode 1 Instant Declutter**, and a **hardened Shizuku Deep Debloater** — all inside a **6.10 MB** open-source APK (unsigned R8 measurement; **0 fps at rest**).
 
 - **Website & Interactive Preview:** [not-a-thing-launcher-docs.vercel.app](https://not-a-thing-launcher-docs.vercel.app) (source in [`docs/`](docs/))
 - **Current Release:** [v0](https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v0) (`versionCode 3000`) · Android 12–17 (`minSdk 31`, `targetSdk 37`) · Signed release APK
@@ -26,13 +26,13 @@ Geist Sans & Geist Mono, **Lucent Paper & Obsidian** translucent surfaces with a
 - **Built on FOSS Public Libraries:** Replaces fragile hand-rolled code with `kotlinx.serialization`, `DataStore` (+ synchronous `BootPrefs` for frame-1 zero-flash startup), `Room`, `OkHttp 4.12`, `WorkManager`, `androidx.biometric`, `ZXing Core`, `exp4j`, `Palette`, `DynamicAnimation`, Material Components `1.14.0`, and optional MIT `Shizuku 13.1.5`.
 - **Honest Android 12+ Blur:** Live `Window.setBackgroundBlurRadius()` strictly on full overlay windows/sheets (reacting live to `isCrossWindowBlurEnabled` with satin fallback). Dock, Search pill & widgets over live wallpapers use crisp translucent satin + `0.6dp` optical rim + WCAG AA contrast floor (zero fake `RenderEffect` icon blur).
 - **Safe, Reversible Debloater:** **Mode 1 Instant Declutter** (zero root, zero Shizuku) tidies OEM/carrier clutter, duplicate utilities, unused 30+ day apps, and Android 15+ archived apps. **Mode 2 Deep Debloat** (optional Shizuku `--user 0`) enforces an immutable Apache-2.0 **AOSP + OEM bootloop denylist** (Xiaomi/HyperOS, Samsung One UI, Vivo/OriginOS, ColorOS/OxygenOS/Realme UI), **hard-locks system-app batch actions offline** without a loaded safety catalog, writes pre-action Room rollback rows, and exports `restore-bloat.txt`.
-- **Private & Verified:** Zero telemetry, zero ads, zero Play Services, **274 passing tests**, **`verifyReleaseReflection` (24/24 targets, 0 problems)**, and stripped `DEPENDENCY_INFO_BLOCK` for F-Droid reproducible builds.
+- **Private & Verified:** Zero telemetry, zero ads, zero Play Services, **280 passing tests**, **`verifyReleaseReflection` (24/24 targets, 0 problems)**, and stripped `DEPENDENCY_INFO_BLOCK` for F-Droid reproducible builds.
 
 | | Not a Thing v0 | Ad-Supported / Sub Launchers | Stock OEM Launchers |
 | :--- | :--- | :--- | :--- |
 | **Ads & telemetry** | None (0 trackers) | Ads or paid tiers | Varies by OEM |
 | **Price & license** | Free, Apache-2.0 | Often freemium / subscription | Proprietary |
-| **APK size** | ~5.92 MB (R8 release) | 15–60 MB+ | System-bundled |
+| **APK size** | ~6.10 MB (R8 release) | 15–60 MB+ | System-bundled |
 | **Idle battery** | 0 fps at rest + Ultra Eco | Often polls in background | Basic |
 | **Debloater** | Mode 1 + Shizuku `--user 0` + OEM guard | None | None |
 | **Setup sharing** | Offline `nothing://setup` QR | Proprietary or none | Rare |
@@ -53,7 +53,7 @@ Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37
 
 ```bash
 ./gradlew recordPaparazziDebug   # regenerate screenshot goldens
-./gradlew testDebugUnitTest      # 274 unit, Robolectric 4.18.1 & Paparazzi checks
+./gradlew testDebugUnitTest      # 280 unit, Robolectric 4.18.1 & Paparazzi checks
 ./gradlew assembleDebug          # debug APK
 ./gradlew assembleRelease        # R8-minified APK + automatic verifyReleaseReflection
 ```

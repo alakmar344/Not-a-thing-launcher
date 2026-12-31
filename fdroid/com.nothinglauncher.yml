@@ -23,7 +23,7 @@ Binaries: https://github.com/alakmar344/Not-a-thing-launcher/releases/download/v
 Builds:
   - versionName: '0'
     versionCode: 3000
-    commit: REPLACE_WITH_FULL_COMMIT_SHA_OF_TAG_v0
+    commit: a02861ea98a3f04eb86ea5dda32e8a9b00e37b6c
     subdir: app
     gradle:
       - yes

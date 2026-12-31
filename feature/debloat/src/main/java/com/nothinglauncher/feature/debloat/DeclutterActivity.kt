@@ -54,6 +54,11 @@ class DeclutterActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        delegate.localNightMode = when (BootPrefs.snapshot.themeMode) {
+            BootPrefs.ThemeMode.DARK, BootPrefs.ThemeMode.BLACK -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+            BootPrefs.ThemeMode.LIGHT -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+            BootPrefs.ThemeMode.SYSTEM -> androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val dark = isDark
@@ -61,6 +66,9 @@ class DeclutterActivity : AppCompatActivity() {
         val ink = if (dark) DesignTokens.OBSIDIAN_INK else DesignTokens.PAPER_INK
         val secondary = if (dark) 0xFF9EA4B2.toInt() else 0xFF545A68.toInt()
         val accent = if (dark) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
+        val geist = runCatching {
+            androidx.core.content.res.ResourcesCompat.getFont(this, com.nothinglauncher.core.design.R.font.geist)
+        }.getOrNull()
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
 
@@ -88,12 +96,14 @@ class DeclutterActivity : AppCompatActivity() {
         val backBtn = MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             text = "← Back"
             setTextColor(ink)
+            if (geist != null) typeface = geist
             setOnClickListener { finish() }
         }
         topRow.addView(backBtn)
         val deepBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "Deep Debloat ›"
             setTextColor(accent)
+            if (geist != null) typeface = geist
             setOnClickListener { DeclutterBridge.openDeepDebloat(this@DeclutterActivity) }
         }
         topRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
@@ -104,12 +114,14 @@ class DeclutterActivity : AppCompatActivity() {
             text = "Clean & Declutter"
             textSize = 26f
             setTextColor(ink)
+            if (geist != null) typeface = geist
             setPadding(dp(4), dp(6), dp(4), dp(2))
         })
         summaryView = TextView(this).apply {
             text = "Scanning installed apps safely (no deletions in Instant mode)…"
             textSize = 13f
             setTextColor(secondary)
+            if (geist != null) typeface = geist
             setPadding(dp(4), 0, dp(4), dp(10))
         }
         root.addView(summaryView)
@@ -122,6 +134,7 @@ class DeclutterActivity : AppCompatActivity() {
             text = "All"
             isCheckable = true
             isChecked = true
+            if (geist != null) typeface = geist
             setOnClickListener {
                 selectedCategory = null
                 submitFiltered()
@@ -132,6 +145,7 @@ class DeclutterActivity : AppCompatActivity() {
             chipGroup.addView(Chip(this).apply {
                 text = cat.label
                 isCheckable = true
+                if (geist != null) typeface = geist
                 setOnClickListener {
                     selectedCategory = cat
                     submitFiltered()
@@ -150,15 +164,23 @@ class DeclutterActivity : AppCompatActivity() {
         }
         actionBar.addView(MaterialButton(this).apply {
             text = "Calm Drawer Preset"
+            if (geist != null) typeface = geist
             setOnClickListener { applyCalmDrawerPreset() }
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
         actionBar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "Usage Access"
+            if (geist != null) typeface = geist
             setOnClickListener {
                 runCatching { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+                    .onFailure {
+                        Toast.makeText(this@DeclutterActivity, "Usage Access settings unavailable on this device.", Toast.LENGTH_SHORT).show()
+                    }
             }
         })
-        root.addView(actionBar)
+        root.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(actionBar)
+        })
 
         adapter = DeclutterAdapter(
             dark = dark,
@@ -170,6 +192,7 @@ class DeclutterActivity : AppCompatActivity() {
                 allItems = allItems.map {
                     if (it.packageName == item.packageName) it.copy(isHidden = next) else it
                 }
+                updateSummary()
                 submitFiltered()
             },
             onAppInfo = { item ->
@@ -180,6 +203,8 @@ class DeclutterActivity : AppCompatActivity() {
                             Uri.fromParts("package", item.packageName, null)
                         )
                     )
+                }.onFailure {
+                    Toast.makeText(this, "Unable to open App Info for ${item.label}.", Toast.LENGTH_SHORT).show()
                 }
             },
         )
@@ -196,14 +221,18 @@ class DeclutterActivity : AppCompatActivity() {
         reload()
     }
 
+    private fun updateSummary() {
+        val hiddenCount = allItems.count { it.isHidden }
+        val usageHint = if (hasUsageAccess) "30d usage active" else "grant Usage Access for unused detection"
+        summaryView.text = "${allItems.size} suggestions · $hiddenCount hidden · $usageHint"
+    }
+
     private fun reload() {
         lifecycleScope.launch {
             val (items, usageOk) = withContext(Dispatchers.IO) { DeclutterAnalyzer.scan(this@DeclutterActivity) }
             allItems = items
             hasUsageAccess = usageOk
-            val hiddenCount = items.count { it.isHidden }
-            val usageHint = if (usageOk) "30d usage active" else "grant Usage Access for unused detection"
-            summaryView.text = "${items.size} suggestions · $hiddenCount hidden · $usageHint"
+            updateSummary()
             submitFiltered()
         }
     }
@@ -223,12 +252,14 @@ class DeclutterActivity : AppCompatActivity() {
                     )
             }
             .map { it.packageName }
+            .toSet()
         if (targets.isEmpty()) {
             Toast.makeText(this, "Drawer is already calm.", Toast.LENGTH_SHORT).show()
             return
         }
         DeclutterBridge.setPackagesHidden(this, targets, true)
         allItems = allItems.map { if (it.packageName in targets) it.copy(isHidden = true) else it }
+        updateSummary()
         submitFiltered()
         Toast.makeText(this, "Hid ${targets.size} clutter apps from drawer (reversible).", Toast.LENGTH_SHORT).show()
     }

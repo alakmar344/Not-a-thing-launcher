@@ -706,6 +706,8 @@ class MascotView @JvmOverloads constructor(
         }
     }
 
+    override fun performClick(): Boolean = super.performClick()
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!interactive) return super.onTouchEvent(event)
         val w = width.coerceAtLeast(1).toFloat()

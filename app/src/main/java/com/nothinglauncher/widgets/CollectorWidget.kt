@@ -16,11 +16,12 @@ import com.nothinglauncher.R
 import com.nothinglauncher.core.FontHelper
 import com.nothinglauncher.core.data.NothingDatabase
 import com.nothinglauncher.feature.space.CollectorStore
+import com.nothinglauncher.settings.PixelLabActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -41,6 +42,7 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
         val d = ctx.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         var scope: CoroutineScope? = null
+        var bindJob: Job? = null
 
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -49,13 +51,13 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
         }
         val labelCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         val eyebrow = TextView(ctx).apply {
-            text = "COLLECTOR"
+            setText(R.string.nt_widget_collector_eyebrow)
             textSize = 10f
             letterSpacing = 0.08f
             FontHelper.applySelected(this)
         }
         val statusTv = TextView(ctx).apply {
-            text = "Offline shelf"
+            setText(R.string.nt_widget_collector_empty)
             textSize = 12f
             FontHelper.applySelected(this)
         }
@@ -75,16 +77,18 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
             eyebrow.setTextColor(sc.textSecondary)
             statusTv.setTextColor(sc.textPrimary)
 
-            scope?.launch {
-                val items = withContext(Dispatchers.IO) {
-                    runCatching { NothingDatabase.get(ctx) }.getOrNull()?.collectorDao()?.getAll().orEmpty().take(4)
-                }
+            bindJob?.cancel()
+            bindJob = scope?.launch {
                 val bitmaps = withContext(Dispatchers.IO) {
+                    val items = runCatching {
+                        NothingDatabase.get(ctx).collectorDao().getAll()
+                    }.getOrDefault(emptyList()).take(4)
                     items.mapNotNull { CollectorStore.loadBitmap(ctx, it) }
                 }
+                if (!root.isAttachedToWindow) return@launch
                 shelf.removeAllViews()
                 if (bitmaps.isEmpty()) {
-                    statusTv.text = "Empty shelf · tap Pixel Lab"
+                    statusTv.setText(R.string.nt_widget_collector_empty)
                     val placeholder = View(ctx).apply {
                         background = GradientDrawable().apply {
                             cornerRadius = 10f * d
@@ -94,11 +98,12 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
                     }
                     shelf.addView(placeholder)
                 } else {
-                    statusTv.text = "${bitmaps.size} collected"
+                    statusTv.text = ctx.getString(R.string.nt_widget_collector_count_fmt, bitmaps.size)
                     bitmaps.forEachIndexed { idx, bmp: Bitmap ->
                         val iv = ImageView(ctx).apply {
                             setImageBitmap(bmp)
                             scaleType = ImageView.ScaleType.CENTER_CROP
+                            contentDescription = ctx.getString(R.string.nt_element_collector)
                             layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
                                 if (idx > 0) marginStart = dp(6)
                             }
@@ -111,8 +116,7 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
 
         root.setOnClickListener {
             runCatching {
-                val cls = Class.forName("com.nothinglauncher.settings.PixelLabActivity")
-                ctx.startActivity(Intent(ctx, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                ctx.startActivity(Intent(ctx, PixelLabActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }
 
@@ -128,6 +132,8 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
 
                 override fun onViewDetachedFromWindow(v: View) {
                     AccentTheme.removeThemeListener(themeListener)
+                    bindJob?.cancel()
+                    bindJob = null
                     scope?.cancel()
                     scope = null
                 }

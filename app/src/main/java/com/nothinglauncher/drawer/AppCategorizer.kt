@@ -96,6 +96,8 @@ object AppCategorizer {
                 ApplicationInfo.CATEGORY_MAPS -> return Bucket.WEB_NAV
                 ApplicationInfo.CATEGORY_PRODUCTIVITY -> return Bucket.PRODUCTIVITY
                 ApplicationInfo.CATEGORY_ACCESSIBILITY -> return Bucket.UTILITIES
+                ApplicationInfo.CATEGORY_UNDEFINED -> Unit
+                else -> Unit
             }
         }
         @Suppress("DEPRECATION")

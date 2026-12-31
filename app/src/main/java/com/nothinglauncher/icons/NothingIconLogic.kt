@@ -120,13 +120,26 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
         }
 
         private fun applyWallpaperTint(context: Context, source: Bitmap): Bitmap {
-            val out = source.copy(Bitmap.Config.ARGB_8888, true) ?: return source
+            val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(out)
             val isDark = isNight(context) == 1
             val accent = com.nothinglauncher.AccentTheme.rawAccentColor(context)
-            val tint = (accent and 0x00FFFFFF) or (if (isDark) 0x3A000000 else 0x2E000000)
+            val r = android.graphics.Color.red(accent) / 255f
+            val g = android.graphics.Color.green(accent) / 255f
+            val b = android.graphics.Color.blue(accent) / 255f
+            // Gently shift midtones toward the wallpaper/HCT accent while preserving crisp whites and deep blacks.
+            val blend = if (isDark) 0.24f else 0.18f
+            val keep = 1f - blend
+            val cm = android.graphics.ColorMatrix(
+                floatArrayOf(
+                    keep + blend * r * 0.65f, blend * r * 0.35f, 0f, 0f, blend * r * 12f,
+                    0f, keep + blend * g * 0.65f, blend * g * 0.35f, 0f, blend * g * 12f,
+                    blend * b * 0.35f, 0f, keep + blend * b * 0.65f, 0f, blend * b * 12f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                colorFilter = android.graphics.PorterDuffColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_ATOP)
+                colorFilter = android.graphics.ColorMatrixColorFilter(cm)
             }
             canvas.drawBitmap(source, 0f, 0f, paint)
             return out
@@ -144,8 +157,13 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
             val shape = prefs.iconShape.name.lowercase()
             val night = if (isNight(context) == 1) "dark" else "light"
             val pack = prefs.iconPackPackage
-            val tintTag = if (com.nothinglauncher.core.data.BootPrefs.snapshot.wallpaperTintIcons) "-wt" else ""
-            // v3 prefix invalidates pre-V0 cached bitmaps and isolates wallpaper-tinted icons.
+            val tintTag = if (com.nothinglauncher.core.data.BootPrefs.snapshot.wallpaperTintIcons) {
+                val hex = (com.nothinglauncher.AccentTheme.rawAccentColor(context) and 0x00FFFFFF).toString(16)
+                "-wt$hex"
+            } else {
+                ""
+            }
+            // v3 prefix invalidates pre-V0 cached bitmaps and isolates wallpaper-tinted icons by accent.
             val id = if (pack.isBlank()) {
                 "v3-$style-$shape-$night$tintTag"
             } else {

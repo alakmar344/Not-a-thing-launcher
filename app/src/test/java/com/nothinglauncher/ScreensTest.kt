@@ -549,6 +549,9 @@ abstract class ScreensTest(private val night: Boolean) {
             tile.findViewById<ImageView>(R.id.tileIcon).setImageResource(icon)
             tile.findViewById<TextView>(R.id.tileLabel).setText(lbl)
         }
+        sheet.findViewById<TextView>(R.id.customizeFrostLabel)?.text =
+            ctx.getString(R.string.nt_customize_frost_fmt, 70)
+        sheet.findViewById<com.google.android.material.slider.Slider>(R.id.customizeFrostSlider)?.value = 70f
         val stage = FrameLayout(ctx).apply {
             addView(home(NothingPrefs.IconStyle.COLOR))
             addView(View(ctx).apply { setBackgroundColor(0x88000000.toInt()) })
@@ -563,23 +566,37 @@ abstract class ScreensTest(private val night: Boolean) {
         root.findViewById<View>(R.id.settingsRoot).background = DotGridDrawable.forTier(ctx)
         val list = root.findViewById<LinearLayout>(R.id.settingsList)
         val accent = color(R.color.accent_brand)
+        val searchPill = TextView(ctx).apply {
+            text = ctx.getString(R.string.nt_settings_search_hint)
+            textSize = 14f
+            setTextColor(color(R.color.text_tertiary))
+            background = LiquidGlassDrawable.forPill(ctx, radiusPx = dp(24).toFloat())
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            layoutParams = LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(8)
+            }
+        }
+        list.addView(searchPill)
         SettingsUi.section(list, ctx.getString(R.string.section_home), accent)
         SettingsUi.card(list).also { card ->
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_grid), null, listOf("3 × 3", "4 × 4", "5 × 5"), 1) {}
             SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_clock_frameless), null, true) {}
             SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), null, false) {}
-            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_lock_home), null, false) {}
         }
-        SettingsUi.section(list, ctx.getString(R.string.nt_section_mindful), accent)
+        SettingsUi.section(list, ctx.getString(R.string.nt_section_clean_debloat), accent)
         SettingsUi.card(list).also { card ->
-            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_home_mode), null, listOf(ctx.getString(R.string.nt_mode_auto), ctx.getString(R.string.nt_mode_standard_short), ctx.getString(R.string.nt_mode_work_short), ctx.getString(R.string.nt_mode_zen), ctx.getString(R.string.nt_mode_night)), 0) {}
-            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_mindful_pause), null, false) {}
+            SettingsUi.actionRow(card, ctx.getString(R.string.nt_setting_instant_declutter), ctx.getString(R.string.nt_setting_instant_declutter_sub)) {}
+            SettingsUi.actionRow(card, ctx.getString(R.string.nt_setting_deep_debloat), ctx.getString(R.string.nt_setting_deep_debloat_sub)) {}
         }
         SettingsUi.section(list, ctx.getString(R.string.nt_section_customize), accent)
         SettingsUi.card(list).also { card ->
-            SettingsUi.choiceRow(card, ctx.getString(R.string.setting_background), null, listOf(ctx.getString(R.string.nt_chip_silk), ctx.getString(R.string.nt_chip_grid), ctx.getString(R.string.bg_black), ctx.getString(R.string.bg_wallpaper)), 0) {}
+            SettingsUi.actionRow(card, ctx.getString(R.string.nt_pixel_lab_title), ctx.getString(R.string.nt_pixel_lab_sub)) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_style), null, listOf(ctx.getString(R.string.nt_chip_ink), ctx.getString(R.string.nt_chip_pure), ctx.getString(R.string.nt_chip_matrix), ctx.getString(R.string.nt_chip_glass)), 1) {}
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_shape), null, listOf(ctx.getString(R.string.nt_shape_squircle), ctx.getString(R.string.nt_shape_circle)), 0) {}
+        }
+        SettingsUi.section(list, ctx.getString(R.string.nt_section_mindful), accent)
+        SettingsUi.card(list).also { card ->
+            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_mindful_pause), null, false) {}
         }
         paparazzi.snapshot(root)
     }
@@ -588,7 +605,7 @@ abstract class ScreensTest(private val night: Boolean) {
     fun widgetsShowcase() {
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(36), dp(16), dp(24))
+            setPadding(dp(16), dp(22), dp(16), dp(18))
         }
         val weatherCard = LayoutInflater.from(ctx).inflate(R.layout.widget_weather, column, false)
         weatherCard.findViewById<WeatherDotsView>(R.id.weatherView).bind(
@@ -605,14 +622,14 @@ abstract class ScreensTest(private val night: Boolean) {
                 windKmh = 16
             )
         )
-        column.addView(weatherCard, LinearLayout.LayoutParams(MATCH, dp(136)))
+        column.addView(weatherCard, LinearLayout.LayoutParams(MATCH, dp(130)))
 
         val mediaCard = com.nothinglauncher.widgets.MediaWidget(ctx).createView(AppWidgetHostView(ctx))
         mediaCard.findViewById<TextView>(R.id.mediaTitle).text = "Midnight Echo"
         mediaCard.findViewById<TextView>(R.id.mediaArtist).text = "Ambient Ensemble"
         mediaCard.findViewById<TextView>(R.id.mediaArtist).visibility = View.VISIBLE
         mediaCard.findViewById<MediaDotsView>(R.id.mediaVisualizer).isPlaying = true
-        column.addView(mediaCard, LinearLayout.LayoutParams(MATCH, dp(144)).apply { topMargin = dp(10) })
+        column.addView(mediaCard, LinearLayout.LayoutParams(MATCH, dp(136)).apply { topMargin = dp(8) })
 
         val bottomRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         val timerCard = LayoutInflater.from(ctx).inflate(R.layout.widget_timer, bottomRow, false)
@@ -623,8 +640,8 @@ abstract class ScreensTest(private val night: Boolean) {
             subtitle = ""
         }
         timerCard.findViewById<TextView>(R.id.timerActionBtn).text = "25m"
-        bottomRow.addView(timerCard, LinearLayout.LayoutParams(0, dp(164), 1f))
-        bottomRow.addView(View(ctx), LinearLayout.LayoutParams(dp(12), 1))
+        bottomRow.addView(timerCard, LinearLayout.LayoutParams(0, dp(144), 1f))
+        bottomRow.addView(View(ctx), LinearLayout.LayoutParams(dp(10), 1))
 
         val habitCard = LayoutInflater.from(ctx).inflate(R.layout.widget_habit_matrix, bottomRow, false)
         val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -639,9 +656,9 @@ abstract class ScreensTest(private val night: Boolean) {
             setBackgroundResource(R.drawable.bg_pill_white)
             setTextColor(color(R.color.pill_active_text))
         }
-        bottomRow.addView(habitCard, LinearLayout.LayoutParams(0, dp(164), 1f))
+        bottomRow.addView(habitCard, LinearLayout.LayoutParams(0, dp(144), 1f))
 
-        column.addView(bottomRow, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        column.addView(bottomRow, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
         val kineticCard = LayoutInflater.from(ctx).inflate(R.layout.widget_kinetic_matrix, column, false)
         AccentTheme.tintDot(kineticCard.findViewById(R.id.kineticDot), ctx)
@@ -657,10 +674,21 @@ abstract class ScreensTest(private val night: Boolean) {
             snakeFood = 11 to 3
             snakeScore = 4
         }
-        column.addView(kineticCard, LinearLayout.LayoutParams(MATCH, dp(128)).apply { topMargin = dp(10) })
+        column.addView(kineticCard, LinearLayout.LayoutParams(MATCH, dp(106)).apply { topMargin = dp(8) })
+
+        val v0Row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val awayCard = com.nothinglauncher.widgets.AwayTimeWidget(ctx).createView(AppWidgetHostView(ctx))
+        val collectorCard = com.nothinglauncher.widgets.CollectorWidget(ctx).createView(AppWidgetHostView(ctx))
+        val quickTileCard = com.nothinglauncher.widgets.QuickTile1x1Widget(ctx).createView(AppWidgetHostView(ctx))
+        v0Row.addView(awayCard, LinearLayout.LayoutParams(0, dp(112), 1.6f))
+        v0Row.addView(View(ctx), LinearLayout.LayoutParams(dp(8), 1))
+        v0Row.addView(collectorCard, LinearLayout.LayoutParams(0, dp(112), 1.5f))
+        v0Row.addView(View(ctx), LinearLayout.LayoutParams(dp(8), 1))
+        v0Row.addView(quickTileCard, LinearLayout.LayoutParams(dp(80), dp(112)))
+        column.addView(v0Row, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
         val companionCard = com.nothinglauncher.widgets.CompanionWidget(ctx).createView(AppWidgetHostView(ctx))
-        column.addView(companionCard, LinearLayout.LayoutParams(MATCH, dp(102)).apply { topMargin = dp(10) })
+        column.addView(companionCard, LinearLayout.LayoutParams(MATCH, dp(88)).apply { topMargin = dp(8) })
         paparazzi.snapshot(backdrop(column))
     }
 

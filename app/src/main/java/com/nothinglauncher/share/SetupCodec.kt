@@ -46,7 +46,7 @@ object SetupCodec {
         val iconPackPackage: String,
         val explicitSurfaces: Map<String, AccentTheme.WidgetSurface>,
         val iconShape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE,
-        val showMascot: Boolean = true,
+        val showMascot: Boolean = false,
         val pipFinish: com.nothinglauncher.core.design.PipFinish = com.nothinglauncher.core.design.PipFinish.STEEL,
         val pipFlair: com.nothinglauncher.core.design.PipFlair = com.nothinglauncher.core.design.PipFlair.BEACON,
         val pipStageSize: NothingPrefs.PipStageSize = NothingPrefs.PipStageSize.STANDARD

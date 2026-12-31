@@ -21,6 +21,13 @@
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"
+        tools:replace="android:maxSdkVersion" />
+    <uses-permission
+        android:name="android.permission.USE_FINGERPRINT"
+        tools:node="remove" />
 
     <queries>
         <intent>
@@ -121,7 +128,7 @@
             android:enableOnBackInvokedCallback="true"
             tools:targetApi="33"
             android:exported="false"
-            android:label="Pixel Lab"
+            android:label="@string/nt_pixel_lab_title"
             android:theme="@style/Theme.NothingLauncher.Settings" />
 
         <!-- Stock settings (notification dots etc.) open from Settings › Advanced home settings;

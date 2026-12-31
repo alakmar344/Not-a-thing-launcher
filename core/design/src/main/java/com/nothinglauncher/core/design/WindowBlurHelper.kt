@@ -25,7 +25,6 @@ object WindowBlurHelper {
     const val DEFAULT_DIALOG_BLUR_DP = 22f
 
     fun isSupported(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
         if (SurfaceRuntime.isLiteTier(context)) return false
         val wm = context.getSystemService(WindowManager::class.java) ?: return false
         return try {
@@ -45,7 +44,7 @@ object WindowBlurHelper {
         blurRadiusDp: Float = DEFAULT_SHEET_BLUR_DP,
         onStateChanged: (blurActive: Boolean) -> Unit,
     ): Handle {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || SurfaceRuntime.isLiteTier(context)) {
+        if (SurfaceRuntime.isLiteTier(context)) {
             onStateChanged(false)
             return Handle {}
         }

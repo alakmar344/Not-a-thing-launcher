@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Not a Thing Launcher V0 — Calm, Zero-Telemetry Android Home Screen</title>
-  <meta name="description" content="A calm, zero-telemetry Android 12–17 home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4). 5.92 MB APK, 0 fps at rest, 20 native widgets, Pixel Lab &amp; Safe Debloater, bottom-anchored App Drawer, Smart Clusters, Hidden Vault, and scannable QR setup sharing.">
+  <meta name="description" content="A calm, zero-telemetry Android 12–17 home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4). 6.10 MB APK, 0 fps at rest, 20 native widgets, Pixel Lab &amp; Safe Debloater, bottom-anchored App Drawer, Smart Clusters, Hidden Vault, and scannable QR setup sharing.">
   <link rel="canonical" href="https://not-a-thing-launcher-docs.vercel.app/">
   <meta name="color-scheme" content="light dark">
   <script>try{var s=localStorage.getItem('color-scheme');if(s==='dark'||s==='light'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.setAttribute('data-theme',s);}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.setAttribute('data-theme','dark');}}catch(_){}</script>
@@ -15,7 +15,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Not a Thing Launcher">
   <meta property="og:title" content="Not a Thing Launcher — Calm, Zero-Telemetry Android Home Screen">
-  <meta property="og:description" content="5.92 MB V0 reboot on unmodified AOSP Launcher3. Geist Sans &amp; Lucent Paper/Obsidian, 20 native widgets, Pixel Lab, Safe Debloater, Smart Clusters, Mindful Pause, and scannable QR setup sharing.">
+  <meta property="og:description" content="6.10 MB V0 reboot on unmodified AOSP Launcher3. Geist Sans &amp; Lucent Paper/Obsidian, 20 native widgets, Pixel Lab, Safe Debloater, Smart Clusters, Mindful Pause, and scannable QR setup sharing.">
   <meta property="og:url" content="https://not-a-thing-launcher-docs.vercel.app/">
   <meta property="og:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
   <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
   <meta property="og:image:alt" content="Not a Thing Launcher V0 showing Lucent Paper with Geist Sans, Matte Obsidian Ink icons, and native dot-matrix widgets">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Not a Thing Launcher — Calm Android Home Screen">
-  <meta name="twitter:description" content="5.92 MB, zero telemetry, 0 fps at rest. V0 reboot with Geist + Lucent, 20 widgets, Pixel Lab &amp; Shizuku Debloater, Hidden Vault, and scannable QR setup cards.">
+  <meta name="twitter:description" content="6.10 MB, zero telemetry, 0 fps at rest. V0 reboot with Geist + Lucent, 20 widgets, Pixel Lab &amp; Shizuku Debloater, Hidden Vault, and scannable QR setup cards.">
   <meta name="twitter:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
   <script type="application/ld+json">
   {
@@ -33,7 +33,7 @@
     "operatingSystem": "Android 12–17",
     "applicationCategory": "UtilitiesApplication",
     "softwareVersion": "0",
-    "fileSize": "5.92 MB",
+    "fileSize": "6.10 MB",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "url": "https://not-a-thing-launcher-docs.vercel.app/",
     "downloadUrl": "https://github.com/alakmar344/Not-a-thing-launcher/releases/latest",
@@ -49,7 +49,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -117,9 +117,9 @@
           </div>
 
           <ul class="hero-facts" aria-label="Release highlights">
-            <li>5.92 MB R8 release APK</li>
-            <li>274/274 passing tests</li>
-            <li>21/21 R8 reflection checks</li>
+            <li>6.10 MB R8 release APK</li>
+            <li>280/280 passing tests</li>
+            <li>24/24 R8 reflection checks</li>
             <li>Upgrades in place since v14.1</li>
           </ul>
 
@@ -383,7 +383,7 @@
           <span>PBKDF2 rounds guarding Vault backups</span>
         </div>
         <div class="spec-cell">
-          <strong>274</strong>
+          <strong>280</strong>
           <span>Automated unit, Robolectric &amp; golden checks</span>
         </div>
         <div class="spec-cell">
@@ -484,12 +484,12 @@
                 <p>Rebuilt with native <code>&lt;dialog closedby="any"&gt;</code>, OS-synced <code>color-scheme</code> without white flashes, accessible tabs and responsive table, declarative copy button, and reduced-motion safeguards.</p>
               </div>
               <div class="change-item">
-                <h3>274 passing checks &amp; 24/24 R8 targets</h3>
+                <h3>280 passing checks &amp; 24/24 R8 targets</h3>
                 <p>Added V0 phase suites covering ZXing round-trip, exp4j, Room/BootPrefs, 360° WCAG AA HCT hues, Lucent Frost alpha, DST-safe Away Time, Collector path confinement, and immutable OEM bootloop denylist invariants.</p>
               </div>
               <div class="change-item">
                 <h3>Verified signed release APK</h3>
-                <p>Every CI run enforces R8 shrinking plus <code>verifyReleaseReflection</code> (<strong>21/21 targets, 0 problems</strong>) and publishes signed <code>app-release.apk</code> (<code>5,095,575</code> bytes) with 33 refreshed screenshots.</p>
+                <p>Every CI run enforces R8 shrinking plus <code>verifyReleaseReflection</code> (<strong>24/24 targets, 0 problems</strong>) and publishes signed <code>app-release.apk</code> (<code>6,398,143</code> bytes unsigned) with 33 refreshed screenshots.</p>
               </div>
             </div>
           </div>
@@ -958,7 +958,7 @@
           <div class="step-card">
             <span class="step-num">01</span>
             <h3>Download Release v0</h3>
-            <p>Grab the signed <code>app-release.apk</code> (<strong>~5.92 MB</strong>) from GitHub Releases on any Android 12–17 device.</p>
+            <p>Grab the signed <code>app-release.apk</code> (<strong>~6.10 MB</strong>) from GitHub Releases on any Android 12–17 device.</p>
           </div>
           <div class="step-card">
             <span class="step-num">02</span>
@@ -980,7 +980,7 @@
             <span>Skip manual APK checks—track signed GitHub Releases automatically, filtered strictly to <code>app-release.apk</code>.</span>
           </div>
           <div class="obtainium-actions">
-            <a class="btn btn-primary btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.nothinglauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Falakmar344%252FNot-a-thing-launcher%2522%252C%2522author%2522%253A%2522alakmar344%2522%252C%2522name%2522%253A%2522Not%2520a%2520Thing%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522dontSortReleasesList%255C%2522%253Afalse%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522app-release%255C%255C%255C%255C.apk%2524%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522Not%2520a%2520Thing%2520Launcher%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522A%2520calm%252C%2520zero-telemetry%2520Android%2520home%2520screen%2520built%2520on%2520unmodified%2520AOSP%2520Launcher3%2520%2528android-16.0.0_r4%2529.%25205.92%2520MB%252C%25200%2520fps%2520at%2520rest%252C%252020%2520native%2520widgets%252C%2520and%2520QR%2520setup%2520sharing.%255C%2522%257D%2522%257D" target="_blank" rel="noopener noreferrer">Add to Obtainium</a>
+            <a class="btn btn-primary btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.nothinglauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Falakmar344%252FNot-a-thing-launcher%2522%252C%2522author%2522%253A%2522alakmar344%2522%252C%2522name%2522%253A%2522Not%2520a%2520Thing%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522dontSortReleasesList%255C%2522%253Afalse%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522app-release%255C%255C%255C%255C.apk%2524%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522Not%2520a%2520Thing%2520Launcher%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522A%2520calm%252C%2520zero-telemetry%2520Android%2520home%2520screen%2520built%2520on%2520unmodified%2520AOSP%2520Launcher3%2520%2528android-16.0.0_r4%2529.%25206.10%2520MB%252C%25200%2520fps%2520at%2520rest%252C%252020%2520native%2520widgets%252C%2520and%2520QR%2520setup%2520sharing.%255C%2522%257D%2522%257D" target="_blank" rel="noopener noreferrer">Add to Obtainium</a>
             <a class="btn btn-secondary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/obtainium/com.nothinglauncher.json" target="_blank" rel="noopener noreferrer">JSON config</a>
           </div>
         </div>

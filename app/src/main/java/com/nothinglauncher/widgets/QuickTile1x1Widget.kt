@@ -1,25 +1,31 @@
 package com.nothinglauncher.widgets
 
+import android.app.NotificationManager
 import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.view.Gravity
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.HardwareControlRepository
+import com.nothinglauncher.Intents
 import com.nothinglauncher.NothingLockAccessibilityService
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.feature.debloat.DeclutterActivity
+import com.nothinglauncher.settings.NothingSettingsActivity
 
 /**
  * 20th home element (index 19 — append-only): Nothing OS 5 **1×1 Quick Settings Tile** widget.
- * Tap executes the active tile action; long-tap cycles cleanly across Torch / Wi-Fi / BT /
- * DND / Awake / Lock / Clean Check / Focus Timer.
+ * Tap executes the active tile action; long-tap cycles cleanly across Wi-Fi / BT / DND /
+ * Awake / Lock / Torch / Clean / Settings.
  */
 class QuickTile1x1Widget(context: Context) : NothingWidget(context) {
     override val labelRes = R.string.nt_element_quick_tile_1x1
@@ -35,8 +41,20 @@ class QuickTile1x1Widget(context: Context) : NothingWidget(context) {
         DND("DND", "DN"),
         AWAKE("Awake", "AW"),
         LOCK("Lock", "LK"),
+        TORCH("Torch", "TR"),
         CLEAN("Clean", "CL"),
         SETTINGS("Settings", "ST"),
+    }
+
+    companion object {
+        private const val PREFS_FILE = "nt_quick_tile_1x1"
+
+        fun removeState(context: Context, appWidgetId: Int) {
+            context.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
+                .edit()
+                .remove("action_idx_$appWidgetId")
+                .apply()
+        }
     }
 
     override fun createView(host: AppWidgetHostView): View {
@@ -65,13 +83,13 @@ class QuickTile1x1Widget(context: Context) : NothingWidget(context) {
         root.addView(labelTv)
 
         fun currentAction(): Action {
-            val sp = ctx.getSharedPreferences("nt_quick_tile_1x1", Context.MODE_PRIVATE)
+            val sp = ctx.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
             val idx = sp.getInt("action_idx_${host.appWidgetId}", 0)
             return Action.entries[idx.mod(Action.entries.size)]
         }
 
         fun cycleAction() {
-            val sp = ctx.getSharedPreferences("nt_quick_tile_1x1", Context.MODE_PRIVATE)
+            val sp = ctx.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
             val next = (sp.getInt("action_idx_${host.appWidgetId}", 0) + 1).mod(Action.entries.size)
             sp.edit().putInt("action_idx_${host.appWidgetId}", next).apply()
         }
@@ -81,11 +99,13 @@ class QuickTile1x1Widget(context: Context) : NothingWidget(context) {
             AccentTheme.applyWidgetSurface(root, ctx, "quick_tile_1x1", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "quick_tile_1x1", defaultLight = false)
             val accent = AccentTheme.accentColorFor(ctx, sc)
+            val active = (act == Action.AWAKE && prefs.caffeineEnabled) ||
+                (act == Action.TORCH && HardwareControlRepository.torchOn)
             badgeTv.text = act.badge
-            badgeTv.setTextColor(if (act == Action.AWAKE && prefs.caffeineEnabled) accent else sc.textPrimary)
+            badgeTv.setTextColor(if (active) accent else sc.textPrimary)
             labelTv.text = act.shortLabel
             labelTv.setTextColor(sc.textSecondary)
-            root.contentDescription = "${act.shortLabel} quick tile. Long press to switch tile."
+            root.contentDescription = ctx.getString(R.string.nt_widget_quick_tile_cd, act.shortLabel)
         }
 
         root.setOnClickListener {
@@ -97,23 +117,41 @@ class QuickTile1x1Widget(context: Context) : NothingWidget(context) {
                 Action.BLUETOOTH -> runCatching {
                     ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
-                Action.DND -> runCatching {
-                    ctx.startActivity(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                Action.DND -> {
+                    val nm = ctx.getSystemService(NotificationManager::class.java)
+                    if (nm != null && nm.isNotificationPolicyAccessGranted) {
+                        val next = if (nm.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
+                            NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                        } else {
+                            NotificationManager.INTERRUPTION_FILTER_ALL
+                        }
+                        nm.setInterruptionFilter(next)
+                    } else {
+                        runCatching {
+                            ctx.startActivity(Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
+                    }
                 }
                 Action.AWAKE -> {
                     prefs.caffeineEnabled = !prefs.caffeineEnabled
+                    AccentTheme.notifyThemeChanged()
                     bind()
                 }
-                Action.LOCK -> NothingLockAccessibilityService.lockScreenNow()
+                Action.LOCK -> {
+                    if (!NothingLockAccessibilityService.lockScreenNow()) {
+                        Toast.makeText(ctx, R.string.nt_lock_permission_body, Toast.LENGTH_LONG).show()
+                        Intents.openAccessibilitySettings(ctx)
+                    }
+                }
+                Action.TORCH -> {
+                    HardwareControlRepository.toggleTorch(ctx)
+                    bind()
+                }
                 Action.CLEAN -> runCatching {
-                    ctx.startActivity(
-                        Intent(ctx, com.nothinglauncher.feature.debloat.DeclutterActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
+                    ctx.startActivity(Intent(ctx, DeclutterActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
                 Action.SETTINGS -> runCatching {
-                    val cls = Class.forName("com.nothinglauncher.settings.NothingSettingsActivity")
-                    ctx.startActivity(Intent(ctx, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    ctx.startActivity(Intent(ctx, NothingSettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             }
         }

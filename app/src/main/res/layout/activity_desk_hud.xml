@@ -31,6 +31,7 @@
                 android:layout_width="26dp"
                 android:layout_height="26dp"
                 android:layout_marginEnd="10dp"
+                android:visibility="gone"
                 app:mascotInteractive="true"
                 app:mascotMood="calm" />
 
@@ -309,7 +310,7 @@
                             android:layout_margin="16dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/ic_bolt"
-                            android:tint="@color/text_primary"
+                            app:tint="@color/text_primary"
                             android:visibility="gone" />
                     </FrameLayout>
 
@@ -560,7 +561,7 @@
                             android:contentDescription="@string/media_prev_cd"
                             android:padding="10dp"
                             android:src="@drawable/ic_skip_previous"
-                            android:tint="@color/text_secondary" />
+                            app:tint="@color/text_secondary" />
 
                         <ImageView
                             android:id="@+id/deskMediaPlayPause"
@@ -572,7 +573,7 @@
                             android:contentDescription="@string/media_play_cd"
                             android:padding="9dp"
                             android:src="@drawable/ic_pause"
-                            android:tint="@color/pill_active_text" />
+                            app:tint="@color/pill_active_text" />
 
                         <ImageView
                             android:id="@+id/deskMediaNext"
@@ -582,7 +583,7 @@
                             android:contentDescription="@string/media_next_cd"
                             android:padding="10dp"
                             android:src="@drawable/ic_skip_next"
-                            android:tint="@color/text_secondary" />
+                            app:tint="@color/text_secondary" />
                     </LinearLayout>
                 </LinearLayout>
 
