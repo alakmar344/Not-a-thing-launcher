@@ -2,6 +2,7 @@ package com.nothinglauncher
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.text.TextWatcher
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
@@ -84,7 +85,7 @@ class V0_1FixesTest {
         }
         val secret = AppInfo().apply {
             title = "Instagram Lite"
-            targetPackage = "com.instagram.lite"
+            intent = Intent().setPackage("com.instagram.lite")
         }
         val hidden = setOf("com.instagram.lite")
         val ranked = NothingSearchAlgorithm.rankApps("in", listOf(instagram, secret), hidden, emptyMap())
