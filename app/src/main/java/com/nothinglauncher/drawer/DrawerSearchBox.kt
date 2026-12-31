@@ -53,7 +53,10 @@ class DrawerSearchBox @JvmOverloads constructor(
                 }
             })
         }
-        LauncherBridge.installSearchAlgorithm(this, NothingSearchAlgorithm(context))
+        LauncherBridge.installSearchAlgorithm(
+            this,
+            NothingSearchAlgorithm(context) { appsView.appsStore?.apps }
+        )
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

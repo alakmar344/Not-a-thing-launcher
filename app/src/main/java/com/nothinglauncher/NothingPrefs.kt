@@ -341,7 +341,7 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putInt(K_DRAWER_MODE, value.ordinal)
 
     var showDrawerRecents: Boolean
-        get() = getBool(K_DRAWER_RECENTS, true)
+        get() = getBool(K_DRAWER_RECENTS, false)
         set(value) = putBool(K_DRAWER_RECENTS, value)
 
     var tactileSound: Boolean

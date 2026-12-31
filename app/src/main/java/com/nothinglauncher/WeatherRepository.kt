@@ -66,6 +66,14 @@ object WeatherRepository {
     ) : Worker(appContext, params) {
         override fun doWork(): Result {
             if (!hasListeners()) return Result.success()
+            val pm = try {
+                applicationContext.getSystemService(android.os.PowerManager::class.java)
+            } catch (_: Throwable) {
+                null
+            }
+            if (pm != null && (!pm.isInteractive || pm.isPowerSaveMode)) {
+                return Result.success()
+            }
             val prefs = NothingPrefs.get(applicationContext)
             val result = fetch(applicationContext, prefs)
             if (result != null) {
@@ -92,32 +100,47 @@ object WeatherRepository {
     private val pendingCallbacks = ArrayList<(Weather?) -> Unit>()
     @Volatile private var hasAttempted = false
     @Volatile private var lastAttemptElapsedMs = 0L
+    @Volatile private var appCtxRef: Context? = null
     private val listeners = CopyOnWriteArraySet<(Weather?) -> Unit>()
     private val cityGeneration = AtomicInteger(0)
 
     private const val WORK_NAME = "nt_weather_periodic_refresh"
-    private const val CACHE_FRESH_MS = 30 * 60 * 1000L
-    private const val RETRY_BACKOFF_MS = 5 * 60 * 1000L
+    private const val CACHE_FRESH_MS = 60 * 60 * 1000L
+    private const val RETRY_BACKOFF_MS = 10 * 60 * 1000L
     private val IP_LOCATION_URLS = listOf("https://ipwho.is/", "https://ipapi.co/json/")
 
     private class ParsedCache(val raw: String?, val value: Weather?)
     @Volatile private var parsedCache = ParsedCache(null, null)
 
+    fun attachAppContext(context: Context) {
+        val app = context.applicationContext ?: context
+        appCtxRef = app
+        if (listeners.isEmpty()) cancelPeriodicRefresh(app)
+    }
+
     fun hasListeners(): Boolean = listeners.isNotEmpty()
 
     fun addListener(prefs: NothingPrefs, listener: (Weather?) -> Unit): Weather? {
+        val wasEmpty = listeners.isEmpty()
         listeners.add(listener)
+        if (wasEmpty) {
+            appCtxRef?.let { schedulePeriodicRefresh(it) }
+        }
         return cached(prefs)
     }
 
     fun removeListener(listener: (Weather?) -> Unit) {
         listeners.remove(listener)
+        if (listeners.isEmpty()) {
+            appCtxRef?.let { cancelPeriodicRefresh(it) }
+        }
     }
 
-    /** Schedules OS-doze-aware periodic weather refresh (only while network is connected). */
+    /** Schedules OS-doze-aware periodic weather refresh strictly while a weather consumer is active. */
     fun schedulePeriodicRefresh(context: Context) {
+        if (!hasListeners()) return
         try {
-            val req = PeriodicWorkRequestBuilder<WeatherRefreshWorker>(60, TimeUnit.MINUTES)
+            val req = PeriodicWorkRequestBuilder<WeatherRefreshWorker>(3, TimeUnit.HOURS)
                 .setConstraints(
                     Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -129,6 +152,13 @@ object WeatherRepository {
                 .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, req)
         } catch (_: Throwable) {
             // Robolectric / test environments without WorkManager initializer fall back to on-demand refresh.
+        }
+    }
+
+    fun cancelPeriodicRefresh(context: Context) {
+        try {
+            WorkManager.getInstance(context.applicationContext ?: context).cancelUniqueWork(WORK_NAME)
+        } catch (_: Throwable) {
         }
     }
 

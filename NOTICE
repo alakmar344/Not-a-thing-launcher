@@ -28,6 +28,7 @@ Open-Source Libraries (Maven Central / Google Maven only, no proprietary tracker
   - Square OkHttp — Apache-2.0
   - ZXing Core (`com.google.zxing:core`) — Apache-2.0
   - exp4j (`net.objecthunter:exp4j`) — Apache-2.0
+  - Java String Similarity (`info.debatty:java-string-similarity`) — MIT
   - Dagger 2 — Apache-2.0
   - Shizuku API & Provider (`dev.rikka.shizuku`) — MIT
 

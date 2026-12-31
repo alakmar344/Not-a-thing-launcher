@@ -1,9 +1,7 @@
 package com.nothinglauncher.drawer
 
-import android.content.ComponentName
 import android.content.Context
 import android.graphics.Rect
-import android.os.Process
 import android.util.AttributeSet
 import android.view.View
 import android.widget.ImageView
@@ -71,18 +69,6 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 other.collapsed == collapsed
     }
 
-    class FrequentRowAdapterItem(
-        val apps: List<AppInfo>
-    ) : BaseAllAppsAdapter.AdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_FREQUENT_ROW) {
-        override fun isSameAs(other: BaseAllAppsAdapter.AdapterItem): Boolean =
-            other is FrequentRowAdapterItem
-
-        override fun isContentSame(other: BaseAllAppsAdapter.AdapterItem): Boolean =
-            other is FrequentRowAdapterItem &&
-                other.apps.size == apps.size &&
-                other.apps.indices.all { other.apps[it].componentName == apps[it].componentName }
-    }
-
     class ClusterPairAdapterItem(
         val left: SmartCluster,
         val right: SmartCluster?
@@ -110,6 +96,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var searchAdapter: AllAppsGridAdapter? = null
     private var observedMainAdapter: AllAppsGridAdapter? = null
     private var observedWorkAdapter: AllAppsGridAdapter? = null
+    private var lastAppliedHiddenPackages: Set<String>? = null
+    private var lastClusterSignature: Int = 0
     private var applyingDecorations = false
     private var dotWaveIndex: DotWaveIndexView? = null
     private var trailingActionBtn: ImageView? = null
@@ -157,29 +145,23 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
 
     private val listSyncObserver = object : RecyclerView.AdapterDataObserver() {
         val schedule = Runnable {
-            if (!applyingDecorations) applyModeItemsIfNeeded()
-        }
-
-        override fun onChanged() {
-            if (!applyingDecorations) {
-                removeCallbacks(schedule)
-                post(schedule)
+            if (!applyingDecorations && prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+                applyModeItemsIfNeeded()
             }
         }
 
-        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-            if (!applyingDecorations) {
-                removeCallbacks(schedule)
-                post(schedule)
-            }
+        private fun maybePostClusterSync() {
+            if (applyingDecorations || isSearching) return
+            if (prefs.drawerLayoutMode != NothingPrefs.DrawerLayoutMode.CATEGORIES) return
+            removeCallbacks(schedule)
+            post(schedule)
         }
 
-        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
-            if (!applyingDecorations) {
-                removeCallbacks(schedule)
-                post(schedule)
-            }
-        }
+        override fun onChanged() = maybePostClusterSync()
+
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = maybePostClusterSync()
+
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = maybePostClusterSync()
     }
 
     override fun createSearchUiDelegate(): AllAppsSearchUiDelegate {
@@ -251,7 +233,6 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 if (item != null) {
                     if (item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_COMMAND ||
                         item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_CATEGORY ||
-                        item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_FREQUENT_ROW ||
                         item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_CLUSTER_PAIR ||
                         item.viewType == NothingSearchAdapterProvider.VIEW_TYPE_SEARCH_APP
                     ) {
@@ -332,7 +313,6 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             LauncherStateStore.Topic.LABELS,
             LauncherStateStore.Topic.THEME,
             LauncherStateStore.Topic.ACCENT,
-            LauncherStateStore.Topic.RECENTS,
             LauncherStateStore.Topic.HIDDEN_APPS
         ) { topics ->
             post {
@@ -340,8 +320,8 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 (mSearchContainer as? DrawerSearchBox)?.refreshTheme()
                 updateBottomSearchScrim()
                 updateTrailingActionIcon()
-                if (LauncherStateStore.Topic.RECENTS in topics || LauncherStateStore.Topic.HIDDEN_APPS in topics) {
-                    applyModeItemsIfNeeded(forceRebuild = true)
+                if (LauncherStateStore.Topic.HIDDEN_APPS in topics) {
+                    applyHiddenFilter()
                 } else {
                     safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
                     safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
@@ -805,20 +785,26 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             searchAppsList = srv.apps as? AlphabeticalAppsList
             (srv.layoutManager as? GridLayoutManager)?.reverseLayout = true
         }
-        AppCategorizer.prewarmAsync(context, appsStore?.apps) {
-            if (isAttachedToWindow && prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
-                applyModeItemsIfNeeded(forceRebuild = true)
+        if (prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+            AppCategorizer.prewarmAsync(context, appsStore?.apps) {
+                if (isAttachedToWindow && prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+                    applyModeItemsIfNeeded(forceRebuild = false)
+                }
             }
         }
-        applyHiddenFilter()
+        applyHiddenFilter(force = force)
         applyBottomSearchLayoutRules()
         applyBalancedRecyclerPadding()
         updateDotWaveVisibility()
     }
 
-    fun applyHiddenFilter() {
-        val prefs = NothingPrefs.get(context)
+    fun applyHiddenFilter(force: Boolean = false) {
         val hidden = prefs.hiddenPackages
+        if (!force && lastAppliedHiddenPackages == hidden) {
+            return
+        }
+        lastAppliedHiddenPackages = hidden.toSet()
+        lastClusterSignature = 0
         mainAppsList?.updateItemFilter(Predicate { info ->
             val pkg = info?.targetComponent?.packageName ?: info?.targetPackage
             mPersonalMatcher.test(info) && (pkg == null || !hidden.contains(pkg))
@@ -850,6 +836,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     }
 
     fun refreshDrawerLayoutMode() {
+        lastClusterSignature = 0
         mainAdapter?.layoutManager?.spanSizeLookup?.apply {
             invalidateSpanIndexCache()
             invalidateSpanGroupIndexCache()
@@ -874,66 +861,14 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 applySmartClustersToList(mainAppsList, mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view), forceRebuild)
                 applySmartClustersToList(workAppsList, workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work), forceRebuild)
             }
-            NothingPrefs.DrawerLayoutMode.GRID -> {
-                applyFrequentRowToList(mainAppsList, mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view), forceRebuild)
-            }
+            NothingPrefs.DrawerLayoutMode.GRID,
             NothingPrefs.DrawerLayoutMode.LIST -> {
-                safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
-                safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
+                if (forceRebuild) {
+                    safeNotifyAdapter(mainAdapter, findViewById(com.android.launcher3.R.id.apps_list_view))
+                    safeNotifyAdapter(workAdapter, findViewById(com.android.launcher3.R.id.apps_list_view_work))
+                }
             }
         }
-    }
-
-    private fun resolveFrequentApps(list: AlphabeticalAppsList, maxCount: Int = 4): List<AppInfo> {
-        if (!prefs.showDrawerRecents) return emptyList()
-        val hidden = prefs.hiddenPackages
-        val rawRecent = prefs.recentComponents
-        if (rawRecent.isEmpty()) return emptyList()
-        val myUser = Process.myUserHandle()
-        val result = ArrayList<AppInfo>(maxCount)
-        val seen = HashSet<ComponentName>(maxCount)
-        val byComp = HashMap<ComponentName, AppInfo>(list.adapterItems.size)
-        for (item in list.adapterItems) {
-            val info = item.itemInfo ?: continue
-            val cn = info.componentName ?: continue
-            if (cn.packageName !in hidden) byComp[cn] = info
-        }
-        for (flat in rawRecent) {
-            val cn = ComponentName.unflattenFromString(flat) ?: continue
-            if (cn.packageName in hidden || !seen.add(cn)) continue
-            val match = byComp[cn]
-                ?: appsStore?.getApp(ComponentKey(cn, myUser))
-                ?: continue
-            result += match
-            if (result.size >= maxCount) break
-        }
-        return result
-    }
-
-    private fun applyFrequentRowToList(
-        list: AlphabeticalAppsList?,
-        adapter: AllAppsGridAdapter?,
-        rv: RecyclerView?,
-        forceRebuild: Boolean
-    ) {
-        if (list == null || adapter == null) return
-        val items = list.adapterItems
-        val hasExisting = items.isNotEmpty() && items[0] is FrequentRowAdapterItem
-        if (hasExisting && !forceRebuild) return
-        if (hasExisting) {
-            items.removeAt(0)
-        }
-        val frequent = resolveFrequentApps(list, maxCount = 4)
-        if (frequent.isNotEmpty()) {
-            items.add(0, FrequentRowAdapterItem(frequent))
-        } else if (!hasExisting) {
-            return
-        }
-        adapter.layoutManager.spanSizeLookup.apply {
-            invalidateSpanIndexCache()
-            invalidateSpanGroupIndexCache()
-        }
-        safeNotifyAdapter(adapter, rv)
     }
 
     private fun applySmartClustersToList(
@@ -998,6 +933,17 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             i += 2
         }
 
+        var sig = 17
+        for (c in clusters) {
+            sig = 31 * sig + c.key.hashCode()
+            sig = 31 * sig + c.apps.size
+            sig = 31 * sig + (c.apps.firstOrNull()?.componentName?.hashCode() ?: 0)
+        }
+        val alreadyClustered = items.isNotEmpty() && items[0] is ClusterPairAdapterItem
+        if (list === mainAppsList && !forceRebuild && alreadyClustered && sig == lastClusterSignature) {
+            return
+        }
+        if (list === mainAppsList) lastClusterSignature = sig
         items.clear()
         items.addAll(rebuilt)
         list.fastScrollerSections.clear()

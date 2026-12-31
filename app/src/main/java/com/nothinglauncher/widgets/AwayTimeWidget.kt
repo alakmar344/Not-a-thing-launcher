@@ -73,7 +73,46 @@ class AwayTimeWidget(context: Context) : NothingWidget(context) {
         root.addView(subTv)
         root.addView(dotsRow)
 
-        fun bind() {
+        var cachedDays: List<AwayTimeTracker.DaySummary>? = null
+        var cachedAtMs = 0L
+
+        fun renderDays(days: List<AwayTimeTracker.DaySummary>, sc: AccentTheme.SurfaceColors, accent: Int) {
+            dotsRow.removeAllViews()
+            if (days.isEmpty()) {
+                valueTv.text = "0m"
+                subTv.setText(R.string.nt_widget_away_enable)
+                return
+            }
+            val today = days.last()
+            val mins = TimeUnit.MILLISECONDS.toMinutes(today.totalAwayMs)
+            val longestMins = TimeUnit.MILLISECONDS.toMinutes(today.longestBreakMs)
+            valueTv.text = if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m"
+            subTv.text = if (today.breakCount > 0) {
+                ctx.getString(R.string.nt_widget_away_longest_fmt, longestMins, today.breakCount)
+            } else {
+                ctx.getString(R.string.nt_widget_away_none)
+            }
+
+            val maxMs = days.maxOf { it.totalAwayMs }.coerceAtLeast(1L)
+            days.forEachIndexed { idx, day ->
+                val ratio = (day.totalAwayMs.toFloat() / maxMs).coerceIn(0.15f, 1f)
+                val isToday = idx == days.lastIndex
+                val dotColor = if (isToday) accent else (if (day.totalAwayMs > 0L) sc.onDot else sc.offDot)
+                val dot = View(ctx).apply {
+                    alpha = if (isToday) 1f else 0.4f + ratio * 0.5f
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(dotColor)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
+                        if (idx > 0) marginStart = dp(5)
+                    }
+                }
+                dotsRow.addView(dot)
+            }
+        }
+
+        fun bind(forceReload: Boolean = false) {
             AccentTheme.applyWidgetSurface(root, ctx, "away_time", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "away_time", defaultLight = false)
             val accent = AccentTheme.accentColorFor(ctx, sc)
@@ -81,43 +120,20 @@ class AwayTimeWidget(context: Context) : NothingWidget(context) {
             valueTv.setTextColor(sc.textPrimary)
             subTv.setTextColor(sc.textSecondary)
 
+            val now = android.os.SystemClock.elapsedRealtime()
+            val warm = cachedDays
+            if (!forceReload && warm != null && (now - cachedAtMs) in 0L..CACHE_TTL_MS) {
+                renderDays(warm, sc, accent)
+                return
+            }
+
             bindJob?.cancel()
             bindJob = scope?.launch {
                 val days = withContext(Dispatchers.IO) { AwayTimeTracker.loadLast7Days(ctx) }
                 if (!root.isAttachedToWindow) return@launch
-                dotsRow.removeAllViews()
-                if (days.isEmpty()) {
-                    valueTv.text = "0m"
-                    subTv.setText(R.string.nt_widget_away_enable)
-                    return@launch
-                }
-                val today = days.last()
-                val mins = TimeUnit.MILLISECONDS.toMinutes(today.totalAwayMs)
-                val longestMins = TimeUnit.MILLISECONDS.toMinutes(today.longestBreakMs)
-                valueTv.text = if (mins >= 60) "${mins / 60}h ${mins % 60}m" else "${mins}m"
-                subTv.text = if (today.breakCount > 0) {
-                    ctx.getString(R.string.nt_widget_away_longest_fmt, longestMins, today.breakCount)
-                } else {
-                    ctx.getString(R.string.nt_widget_away_none)
-                }
-
-                val maxMs = days.maxOf { it.totalAwayMs }.coerceAtLeast(1L)
-                days.forEachIndexed { idx, day ->
-                    val ratio = (day.totalAwayMs.toFloat() / maxMs).coerceIn(0.15f, 1f)
-                    val isToday = idx == days.lastIndex
-                    val dotColor = if (isToday) accent else (if (day.totalAwayMs > 0L) sc.onDot else sc.offDot)
-                    val dot = View(ctx).apply {
-                        alpha = if (isToday) 1f else 0.4f + ratio * 0.5f
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(dotColor)
-                        }
-                        layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
-                            if (idx > 0) marginStart = dp(5)
-                        }
-                    }
-                    dotsRow.addView(dot)
-                }
+                cachedDays = days
+                cachedAtMs = android.os.SystemClock.elapsedRealtime()
+                renderDays(days, sc, accent)
             }
         }
 
@@ -129,14 +145,14 @@ class AwayTimeWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
-        return LifecycleFrameLayout(ctx) { visible -> if (visible) bind() }.apply {
+        val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind(forceReload = false) }
+        return LifecycleFrameLayout(ctx) { visible -> if (visible) bind(forceReload = false) }.apply {
             addView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
                     scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
                     AccentTheme.addThemeListener(themeListener)
-                    bind()
+                    bind(forceReload = false)
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
@@ -148,5 +164,9 @@ class AwayTimeWidget(context: Context) : NothingWidget(context) {
                 }
             })
         }
+    }
+
+    private companion object {
+        const val CACHE_TTL_MS = 5 * 60_000L
     }
 }

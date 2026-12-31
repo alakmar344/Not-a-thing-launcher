@@ -45,7 +45,7 @@ import kotlin.math.pow
  */
 object CommandEngine {
 
-    enum class Kind { ANSWER, ACTION, CONTACT, WEB }
+    enum class Kind { ANSWER, ACTION, CONTACT, INFO, WEB }
 
     data class CommandResult(
         val kind: Kind,
@@ -64,6 +64,24 @@ object CommandEngine {
     private fun fmtNum(v: Double): String = NUM_FMT_TL.get()!!.format(if (v == 0.0) 0.0 else v)
 
     fun evaluate(context: Context, rawQuery: String): List<CommandResult> {
+        val q = rawQuery.trim()
+        if (q.isEmpty()) return emptyList()
+        val out = evaluateInstant(context, q)
+        val contacts = evaluateContacts(context, q)
+        if (contacts.isEmpty()) return out
+        val merged = ArrayList<CommandResult>(out.size + contacts.size)
+        for (item in out) {
+            if (item.kind != Kind.WEB) merged += item
+        }
+        merged.addAll(contacts)
+        for (item in out) {
+            if (item.kind == Kind.WEB) merged += item
+        }
+        return merged
+    }
+
+    /** Evaluates offline answers, quick actions, and web search without blocking on Contacts I/O. */
+    fun evaluateInstant(context: Context, rawQuery: String): List<CommandResult> {
         val q = rawQuery.trim()
         if (q.isEmpty()) return emptyList()
         val out = ArrayList<CommandResult>(4)
@@ -119,7 +137,6 @@ object CommandEngine {
         }
 
         evalQuickAction(context, q)?.let { out += it }
-        evalContacts(context, q, out)
 
         if (q.length >= 2) {
             out += CommandResult(
@@ -132,6 +149,15 @@ object CommandEngine {
                 Intents.start(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             }
         }
+        return out
+    }
+
+    /** Optional non-blocking contact lookup; returns empty unless READ_CONTACTS is granted. */
+    fun evaluateContacts(context: Context, rawQuery: String): List<CommandResult> {
+        val q = rawQuery.trim()
+        if (q.length < 2) return emptyList()
+        val out = ArrayList<CommandResult>(2)
+        evalContacts(context, q, out)
         return out
     }
 
@@ -557,6 +583,7 @@ object CommandEngine {
         "KEY" -> "Key"
         "CLR", "COLOR", "HEX" -> "Color"
         "WEB" -> "Web"
+        "INFO" -> "None"
         "CALL" -> "Call"
         "HUD" -> "StandBy"
         else -> rawBadge.lowercase(Locale.US).replaceFirstChar { it.titlecase(Locale.US) }
@@ -884,39 +911,71 @@ object CommandEngine {
         }
     }
 
-    // --- Fuzzy + acronym app scoring ---
+    // --- Fuzzy + acronym app scoring (backed by info.debatty:java-string-similarity, MIT) ---
+
+    private val damerau = info.debatty.java.stringsimilarity.Damerau()
+    private val jaroWinkler = info.debatty.java.stringsimilarity.JaroWinkler()
+    private val DIACRITICS_RE = Regex("\\p{InCombiningDiacriticalMarks}+")
+    private val GENERIC_PKG_SEGMENTS = setOf("com", "org", "net", "io", "co", "app", "android")
+
+    private fun normalizeSearchText(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return ""
+        val hasNonAscii = trimmed.any { it.code > 127 }
+        val folded = if (hasNonAscii) {
+            DIACRITICS_RE.replace(java.text.Normalizer.normalize(trimmed, java.text.Normalizer.Form.NFD), "")
+        } else {
+            trimmed
+        }
+        return folded.lowercase(Locale.ROOT)
+    }
+
+    fun scoreApp(rawQuery: String, appTitle: String, packageName: String?): Int {
+        val titleScore = scoreApp(rawQuery, appTitle)
+        if (titleScore >= 55 || packageName.isNullOrBlank()) return titleScore
+        val q = normalizeSearchText(rawQuery)
+        if (q.length < 2) return titleScore
+        var bestPkgScore = 0
+        for (segment in packageName.split('.', '_', '-')) {
+            val seg = normalizeSearchText(segment)
+            if (seg.length < 2 || seg in GENERIC_PKG_SEGMENTS) continue
+            val candidate = when {
+                seg == q -> 50
+                seg.startsWith(q) -> 44
+                q.length >= 3 && seg.contains(q) -> 34
+                q.length >= 3 -> fuzzySimilarityScore(q, seg).coerceAtMost(30)
+                else -> 0
+            }
+            if (candidate > bestPkgScore) bestPkgScore = candidate
+        }
+        return maxOf(titleScore, bestPkgScore)
+    }
 
     fun scoreApp(rawQuery: String, appTitle: String): Int {
-        var qs = 0
-        var qe = rawQuery.length
-        while (qs < qe && rawQuery[qs] <= ' ') qs++
-        while (qe > qs && rawQuery[qe - 1] <= ' ') qe--
-        var ts = 0
-        var te = appTitle.length
-        while (ts < te && appTitle[ts] <= ' ') ts++
-        while (te > ts && appTitle[te - 1] <= ' ') te--
-        val qLen = qe - qs
-        val tLen = te - ts
+        val q = normalizeSearchText(rawQuery)
+        val t = normalizeSearchText(appTitle)
+        val qLen = q.length
+        val tLen = t.length
         if (qLen <= 0 || tLen <= 0) return 0
 
-        if (tLen >= qLen && matchesSlice(appTitle, ts, rawQuery, qs, qLen)) {
+        if (tLen >= qLen && matchesSlice(t, 0, q, 0, qLen)) {
             return if (tLen == qLen) 120 else 100
         }
 
-        // Single zero-allocation pass over word delimiters (' ', '-', '_', '.', '/'):
+        // Single pass over word delimiters (' ', '-', '_', '.', '/'):
         // checks word-prefix (score 80) AND tracks word-initials match (score 75).
         var initialPos = 0
         var initialsFailed = qLen < 2
-        var idx = ts
-        while (idx < te) {
-            while (idx < te && isWordSep(appTitle[idx])) idx++
-            if (idx >= te) break
+        var idx = 0
+        while (idx < tLen) {
+            while (idx < tLen && isWordSep(t[idx])) idx++
+            if (idx >= tLen) break
             val wStart = idx
-            while (idx < te && !isWordSep(appTitle[idx])) idx++
+            while (idx < tLen && !isWordSep(t[idx])) idx++
             val wLen = idx - wStart
-            if (wLen >= qLen && matchesSlice(appTitle, wStart, rawQuery, qs, qLen)) return 80
+            if (wLen >= qLen && matchesSlice(t, wStart, q, 0, qLen)) return 80
             if (!initialsFailed && initialPos < qLen) {
-                if (lowerChar(appTitle[wStart]) == lowerChar(rawQuery[qs + initialPos])) {
+                if (t[wStart] == q[initialPos]) {
                     initialPos++
                 } else {
                     initialsFailed = true
@@ -925,15 +984,16 @@ object CommandEngine {
         }
         if (!initialsFailed && initialPos == qLen) return 75
 
-        // CamelCase initials: "YouTube" -> "yt"
-        if (qLen >= 2) {
+        // CamelCase initials from original casing: "YouTube" -> "yt"
+        val origTrim = appTitle.trim()
+        if (qLen >= 2 && origTrim.isNotEmpty()) {
             var camelPos = 0
             var camelFailed = false
-            for (i in ts until te) {
-                val c = appTitle[i]
-                if (i == ts || c.isUpperCase()) {
+            for (i in origTrim.indices) {
+                val c = origTrim[i]
+                if (i == 0 || c.isUpperCase()) {
                     if (camelPos < qLen) {
-                        if (lowerChar(c) == lowerChar(rawQuery[qs + camelPos])) {
+                        if (lowerChar(c) == q[camelPos]) {
                             camelPos++
                         } else {
                             camelFailed = true
@@ -947,23 +1007,54 @@ object CommandEngine {
             if (!camelFailed && camelPos == qLen) return 72
         }
 
-        if (tLen >= qLen && containsSlice(appTitle, ts, te, rawQuery, qs, qLen)) return 55
+        if (tLen >= qLen && containsSlice(t, 0, tLen, q, 0, qLen)) return 55
 
         if (qLen >= 3) {
-            idx = ts
-            while (idx < te) {
-                while (idx < te && isWordSep(appTitle[idx])) idx++
-                if (idx >= te) break
+            var bestFuzzy = fuzzySimilarityScore(q, t)
+            idx = 0
+            while (idx < tLen) {
+                while (idx < tLen && isWordSep(t[idx])) idx++
+                if (idx >= tLen) break
                 val wStart = idx
-                while (idx < te && !isWordSep(appTitle[idx])) idx++
+                while (idx < tLen && !isWordSep(t[idx])) idx++
                 val wLen = idx - wStart
                 if (wLen >= 3) {
-                    val cmpEnd = min(idx, wStart + qLen + 1)
-                    if (editDistance1Slice(rawQuery, qs, qe, appTitle, wStart, cmpEnd)) return 32
+                    val word = t.substring(wStart, idx)
+                    val fullWordScore = fuzzySimilarityScore(q, word)
+                    if (fullWordScore > bestFuzzy) bestFuzzy = fullWordScore
+                    if (wLen > qLen) {
+                        val exactWinScore = fuzzySimilarityScore(q, t.substring(wStart, wStart + qLen)).coerceAtMost(32)
+                        if (exactWinScore > bestFuzzy) bestFuzzy = exactWinScore
+                    }
+                    if (wLen > qLen + 1) {
+                        val prefixWindow = t.substring(wStart, min(idx, wStart + qLen + 1))
+                        val winScore = fuzzySimilarityScore(q, prefixWindow).coerceAtMost(32)
+                        if (winScore > bestFuzzy) bestFuzzy = winScore
+                    }
                 }
             }
+            return bestFuzzy
         }
         return 0
+    }
+
+    private fun fuzzySimilarityScore(query: String, candidate: String): Int {
+        val qLen = query.length
+        val cLen = candidate.length
+        if (qLen < 3 || cLen < 3) return 0
+        val lenDiff = abs(qLen - cLen)
+        val maxEdits = if (qLen >= 6 && cLen >= 6) 2 else 1
+        if (lenDiff <= maxEdits) {
+            val dist = damerau.distance(query, candidate)
+            if (dist <= 1.0) return 32 + ((1.0 - dist) * 10).toInt()
+            if (dist <= 2.0 && maxEdits == 2) return 32
+        }
+        val jw = jaroWinkler.similarity(query, candidate)
+        return when {
+            jw >= 0.92 -> 42
+            jw >= 0.86 -> 34
+            else -> 0
+        }
     }
 
     private fun isWordSep(c: Char): Boolean =
@@ -974,7 +1065,7 @@ object CommandEngine {
 
     private fun matchesSlice(a: String, aStart: Int, b: String, bStart: Int, len: Int): Boolean {
         for (i in 0 until len) {
-            if (lowerChar(a[aStart + i]) != lowerChar(b[bStart + i])) return false
+            if (a[aStart + i] != b[bStart + i]) return false
         }
         return true
     }
@@ -984,40 +1075,14 @@ object CommandEngine {
         needle: String, nStart: Int, nLen: Int
     ): Boolean {
         val last = hEnd - nLen
-        val firstChar = lowerChar(needle[nStart])
+        val firstChar = needle[nStart]
         var i = hStart
         while (i <= last) {
-            if (lowerChar(hay[i]) == firstChar && matchesSlice(hay, i, needle, nStart, nLen)) {
+            if (hay[i] == firstChar && matchesSlice(hay, i, needle, nStart, nLen)) {
                 return true
             }
             i++
         }
         return false
-    }
-
-    private fun editDistance1Slice(
-        a: String, aStart: Int, aEnd: Int,
-        b: String, bStart: Int, bEnd: Int
-    ): Boolean {
-        val aLen = aEnd - aStart
-        val bLen = bEnd - bStart
-        if (kotlin.math.abs(aLen - bLen) > 1) return false
-        var i = aStart
-        var j = bStart
-        var edits = 0
-        while (i < aEnd && j < bEnd) {
-            if (lowerChar(a[i]) == lowerChar(b[j])) {
-                i++; j++
-            } else {
-                if (++edits > 1) return false
-                when {
-                    aLen > bLen -> i++
-                    bLen > aLen -> j++
-                    else -> { i++; j++ }
-                }
-            }
-        }
-        if (i < aEnd || j < bEnd) edits++
-        return edits <= 1
     }
 }

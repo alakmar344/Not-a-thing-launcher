@@ -1,12 +1,9 @@
 package com.nothinglauncher.pip
 
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Rect
-import android.os.BatteryManager
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -95,7 +92,7 @@ class PipStageOverlay @JvmOverloads constructor(
     private var hostStarted = false
     private var observersActive = false
     private var whisperObserversActive = false
-    private var batteryRegistered = false
+    private var unsubBattery: (() -> Unit)? = null
 
     // Telemetry state diffing
     private var lastBatteryCharging: Boolean? = null
@@ -175,12 +172,6 @@ class PipStageOverlay @JvmOverloads constructor(
             if (prof != FocusSoundEngine.Profile.OFF && hostStarted) {
                 mascot.reactTap()
             }
-        }
-    }
-
-    private val batteryReceiver = object : BroadcastReceiver() {
-        override fun onReceive(ctx: Context?, intent: Intent?) {
-            handleBatteryIntent(intent)
         }
     }
 
@@ -311,18 +302,12 @@ class PipStageOverlay @JvmOverloads constructor(
         syncWhisperObservers(wantWhispers)
         FocusTimerRepository.addListener(timerListener)
         FocusSoundEngine.addListener(soundListener)
-        if (!batteryRegistered) {
-            try {
-                val sticky = context.registerReceiver(
-                    batteryReceiver,
-                    IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
-                        addAction(Intent.ACTION_POWER_CONNECTED)
-                        addAction(Intent.ACTION_POWER_DISCONNECTED)
-                    }
-                )
-                batteryRegistered = true
-                handleBatteryIntent(sticky, suppressWhisper = true)
-            } catch (_: Throwable) {
+        if (unsubBattery == null) {
+            var first = true
+            unsubBattery = com.nothinglauncher.core.SystemEventHub.subscribeBattery(context) { snap ->
+                val suppress = first
+                first = false
+                handleBatterySnapshot(snap, suppressWhisper = suppress)
             }
         }
     }
@@ -332,13 +317,8 @@ class PipStageOverlay @JvmOverloads constructor(
         syncWhisperObservers(false)
         FocusTimerRepository.removeListener(timerListener)
         FocusSoundEngine.removeListener(soundListener)
-        if (batteryRegistered) {
-            try {
-                context.unregisterReceiver(batteryReceiver)
-            } catch (_: Throwable) {
-            }
-            batteryRegistered = false
-        }
+        unsubBattery?.invoke()
+        unsubBattery = null
     }
 
     fun refreshFromPrefs(reposition: Boolean = true) {
@@ -566,15 +546,12 @@ class PipStageOverlay @JvmOverloads constructor(
 
     // --- System Telemetry Handlers ---
 
-    private fun handleBatteryIntent(intent: Intent?, suppressWhisper: Boolean = false) {
-        if (intent == null) return
-        val lvl = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-        val pct = if (lvl >= 0 && scale > 0) (lvl * 100 / scale).coerceIn(0, 100) else lastBatteryLevel
-        val st = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
-        val charging = plugged || st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
-
+    private fun handleBatterySnapshot(
+        snap: com.nothinglauncher.core.SystemEventHub.BatterySnapshot,
+        suppressWhisper: Boolean = false
+    ) {
+        val pct = snap.levelPct
+        val charging = snap.charging
         val prevCharging = lastBatteryCharging
         val prevLevel = lastBatteryLevel
         lastBatteryCharging = charging

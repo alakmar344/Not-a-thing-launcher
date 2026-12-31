@@ -71,11 +71,46 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
         }
         root.addView(shelf)
 
+        fun renderShelf(bitmaps: List<Bitmap>, sc: AccentTheme.SurfaceColors) {
+            shelf.removeAllViews()
+            if (bitmaps.isEmpty()) {
+                statusTv.setText(R.string.nt_widget_collector_empty)
+                val placeholder = View(ctx).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = 10f * d
+                        setColor(sc.offDot)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+                }
+                shelf.addView(placeholder)
+            } else {
+                statusTv.text = ctx.getString(R.string.nt_widget_collector_count_fmt, bitmaps.size)
+                bitmaps.forEachIndexed { idx, bmp: Bitmap ->
+                    val iv = ImageView(ctx).apply {
+                        setImageBitmap(bmp)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        contentDescription = ctx.getString(R.string.nt_element_collector)
+                        layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                            if (idx > 0) marginStart = dp(6)
+                        }
+                    }
+                    shelf.addView(iv)
+                }
+            }
+        }
+
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "collector", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "collector", defaultLight = false)
             eyebrow.setTextColor(sc.textSecondary)
             statusTv.setTextColor(sc.textPrimary)
+
+            val now = android.os.SystemClock.elapsedRealtime()
+            val warm = cachedBitmaps
+            if (warm != null && (now - cachedAtMs) in 0L..CACHE_TTL_MS && warm.none { it.isRecycled }) {
+                renderShelf(warm, sc)
+                return
+            }
 
             bindJob?.cancel()
             bindJob = scope?.launch {
@@ -86,31 +121,9 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
                     items.mapNotNull { CollectorStore.loadBitmap(ctx, it) }
                 }
                 if (!root.isAttachedToWindow) return@launch
-                shelf.removeAllViews()
-                if (bitmaps.isEmpty()) {
-                    statusTv.setText(R.string.nt_widget_collector_empty)
-                    val placeholder = View(ctx).apply {
-                        background = GradientDrawable().apply {
-                            cornerRadius = 10f * d
-                            setColor(sc.offDot)
-                        }
-                        layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
-                    }
-                    shelf.addView(placeholder)
-                } else {
-                    statusTv.text = ctx.getString(R.string.nt_widget_collector_count_fmt, bitmaps.size)
-                    bitmaps.forEachIndexed { idx, bmp: Bitmap ->
-                        val iv = ImageView(ctx).apply {
-                            setImageBitmap(bmp)
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                            contentDescription = ctx.getString(R.string.nt_element_collector)
-                            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
-                                if (idx > 0) marginStart = dp(6)
-                            }
-                        }
-                        shelf.addView(iv)
-                    }
-                }
+                cachedBitmaps = bitmaps
+                cachedAtMs = android.os.SystemClock.elapsedRealtime()
+                renderShelf(bitmaps, sc)
             }
         }
 
@@ -138,6 +151,17 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
                     scope = null
                 }
             })
+        }
+    }
+
+    companion object {
+        private const val CACHE_TTL_MS = 60_000L
+        @Volatile private var cachedBitmaps: List<Bitmap>? = null
+        @Volatile private var cachedAtMs: Long = 0L
+
+        fun invalidateCache() {
+            cachedBitmaps = null
+            cachedAtMs = 0L
         }
     }
 }

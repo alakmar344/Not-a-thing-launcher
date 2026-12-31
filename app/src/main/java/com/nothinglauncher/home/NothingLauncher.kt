@@ -168,7 +168,6 @@ class NothingLauncher : Launcher() {
                 barInsets.refreshDrawerHeader()
                 (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
             }
-            NothingPrefs.K_RECENT_APPS, NothingPrefs.K_DRAWER_RECENTS -> barInsets.refreshDrawerHeader()
             NothingPrefs.K_SHOW_MASCOT,
             NothingPrefs.K_PIP_PRESENCE,
             NothingPrefs.K_PIP_WHISPERS,
@@ -684,7 +683,6 @@ class NothingLauncher : Launcher() {
                     appearance.applyDockGlass()
                 } else if (finalState == LauncherState.ALL_APPS) {
                     barInsets.refreshDrawerHeader()
-                    refreshHiddenApps()
                 }
             }
         })

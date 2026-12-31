@@ -44,8 +44,8 @@ android {
         // (android-16.0.0_r4) no longer references removed android:attr/materialColor* tokens.
         // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 3000
-        versionName "0"
+        versionCode 3010
+        versionName "0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.
@@ -179,6 +179,7 @@ dependencies {
     implementation libs.androidx.activity.ktx
     implementation libs.zxing.core
     implementation libs.exp4j
+    implementation libs.java.string.similarity
 
     testImplementation libs.junit
     // Runs the real launcher (Launcher3 + Not a Thing) on the JVM and records its logcat.

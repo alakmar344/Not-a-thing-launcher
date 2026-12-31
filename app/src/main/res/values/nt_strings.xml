@@ -683,6 +683,8 @@
     <string name="nt_drawer_app_count_fmt">%1$d apps</string>
     <string name="nt_drawer_app_count_one">1 app</string>
     <string name="nt_drawer_search_open_hint">Open</string>
+    <string name="nt_drawer_search_no_apps">No apps matching “%1$s”</string>
+    <string name="nt_drawer_search_no_apps_sub">Try a shorter word, acronym, or package name</string>
     <string name="nt_hero_alarm_fmt">Alarm %1$s</string>
     <string name="nt_hero_focus_fmt">Focus %1$s</string>
     <string name="nt_hero_battery_fmt">%1$d%%</string>
