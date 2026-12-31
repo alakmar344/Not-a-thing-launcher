@@ -179,6 +179,7 @@ dependencies {
     implementation libs.androidx.activity.ktx
     implementation libs.zxing.core
     implementation libs.exp4j
+    implementation libs.java.string.similarity
 
     testImplementation libs.junit
     // Runs the real launcher (Launcher3 + Not a Thing) on the JVM and records its logcat.

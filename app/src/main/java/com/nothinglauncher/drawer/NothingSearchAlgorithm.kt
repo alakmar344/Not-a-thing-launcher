@@ -1,25 +1,35 @@
 package com.nothinglauncher.drawer
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem
+import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.search.SearchAlgorithm
 import com.android.launcher3.search.SearchCallback
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.PipInteractions
+import com.nothinglauncher.R
 import com.nothinglauncher.search.CommandEngine
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Replaces stock [com.android.launcher3.allapps.search.DefaultAppSearchAlgorithm]:
- * - Excludes apps hidden in Vault
- * - Scores apps by prefix, word boundary, initials/acronym ("yt" -> YouTube), and 1-typo fuzzy
- * - Injects offline [CommandEngine] answers, unit/timezone conversions, quick actions, contacts, and web search
+ * - Runs on a dedicated single-thread search executor so keystrokes never block behind MODEL_EXECUTOR
+ * - Excludes apps hidden in Vault (including targetPackage fallback)
+ * - Scores apps via [CommandEngine.scoreApp] backed by `java-string-similarity` (MIT: Damerau + Jaro-Winkler)
+ *   plus exact/prefix/word-prefix/initials/CamelCase/diacritic-folded/package-name signals
+ * - Emits instant app + offline [CommandEngine] results first, merging optional Contacts non-blockingly
+ * - Displays a calm "No matching apps" hint instead of silently leaving only a web search link
  */
 class NothingSearchAlgorithm(
-    context: Context
+    context: Context,
+    private val appsSnapshotProvider: (() -> Array<AppInfo>?)? = null
 ) : SearchAlgorithm<AdapterItem> {
 
     private val context: Context = context.applicationContext ?: context
@@ -55,75 +65,191 @@ class NothingSearchAlgorithm(
     override fun doSearch(query: String, callback: SearchCallback<AdapterItem>) {
         val gen = searchSeq.incrementAndGet()
         val trimmed = query.trim()
-        appState.model.enqueueModelUpdateTask { _, _, apps ->
-                if (gen != searchSeq.get()) return@enqueueModelUpdateTask
-                val prefs = NothingPrefs.get(context)
-                val hidden = prefs.hiddenPackages
-                val commands = CommandEngine.evaluate(context, trimmed)
-                if (gen != searchSeq.get()) return@enqueueModelUpdateTask
-
-                // Insertion top-K avoids sorting/boxing all installed apps on every keystroke.
-                val topInfos = arrayOfNulls<com.android.launcher3.model.data.AppInfo>(MAX_APP_RESULTS)
-                val topScores = IntArray(MAX_APP_RESULTS)
-                var topCount = 0
-                val customLabels = prefs.customAppLabels
-                val data = apps.data
-                for (i in 0 until data.size) {
-                    val info = data[i]
-                    val pkg = info.componentName?.packageName ?: info.targetPackage
-                    if (pkg != null && hidden.contains(pkg)) continue
-                    val title = info.title?.toString() ?: continue
-                    val compKey = info.componentName?.flattenToString()
-                    val custom = compKey?.let { customLabels[it] }
-                    val score = if (!custom.isNullOrBlank()) {
-                        maxOf(CommandEngine.scoreApp(trimmed, custom), CommandEngine.scoreApp(trimmed, title))
-                    } else {
-                        CommandEngine.scoreApp(trimmed, title)
-                    }
-                    if (score <= 0) continue
-                    if (topCount < MAX_APP_RESULTS || score > topScores[topCount - 1]) {
-                        val limit = if (topCount < MAX_APP_RESULTS) topCount++ else MAX_APP_RESULTS - 1
-                        var pos = limit
-                        while (pos > 0 && topScores[pos - 1] < score) {
-                            topInfos[pos] = topInfos[pos - 1]
-                            topScores[pos] = topScores[pos - 1]
-                            pos--
-                        }
-                        topInfos[pos] = info
-                        topScores[pos] = score
-                    }
-                }
-
-                if (gen != searchSeq.get()) return@enqueueModelUpdateTask
-
-                val results = ArrayList<AdapterItem>(commands.size + topCount)
-                for (c in commands) {
-                    if (c.kind != CommandEngine.Kind.WEB) {
-                        results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
-                    }
-                }
-                for (i in 0 until topCount) {
-                    results += AdapterItem.asApp(topInfos[i]!!)
-                }
-                for (c in commands) {
-                    if (c.kind == CommandEngine.Kind.WEB) {
-                        results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
-                    }
-                }
-
-                val hasSmartMatch = commands.any {
-                    it.kind == CommandEngine.Kind.ANSWER || it.kind == CommandEngine.Kind.ACTION
-                }
-                mainHandler.post {
-                    if (gen == searchSeq.get()) {
-                        PipInteractions.notifySearch(trimmed.length, hasSmartMatch, results.isEmpty())
-                        callback.onSearchResult(query, results)
-                    }
-                }
+        if (trimmed.isEmpty()) {
+            mainHandler.post {
+                if (gen == searchSeq.get()) callback.onSearchResult(query, ArrayList())
+            }
+            return
         }
+        val snapshot: List<AppInfo>? = try {
+            val arr = appsSnapshotProvider?.invoke()
+            if (arr != null && arr.isNotEmpty()) arr.toList() else null
+        } catch (_: Throwable) {
+            null
+        }
+        if (snapshot != null) {
+            searchExecutor.execute {
+                executeSearch(gen, query, trimmed, snapshot, callback)
+            }
+        } else {
+            appState.model.enqueueModelUpdateTask { _, _, apps ->
+                if (gen != searchSeq.get()) return@enqueueModelUpdateTask
+                val fallbackSnapshot = ArrayList<AppInfo>(apps.data.size).apply { addAll(apps.data) }
+                executeSearch(gen, query, trimmed, fallbackSnapshot, callback)
+            }
+        }
+    }
+
+    private fun executeSearch(
+        gen: Int,
+        rawQuery: String,
+        trimmed: String,
+        apps: List<AppInfo>,
+        callback: SearchCallback<AdapterItem>
+    ) {
+        try {
+            if (gen != searchSeq.get()) return
+            val prefs = NothingPrefs.get(context)
+            val hidden = prefs.hiddenPackages
+            val customLabels = prefs.customAppLabels
+            val commands = CommandEngine.evaluateInstant(context, trimmed)
+            if (gen != searchSeq.get()) return
+
+            val matchedApps = rankApps(trimmed, apps, hidden, customLabels)
+            if (gen != searchSeq.get()) return
+
+            val results = buildResultList(trimmed, commands, matchedApps, emptyList())
+            val hasSmartMatch = commands.any {
+                it.kind == CommandEngine.Kind.ANSWER || it.kind == CommandEngine.Kind.ACTION
+            }
+            val emptyApps = matchedApps.isEmpty() && !hasSmartMatch
+            mainHandler.post {
+                if (gen == searchSeq.get()) {
+                    PipInteractions.notifySearch(trimmed.length, hasSmartMatch, emptyApps)
+                    callback.onSearchResult(rawQuery, results)
+                }
+            }
+
+            if (trimmed.length >= 2 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+            ) {
+                contactsExecutor.execute {
+                    if (gen != searchSeq.get()) return@execute
+                    val contacts = CommandEngine.evaluateContacts(context, trimmed)
+                    if (contacts.isEmpty() || gen != searchSeq.get()) return@execute
+                    val merged = buildResultList(trimmed, commands, matchedApps, contacts)
+                    mainHandler.post {
+                        if (gen == searchSeq.get()) {
+                            callback.onSearchResult(rawQuery, merged)
+                        }
+                    }
+                }
+            }
+        } catch (t: Throwable) {
+            if (t is VirtualMachineError) throw t
+            mainHandler.post {
+                if (gen == searchSeq.get()) {
+                    val fallback = ArrayList<AdapterItem>(1)
+                    if (trimmed.length >= 2) {
+                        fallback += CommandAdapterItem(
+                            NothingSearchAdapterProvider.VIEW_TYPE_COMMAND,
+                            CommandEngine.CommandResult(
+                                kind = CommandEngine.Kind.WEB,
+                                badge = "WEB",
+                                title = "Search web for \"$trimmed\"",
+                                subtitle = "Open in default browser"
+                            ) { ctx ->
+                                val url = "https://duckduckgo.com/?q=" + android.net.Uri.encode(trimmed)
+                                com.nothinglauncher.Intents.start(
+                                    ctx,
+                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                                )
+                            }
+                        )
+                    }
+                    callback.onSearchResult(rawQuery, fallback)
+                }
+            }
+        }
+    }
+
+    internal fun rankApps(
+        trimmed: String,
+        apps: List<AppInfo>,
+        hidden: Set<String>,
+        customLabels: Map<String, String>
+    ): List<AppInfo> {
+        val topInfos = arrayOfNulls<AppInfo>(MAX_APP_RESULTS)
+        val topScores = IntArray(MAX_APP_RESULTS)
+        var topCount = 0
+        for (i in apps.indices) {
+            val info = apps[i]
+            val pkg = info.componentName?.packageName ?: info.targetPackage
+            if (pkg != null && hidden.contains(pkg)) continue
+            val title = info.title?.toString() ?: continue
+            val compKey = info.componentName?.flattenToString()
+            val custom = compKey?.let { customLabels[it] }
+            val score = if (!custom.isNullOrBlank()) {
+                maxOf(
+                    CommandEngine.scoreApp(trimmed, custom, pkg),
+                    CommandEngine.scoreApp(trimmed, title, pkg)
+                )
+            } else {
+                CommandEngine.scoreApp(trimmed, title, pkg)
+            }
+            if (score <= 0) continue
+            if (topCount < MAX_APP_RESULTS || score > topScores[topCount - 1]) {
+                val limit = if (topCount < MAX_APP_RESULTS) topCount++ else MAX_APP_RESULTS - 1
+                var pos = limit
+                while (pos > 0 && topScores[pos - 1] < score) {
+                    topInfos[pos] = topInfos[pos - 1]
+                    topScores[pos] = topScores[pos - 1]
+                    pos--
+                }
+                topInfos[pos] = info
+                topScores[pos] = score
+            }
+        }
+        if (topCount == 0) return emptyList()
+        return ArrayList<AppInfo>(topCount).apply {
+            for (i in 0 until topCount) add(topInfos[i]!!)
+        }
+    }
+
+    private fun buildResultList(
+        trimmed: String,
+        commands: List<CommandEngine.CommandResult>,
+        matchedApps: List<AppInfo>,
+        contacts: List<CommandEngine.CommandResult>
+    ): ArrayList<AdapterItem> {
+        val nonWeb = commands.filter { it.kind != CommandEngine.Kind.WEB }
+        val web = commands.filter { it.kind == CommandEngine.Kind.WEB }
+        val results = ArrayList<AdapterItem>(nonWeb.size + matchedApps.size + contacts.size + web.size + 1)
+
+        // With reverseLayout=true, index 0 sits directly above the bottom Search capsule.
+        for (i in matchedApps.indices) {
+            results += AdapterItem.asApp(matchedApps[i])
+        }
+        for (c in nonWeb) {
+            results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
+        }
+        for (c in contacts) {
+            results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
+        }
+        if (matchedApps.isEmpty() && nonWeb.isEmpty() && contacts.isEmpty()) {
+            results += CommandAdapterItem(
+                NothingSearchAdapterProvider.VIEW_TYPE_COMMAND,
+                CommandEngine.CommandResult(
+                    kind = CommandEngine.Kind.INFO,
+                    badge = "INFO",
+                    title = context.getString(R.string.nt_drawer_search_no_apps, trimmed),
+                    subtitle = context.getString(R.string.nt_drawer_search_no_apps_sub)
+                ) {}
+            )
+        }
+        for (c in web) {
+            results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
+        }
+        return results
     }
 
     private companion object {
         const val MAX_APP_RESULTS = 8
+        val searchExecutor = Executors.newSingleThreadExecutor { r ->
+            Thread(r, "nt-drawer-search").apply { isDaemon = true }
+        }
+        val contactsExecutor = Executors.newSingleThreadExecutor { r ->
+            Thread(r, "nt-search-contacts").apply { isDaemon = true }
+        }
     }
 }

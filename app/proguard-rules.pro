@@ -31,6 +31,9 @@
 -keepclassmembers class com.android.launcher3.allapps.search.AppsSearchContainerLayout {
     com.android.launcher3.allapps.search.AllAppsSearchBarController mSearchBarController;
 }
+-keepclassmembers class com.android.launcher3.allapps.search.AllAppsSearchBarController {
+    com.android.launcher3.search.SearchAlgorithm mSearchAlgorithm;
+}
 -keepclassmembers class com.android.launcher3.Launcher {
     com.android.launcher3.widget.WidgetVisibilityTracker mWidgetVisibilityTracker;
 }

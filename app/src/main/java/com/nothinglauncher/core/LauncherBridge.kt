@@ -223,12 +223,32 @@ object LauncherBridge {
         null
     }
 
+    private val searchAlgorithmField by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        try {
+            AllAppsSearchBarController::class.java.getDeclaredField("mSearchAlgorithm").apply {
+                isAccessible = true
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     fun installSearchAlgorithm(
         layout: AppsSearchContainerLayout,
         algorithm: SearchAlgorithm<*>
     ): Boolean {
         val controller = readSearchBarController(layout) ?: return false
+        val field = searchAlgorithmField
+        if (field != null) {
+            try {
+                field.set(controller, algorithm)
+                return true
+            } catch (_: Throwable) {
+            }
+        }
         return try {
+            // Fallback: avoid leaving duplicate TextWatcher/EditorAction listeners attached.
+            layout.removeTextChangedListener(controller)
             @Suppress("UNCHECKED_CAST")
             controller.initialize(
                 algorithm as SearchAlgorithm<com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem>,
