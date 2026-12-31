@@ -33,7 +33,7 @@ class NothingSearchAlgorithm(
 ) : SearchAlgorithm<AdapterItem> {
 
     private val context: Context = context.applicationContext ?: context
-    private val appState = LauncherAppState.getInstance(this.context)
+    private val appState by lazy(LazyThreadSafetyMode.PUBLICATION) { LauncherAppState.getInstance(this.context) }
     private val mainHandler = Handler(Looper.getMainLooper())
     private val searchSeq = AtomicInteger(0)
 
@@ -163,49 +163,6 @@ class NothingSearchAlgorithm(
         }
     }
 
-    internal fun rankApps(
-        trimmed: String,
-        apps: List<AppInfo>,
-        hidden: Set<String>,
-        customLabels: Map<String, String>
-    ): List<AppInfo> {
-        val topInfos = arrayOfNulls<AppInfo>(MAX_APP_RESULTS)
-        val topScores = IntArray(MAX_APP_RESULTS)
-        var topCount = 0
-        for (i in apps.indices) {
-            val info = apps[i]
-            val pkg = info.componentName?.packageName ?: info.targetPackage
-            if (pkg != null && hidden.contains(pkg)) continue
-            val title = info.title?.toString() ?: continue
-            val compKey = info.componentName?.flattenToString()
-            val custom = compKey?.let { customLabels[it] }
-            val score = if (!custom.isNullOrBlank()) {
-                maxOf(
-                    CommandEngine.scoreApp(trimmed, custom, pkg),
-                    CommandEngine.scoreApp(trimmed, title, pkg)
-                )
-            } else {
-                CommandEngine.scoreApp(trimmed, title, pkg)
-            }
-            if (score <= 0) continue
-            if (topCount < MAX_APP_RESULTS || score > topScores[topCount - 1]) {
-                val limit = if (topCount < MAX_APP_RESULTS) topCount++ else MAX_APP_RESULTS - 1
-                var pos = limit
-                while (pos > 0 && topScores[pos - 1] < score) {
-                    topInfos[pos] = topInfos[pos - 1]
-                    topScores[pos] = topScores[pos - 1]
-                    pos--
-                }
-                topInfos[pos] = info
-                topScores[pos] = score
-            }
-        }
-        if (topCount == 0) return emptyList()
-        return ArrayList<AppInfo>(topCount).apply {
-            for (i in 0 until topCount) add(topInfos[i]!!)
-        }
-    }
-
     private fun buildResultList(
         trimmed: String,
         commands: List<CommandEngine.CommandResult>,
@@ -243,13 +200,56 @@ class NothingSearchAlgorithm(
         return results
     }
 
-    private companion object {
-        const val MAX_APP_RESULTS = 8
-        val searchExecutor = Executors.newSingleThreadExecutor { r ->
+    companion object {
+        private const val MAX_APP_RESULTS = 8
+        private val searchExecutor = Executors.newSingleThreadExecutor { r ->
             Thread(r, "nt-drawer-search").apply { isDaemon = true }
         }
-        val contactsExecutor = Executors.newSingleThreadExecutor { r ->
+        private val contactsExecutor = Executors.newSingleThreadExecutor { r ->
             Thread(r, "nt-search-contacts").apply { isDaemon = true }
+        }
+
+        internal fun rankApps(
+            trimmed: String,
+            apps: List<AppInfo>,
+            hidden: Set<String>,
+            customLabels: Map<String, String>
+        ): List<AppInfo> {
+            val topInfos = arrayOfNulls<AppInfo>(MAX_APP_RESULTS)
+            val topScores = IntArray(MAX_APP_RESULTS)
+            var topCount = 0
+            for (i in apps.indices) {
+                val info = apps[i]
+                val pkg = info.componentName?.packageName ?: info.targetPackage
+                if (pkg != null && hidden.contains(pkg)) continue
+                val title = info.title?.toString() ?: continue
+                val compKey = info.componentName?.flattenToString()
+                val custom = compKey?.let { customLabels[it] }
+                val score = if (!custom.isNullOrBlank()) {
+                    maxOf(
+                        CommandEngine.scoreApp(trimmed, custom, pkg),
+                        CommandEngine.scoreApp(trimmed, title, pkg)
+                    )
+                } else {
+                    CommandEngine.scoreApp(trimmed, title, pkg)
+                }
+                if (score <= 0) continue
+                if (topCount < MAX_APP_RESULTS || score > topScores[topCount - 1]) {
+                    val limit = if (topCount < MAX_APP_RESULTS) topCount++ else MAX_APP_RESULTS - 1
+                    var pos = limit
+                    while (pos > 0 && topScores[pos - 1] < score) {
+                        topInfos[pos] = topInfos[pos - 1]
+                        topScores[pos] = topScores[pos - 1]
+                        pos--
+                    }
+                    topInfos[pos] = info
+                    topScores[pos] = score
+                }
+            }
+            if (topCount == 0) return emptyList()
+            return ArrayList<AppInfo>(topCount).apply {
+                for (i in 0 until topCount) add(topInfos[i]!!)
+            }
         }
     }
 }

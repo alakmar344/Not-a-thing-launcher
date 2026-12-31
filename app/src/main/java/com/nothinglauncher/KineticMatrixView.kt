@@ -496,8 +496,7 @@ class KineticMatrixView @JvmOverloads constructor(
             !(mode == Mode.SNAKE && snakeGameOver) &&
             !(mode == Mode.LIFE && !isMotionAllowed)
         val wantSensor = shouldRun && mode == Mode.GRAVITY && accelSensor != null &&
-            isMotionAllowed &&
-            !(gravitySleeping && com.nothinglauncher.perf.HomeSurfaceVisibility.isUltraEco(context))
+            isMotionAllowed && !gravitySleeping
         if (wantSensor && !sensorRegistered) {
             sensorRegistered = sensorManager?.registerListener(
                 this, accelSensor, SensorManager.SENSOR_DELAY_NORMAL, 100_000

@@ -1022,6 +1022,10 @@ object CommandEngine {
                     val word = t.substring(wStart, idx)
                     val fullWordScore = fuzzySimilarityScore(q, word)
                     if (fullWordScore > bestFuzzy) bestFuzzy = fullWordScore
+                    if (wLen > qLen) {
+                        val exactWinScore = fuzzySimilarityScore(q, t.substring(wStart, wStart + qLen))
+                        if (exactWinScore > bestFuzzy) bestFuzzy = exactWinScore
+                    }
                     if (wLen > qLen + 1) {
                         val prefixWindow = t.substring(wStart, min(idx, wStart + qLen + 1))
                         val winScore = fuzzySimilarityScore(q, prefixWindow)

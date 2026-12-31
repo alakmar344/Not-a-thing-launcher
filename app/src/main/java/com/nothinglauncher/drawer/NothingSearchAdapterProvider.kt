@@ -27,7 +27,6 @@ import com.nothinglauncher.icons.NothingIconLogic
 /**
  * Renders v28.0 App Drawer custom view types inside Launcher3's stock [com.android.launcher3.allapps.AllAppsGridAdapter]
  * without modifying `third_party/aosp/`:
- * - [VIEW_TYPE_FREQUENT_ROW]: borderless 4-icon Frequent row using [NothingBubbleTextView] (`FLAG_THEMED`) + 0.5dp hairline
  * - [VIEW_TYPE_CLUSTER_PAIR]: iOS App Library-style 2×2 Smart Cluster cards (3 direct-launch icons + mini expand quadrant)
  * - [VIEW_TYPE_SEARCH_APP]: bottom-up search app match rows with trailing "Open" cue on best match
  * - [VIEW_TYPE_LIST_APP]: spacious themed alphabetical list rows

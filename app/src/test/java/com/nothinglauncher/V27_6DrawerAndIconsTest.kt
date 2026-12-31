@@ -134,10 +134,6 @@ class V27_6DrawerAndIconsTest {
         assertNotNull(menu.findViewById<View>(R.id.menuLauncherSettings))
         assertEquals("48 apps", menu.findViewById<TextView>(R.id.menuAppCount).text.toString())
 
-        val frequentRow = LayoutInflater.from(themed).inflate(R.layout.item_drawer_frequent_row, null)
-        assertNotNull(frequentRow.findViewById<View>(R.id.frequentIconsRow))
-        assertNotNull(frequentRow.findViewById<View>(R.id.frequentDivider))
-
         val clusterPair = LayoutInflater.from(themed).inflate(R.layout.item_drawer_cluster_pair, null)
         assertNotNull(clusterPair.findViewById<View>(R.id.clusterLeftCard))
         assertNotNull(clusterPair.findViewById<View>(R.id.clusterRightMiniQuad))

@@ -1,12 +1,9 @@
 package com.nothinglauncher.pip
 
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.graphics.Rect
-import android.os.BatteryManager
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.MotionEvent
