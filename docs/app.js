@@ -23,9 +23,29 @@
     if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#07080A' : '#F4F3EE');
     const icon = document.getElementById('themeIcon');
     if (icon) {
-      icon.innerHTML = theme === 'dark'
-        ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
-        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const mk = (tag, attrs) => {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        return el;
+      };
+      if (theme === 'dark') {
+        icon.replaceChildren(
+          mk('circle', { cx: '12', cy: '12', r: '5' }),
+          mk('line', { x1: '12', y1: '1', x2: '12', y2: '3' }),
+          mk('line', { x1: '12', y1: '21', x2: '12', y2: '23' }),
+          mk('line', { x1: '4.22', y1: '4.22', x2: '5.64', y2: '5.64' }),
+          mk('line', { x1: '18.36', y1: '18.36', x2: '19.78', y2: '19.78' }),
+          mk('line', { x1: '1', y1: '12', x2: '3', y2: '12' }),
+          mk('line', { x1: '21', y1: '12', x2: '23', y2: '12' }),
+          mk('line', { x1: '4.22', y1: '19.78', x2: '5.64', y2: '18.36' }),
+          mk('line', { x1: '18.36', y1: '5.64', x2: '19.78', y2: '4.22' })
+        );
+      } else {
+        icon.replaceChildren(
+          mk('path', { d: 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z' })
+        );
+      }
     }
     if (themeToggle) {
       themeToggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
@@ -280,9 +300,101 @@
     return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
   }
 
+  const DEMO_APPS = ['Instagram', 'Spotify', 'YouTube', 'Camera', 'Settings', 'Messages', 'Photos', 'Clock', 'Notes', 'Phone'];
+
+  function damerauDistance(a, b) {
+    const m = a.length;
+    const n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        let v = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          v = Math.min(v, dp[i - 2][j - 2] + 1);
+        }
+        dp[i][j] = v;
+      }
+    }
+    return dp[m][n];
+  }
+
+  function matchDemoApps(q) {
+    const low = q.toLowerCase();
+    const hits = [];
+    for (const app of DEMO_APPS) {
+      const a = app.toLowerCase();
+      let score = 0;
+      if (a === low) score = 120;
+      else if (a.startsWith(low)) score = 100;
+      else if (low === 'yt' && app === 'YouTube') score = 72;
+      else if (low === 'ig' && app === 'Instagram') score = 72;
+      else if (a.includes(low)) score = 55;
+      else if (low.length >= 3) {
+        const maxEdits = low.length >= 6 ? 2 : 1;
+        const win = a.slice(0, Math.min(a.length, low.length + 1));
+        if (damerauDistance(low, a) <= maxEdits || damerauDistance(low, win) <= 1) score = 36;
+      }
+      if (score > 0) hits.push({ app, score });
+    }
+    hits.sort((x, y) => y.score - x.score);
+    return hits.map((h) => h.app);
+  }
+
+  // Zero-eval recursive-descent parser for arithmetic expressions (CSP-strict).
+  function safeEvalMath(expr) {
+    const tokens = expr.replace(/\s+/g, '').match(/\d+(?:\.\d+)?|[+\-*/()]/g);
+    if (!tokens || tokens.join('') !== expr.replace(/\s+/g, '')) return NaN;
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const consume = () => tokens[pos++];
+
+    function parseExpr() {
+      let left = parseTerm();
+      while (peek() === '+' || peek() === '-') {
+        const op = consume();
+        const right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+
+    function parseTerm() {
+      let left = parseFactor();
+      while (peek() === '*' || peek() === '/') {
+        const op = consume();
+        const right = parseFactor();
+        left = op === '*' ? left * right : left / right;
+      }
+      return left;
+    }
+
+    function parseFactor() {
+      const tok = peek();
+      if (tok === '+') { consume(); return parseFactor(); }
+      if (tok === '-') { consume(); return -parseFactor(); }
+      if (tok === '(') {
+        consume();
+        const val = parseExpr();
+        if (consume() !== ')') return NaN;
+        return val;
+      }
+      if (tok !== undefined && /^\d+(?:\.\d+)?$/.test(tok)) {
+        consume();
+        return Number(tok);
+      }
+      return NaN;
+    }
+
+    const result = parseExpr();
+    return pos === tokens.length ? result : NaN;
+  }
+
   function evaluateDemo(raw) {
     const q = (raw || '').trim();
-    if (!q) return { out: 'Type math, rgb(), units, or week…', badge: 'READY' };
+    if (!q) return { out: 'Type math, rgb(), units, week, or an app…', badge: 'READY' };
     if (/^week$/i.test(q)) {
       const now = new Date();
       return { out: `ISO Week W${isoWeekNumber(now)}`, badge: 'DATE' };
@@ -309,13 +421,16 @@
       return { out: formatClean(numPct[2] === '+' ? base * (1 + pct) : base * (1 - pct)), badge: 'CALC' };
     }
     if (/^[0-9+\-*/().\s]+$/.test(q)) {
-      try {
-        return { out: formatClean(Function(`"use strict"; return (${q});`)()), badge: 'CALC' };
-      } catch (_) {
-        return { out: 'Check syntax', badge: 'ERR' };
-      }
+      const ans = safeEvalMath(q);
+      return Number.isFinite(ans)
+        ? { out: formatClean(ans), badge: 'CALC' }
+        : { out: 'Check syntax', badge: 'ERR' };
     }
-    return { out: `Search installed apps for “${q}”`, badge: 'APP' };
+    const appMatches = matchDemoApps(q);
+    if (appMatches.length > 0) {
+      return { out: appMatches.slice(0, 3).join(' · '), badge: 'APP' };
+    }
+    return { out: `No apps matching “${q}”`, badge: 'NONE' };
   }
 
   function updateCmd() {
@@ -357,6 +472,7 @@
   const lightboxCaption = document.getElementById('lightboxCaption');
   const lightboxPrev = document.getElementById('lightboxPrev');
   const lightboxNext = document.getElementById('lightboxNext');
+  const SAFE_ASSET_RE = /^site-assets\/[a-zA-Z0-9._\/-]+\.(?:png|svg|webp|jpg)$/;
   let activeShotIdx = -1;
 
   function visibleShots() {
@@ -365,9 +481,11 @@
 
   function showShot(card) {
     if (!lightbox || !lightboxImg || !lightboxCaption || !card) return;
+    const rawSrc = card.getAttribute('data-src') || '';
+    if (!SAFE_ASSET_RE.test(rawSrc) || rawSrc.includes('..')) return;
     const list = visibleShots();
     activeShotIdx = list.indexOf(card);
-    lightboxImg.src = card.getAttribute('data-src') || '';
+    lightboxImg.src = rawSrc;
     lightboxImg.alt = card.getAttribute('data-caption') || 'Screenshot';
     lightboxCaption.textContent = card.getAttribute('data-caption') || '';
     if (!lightbox.open && typeof lightbox.showModal === 'function') {

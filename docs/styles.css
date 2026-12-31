@@ -1,6 +1,50 @@
-/* Not a Thing Launcher — Editorial Hardware Launch Site (V0)
- * Zero dependencies · Matte Obsidian & Warm Gallery Paper · WCAG AA
+/* Not a Thing Launcher — Editorial Hardware Launch Site (v0.1)
+ * Zero external requests · Matte Obsidian & Warm Gallery Paper · WCAG AA
  */
+
+/* Self-hosted SIL OFL fonts (zero third-party requests, strict font-src 'self') */
+@font-face {
+  font-family: "Geist";
+  src: url("site-assets/fonts/geist_regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("site-assets/fonts/geist_medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("site-assets/fonts/geist_semibold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("site-assets/fonts/geist_bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("site-assets/fonts/geist_mono_regular.ttf") format("truetype");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("site-assets/fonts/geist_mono_bold.ttf") format("truetype");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* Registered custom properties for smooth scroll-edge fades on tablist */
 @property --fade-start {
@@ -2082,4 +2126,42 @@ dialog.lightbox::backdrop {
   .breath-ring.is-exhale {
     transform: none;
   }
+}
+
+/* ── CSP-safe utility classes (replacing inline style attributes) ── */
+.svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.hero-actions-flush { margin: 0; }
+
+.sw-indigo { --sw: #4A5E82; }
+.sw-red { --sw: #A84742; }
+.sw-amber { --sw: #945E21; }
+.sw-phosphor { --sw: #336F50; }
+.sw-mono { --sw: #5A606E; }
+
+.tok-indigo { --tok-light: #4A5E82; --tok-dark: #7E96C2; }
+.tok-red { --tok-light: #A84742; --tok-dark: #C96864; }
+.tok-amber { --tok-light: #945E21; --tok-dark: #C2874A; }
+.tok-phosphor { --tok-light: #336F50; --tok-dark: #4B8E6C; }
+.tok-mono { --tok-light: #5A606E; --tok-dark: #7D828E; }
+
+.chip-paper { background: #F4F3EE; }
+.chip-obsidian { background: #07080A; }
+.chip-tertiary-light { background: #5E6472; }
+.chip-tertiary-dark { background: #8991A1; }
+
+.swatch-obsidian { background: #07080A; }
+.swatch-paper { background: #F4F3EE; }
+.swatch-black { background: #000000; }
+.swatch-amber { background: #C2874A; }
+
+/* Defer rendering workload strictly on below-the-fold heavy sections */
+.section-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 720px;
+}
+
+.shot-media img,
+.setup-shot,
+.setup-qr {
+  height: auto;
 }
