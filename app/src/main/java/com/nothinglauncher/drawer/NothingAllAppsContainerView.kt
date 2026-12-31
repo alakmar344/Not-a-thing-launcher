@@ -83,7 +83,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 other.left.apps.size == left.apps.size &&
                 other.right?.apps?.size == right?.apps?.size &&
                 other.left.apps.firstOrNull()?.componentName == left.apps.firstOrNull()?.componentName &&
-                other.right?.apps?.firstOrNull()?.componentName == right.apps.firstOrNull()?.componentName
+                other.right?.apps?.firstOrNull()?.componentName == right?.apps?.firstOrNull()?.componentName
     }
 
     private val prefs: NothingPrefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(context) }
