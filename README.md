@@ -28,13 +28,13 @@ Geist Sans & Geist Mono, **Lucent Paper & Obsidian** translucent surfaces with a
 - **Built on FOSS Public Libraries:** Replaces fragile hand-rolled code with `kotlinx.serialization`, `DataStore` (+ synchronous `BootPrefs`), `Room`, `OkHttp 4.12`, `WorkManager`, `androidx.biometric`, `ZXing Core`, `exp4j`, `java-string-similarity`, `Palette`, `DynamicAnimation`, Material Components `1.14.0`, and optional MIT `Shizuku 13.1.5`.
 - **Honest Android 12+ Blur:** Live `Window.setBackgroundBlurRadius()` strictly on full overlay windows/sheets (reacting live to `isCrossWindowBlurEnabled` with satin fallback). Dock, Search pill & widgets over live wallpapers use crisp translucent satin + `0.6dp` optical rim + WCAG AA contrast floor.
 - **Safe, Reversible Debloater:** **Mode 1 Instant Declutter** (zero root, zero Shizuku) tidies OEM/carrier clutter, duplicate utilities, unused 30+ day apps, and Android 15+ archived apps. **Mode 2 Deep Debloat** (optional Shizuku `--user 0`) enforces an immutable Apache-2.0 **AOSP + OEM bootloop denylist**, **hard-locks system-app batch actions offline**, writes pre-action Room rollback rows, and exports `restore-bloat.txt`.
-- **Private & Verified:** Zero telemetry, zero ads, zero Play Services, automated unit/Robolectric/Paparazzi checks, **`verifyReleaseReflection`**, and stripped `DEPENDENCY_INFO_BLOCK` for F-Droid reproducible builds.
+- **Private & Verified:** Zero telemetry, zero ads, zero Play Services, **288 passing tests**, **`verifyReleaseReflection` (24/24 targets, 0 problems)**, and stripped `DEPENDENCY_INFO_BLOCK` for F-Droid reproducible builds.
 
 | | Not a Thing v0.1 | Ad-Supported / Sub Launchers | Stock OEM Launchers |
 | :--- | :--- | :--- | :--- |
 | **Ads & telemetry** | None (0 trackers) | Ads or paid tiers | Varies by OEM |
 | **Price & license** | Free, Apache-2.0 | Often freemium / subscription | Proprietary |
-| **APK size** | ~6.1 MB (R8 release) | 15–60 MB+ | System-bundled |
+| **APK size** | 6.11 MiB (R8 release) | 15–60 MB+ | System-bundled |
 | **Idle battery** | 0 fps at rest + opt-in 3h weather | Often polls in background | Basic |
 | **Debloater** | Mode 1 + Shizuku `--user 0` + OEM guard | None | None |
 | **Setup sharing** | Offline `nothing://setup` QR | Proprietary or none | Rare |
@@ -55,7 +55,7 @@ Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37
 
 ```bash
 ./gradlew recordPaparazziDebug   # regenerate screenshot goldens
-./gradlew testDebugUnitTest      # unit, Robolectric 4.18.1 & Paparazzi checks
+./gradlew testDebugUnitTest      # 288 unit, Robolectric 4.18.1 & Paparazzi checks
 ./gradlew assembleDebug          # debug APK
 ./gradlew assembleRelease        # R8-minified APK + automatic verifyReleaseReflection
 ```

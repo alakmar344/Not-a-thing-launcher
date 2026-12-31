@@ -30,6 +30,11 @@ dates.
 - **Version & Metadata (`app/build.gradle`, `fdroid/com.nothinglauncher.yml`, `obtainium/com.nothinglauncher.json`, `fastlane/`):** Bumped `versionName` to `"0.1"` (`tag: v0.1`) and `versionCode` to `3010`; added `changelogs/3010.txt`.
 - **Goldens, Website & F-Droid Metadata:** Embedded V0 Frost slider & `Pixel Lab ›` CTA directly in `sheet_customize.xml` with vertical fading-edge scroll hint; updated `ScreensTest` (`customizeSheet`, `settings`, `widgetsShowcase` incl. `AwayTime`/`Collector`/`QuickTile1x1`) and `BigScreenScreensTest`; copied 15 refreshed renders into `docs/site-assets/`; regenerated `docs/site-assets/og-preview.png` with `Geist` (`V0`, `6.10 MB APK`, `20 native widgets`); switched `docs/index.html` & `docs/styles.css` to `Geist` + `Geist Mono`; replaced placeholder SHA in `fdroid/com.nothinglauncher.yml` with tag `v0` commit `a02861ea98a3f04eb86ea5dda32e8a9b00e37b6c`.
 
+### Verification
+- GitHub Actions CI (`ubuntu-latest`, run `52992264021`): `recordPaparazziDebug`, `testDebugUnitTest` (**288/288 passing**, incl. 8 new `V0_1FixesTest` checks), `assembleDebug`, `assembleRelease`, **`verifyReleaseReflection`: 24 reflective targets checked, 0 problem(s)**, and F-Droid hygiene (`DEPENDENCY_INFO_BLOCK` absent).
+- Signed `app-release.apk`: `6,405,175` bytes (`6.11 MiB` / `6.41 MB`; `classes.dex`: `4,513,768` bytes; `classes2.dex`: `1,364` bytes; `resources.arsc`: `697,300` bytes).
+- Note: Local sandbox Maven Central returned `HTTP/2 429` and `/dev/kvm` is unavailable, so Gradle verification ran in CI and live 6-hour battery mAh draw could not be measured here.
+
 ## [0] — V0 Reboot: Clean Core, Geist/Lucent, 20 Widgets & Safe Debloater (2026-12-31)
 
 ### Added
