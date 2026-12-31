@@ -62,6 +62,7 @@ class PixelLabActivity : AppCompatActivity() {
             val saved = CollectorStore.importFromUri(this@PixelLabActivity, uri, label = "Sticker")
             if (isFinishing || isDestroyed) return@launch
             if (saved != null) {
+                com.nothinglauncher.widgets.CollectorWidget.invalidateCache()
                 Toast.makeText(this@PixelLabActivity, R.string.nt_pixel_lab_sticker_added, Toast.LENGTH_SHORT).show()
                 AccentTheme.notifyThemeChanged()
                 refreshCollectorStatus()
@@ -392,6 +393,7 @@ class PixelLabActivity : AppCompatActivity() {
                         val dao = NothingDatabase.get(this@PixelLabActivity).collectorDao()
                         dao.getAll().forEach { CollectorStore.removeItem(this@PixelLabActivity, it) }
                     }
+                    com.nothinglauncher.widgets.CollectorWidget.invalidateCache()
                     AccentTheme.notifyThemeChanged()
                     refreshCollectorStatus()
                 }

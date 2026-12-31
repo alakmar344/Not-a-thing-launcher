@@ -40,10 +40,12 @@ object HomeSurfaceVisibility {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     screenInteractive = false
+                    com.nothinglauncher.core.SystemEventHub.setScreenInteractive(context, false)
                     notifyListeners()
                 }
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
                     screenInteractive = true
+                    com.nothinglauncher.core.SystemEventHub.setScreenInteractive(context, true)
                     notifyListeners()
                 }
             }
@@ -57,6 +59,7 @@ object HomeSurfaceVisibility {
         if (pm != null) {
             powerManager = pm
             screenInteractive = pm.isInteractive
+            com.nothinglauncher.core.SystemEventHub.setScreenInteractive(app, screenInteractive)
         }
         try {
             val filter = IntentFilter().apply {
@@ -163,15 +166,14 @@ object HomeSurfaceVisibility {
 
     /** Checks host/occlusion/page gating without re-checking [View.getWindowVisibility]. */
     fun isHostVisible(view: View): Boolean {
-        val state = synchronized(hosts) { hosts[view.rootView] } ?: return true
-        if (!state.started || !state.workspaceVisible) return false
-
         if (!screenInteractive) return false
         if (screenReceiverContext == null) {
-            val pm = powerManager ?: (view.context.applicationContext.getSystemService(PowerManager::class.java)
+            val pm = powerManager ?: (view.context.applicationContext?.getSystemService(PowerManager::class.java)
                 ?.also { powerManager = it })
             if (pm != null && !pm.isInteractive) return false
         }
+        val state = synchronized(hosts) { hosts[view.rootView] } ?: return true
+        if (!state.started || !state.workspaceVisible) return false
 
         val activePage = state.activePage
         if (activePage >= 0) {

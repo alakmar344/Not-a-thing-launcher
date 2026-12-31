@@ -297,6 +297,7 @@ object LauncherBridge {
             NotificationDigestRepository.trimCaches()
             HardwareControlRepository.clearCaches()
             MediaSessionRepository.trimCaches()
+            com.nothinglauncher.widgets.CollectorWidget.invalidateCache()
         }
     }
 }

@@ -99,7 +99,7 @@ class NothingApplication : LauncherApplication() {
         // Android 12+: if the system killed home for memory last time, Auto quality goes Lite.
         VisualTier.checkPastExits(this)
         IconFactory.configureForTier(this)
-        WeatherRepository.schedulePeriodicRefresh(this)
+        WeatherRepository.attachAppContext(this)
     }
 
     /**

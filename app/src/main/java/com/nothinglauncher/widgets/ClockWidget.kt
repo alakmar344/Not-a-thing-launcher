@@ -223,6 +223,7 @@ class ClockWidget(context: Context) : NothingWidget(context) {
         var unsubBattery: (() -> Unit)? = null
         var unsubRollover: (() -> Unit)? = null
         var alarmReceiverRegistered = false
+        var observersActive = false
         val alarmReceiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
                 if (root.isAttachedToWindow) bindClockAndMeta()
@@ -246,11 +247,25 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                 "v13_clock_face" -> if (root.isAttachedToWindow) bindClockAndMeta()
             }
         }
-        val visListener = { syncTicker() }
 
-        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                HomeSurfaceVisibility.addListener(visListener)
+        fun detachDynamicObservers() {
+            if (!observersActive) return
+            observersActive = false
+            unsubBattery?.invoke()
+            unsubBattery = null
+            unsubRollover?.invoke()
+            unsubRollover = null
+            if (alarmReceiverRegistered) {
+                try { appCtx.unregisterReceiver(alarmReceiver) } catch (_: Throwable) {}
+                alarmReceiverRegistered = false
+            }
+            WeatherRepository.removeListener(weatherListener)
+        }
+
+        fun syncActiveObservers() {
+            val want = root.isAttachedToWindow && HomeSurfaceVisibility.isActive(root)
+            if (want && !observersActive) {
+                observersActive = true
                 unsubBattery?.invoke()
                 unsubBattery = SystemEventHub.subscribeBattery(appCtx) { snap ->
                     latestBattery = snap
@@ -271,25 +286,29 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                     }
                 }
                 latestWeather = WeatherRepository.addListener(prefs, weatherListener)
+                bindClockAndMeta()
+            } else if (!want && observersActive) {
+                detachDynamicObservers()
+            }
+            syncTicker()
+        }
+
+        val visListener = { syncActiveObservers() }
+
+        root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                HomeSurfaceVisibility.addListener(visListener)
                 FocusTimerRepository.addListener(timerListener)
                 prefs.addListener(prefListener)
                 bindClockAndMeta()
-                syncTicker()
+                syncActiveObservers()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
                 HomeSurfaceVisibility.removeListener(visListener)
                 ticking = false
                 handler.removeCallbacks(minuteTicker)
-                unsubBattery?.invoke()
-                unsubBattery = null
-                unsubRollover?.invoke()
-                unsubRollover = null
-                if (alarmReceiverRegistered) {
-                    try { appCtx.unregisterReceiver(alarmReceiver) } catch (_: Throwable) {}
-                    alarmReceiverRegistered = false
-                }
-                WeatherRepository.removeListener(weatherListener)
+                detachDynamicObservers()
                 FocusTimerRepository.removeListener(timerListener)
                 prefs.removeListener(prefListener)
             }

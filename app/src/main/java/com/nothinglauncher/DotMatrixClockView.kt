@@ -16,7 +16,7 @@ class DotMatrixClockView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : DotMatrixView(context, attrs, defStyleAttr) {
 
-    var blinkColon: Boolean = true
+    var blinkColon: Boolean = false
         set(value) {
             if (field == value) return
             field = value

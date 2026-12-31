@@ -106,21 +106,79 @@ object SystemEventHub {
         return fmt.format(cal.time)
     }
 
+    @Volatile private var screenInteractive: Boolean = true
+    private var lastAppCtx: Context? = null
+
+    fun setScreenInteractive(context: Context?, interactive: Boolean) {
+        val app = context?.applicationContext ?: context ?: lastAppCtx
+        var notifyRollover = false
+        var batterySnap: BatterySnapshot? = null
+        synchronized(lock) {
+            if (app != null) lastAppCtx = app
+            if (screenInteractive == interactive) return
+            screenInteractive = interactive
+            if (!interactive) {
+                rolloverCtx?.let {
+                    try { it.unregisterReceiver(rolloverReceiver) } catch (_: Throwable) {}
+                }
+                rolloverCtx = null
+                batteryCtx?.let {
+                    try { it.unregisterReceiver(batteryReceiver) } catch (_: Throwable) {}
+                }
+                batteryCtx = null
+            } else if (app != null) {
+                if (rolloverListeners.isNotEmpty() && rolloverCtx == null) {
+                    registerRolloverLocked(app)
+                    notifyRollover = true
+                }
+                if (batteryListeners.isNotEmpty() && batteryCtx == null) {
+                    batterySnap = registerBatteryLocked(app)
+                }
+            }
+        }
+        if (notifyRollover) {
+            for (l in rolloverListeners) {
+                try { l() } catch (_: Throwable) {}
+            }
+        }
+        batterySnap?.let { snap ->
+            for (l in batteryListeners) {
+                try { l(snap) } catch (_: Throwable) {}
+            }
+        }
+    }
+
+    private fun registerRolloverLocked(app: Context) {
+        try {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_DATE_CHANGED)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+            app.registerReceiver(rolloverReceiver, filter)
+            rolloverCtx = app
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun registerBatteryLocked(app: Context): BatterySnapshot? = try {
+        val sticky = app.registerReceiver(
+            batteryReceiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        )
+        batteryCtx = app
+        (parseBattery(app, sticky) ?: lastBattery)?.also { lastBattery = it }
+    } catch (_: Throwable) {
+        lastBattery
+    }
+
     fun subscribeRollover(context: Context, listener: () -> Unit): () -> Unit {
         val app = context.applicationContext ?: context
         synchronized(lock) {
+            lastAppCtx = app
             rolloverListeners += listener
-            if (rolloverCtx == null) {
-                try {
-                    val filter = IntentFilter().apply {
-                        addAction(Intent.ACTION_DATE_CHANGED)
-                        addAction(Intent.ACTION_TIME_CHANGED)
-                        addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                    }
-                    app.registerReceiver(rolloverReceiver, filter)
-                    rolloverCtx = app
-                } catch (_: Throwable) {
-                }
+            if (screenInteractive && rolloverCtx == null) {
+                registerRolloverLocked(app)
             }
         }
         return {
@@ -144,19 +202,10 @@ object SystemEventHub {
         val app = context.applicationContext ?: context
         var initial: BatterySnapshot?
         synchronized(lock) {
+            lastAppCtx = app
             batteryListeners += listener
-            if (batteryCtx == null) {
-                try {
-                    val sticky = app.registerReceiver(
-                        batteryReceiver,
-                        IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-                    )
-                    batteryCtx = app
-                    initial = parseBattery(app, sticky) ?: lastBattery
-                    if (initial != null) lastBattery = initial
-                } catch (_: Throwable) {
-                    initial = lastBattery
-                }
+            if (screenInteractive && batteryCtx == null) {
+                initial = registerBatteryLocked(app)
             } else {
                 initial = lastBattery
             }
@@ -268,11 +317,18 @@ object SystemEventHub {
     }
 
     @androidx.annotation.VisibleForTesting
+    internal fun activeOsReceiverFlags(): Triple<Boolean, Boolean, Boolean> = synchronized(lock) {
+        Triple(rolloverCtx != null, batteryCtx != null, noisyCtx != null)
+    }
+
+    @androidx.annotation.VisibleForTesting
     internal fun resetForTests() = synchronized(lock) {
         rolloverListeners.clear()
         batteryListeners.clear()
         noisyListeners.clear()
         lastBattery = null
+        screenInteractive = true
+        lastAppCtx = null
         rolloverCtx?.let { try { it.unregisterReceiver(rolloverReceiver) } catch (_: Throwable) {} }
         batteryCtx?.let { try { it.unregisterReceiver(batteryReceiver) } catch (_: Throwable) {} }
         noisyCtx?.let { try { it.unregisterReceiver(noisyReceiver) } catch (_: Throwable) {} }

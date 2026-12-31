@@ -435,8 +435,8 @@ class KineticMatrixView @JvmOverloads constructor(
                         if (maxMoveSq < 0.0004f) idleGravityTicks++ else idleGravityTicks = 0
                         if (idleGravityTicks >= 20 && (hasSensorSample || idleGravityTicks >= 28)) {
                             gravitySleeping = true
-                            // Drop sensor hub polling when Eco / Battery Saver is active so settled beads burn 0% CPU.
-                            if (com.nothinglauncher.perf.HomeSurfaceVisibility.isUltraEco(context) && sensorRegistered) {
+                            // Drop sensor polling once beads settle so idle Home burns zero sensor/CPU power.
+                            if (sensorRegistered) {
                                 sensorManager?.unregisterListener(this@KineticMatrixView)
                                 sensorRegistered = false
                             }
@@ -447,12 +447,12 @@ class KineticMatrixView @JvmOverloads constructor(
                         idleGravityTicks = 0
                     }
                     invalidate()
-                    postDelayed(this, if (calmPower) 64L else 32L)
+                    postDelayed(this, if (calmPower) 64L else 40L)
                 }
                 Mode.LIFE -> {
                     advanceLifeInTicker()
                     invalidate()
-                    postDelayed(this, if (calmPower) 320L else 240L)
+                    postDelayed(this, if (calmPower) 480L else 400L)
                 }
                 Mode.SNAKE -> {
                     if (snakeGameOver) {
