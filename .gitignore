@@ -21,3 +21,7 @@ keystore/password.txt
 # Local logs / scratch output
 build_*.log
 dist/
+
+# Private / internal notes kept out of version control
+bug.md
+docs/RELEASING.md

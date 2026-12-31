@@ -66,7 +66,7 @@ Agents **may** edit `.github/workflows/` directly when CI changes are needed. Re
 
 - **Product website (`docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/site-assets/`):** Keep the version, features, WCAG AA design tokens, 17-widget list, test count, interactive preview, and `docs/site-assets/*.png` screenshots synced with the current codebase in the same change. Follow Modern Web Guidance (`<dialog closedby="any">`, `<meta name="color-scheme">`, accessible `tabs`/`responsive-table`/`copy-button`, `prefers-reduced-motion`).
 - **`README.md`:** Short, current project overview, build/install summary, and links to `docs/`.
-- **`docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/FEATURES.md`, `docs/SCREENSHOTS.md`, `docs/RELEASING.md`, `docs/CONTRIBUTING.md`, `docs/ROADMAP.md`:** Must describe the **current** codebase only. Update them alongside behavior changes.
+- **`docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/FEATURES.md`, `docs/SCREENSHOTS.md`, `docs/CONTRIBUTING.md`, `docs/ROADMAP.md`:** Must describe the **current** codebase only. Update them alongside behavior changes.
 - **`CHANGELOG.md`:** Add entries under `[Unreleased]` for any user-visible change using Keep-a-Changelog sections (`Added` / `Changed` / `Fixed` / `Removed`).
 - **`docs/archive/`:** Append-only historical record. Never edit old entries; add new snapshots only when explicitly archiving a documentation generation or retiring a subsystem.
 

@@ -67,7 +67,6 @@ Requires **JDK 21+**, **Android SDK** (`platforms;android-37.0`, `build-tools;37
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Geist Sans/Mono, Lucent Paper & Obsidian, honest blur contract, HCT Hue/Intensity & WCAG AA tokens |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Home Hero, all 20 widgets (`0–19`), Now Brief, Away Time, Collector, Folder Architect, Pixel Lab & Debloater |
 | [`docs/SCREENSHOTS.md`](docs/SCREENSHOTS.md) | Current V0 phone, tablet & foldable Paparazzi goldens |
-| [`docs/RELEASING.md`](docs/RELEASING.md) | CI pipeline, signing identity, V0 release metrics & known limitations |
 | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Toolchain, hard rules, module seams & commit hygiene |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Forward roadmap (`v0.x` polish & community feedback) |
 | [`AGENTS.md`](AGENTS.md) | Repository rules for coding agents |
