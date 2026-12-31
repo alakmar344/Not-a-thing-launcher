@@ -47,7 +47,6 @@ class NothingSearchAdapterProvider(
         viewType == VIEW_TYPE_COMMAND ||
             viewType == VIEW_TYPE_LIST_APP ||
             viewType == VIEW_TYPE_CATEGORY ||
-            viewType == VIEW_TYPE_FREQUENT_ROW ||
             viewType == VIEW_TYPE_CLUSTER_PAIR ||
             viewType == VIEW_TYPE_SEARCH_APP
 
@@ -57,7 +56,6 @@ class NothingSearchAdapterProvider(
         VIEW_TYPE_LIST_APP -> com.nothinglauncher.BigScreenUi.drawerListColumns(appContext)
         VIEW_TYPE_COMMAND -> com.nothinglauncher.BigScreenUi.searchCommandColumns(appContext)
         VIEW_TYPE_CATEGORY,
-        VIEW_TYPE_FREQUENT_ROW,
         VIEW_TYPE_CLUSTER_PAIR,
         VIEW_TYPE_SEARCH_APP -> 1
         else -> appsPerRow
@@ -81,10 +79,6 @@ class NothingSearchAdapterProvider(
         VIEW_TYPE_SEARCH_APP -> {
             val v = layoutInflater.inflate(R.layout.item_drawer_search_app, parent, false)
             Tactile.press(v, 0.985f)
-            BaseAllAppsAdapter.ViewHolder(v)
-        }
-        VIEW_TYPE_FREQUENT_ROW -> {
-            val v = layoutInflater.inflate(R.layout.item_drawer_frequent_row, parent, false)
             BaseAllAppsAdapter.ViewHolder(v)
         }
         VIEW_TYPE_CLUSTER_PAIR -> {
@@ -117,7 +111,6 @@ class NothingSearchAdapterProvider(
             VIEW_TYPE_COMMAND -> bindCommand(holder.itemView, position)
             VIEW_TYPE_LIST_APP -> bindListApp(holder.itemView, position)
             VIEW_TYPE_SEARCH_APP -> bindSearchApp(holder.itemView, position)
-            VIEW_TYPE_FREQUENT_ROW -> bindFrequentRow(holder.itemView, position)
             VIEW_TYPE_CLUSTER_PAIR -> bindClusterPair(holder.itemView, position)
             VIEW_TYPE_CATEGORY -> bindCategory(holder.itemView, position)
             else -> super.onBindView(holder, position)
@@ -167,48 +160,6 @@ class NothingSearchAdapterProvider(
     )
 
     private val prefs by lazy(LazyThreadSafetyMode.NONE) { NothingPrefs.get(appContext) }
-
-    private fun bindFrequentRow(view: View, position: Int) {
-        val item = lookupAdapterItem(view, position, false)
-            as? NothingAllAppsContainerView.FrequentRowAdapterItem ?: return
-        val row = view.findViewById<ViewGroup>(R.id.frequentIconsRow) ?: return
-        val inflater = LayoutInflater.from(view.context)
-        val apps = item.apps.take(4)
-        val cols = mLauncher.deviceProfile.numShownAllAppsColumns.coerceAtLeast(4)
-        val d = view.resources.displayMetrics.density
-
-        row.removeAllViews()
-        for (i in 0 until cols) {
-            val info = apps.getOrNull(i)
-            if (info != null) {
-                val btv = inflater.inflate(R.layout.all_apps_prediction_row_icon, row, false) as NothingBubbleTextView
-                btv.applyFromApplicationInfo(info)
-                val custom = info.componentName?.let { prefs.customAppLabels[it.flattenToString()] }
-                if (!custom.isNullOrBlank()) {
-                    btv.text = custom
-                }
-                btv.setTextColor(ContextCompat.getColor(view.context, R.color.text_primary))
-                btv.setOnClickListener(mLauncher.itemOnClickListener)
-                btv.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
-                val cellH = mLauncher.deviceProfile.allAppsProfile.cellHeightPx.takeIf { it > 0 }
-                    ?: (92 * d).toInt()
-                btv.layoutParams = android.widget.LinearLayout.LayoutParams(
-                    0,
-                    cellH,
-                    1f
-                ).apply {
-                    marginStart = (2 * d).toInt()
-                    marginEnd = (2 * d).toInt()
-                }
-                row.addView(btv)
-            } else {
-                row.addView(
-                    View(view.context),
-                    android.widget.LinearLayout.LayoutParams(0, 1, 1f)
-                )
-            }
-        }
-    }
 
     private fun bindClusterPair(view: View, position: Int) {
         val item = lookupAdapterItem(view, position, false)
@@ -432,11 +383,17 @@ class NothingSearchAdapterProvider(
         }
         holder.badge.text = com.nothinglauncher.search.CommandEngine.displayBadge(cmd.badge)
         val isAccent = cmd.kind == com.nothinglauncher.search.CommandEngine.Kind.ANSWER
+        val isInfo = cmd.kind == com.nothinglauncher.search.CommandEngine.Kind.INFO
         holder.badge.setBackgroundResource(if (isAccent) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
         holder.badge.setTextColor(
-            if (isAccent) ContextCompat.getColor(ctx, R.color.pill_active_text)
-            else AccentTheme.accentColor(ctx)
+            when {
+                isAccent -> ContextCompat.getColor(ctx, R.color.pill_active_text)
+                isInfo -> ContextCompat.getColor(ctx, R.color.text_tertiary)
+                else -> AccentTheme.accentColor(ctx)
+            }
         )
+        view.isClickable = !isInfo
+        view.isFocusable = !isInfo
         holder.title.text = cmd.title
         holder.subtitle.text = cmd.subtitle
         val swatchView = holder.swatch
@@ -551,6 +508,7 @@ class NothingSearchAdapterProvider(
         val v = highlighted ?: return false
         val tag = v.tag
         if (tag is com.nothinglauncher.search.CommandEngine.CommandResult) {
+            if (tag.kind == com.nothinglauncher.search.CommandEngine.Kind.INFO) return false
             Tactile.confirm(v)
             tag.action(v.context)
             return true
@@ -573,7 +531,6 @@ class NothingSearchAdapterProvider(
         const val VIEW_TYPE_COMMAND = 1 shl BaseAllAppsAdapter.NEXT_ID
         const val VIEW_TYPE_LIST_APP = 1 shl (BaseAllAppsAdapter.NEXT_ID + 1)
         const val VIEW_TYPE_CATEGORY = 1 shl (BaseAllAppsAdapter.NEXT_ID + 2)
-        const val VIEW_TYPE_FREQUENT_ROW = 1 shl (BaseAllAppsAdapter.NEXT_ID + 3)
         const val VIEW_TYPE_CLUSTER_PAIR = 1 shl (BaseAllAppsAdapter.NEXT_ID + 4)
         const val VIEW_TYPE_SEARCH_APP = 1 shl (BaseAllAppsAdapter.NEXT_ID + 5)
     }

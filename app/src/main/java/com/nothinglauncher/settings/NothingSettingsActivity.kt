@@ -966,9 +966,6 @@ class NothingSettingsActivity : AppCompatActivity() {
                 modes.indexOf(prefs.drawerLayoutMode).coerceAtLeast(0)
             ) { prefs.drawerLayoutMode = modes[it] }
 
-            SettingsUi.switchRow(card, getString(R.string.nt_setting_drawer_recents), null, prefs.showDrawerRecents) {
-                prefs.showDrawerRecents = it
-            }
             dynamicRow(card, getString(R.string.nt_setting_gesture_down), subProvider = { gestureLabel(prefs.swipeDownAction) }) {
                 pickGesture(R.string.nt_setting_gesture_down, { prefs.swipeDownAction }) { prefs.swipeDownAction = it }
             }
