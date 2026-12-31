@@ -11,23 +11,36 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
-import org.json.JSONArray
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import com.nothinglauncher.core.data.CachedWeatherDto
+import com.nothinglauncher.core.data.GeocodingResponseDto
+import com.nothinglauncher.core.data.HttpClients
+import com.nothinglauncher.core.data.IpLocationResponseDto
+import com.nothinglauncher.core.data.NtJson
+import com.nothinglauncher.core.data.OpenMeteoResponseDto
+import kotlinx.serialization.encodeToString
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
- * Live weather + 12-hour forecast sparkline for the Weather element & Dock Space (Open-Meteo, no API key).
- * A manual city can be set from Settings; otherwise the approximate city is resolved from the network's public IP.
+ * Live weather + 12-hour forecast sparkline backed by **OkHttp 4.12**, **kotlinx.serialization**,
+ * and OS-doze-aware **WorkManager** (replacing raw `HttpURLConnection` loops and manual JSON parsing).
+ * Uses coarse `0.01°` (~1.1 km) rounding and Open-Meteo (no API key); never falls back silently to
+ * a hardcoded city.
  */
 object WeatherRepository {
 
@@ -47,6 +60,27 @@ object WeatherRepository {
         val uvIndex: Float = -1f
     )
 
+    class WeatherRefreshWorker(
+        appContext: Context,
+        params: WorkerParameters
+    ) : Worker(appContext, params) {
+        override fun doWork(): Result {
+            if (!hasListeners()) return Result.success()
+            val prefs = NothingPrefs.get(applicationContext)
+            val result = fetch(applicationContext, prefs)
+            if (result != null) {
+                val encoded = serialize(result)
+                synchronized(cacheLock) {
+                    parsedCache = ParsedCache(encoded, result)
+                    prefs.weatherCache = encoded
+                }
+                main.post { listeners.forEach { it(result) } }
+                return Result.success()
+            }
+            return Result.retry()
+        }
+    }
+
     private val io = Executors.newSingleThreadExecutor { r ->
         Thread(r, "weather-fetch").apply { isDaemon = true }
     }
@@ -61,44 +95,51 @@ object WeatherRepository {
     private val listeners = CopyOnWriteArraySet<(Weather?) -> Unit>()
     private val cityGeneration = AtomicInteger(0)
 
+    private const val WORK_NAME = "nt_weather_periodic_refresh"
     private const val CACHE_FRESH_MS = 30 * 60 * 1000L
     private const val RETRY_BACKOFF_MS = 5 * 60 * 1000L
-    private const val MAX_HTTP_BYTES = 1024 * 1024
     private val IP_LOCATION_URLS = listOf("https://ipwho.is/", "https://ipapi.co/json/")
-    private val USER_AGENT = "NotAThingLauncher/${BuildConfig.VERSION_NAME} (Android)"
 
     private class ParsedCache(val raw: String?, val value: Weather?)
+    @Volatile private var parsedCache = ParsedCache(null, null)
 
-    @Volatile
-    private var parsedCache: ParsedCache? = null
+    fun hasListeners(): Boolean = listeners.isNotEmpty()
+
+    fun addListener(prefs: NothingPrefs, listener: (Weather?) -> Unit): Weather? {
+        listeners.add(listener)
+        return cached(prefs)
+    }
+
+    fun removeListener(listener: (Weather?) -> Unit) {
+        listeners.remove(listener)
+    }
+
+    /** Schedules OS-doze-aware periodic weather refresh (only while network is connected). */
+    fun schedulePeriodicRefresh(context: Context) {
+        try {
+            val req = PeriodicWorkRequestBuilder<WeatherRefreshWorker>(60, TimeUnit.MINUTES)
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresBatteryNotLow(true)
+                        .build()
+                )
+                .build()
+            WorkManager.getInstance(context.applicationContext ?: context)
+                .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, req)
+        } catch (_: Throwable) {
+            // Robolectric / test environments without WorkManager initializer fall back to on-demand refresh.
+        }
+    }
 
     fun cached(prefs: NothingPrefs): Weather? {
         val raw = prefs.weatherCache
-        val hit = parsedCache
-        if (hit != null && hit.raw == raw) return hit.value
+        val snap = parsedCache
+        if (snap.raw == raw) return snap.value
         val parsed = parse(raw)
         parsedCache = ParsedCache(raw, parsed)
         return parsed
     }
-
-    fun isFresh(weather: Weather?): Boolean {
-        if (weather == null) return false
-        val age = System.currentTimeMillis() - weather.updatedAt
-        return age in 0 until CACHE_FRESH_MS
-    }
-
-    fun addListener(prefs: NothingPrefs, listener: (Weather?) -> Unit): Weather? {
-        listeners += listener
-        val cached = cached(prefs)
-        main.post { if (listener in listeners) listener(cached) }
-        return cached
-    }
-
-    fun removeListener(listener: (Weather?) -> Unit) {
-        listeners -= listener
-    }
-
-    fun hasListeners(): Boolean = listeners.isNotEmpty()
 
     fun refresh(
         context: Context,
@@ -106,46 +147,41 @@ object WeatherRepository {
         force: Boolean = false,
         callback: (Weather?) -> Unit
     ) {
+        val cachedNow = cached(prefs)
+        val nowWall = System.currentTimeMillis()
         val nowElapsed = SystemClock.elapsedRealtime()
-        if (!force) {
-            val cached = cached(prefs)
-            val inBackoff = hasAttempted && (nowElapsed - lastAttemptElapsedMs) in 0 until RETRY_BACKOFF_MS
-            if (isFresh(cached) || inBackoff) {
-                callback(cached)
-                return
-            }
+        if (!force && cachedNow != null && nowWall - cachedNow.updatedAt in 0..CACHE_FRESH_MS) {
+            callback(cachedNow)
+            return
+        }
+        if (!force && hasAttempted && nowElapsed - lastAttemptElapsedMs in 0..RETRY_BACKOFF_MS) {
+            callback(cachedNow)
+            return
         }
         val shouldStart: Boolean
         synchronized(fetchLock) {
-            pendingCallbacks += callback
+            pendingCallbacks.add(callback)
             if (running) {
                 if (force) rerunRequested = true
                 shouldStart = false
             } else {
                 running = true
-                hasAttempted = true
-                lastAttemptElapsedMs = nowElapsed
+                rerunRequested = false
                 shouldStart = true
             }
         }
-        if (shouldStart) {
-            val appCtx = context.applicationContext ?: context
-            io.execute { runFetch(appCtx, prefs) }
-        }
+        if (!shouldStart) return
+        val appCtx = context.applicationContext ?: context
+        io.execute { drainFetchLoop(appCtx, prefs) }
     }
 
-    private fun runFetch(context: Context, prefs: NothingPrefs) {
+    private fun drainFetchLoop(appCtx: Context, prefs: NothingPrefs) {
         while (true) {
-            val generation: Int
-            synchronized(fetchLock) {
-                rerunRequested = false
-                generation = cityGeneration.get()
-            }
-            val result = try {
-                fetch(context, prefs)
-            } catch (_: Exception) {
-                null
-            }
+            val generation = cityGeneration.get()
+            synchronized(fetchLock) { rerunRequested = false }
+            hasAttempted = true
+            lastAttemptElapsedMs = SystemClock.elapsedRealtime()
+            val result = fetch(appCtx, prefs)
             var callbacksBatch: List<(Weather?) -> Unit> = emptyList()
             var encodedToWrite: String? = null
             var retry = false
@@ -190,51 +226,41 @@ object WeatherRepository {
 
     private fun fetch(context: Context, prefs: NothingPrefs): Weather? {
         val (lat, lon, city) = resolveCoordinates(context, prefs) ?: return null
-
         val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,weather_code,is_day,wind_speed_10m" +
             "&hourly=temperature_2m,precipitation_probability" +
             "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2"
-        val json = getJson(url) ?: return null
-        val current = json.optJSONObject("current") ?: return null
-        val daily = json.optJSONObject("daily")
-        val temp = current.optDouble("temperature_2m", Double.NaN)
-        if (temp.isNaN()) return null
-        val apparentRaw = current.optDouble("apparent_temperature", Double.NaN)
-        val feelsLike = if (!apparentRaw.isNaN()) apparentRaw.roundToInt() else Int.MIN_VALUE
-        val humidity = if (current.has("relative_humidity_2m")) current.optInt("relative_humidity_2m", -1).coerceIn(0, 100) else -1
-        val uvRaw = current.optDouble("uv_index", Double.NaN)
-        val uvIndex = if (!uvRaw.isNaN() && uvRaw >= 0.0) uvRaw.toFloat() else -1f
-        val code = current.optInt("weather_code", -1)
-        val isDay = current.optInt("is_day", 1) == 1
-        val wind = current.optDouble("wind_speed_10m", 0.0).takeUnless { it.isNaN() }?.roundToInt() ?: 0
-        val high = (daily?.optJSONArray("temperature_2m_max")?.optDouble(0, temp) ?: temp)
-            .takeUnless { it.isNaN() }?.roundToInt() ?: temp.roundToInt()
-        val low = (daily?.optJSONArray("temperature_2m_min")?.optDouble(0, temp) ?: temp)
-            .takeUnless { it.isNaN() }?.roundToInt() ?: temp.roundToInt()
+        val raw = HttpClients.getUtf8Bounded(url, context) ?: return null
+        val dto = try {
+            NtJson.decodeFromString<OpenMeteoResponseDto>(raw)
+        } catch (_: Throwable) {
+            return null
+        }
+        val current = dto.current ?: return null
+        val temp = current.temperature2m?.takeIf { it.isFinite() } ?: return null
+        val feelsLike = current.apparentTemperature?.takeIf { it.isFinite() }?.roundToInt() ?: Int.MIN_VALUE
+        val humidity = current.relativeHumidity2m?.coerceIn(0, 100) ?: -1
+        val uvIndex = current.uvIndex?.takeIf { it.isFinite() && it >= 0.0 }?.toFloat() ?: -1f
+        val wind = current.windSpeed10m?.takeIf { it.isFinite() }?.roundToInt() ?: 0
+        val high = dto.daily?.maxTemps?.firstOrNull()?.takeIf { it.isFinite() }?.roundToInt() ?: temp.roundToInt()
+        val low = dto.daily?.minTemps?.firstOrNull()?.takeIf { it.isFinite() }?.roundToInt() ?: temp.roundToInt()
 
-        val hourly = json.optJSONObject("hourly")
         val hTemps = ArrayList<Int>(12)
         val hRain = ArrayList<Int>(12)
+        val hourly = dto.hourly
         if (hourly != null) {
-            val tArr = hourly.optJSONArray("temperature_2m")
-            val rArr = hourly.optJSONArray("precipitation_probability")
             val startIdx = resolveHourlyStartIndex(
-                json,
-                Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                currentTime = current.time.orEmpty(),
+                hourlyTimes = hourly.time,
+                fallbackHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
             )
-            if (tArr != null) {
-                for (i in 0 until 12) {
-                    val idx = startIdx + i
-                    if (idx < tArr.length()) {
-                        val tv = tArr.optDouble(idx, Double.NaN)
-                        if (!tv.isNaN()) {
-                            hTemps += tv.roundToInt()
-                            if (rArr != null && idx < rArr.length()) {
-                                hRain += rArr.optInt(idx, 0).coerceIn(0, 100)
-                            }
-                        }
-                    }
+            for (i in 0 until 12) {
+                val idx = startIdx + i
+                val tv = hourly.temperatures.getOrNull(idx)
+                if (tv != null && tv.isFinite()) {
+                    hTemps += tv.roundToInt()
+                    val rp = hourly.rainProbs.getOrNull(idx)
+                    if (rp != null) hRain += rp.coerceIn(0, 100)
                 }
             }
         }
@@ -243,10 +269,10 @@ object WeatherRepository {
         return Weather(
             city = displayCity,
             temperature = temp.roundToInt(),
-            condition = conditionFor(code),
+            condition = conditionFor(current.weatherCode),
             high = high,
             low = low,
-            isDay = isDay,
+            isDay = current.isDay == 1,
             updatedAt = System.currentTimeMillis(),
             hourlyTemps = hTemps,
             hourlyRainProbs = hRain,
@@ -258,15 +284,15 @@ object WeatherRepository {
     }
 
     @VisibleForTesting
-    internal fun resolveHourlyStartIndex(json: JSONObject, fallbackHour: Int): Int {
-        val currentTime = json.optJSONObject("current")?.optString("time", "").orEmpty()
-        val hTimeArr = json.optJSONObject("hourly")?.optJSONArray("time")
-        if (currentTime.length >= 13 && hTimeArr != null) {
+    internal fun resolveHourlyStartIndex(
+        currentTime: String,
+        hourlyTimes: List<String>,
+        fallbackHour: Int
+    ): Int {
+        if (currentTime.length >= 13 && hourlyTimes.isNotEmpty()) {
             val hourPrefix = currentTime.substring(0, 13)
-            for (i in 0 until hTimeArr.length()) {
-                val entry = hTimeArr.optString(i, "")
-                if (entry.startsWith(hourPrefix)) return i
-            }
+            val idx = hourlyTimes.indexOfFirst { it.startsWith(hourPrefix) }
+            if (idx >= 0) return idx
         }
         if (currentTime.length >= 13) {
             val parsedHour = currentTime.substring(11, 13).toIntOrNull()
@@ -275,14 +301,26 @@ object WeatherRepository {
         return fallbackHour.coerceIn(0, 23)
     }
 
-    private fun geocode(name: String): Pair<Double, Double>? {
+    @VisibleForTesting
+    internal fun resolveHourlyStartIndex(json: JSONObject, fallbackHour: Int): Int {
+        val currentTime = json.optJSONObject("current")?.optString("time", "").orEmpty()
+        val arr = json.optJSONObject("hourly")?.optJSONArray("time")
+        val times = if (arr != null) (0 until arr.length()).map { arr.optString(it, "") } else emptyList()
+        return resolveHourlyStartIndex(currentTime, times, fallbackHour)
+    }
+
+    private fun geocode(context: Context, name: String): Pair<Double, Double>? {
         val url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
             URLEncoder.encode(name, "UTF-8") + "&count=1&language=en&format=json"
-        val json = getJson(url) ?: return null
-        val results = json.optJSONArray("results") ?: return null
-        val first = results.optJSONObject(0) ?: return null
-        val lat = first.optDouble("latitude", Double.NaN)
-        val lon = first.optDouble("longitude", Double.NaN)
+        val raw = HttpClients.getUtf8Bounded(url, context) ?: return null
+        val resp = try {
+            NtJson.decodeFromString<GeocodingResponseDto>(raw)
+        } catch (_: Throwable) {
+            return null
+        }
+        val first = resp.results.firstOrNull() ?: return null
+        val lat = first.latitude ?: return null
+        val lon = first.longitude ?: return null
         if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
         return lat to lon
     }
@@ -291,11 +329,11 @@ object WeatherRepository {
     internal fun resolveCoordinates(context: Context, prefs: NothingPrefs): Triple<Double, Double, String>? {
         val manual = prefs.weatherCity.trim()
         if (manual.isNotEmpty()) {
-            val geo = geocode(manual) ?: return null
+            val geo = geocode(context, manual) ?: return null
             return Triple(geo.first, geo.second, manual)
         }
         resolveCoarseLocation(context)?.let { return it }
-        ipLocation()?.let { return it }
+        ipLocation(context)?.let { return it }
         return null
     }
 
@@ -325,7 +363,6 @@ object WeatherRepository {
         if (!rawLat.isFinite() || !rawLon.isFinite() || rawLat !in -90.0..90.0 || rawLon !in -180.0..180.0) {
             return null
         }
-        // Round to ~1.1 km grid before querying Open-Meteo.
         val lat = round(rawLat * 100.0) / 100.0
         val lon = round(rawLon * 100.0) / 100.0
         val city = try {
@@ -338,57 +375,25 @@ object WeatherRepository {
         return Triple(lat, lon, city)
     }
 
-    private fun ipLocation(): Triple<Double, Double, String>? =
-        IP_LOCATION_URLS.firstNotNullOfOrNull { url -> getJson(url)?.let(::parseIpLocation) }
-
-    private fun parseIpLocation(json: JSONObject): Triple<Double, Double, String>? {
-        if (!json.optBoolean("success", true)) return null
-        val lat = json.optDouble("latitude", Double.NaN)
-        val lon = json.optDouble("longitude", Double.NaN)
-        fun field(name: String): String =
-            if (json.isNull(name)) "" else json.optString(name, "").trim().take(80)
-        val city = field("city").ifBlank { field("region") }.ifBlank { "LOCAL" }
-        if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
-        return Triple(lat, lon, city)
-    }
-
-    private fun getJson(urlString: String): JSONObject? {
-        var connection: HttpURLConnection? = null
-        return try {
-            val url = URL(urlString)
-            if (!url.protocol.equals("https", ignoreCase = true)) return null
-            connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 8000
-                instanceFollowRedirects = false
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", "application/json")
+    private fun ipLocation(context: Context): Triple<Double, Double, String>? =
+        IP_LOCATION_URLS.firstNotNullOfOrNull { url ->
+            val raw = HttpClients.getUtf8Bounded(url, context) ?: return@firstNotNullOfOrNull null
+            val dto = try {
+                NtJson.decodeFromString<IpLocationResponseDto>(raw)
+            } catch (_: Throwable) {
+                return@firstNotNullOfOrNull null
             }
-            if (connection.responseCode !in 200..299) return null
-            val bytes = connection.inputStream.use { input ->
-                val buf = ByteArray(8192)
-                val out = ByteArrayOutputStream()
-                var total = 0
-                while (true) {
-                    val n = input.read(buf)
-                    if (n <= 0) break
-                    total += n
-                    if (total > MAX_HTTP_BYTES) return null
-                    out.write(buf, 0, n)
-                }
-                out.toByteArray()
+            if (!dto.success) return@firstNotNullOfOrNull null
+            val lat = dto.latitude ?: return@firstNotNullOfOrNull null
+            val lon = dto.longitude ?: return@firstNotNullOfOrNull null
+            if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+                return@firstNotNullOfOrNull null
             }
-            JSONObject(String(bytes, Charsets.UTF_8))
-        } catch (_: Exception) {
-            null
-        } finally {
-            try {
-                connection?.disconnect()
-            } catch (_: Exception) {
-            }
+            val city = dto.city?.trim().orEmpty().take(80)
+                .ifBlank { dto.region?.trim().orEmpty().take(80) }
+                .ifBlank { "LOCAL" }
+            Triple(lat, lon, city)
         }
-    }
 
     private fun conditionFor(code: Int): String = when (code) {
         0 -> "CLEAR"
@@ -405,49 +410,44 @@ object WeatherRepository {
         else -> "UNKNOWN"
     }
 
-    private fun serialize(w: Weather): String = JSONObject().apply {
-        put("city", w.city)
-        put("temp", w.temperature)
-        put("condition", w.condition)
-        put("high", w.high)
-        put("low", w.low)
-        put("day", w.isDay)
-        put("at", w.updatedAt)
-        put("wind", w.windKmh)
-        if (w.feelsLike != Int.MIN_VALUE) put("feelsLike", w.feelsLike)
-        if (w.humidity >= 0) put("humidity", w.humidity)
-        if (w.uvIndex >= 0f) put("uv", w.uvIndex.toDouble())
-        put("hTemps", JSONArray(w.hourlyTemps))
-        put("hRain", JSONArray(w.hourlyRainProbs))
-    }.toString()
+    private fun serialize(w: Weather): String = NtJson.encodeToString(
+        CachedWeatherDto(
+            city = w.city,
+            temp = w.temperature,
+            condition = w.condition,
+            high = w.high,
+            low = w.low,
+            day = w.isDay,
+            at = w.updatedAt,
+            wind = w.windKmh,
+            feelsLike = w.feelsLike.takeIf { it != Int.MIN_VALUE },
+            humidity = w.humidity.takeIf { it >= 0 },
+            uv = w.uvIndex.takeIf { it >= 0f }?.toDouble(),
+            hTemps = w.hourlyTemps,
+            hRain = w.hourlyRainProbs,
+        )
+    )
 
     private fun parse(raw: String?): Weather? {
         if (raw.isNullOrBlank()) return null
         return try {
-            val o = JSONObject(raw)
-            if (!o.has("temp")) return null
-            val hTemps = o.optJSONArray("hTemps")?.let { arr ->
-                (0 until arr.length()).map { arr.optInt(it) }
-            }.orEmpty()
-            val hRain = o.optJSONArray("hRain")?.let { arr ->
-                (0 until arr.length()).map { arr.optInt(it) }
-            }.orEmpty()
+            val dto = NtJson.decodeFromString<CachedWeatherDto>(raw)
             Weather(
-                city = o.optString("city", "").ifBlank { "LOCAL" },
-                temperature = o.optInt("temp"),
-                condition = o.optString("condition", ""),
-                high = o.optInt("high"),
-                low = o.optInt("low"),
-                isDay = o.optBoolean("day", true),
-                updatedAt = o.optLong("at", 0L),
-                hourlyTemps = hTemps,
-                hourlyRainProbs = hRain,
-                windKmh = o.optInt("wind", 0),
-                feelsLike = if (o.has("feelsLike")) o.optInt("feelsLike", Int.MIN_VALUE) else Int.MIN_VALUE,
-                humidity = if (o.has("humidity")) o.optInt("humidity", -1).coerceIn(-1, 100) else -1,
-                uvIndex = if (o.has("uv")) o.optDouble("uv", -1.0).toFloat() else -1f
+                city = dto.city.ifBlank { "LOCAL" },
+                temperature = dto.temp,
+                condition = dto.condition,
+                high = dto.high,
+                low = dto.low,
+                isDay = dto.day,
+                updatedAt = dto.at,
+                hourlyTemps = dto.hTemps,
+                hourlyRainProbs = dto.hRain,
+                windKmh = dto.wind,
+                feelsLike = dto.feelsLike ?: Int.MIN_VALUE,
+                humidity = dto.humidity?.coerceIn(-1, 100) ?: -1,
+                uvIndex = dto.uv?.toFloat() ?: -1f
             )
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
     }

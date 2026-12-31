@@ -27,7 +27,8 @@ class LiquidGlassDrawable(
     private val rimWidthPx: Float,
     private val style: Style = Style.CARD,
     private val accentStrokeColor: Int = 0,
-    private val squircle: Boolean = false
+    private val squircle: Boolean = false,
+    private val frostOverrideAlpha: Int = -1
 ) : Drawable() {
 
     enum class Style { CARD, PILL, DOCK, SHEET, ICON, TILE_FLAT }
@@ -151,21 +152,61 @@ class LiquidGlassDrawable(
     }
 
     private fun rebuildShaders(l: Float, t: Float, r: Float, b: Float, sheenBottom: Float) {
+        val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
+        val look = when (snap.lookPreset) {
+            com.nothinglauncher.core.data.BootPrefs.LookPreset.CLASSIC -> com.nothinglauncher.core.design.LucentSurfaceDrawable.Look.CLASSIC
+            com.nothinglauncher.core.data.BootPrefs.LookPreset.LUCENT -> com.nothinglauncher.core.design.LucentSurfaceDrawable.Look.LUCENT
+            com.nothinglauncher.core.data.BootPrefs.LookPreset.ADAPTIVE -> com.nothinglauncher.core.design.LucentSurfaceDrawable.Look.ADAPTIVE
+        }
+        val frostAlpha = com.nothinglauncher.core.design.LucentSurfaceDrawable.computeSurfaceAlpha(
+            look,
+            snap.frostLevelPct,
+            darkMode
+        )
+        fun withAlpha(rgb: Int, a: Int): Int = (rgb and 0x00FFFFFF) or (a.coerceIn(0, 255) shl 24)
         val bodyColors = when (style) {
-            Style.SHEET -> if (darkMode) {
-                intArrayOf(0xFC15181E.toInt(), 0xFC111318.toInt(), 0xFF0D0F14.toInt())
-            } else {
-                intArrayOf(0xFFFFFFFF.toInt(), 0xFCFCFBFA.toInt(), 0xFAF8F7F3.toInt())
+            Style.SHEET -> {
+                // Keep sheets strongly legible when cross-window blur is disabled (satin fallback).
+                val sheetBaseAlpha = if (frostOverrideAlpha in 0..255) frostOverrideAlpha else if (darkMode) 0xF5 else 0xFA
+                if (darkMode) {
+                    intArrayOf(
+                        withAlpha(0x15181E, sheetBaseAlpha),
+                        withAlpha(0x111318, sheetBaseAlpha),
+                        withAlpha(0x0D0F14, (sheetBaseAlpha + 6).coerceAtMost(255))
+                    )
+                } else {
+                    intArrayOf(
+                        withAlpha(0xFFFFFF, sheetBaseAlpha),
+                        withAlpha(0xFCFBFA, sheetBaseAlpha),
+                        withAlpha(0xF8F7F3, (sheetBaseAlpha + 4).coerceAtMost(255))
+                    )
+                }
             }
             Style.DOCK -> if (darkMode) {
-                intArrayOf(0xE6181B22.toInt(), 0xE013151B.toInt(), 0xDC0E1015.toInt())
+                intArrayOf(
+                    withAlpha(0x181B22, (frostAlpha + 8).coerceAtMost(255)),
+                    withAlpha(0x13151B, frostAlpha),
+                    withAlpha(0x0E1015, (frostAlpha - 6).coerceAtLeast(96))
+                )
             } else {
-                intArrayOf(0xF8FFFFFF.toInt(), 0xF2FCFBFA.toInt(), 0xECF6F4EF.toInt())
+                intArrayOf(
+                    withAlpha(0xFFFFFF, (frostAlpha + 10).coerceAtMost(255)),
+                    withAlpha(0xFCFBFA, frostAlpha),
+                    withAlpha(0xF6F4EF, (frostAlpha - 8).coerceAtLeast(108))
+                )
             }
             Style.PILL -> if (darkMode) {
-                intArrayOf(0xEC1B1E25.toInt(), 0xE615181E.toInt(), 0xE2111318.toInt())
+                intArrayOf(
+                    withAlpha(0x1B1E25, (frostAlpha + 14).coerceAtMost(255)),
+                    withAlpha(0x15181E, (frostAlpha + 6).coerceAtMost(255)),
+                    withAlpha(0x111318, frostAlpha)
+                )
             } else {
-                intArrayOf(0xFCFFFFFF.toInt(), 0xF8FCFBFA.toInt(), 0xF2F7F6F2.toInt())
+                intArrayOf(
+                    withAlpha(0xFFFFFF, (frostAlpha + 14).coerceAtMost(255)),
+                    withAlpha(0xFCFBFA, (frostAlpha + 6).coerceAtMost(255)),
+                    withAlpha(0xF7F6F2, frostAlpha)
+                )
             }
             Style.ICON -> if (darkMode) {
                 intArrayOf(0xF01D2028.toInt(), 0xE8171A20.toInt(), 0xE413151A.toInt())
@@ -174,9 +215,17 @@ class LiquidGlassDrawable(
             }
             Style.TILE_FLAT,
             Style.CARD -> if (darkMode) {
-                intArrayOf(0xFA161920.toInt(), 0xF813151A.toInt(), 0xF5101217.toInt())
+                intArrayOf(
+                    withAlpha(0x161920, (frostAlpha + 16).coerceAtMost(255)),
+                    withAlpha(0x13151A, (frostAlpha + 12).coerceAtMost(255)),
+                    withAlpha(0x101217, (frostAlpha + 8).coerceAtMost(255))
+                )
             } else {
-                intArrayOf(0xFFFFFFFF.toInt(), 0xFCFEFEFD.toInt(), 0xFAFAF9F6.toInt())
+                intArrayOf(
+                    withAlpha(0xFFFFFF, (frostAlpha + 16).coerceAtMost(255)),
+                    withAlpha(0xFEFEFD, (frostAlpha + 12).coerceAtMost(255)),
+                    withAlpha(0xFAF9F6, (frostAlpha + 8).coerceAtMost(255))
+                )
             }
         }
         bodyPaint.shader = LinearGradient(
@@ -351,10 +400,24 @@ class LiquidGlassDrawable(
         fun forSheet(
             context: Context,
             darkMode: Boolean = isNight(context),
-            radiusPx: Float = 28f * context.resources.displayMetrics.density
+            radiusPx: Float = 28f * context.resources.displayMetrics.density,
+            blurActive: Boolean = false
         ): LiquidGlassDrawable {
             val d = context.resources.displayMetrics.density
-            return LiquidGlassDrawable(radiusPx, darkMode, (0.55f * d).coerceAtLeast(1f), Style.SHEET)
+            // When Window.setBackgroundBlurRadius() is live, open up translucent glass;
+            // otherwise hold a high-readability satin fallback so text stays razor sharp.
+            val sheetAlpha = if (blurActive) {
+                if (darkMode) 0xCC else 0xD8
+            } else {
+                if (darkMode) 0xF6 else 0xFC
+            }
+            return LiquidGlassDrawable(
+                radiusPx,
+                darkMode,
+                (0.6f * d).coerceAtLeast(1f),
+                Style.SHEET,
+                frostOverrideAlpha = sheetAlpha
+            )
         }
 
         fun forIconDisc(

@@ -42,7 +42,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/geist_medium"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text_secondary" />
@@ -133,7 +133,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:maxLines="1"
                     android:textSize="13sp" />
 

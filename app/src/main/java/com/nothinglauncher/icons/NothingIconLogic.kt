@@ -110,8 +110,26 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
                     cacheKey = cacheKey,
                     shape = currentShape(context),
                 )
-                return (rendered as? BitmapDrawable)?.bitmap
+                val baseBmp = (rendered as? BitmapDrawable)?.bitmap ?: return null
+                return if (com.nothinglauncher.core.data.BootPrefs.snapshot.wallpaperTintIcons) {
+                    applyWallpaperTint(context, baseBmp)
+                } else {
+                    baseBmp
+                }
             }
+        }
+
+        private fun applyWallpaperTint(context: Context, source: Bitmap): Bitmap {
+            val out = source.copy(Bitmap.Config.ARGB_8888, true) ?: return source
+            val canvas = android.graphics.Canvas(out)
+            val isDark = isNight(context) == 1
+            val accent = com.nothinglauncher.AccentTheme.rawAccentColor(context)
+            val tint = (accent and 0x00FFFFFF) or (if (isDark) 0x3A000000 else 0x2E000000)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                colorFilter = android.graphics.PorterDuffColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_ATOP)
+            }
+            canvas.drawBitmap(source, 0f, 0f, paint)
+            return out
         }
 
         /** Registers the product [IconFactory] renderer with `:launcher3`'s Dagger `IconThemeFactory`. */
@@ -126,11 +144,12 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
             val shape = prefs.iconShape.name.lowercase()
             val night = if (isNight(context) == 1) "dark" else "light"
             val pack = prefs.iconPackPackage
-            // v2 prefix invalidates pre-v27.6 SQLite-cached bitmaps rendered from wrapped legacy icons.
+            val tintTag = if (com.nothinglauncher.core.data.BootPrefs.snapshot.wallpaperTintIcons) "-wt" else ""
+            // v3 prefix invalidates pre-V0 cached bitmaps and isolates wallpaper-tinted icons.
             val id = if (pack.isBlank()) {
-                "v2-$style-$shape-$night"
+                "v3-$style-$shape-$night$tintTag"
             } else {
-                "v2-$style-$shape-$night-p${pack.hashCode().toUInt().toString(16)}"
+                "v3-$style-$shape-$night$tintTag-p${pack.hashCode().toUInt().toString(16)}"
             }
             return ThemePreference.ThemeValue(NothingIconThemeBridge.FACTORY_ID, id)
         }

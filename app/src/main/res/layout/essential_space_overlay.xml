@@ -45,7 +45,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:letterSpacing="-0.01"
                     android:text="@string/nt_space_title_ambient"
                     android:textColor="@color/text_primary"
@@ -59,7 +59,7 @@
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
                     android:focusable="true"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:foreground="@drawable/fg_ripple_pill"
                     android:gravity="center"
                     android:paddingStart="12dp"
@@ -92,7 +92,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:letterSpacing="-0.01"
                     android:text="@string/greeting_morning"
                     android:textColor="@color/text_primary"
@@ -118,7 +118,7 @@
                     android:id="@+id/essentialGreeting"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/plus_jakarta"
+                    android:fontFamily="@font/geist"
                     android:text="@string/essential_subtitle"
                     android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
@@ -128,7 +128,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -138,7 +138,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:fontFamily="@font/plus_jakarta"
+                android:fontFamily="@font/geist"
                 android:textColor="@color/text_tertiary"
                 android:textSize="12.5sp" />
 
@@ -176,7 +176,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/toggle_torch"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
@@ -210,7 +210,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/toggle_focus"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
@@ -244,7 +244,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/toggle_caffeine"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
@@ -278,7 +278,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/toggle_sound"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
@@ -306,7 +306,7 @@
                         android:id="@+id/spaceTimerMode"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/timer_label"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
@@ -326,7 +326,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:fontFamily="@font/plus_jakarta"
+                        android:fontFamily="@font/geist"
                         android:textColor="@color/text_tertiary"
                         android:textSize="11sp"
                         android:visibility="gone" />
@@ -340,7 +340,7 @@
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
                     android:focusable="true"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:foreground="@drawable/fg_ripple_pill"
                     android:gravity="center"
                     android:paddingStart="10dp"
@@ -357,7 +357,7 @@
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
                     android:focusable="true"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:foreground="@drawable/fg_ripple_pill"
                     android:gravity="center"
                     android:paddingStart="10dp"
@@ -373,7 +373,7 @@
                     android:background="@drawable/bg_pill_white"
                     android:clickable="true"
                     android:focusable="true"
-                    android:fontFamily="@font/plus_jakarta_medium"
+                    android:fontFamily="@font/geist_medium"
                     android:foreground="@drawable/fg_ripple_pill"
                     android:gravity="center"
                     android:paddingStart="16dp"
@@ -410,7 +410,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/essential_note_title"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
@@ -422,7 +422,7 @@
                         android:background="@drawable/bg_pill_outline"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:foreground="@drawable/fg_ripple_pill"
                         android:gravity="center"
                         android:paddingStart="12dp"
@@ -448,7 +448,7 @@
                     android:background="@drawable/fg_ripple_card"
                     android:clickable="true"
                     android:focusable="true"
-                    android:fontFamily="@font/plus_jakarta"
+                    android:fontFamily="@font/geist"
                     android:lineSpacingExtra="4dp"
                     android:minHeight="48dp"
                     android:paddingTop="4dp"
@@ -484,7 +484,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
                         android:layout_weight="1"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:textColor="@color/text_primary"
                         android:textSize="12.5sp" />
 
@@ -529,7 +529,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/nt_digest_title"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
@@ -578,7 +578,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:text="@string/media_label"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
@@ -587,7 +587,7 @@
                         android:id="@+id/spaceMediaRoute"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="@font/plus_jakarta"
+                        android:fontFamily="@font/geist"
                         android:textColor="@color/text_tertiary"
                         android:textSize="11sp"
                         android:visibility="gone" />
@@ -618,7 +618,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
-                            android:fontFamily="@font/plus_jakarta_medium"
+                            android:fontFamily="@font/geist_medium"
                             android:maxLines="1"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp" />
@@ -629,7 +629,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
-                            android:fontFamily="@font/plus_jakarta"
+                            android:fontFamily="@font/geist"
                             android:maxLines="1"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
@@ -704,7 +704,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:maxLines="1"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
@@ -725,7 +725,7 @@
                         android:background="@drawable/bg_pill_outline"
                         android:clickable="true"
                         android:focusable="true"
-                        android:fontFamily="@font/plus_jakarta_medium"
+                        android:fontFamily="@font/geist_medium"
                         android:foreground="@drawable/fg_ripple_pill"
                         android:gravity="center"
                         android:paddingStart="12dp"

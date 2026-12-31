@@ -256,8 +256,16 @@ object AccentTheme {
         if (NothingPrefs.get(context).focusMode) sc.textSecondary else accentColor(context)
 
     fun rawAccentColor(context: Context): Int {
-        val palette = NothingPrefs.get(context).accentPalette
+        val boot = com.nothinglauncher.core.data.BootPrefs.snapshot
         val isNight = LiquidGlassDrawable.isNight(context)
+        if (boot.accentHueDeg >= 0f) {
+            val scheme = com.nothinglauncher.core.design.HctColorEngine.derive(
+                boot.accentHueDeg,
+                boot.accentIntensityPct
+            )
+            return if (isNight) scheme.accentDark else scheme.accentLight
+        }
+        val palette = NothingPrefs.get(context).accentPalette
         return when {
             palette == Palette.DYNAMIC -> resolveDynamicAccent(context)
             palette == Palette.COBALT && isNight -> 0xFF7E96C2.toInt()

@@ -24,21 +24,23 @@ object Sheets {
         val dialog = Dialog(context, R.style.Theme_NothingLauncher_Sheet)
         dialog.setContentView(content)
         dialog.setCanceledOnTouchOutside(true)
-        dialog.window?.apply {
-            val width = BigScreenUi.sheetWindowWidthPx(context)
-            setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            // Rich/Balanced tiers on Android 12+: frosted backdrop behind the sheet,
-            // falling back cleanly to LiquidGlassDrawable's smoked gradient on Lite / API 26-30.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                VisualTier.effects(context).sheetBlur && VisualTier.blurAvailable(context)
-            ) {
-                addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                attributes = attributes.apply {
-                    blurBehindRadius = (BLUR_DP * context.resources.displayMetrics.density).toInt()
-                    dimAmount = 0.52f
-                }
+        val blurHandle = dialog.window?.let { win ->
+            win.apply {
+                val width = BigScreenUi.sheetWindowWidthPx(context)
+                setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
+                setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                attributes = attributes.apply { dimAmount = 0.50f }
             }
+            com.nothinglauncher.core.design.WindowBlurHelper.attach(
+                window = win,
+                context = context,
+                blurRadiusDp = BLUR_DP
+            ) { blurActive ->
+                content.background = LiquidGlassDrawable.forSheet(context, blurActive = blurActive)
+            }
+        }
+        if (blurHandle != null) {
+            dialog.setOnDismissListener { blurHandle.release() }
         }
         // Keep tall sheets scroll-safe on short landscape phones, foldables, and split-screen windows.
         var clampedForMaxH = -1
@@ -80,8 +82,8 @@ object Sheets {
         return dialog
     }
 
-    fun applySheetSurface(context: Context, content: View) {
-        content.background = LiquidGlassDrawable.forSheet(context)
+    fun applySheetSurface(context: Context, content: View, blurActive: Boolean = false) {
+        content.background = LiquidGlassDrawable.forSheet(context, blurActive = blurActive)
     }
 
     private const val BLUR_DP = 40f

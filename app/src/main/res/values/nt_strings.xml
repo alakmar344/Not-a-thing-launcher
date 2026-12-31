@@ -460,10 +460,16 @@
     <string name="clock_mode_matrix">Matrix</string>
 
     <!-- Pip Mascot & Companion Widget -->
-    <string name="nt_mascot_name">Pip</string>
     <string name="nt_setting_show_mascot">Mascot companion</string>
     <string name="nt_setting_show_mascot_sub">Show Pip across home, drawer &amp; sheets</string>
     <string name="element_companion">Pip Companion</string>
+    <string name="nt_element_away_time">Away Time</string>
+    <string name="nt_element_away_time_sub">Screen-free break streak &amp; 7-day trend dots</string>
+    <string name="nt_element_collector">Collector Shelf</string>
+    <string name="nt_element_collector_sub">Offline photo &amp; object sticker shelf</string>
+    <string name="nt_element_quick_tile_1x1">Quick Tile 1×1</string>
+    <string name="nt_element_quick_tile_1x1_sub">Compact wallpaper-tinted action tile</string>
+    <string name="nt_shortcut_declutter">Clean / Declutter</string>
     <string name="element_companion_sub">Live smart companion reacting to touch, scroll, focus &amp; battery.</string>
     <string name="nt_companion_calm">Quiet &amp; steady</string>
     <string name="nt_companion_curious">Looking around</string>

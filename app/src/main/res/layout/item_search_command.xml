@@ -22,7 +22,7 @@
         android:layout_width="wrap_content"
         android:layout_height="26dp"
         android:background="@drawable/bg_pill_white"
-        android:fontFamily="@font/plus_jakarta_semibold"
+        android:fontFamily="@font/geist_semibold"
         android:gravity="center"
         android:includeFontPadding="false"
         android:minWidth="36dp"
@@ -44,7 +44,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/geist_medium"
             android:maxLines="1"
             android:textSize="15.5sp" />
 
@@ -55,7 +55,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta"
+            android:fontFamily="@font/geist"
             android:maxLines="1"
             android:textSize="12.5sp" />
     </LinearLayout>

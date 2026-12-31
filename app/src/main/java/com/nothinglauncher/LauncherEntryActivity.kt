@@ -124,6 +124,7 @@ class LauncherEntryActivity : AppCompatActivity() {
 
         buildPresets()
         bindAccentStrip()
+        addV0CalmOnboardingStrip()
         refreshStatus()
         refreshMiniPreview()
         if (savedInstanceState == null && intent?.action == Intent.ACTION_VIEW) {
@@ -190,6 +191,32 @@ class LauncherEntryActivity : AppCompatActivity() {
             refreshMiniPreview()
             findViewById<MascotView?>(R.id.entryMascot)?.reactBeaconFlare()
         }
+    }
+
+    private fun addV0CalmOnboardingStrip() {
+        val column = findViewById<LinearLayout?>(R.id.entryColumn) ?: return
+        if (column.findViewWithTag<View>("v0_onboarding_strip") != null) return
+        val d = resources.displayMetrics.density
+        val row = LinearLayout(this).apply {
+            tag = "v0_onboarding_strip"
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (4 * d).toInt(), 0, (12 * d).toInt())
+        }
+        listOf("1 · Look", "2 · Frost & Hue", "3 · Set Home").forEachIndexed { idx, label ->
+            row.addView(TextView(this).apply {
+                text = label
+                textSize = 11.5f
+                gravity = Gravity.CENTER
+                setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+                setBackgroundResource(if (idx == 0) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
+                setTextColor(getColor(if (idx == 0) R.color.pill_active_text else R.color.text_secondary))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx > 0) marginStart = (6 * d).toInt()
+                }
+            })
+        }
+        column.addView(row, 0)
     }
 
     private fun applyEntryBackdrop() {

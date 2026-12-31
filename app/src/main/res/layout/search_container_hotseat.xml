@@ -36,7 +36,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="7dp"
         android:ellipsize="end"
-        android:fontFamily="@font/plus_jakarta_medium"
+        android:fontFamily="@font/geist_medium"
         android:importantForAccessibility="no"
         android:includeFontPadding="false"
         android:maxLines="1"

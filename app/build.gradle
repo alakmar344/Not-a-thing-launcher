@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.paparazzi)
 }
 
@@ -43,8 +44,8 @@ android {
         // (android-16.0.0_r4) no longer references removed android:attr/materialColor* tokens.
         // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 2200
-        versionName "29.1"
+        versionCode 3000
+        versionName "0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.
@@ -164,6 +165,20 @@ dependencies {
     implementation project(':launcher3')
     // Compiles baseline.prof automatically on Android 9-14 sideloads and first boot.
     implementation libs.androidx.profileinstaller
+
+    // V0 modular product layers.
+    implementation project(':core:design')
+    implementation project(':core:data')
+    implementation project(':feature:pip')
+    implementation project(':feature:space')
+    implementation project(':feature:debloat')
+
+    // V0 public FOSS library stack (Maven Central / Google Maven only, Apache-2.0 / MIT).
+    implementation libs.kotlinx.serialization.json
+    implementation libs.androidx.biometric
+    implementation libs.androidx.activity.ktx
+    implementation libs.zxing.core
+    implementation libs.exp4j
 
     testImplementation libs.junit
     // Runs the real launcher (Launcher3 + Not a Thing) on the JVM and records its logcat.

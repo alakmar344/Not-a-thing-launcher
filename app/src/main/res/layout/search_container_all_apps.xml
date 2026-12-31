@@ -16,7 +16,7 @@
     android:drawablePadding="12dp"
     android:defaultFocusHighlightEnabled="false"
     android:focusableInTouchMode="true"
-    android:fontFamily="@font/plus_jakarta"
+    android:fontFamily="@font/geist"
     android:gravity="start|center_vertical"
     android:hint="@string/nt_drawer_search_apps_hint"
     android:imeOptions="actionSearch|flagNoExtractUi"

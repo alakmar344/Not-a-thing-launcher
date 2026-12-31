@@ -13,6 +13,70 @@ import com.nothinglauncher.perf.VisualTier
 class NothingApplication : LauncherApplication() {
 
     override fun onCreate() {
+        // Fix #4: read tiny synchronous frame-1 boot snapshot once (no runBlocking, no theme flash).
+        com.nothinglauncher.core.data.BootPrefs.init(this)
+        com.nothinglauncher.core.data.BootPrefs.migrateFromLegacyIfNeeded(this)
+        com.nothinglauncher.core.data.HttpClients.appVersion = BuildConfig.VERSION_NAME
+        com.nothinglauncher.core.design.SurfaceRuntime.register(object : com.nothinglauncher.core.design.SurfaceRuntime.Host {
+            override fun isMotionAllowed(context: android.content.Context): Boolean = VisualTier.motionAllowed(context)
+            override fun isLiteTier(context: android.content.Context): Boolean =
+                VisualTier.current(context) == VisualTier.Tier.LITE
+            override fun isUltraEco(context: android.content.Context): Boolean =
+                NothingPrefs.get(context).ultraEcoMode
+            override fun isNight(context: android.content.Context): Boolean =
+                LiquidGlassDrawable.isNight(context)
+            override fun accentColor(context: android.content.Context): Int =
+                AccentTheme.accentColor(context)
+            override fun isCircleShape(context: android.content.Context): Boolean =
+                NothingPrefs.get(context).iconShape == NothingPrefs.IconShape.CIRCLE
+            override fun readPipConfig(context: android.content.Context): com.nothinglauncher.core.design.PipConfig {
+                val p = NothingPrefs.get(context)
+                return com.nothinglauncher.core.design.PipConfig(
+                    accentColor = AccentTheme.accentColor(context),
+                    circleShape = p.iconShape == NothingPrefs.IconShape.CIRCLE,
+                    finish = p.pipFinish,
+                    flair = p.pipFlair,
+                    ambientIdleEnabled = p.pipAmbientEnabled,
+                )
+            }
+            override fun tick(view: android.view.View) = Tactile.tick(view)
+            override fun confirm(view: android.view.View) = Tactile.confirm(view)
+            override fun playChirp(context: android.content.Context?, chirp: com.nothinglauncher.core.design.PipChirp) {
+                val mapped = when (chirp) {
+                    com.nothinglauncher.core.design.PipChirp.HAPPY -> PipChirpEngine.Chirp.HAPPY
+                    com.nothinglauncher.core.design.PipChirp.LOVE -> PipChirpEngine.Chirp.LOVE
+                    com.nothinglauncher.core.design.PipChirp.PING -> PipChirpEngine.Chirp.PING
+                    com.nothinglauncher.core.design.PipChirp.CELEBRATE -> PipChirpEngine.Chirp.CELEBRATE
+                    com.nothinglauncher.core.design.PipChirp.STARTLED -> PipChirpEngine.Chirp.STARTLED
+                    com.nothinglauncher.core.design.PipChirp.DIZZY -> PipChirpEngine.Chirp.DIZZY
+                }
+                PipChirpEngine.play(context, mapped)
+            }
+            override fun isSurfaceActive(view: android.view.View): Boolean =
+                com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(view)
+            override fun addVisibilityListener(listener: () -> Unit) =
+                com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(listener)
+            override fun removeVisibilityListener(listener: () -> Unit) =
+                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(listener)
+        })
+        com.nothinglauncher.feature.debloat.DeclutterBridge.register(object : com.nothinglauncher.feature.debloat.DeclutterBridge.Host {
+            override fun hiddenPackages(context: android.content.Context): Set<String> =
+                NothingPrefs.get(context).hiddenPackages
+            override fun setPackageHidden(context: android.content.Context, packageName: String, hidden: Boolean) {
+                val p = NothingPrefs.get(context)
+                p.hiddenPackages = if (hidden) p.hiddenPackages + packageName else p.hiddenPackages - packageName
+            }
+            override fun setPackagesHidden(context: android.content.Context, packageNames: Collection<String>, hidden: Boolean) {
+                val p = NothingPrefs.get(context)
+                p.hiddenPackages = if (hidden) p.hiddenPackages + packageNames else p.hiddenPackages - packageNames.toSet()
+            }
+            override fun openDeepDebloat(context: android.content.Context) {
+                context.startActivity(
+                    android.content.Intent(context, com.nothinglauncher.feature.debloat.DebloatActivity::class.java)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        })
         NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()
@@ -31,9 +95,10 @@ class NothingApplication : LauncherApplication() {
                 false
             }
         }
-        // Android 11+: if the system killed home for memory last time, Auto quality goes Lite.
+        // Android 12+: if the system killed home for memory last time, Auto quality goes Lite.
         VisualTier.checkPastExits(this)
         IconFactory.configureForTier(this)
+        WeatherRepository.schedulePeriodicRefresh(this)
     }
 
     /**

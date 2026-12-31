@@ -6,7 +6,10 @@ This product includes software developed as part of the Android Open Source Proj
     Copyright (C) The Android Open Source Project
     Licensed under the Apache License, Version 2.0 (`LICENSE`).
 
-Third-Party Fonts:
+Third-Party Fonts (SIL Open Font License, Version 1.1):
+  - Geist Sans & Geist Mono (`core/design/src/main/res/font/geist*.ttf`)
+    Copyright 2024 Vercel Inc. (https://github.com/vercel/geist-font)
+    Licensed under the SIL Open Font License, Version 1.1 (`licenses/Geist-OFL.txt`).
   - Plus Jakarta Sans (`app/src/main/res/font/plus_jakarta_*.ttf`)
     Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
     Licensed under the SIL Open Font License, Version 1.1 (`licenses/PlusJakartaSans-OFL.txt`).
@@ -17,7 +20,22 @@ Third-Party Fonts:
     Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
     Licensed under the SIL Open Font License, Version 1.1 (`licenses/SpaceMono-OFL.txt`).
 
+Open-Source Libraries (Maven Central / Google Maven only, no proprietary trackers):
+  - AndroidX (Core, Activity, Fragment, DataStore, Room, WorkManager, Biometric, Palette,
+    DynamicAnimation, RecyclerView, ConstraintLayout, Window, ProfileInstaller) — Apache-2.0
+  - Material Components for Android — Apache-2.0
+  - Kotlinx Coroutines & Kotlinx Serialization JSON — Apache-2.0
+  - Square OkHttp — Apache-2.0
+  - ZXing Core (`com.google.zxing:core`) — Apache-2.0
+  - exp4j (`net.objecthunter:exp4j`) — Apache-2.0
+  - Dagger 2 — Apache-2.0
+  - Shizuku API & Provider (`dev.rikka.shizuku`) — MIT
+
+Optional Runtime Data (NOT bundled in this repository or APK):
+  - Universal Android Debloater Next Generation (UAD-ng) community list (`uad_lists.json`, GPL-3.0)
+    is optionally fetched at runtime only upon explicit user action or imported by the user via SAF.
+
 Trademark Notice:
   Not a Thing Launcher is an independent open-source project and is not affiliated with,
-  endorsed by, or sponsored by Nothing Technology Limited, Google LLC, or any third-party
-  hardware manufacturer.
+  endorsed by, or sponsored by Nothing Technology Limited, Google LLC, Samsung Electronics,
+  or any third-party hardware manufacturer.

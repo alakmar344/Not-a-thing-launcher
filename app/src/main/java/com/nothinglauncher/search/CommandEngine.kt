@@ -848,6 +848,11 @@ object CommandEngine {
 
     private val PCT_OF_RE = Regex("""^\s*(-?\d+(?:\.\d+)?)\s*%\s*of\s*(-?\d+(?:\.\d+)?)\s*$""", RegexOption.IGNORE_CASE)
 
+    private val PCT_ADD_SUB_RE = Regex("""^(-?\d+(?:\.\d+)?)\s*([+\-])\s*(\d+(?:\.\d+)?)%$""")
+    private val TRAILING_PCT_RE = Regex("""(\d+(?:\.\d+)?)%""")
+    private val LOG_FN_RE = Regex("""\blog\(""")
+    private val LN_FN_RE = Regex("""\bln\(""")
+
     internal fun evalMath(q: String): String? {
         PCT_OF_RE.matchEntire(q)?.let { m ->
             val pct = m.groupValues[1].toDoubleOrNull() ?: return null
@@ -855,155 +860,27 @@ object CommandEngine {
             return fmtNum((pct / 100.0) * base)
         }
         val clean = q.removePrefix("=").replace(" ", "").lowercase(Locale.US)
-        if (clean.isEmpty() || clean.all { it.isDigit() || it == '.' }) return null // plain number isn't a math expression
+        if (clean.isEmpty() || clean.all { it.isDigit() || it == '.' }) return null
         if (!clean.any { it == '+' || it == '-' || it == '*' || it == '/' || it == '^' || it == '%' || it == '(' }) return null
+        // Preserve calculator shorthand: "100 + 20%" -> 120, "100 - 15%" -> 85.
+        PCT_ADD_SUB_RE.matchEntire(clean)?.let { m ->
+            val base = m.groupValues[1].toDoubleOrNull() ?: return null
+            val op = m.groupValues[2]
+            val pct = (m.groupValues[3].toDoubleOrNull() ?: return null) / 100.0
+            val result = if (op == "+") base * (1.0 + pct) else base * (1.0 - pct)
+            return if (result.isFinite()) fmtNum(result) else null
+        }
         return try {
-            val parser = ExprParser(clean)
-            val result = parser.parse()
-            if (!parser.atEnd() || result.isNaN() || result.isInfinite()) null
-            else fmtNum(result)
+            val normalized = clean
+                .replace(TRAILING_PCT_RE) { "(${it.groupValues[1]}/100.0)" }
+                .replace(LOG_FN_RE, "log10(")
+                .replace(LN_FN_RE, "log(")
+            val result = net.objecthunter.exp4j.ExpressionBuilder(normalized)
+                .build()
+                .evaluate()
+            if (result.isNaN() || result.isInfinite()) null else fmtNum(result)
         } catch (_: Throwable) {
             null
-        }
-    }
-
-    private class ExprParser(private val s: String) {
-        private var pos = 0
-        private var depth = 0
-        private var lastTermWasPercent = false
-
-        private fun enter() {
-            if (++depth > 64) throw IllegalArgumentException("Expression too deep")
-        }
-
-        private fun exit() {
-            depth--
-        }
-
-        fun atEnd() = pos >= s.length
-
-        fun parse(): Double = parseAddSub()
-
-        private fun parseAddSub(): Double {
-            enter()
-            try {
-                var v = parseMulDiv()
-                var leftWasPercent = lastTermWasPercent
-                while (pos < s.length && (s[pos] == '+' || s[pos] == '-')) {
-                    val op = s[pos++]
-                    lastTermWasPercent = false
-                    val r = parseMulDiv()
-                    val rightWasPercent = lastTermWasPercent
-                    v = if (rightWasPercent && !leftWasPercent) {
-                        if (op == '+') v * (1.0 + r) else v * (1.0 - r)
-                    } else {
-                        if (op == '+') v + r else v - r
-                    }
-                    leftWasPercent = leftWasPercent && rightWasPercent
-                    lastTermWasPercent = leftWasPercent
-                }
-                return v
-            } finally {
-                exit()
-            }
-        }
-
-        private fun parseMulDiv(): Double {
-            enter()
-            try {
-                var v = parsePow()
-                while (pos < s.length && (s[pos] == '*' || s[pos] == '/')) {
-                    val op = s[pos++]
-                    val r = parsePow()
-                    lastTermWasPercent = false
-                    if (op == '/' && r == 0.0) return Double.NaN
-                    v = if (op == '*') v * r else v / r
-                }
-                return v
-            } finally {
-                exit()
-            }
-        }
-
-        private fun parsePow(): Double {
-            enter()
-            try {
-                var v = parseUnary()
-                if (pos < s.length && s[pos] == '^') {
-                    pos++
-                    val exp = parsePow()
-                    lastTermWasPercent = false
-                    v = v.pow(exp)
-                }
-                return v
-            } finally {
-                exit()
-            }
-        }
-
-        private fun parseUnary(): Double {
-            enter()
-            try {
-                return when {
-                    pos < s.length && s[pos] == '-' -> { pos++; -parseUnary().also { lastTermWasPercent = false } }
-                    pos < s.length && s[pos] == '+' -> { pos++; parseUnary() }
-                    else -> parseAtom()
-                }
-            } finally {
-                exit()
-            }
-        }
-
-        private fun parseAtom(): Double {
-            if (pos < s.length && s[pos] == '(') {
-                pos++
-                val v = parseAddSub()
-                if (pos >= s.length || s[pos] != ')') throw IllegalArgumentException("Unclosed (")
-                pos++
-                lastTermWasPercent = false
-                return if (pos < s.length && s[pos] == '%') { pos++; lastTermWasPercent = true; v / 100.0 } else v
-            }
-            if (pos < s.length && s[pos].isLetter()) {
-                val fnStart = pos
-                while (pos < s.length && s[pos].isLetter()) pos++
-                val name = s.substring(fnStart, pos)
-                lastTermWasPercent = false
-                if (pos < s.length && s[pos] == '(') {
-                    pos++
-                    val arg = parseAddSub()
-                    if (pos >= s.length || s[pos] != ')') throw IllegalArgumentException("Unclosed (")
-                    pos++
-                    return when (name) {
-                        "sqrt" -> kotlin.math.sqrt(arg)
-                        "abs" -> kotlin.math.abs(arg)
-                        "sin" -> kotlin.math.sin(arg)
-                        "cos" -> kotlin.math.cos(arg)
-                        "tan" -> kotlin.math.tan(arg)
-                        "log" -> kotlin.math.log10(arg)
-                        "ln" -> kotlin.math.ln(arg)
-                        "floor" -> kotlin.math.floor(arg)
-                        "ceil" -> kotlin.math.ceil(arg)
-                        else -> throw IllegalArgumentException("Unknown fn: $name")
-                    }
-                }
-                return when (name) {
-                    "pi" -> Math.PI
-                    "e" -> Math.E
-                    else -> throw IllegalArgumentException("Unknown sym: $name")
-                }
-            }
-            val start = pos
-            while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
-            if (start == pos) throw IllegalArgumentException("Unexpected char")
-            var num = s.substring(start, pos).toDouble()
-            if (pos < s.length && s[pos] == '%') {
-                pos++
-                num /= 100.0
-                lastTermWasPercent = true
-            } else {
-                lastTermWasPercent = false
-            }
-            return num
         }
     }
 

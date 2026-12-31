@@ -30,7 +30,7 @@
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/geist_medium"
             android:maxLines="1"
             android:text="@string/nt_kinetic_hint_gravity"
             android:textSize="11.5sp" />

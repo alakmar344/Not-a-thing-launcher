@@ -50,8 +50,8 @@
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>
         <item name="android:textColorHighlight">@color/text_highlight</item>
-        <item name="android:fontFamily">@font/plus_jakarta</item>
-        <item name="fontFamily">@font/plus_jakarta</item>
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="fontFamily">@font/geist</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
@@ -72,7 +72,7 @@
         <item name="android:windowAnimationStyle">@style/Animation.NothingLauncher.Sheet</item>
         <item name="android:windowMinWidthMajor">0dp</item>
         <item name="android:windowMinWidthMinor">0dp</item>
-        <item name="android:fontFamily">@font/plus_jakarta</item>
+        <item name="android:fontFamily">@font/geist</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
         <item name="android:textColorHint">@color/text_tertiary</item>

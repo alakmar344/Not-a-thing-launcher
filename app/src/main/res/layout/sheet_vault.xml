@@ -40,7 +40,7 @@
                 style="@style/Text.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/plus_jakarta_medium"
+                android:fontFamily="@font/geist_medium"
                 android:text="@string/vault_title"
                 android:textSize="18sp" />
 

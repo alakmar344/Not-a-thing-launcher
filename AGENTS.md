@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Read this before m
 
 ## What this is
 
-Not a Thing Launcher (`com.nothinglauncher`) is a calm, zero-telemetry Android home screen. Since **v11.0** it is **stock AOSP Launcher3 (`android-16.0.0_r4`) with a design and product layer on top** — it is not written from scratch. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), and [`docs/FEATURES.md`](docs/FEATURES.md); they reflect the current **v29.0** codebase. Everything under [`docs/archive/`](docs/archive/README.md) is **historical only** (spanning the retired pre-v11.0 bespoke launcher and prior documentation snapshots through `v29.0`) — never use archived files to justify or "restore" old architecture unless a human explicitly asks.
+Not a Thing Launcher (`com.nothinglauncher`) is a calm, zero-telemetry Android home screen. Since **v11.0** it is **stock AOSP Launcher3 (`android-16.0.0_r4`) with a design and product layer on top** — it is not written from scratch. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), and [`docs/FEATURES.md`](docs/FEATURES.md); they reflect the current **V0 (`versionCode 3000`, 6-module)** codebase. Everything under [`docs/archive/`](docs/archive/README.md) is **historical only** (spanning the retired pre-v11.0 bespoke launcher and prior documentation snapshots through `v29.1`) — never use archived files to justify or "restore" old architecture unless a human explicitly asks.
 
 ## Hard rule: don't touch vendored AOSP code
 

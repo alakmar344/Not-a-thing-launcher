@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:fontFamily="@font/plus_jakarta_medium"
+            android:fontFamily="@font/geist_medium"
             android:maxLines="1"
             android:text="@string/battery"
             android:textColor="@color/text_secondary"
