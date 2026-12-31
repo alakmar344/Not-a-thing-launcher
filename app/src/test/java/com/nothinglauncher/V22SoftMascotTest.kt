@@ -293,7 +293,9 @@ class V22SoftMascotTest {
 
     @Test
     fun showMascotPersistsAcrossJsonBackupAndSetupCodecRoundTrip() {
-        assertTrue(prefs.showMascot)
+        context.getSharedPreferences("not_a_thing", Context.MODE_PRIVATE).edit().remove(NothingPrefs.K_SHOW_MASCOT).commit()
+        prefs.clearMemCacheForTest(NothingPrefs.K_SHOW_MASCOT)
+        assertFalse("Fresh install default for Pip mascot must be false in V0", prefs.showMascot)
 
         prefs.showMascot = false
         val codeHidden = SetupCodec.encode(context)

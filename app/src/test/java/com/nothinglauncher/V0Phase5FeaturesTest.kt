@@ -127,4 +127,20 @@ class V0Phase5FeaturesTest {
             }
         }
     }
+
+    @Test
+    fun awayTimeTrackerClipsDanglingIntervalAtClipEndMs() {
+        val utc = ZoneId.of("UTC")
+        val day = LocalDate.of(2026, 12, 30)
+        val screenOff = ZonedDateTime.of(2026, 12, 30, 8, 0, 0, 0, utc).toInstant().toEpochMilli()
+        val nowMs = ZonedDateTime.of(2026, 12, 30, 9, 15, 0, 0, utc).toInstant().toEpochMilli()
+        val summary = AwayTimeTracker.computeDaySummary(
+            transitions = listOf(AwayTimeTracker.ScreenTransition(screenOff, interactive = false)),
+            targetDate = day,
+            zone = utc,
+            clipEndMs = nowMs,
+        )
+        assertEquals(75L * 60_000L, summary.totalAwayMs)
+        assertEquals(1, summary.breakCount)
+    }
 }

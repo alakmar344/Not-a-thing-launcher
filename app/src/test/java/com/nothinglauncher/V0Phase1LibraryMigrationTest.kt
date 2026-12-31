@@ -181,4 +181,53 @@ class V0Phase1LibraryMigrationTest {
             db.close()
         }
     }
+
+    @Test
+    fun bootPrefs_updateInvokesTransformOnceAndMigratesIntOrdinals() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        BootPrefs.resetForTest()
+        ctx.getSharedPreferences(BootPrefs.FILE, Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("not_a_thing", Context.MODE_PRIVATE).edit()
+            .putInt("background", 3) // WALLPAPER ordinal
+            .putInt("v13_icon_style", 2) // GLASS ordinal
+            .putInt("v18_icon_shape", 1) // CIRCLE ordinal
+            .putInt("v13_accent_palette", 0) // RED ordinal
+            .commit()
+
+        BootPrefs.init(ctx)
+        BootPrefs.migrateFromLegacyIfNeeded(ctx)
+        assertEquals(BootPrefs.LookPreset.ADAPTIVE, BootPrefs.snapshot.lookPreset)
+        assertEquals("GLASS", BootPrefs.snapshot.iconStyle)
+        assertEquals("CIRCLE", BootPrefs.snapshot.iconShape)
+        assertEquals(3f, BootPrefs.snapshot.accentHueDeg, 0.01f)
+
+        var calls = 0
+        val updated = BootPrefs.update(ctx) { prev ->
+            calls++
+            prev.copy(frostLevelPct = 140, accentIntensityPct = -5)
+        }
+        assertEquals("transform must run exactly once per update", 1, calls)
+        assertEquals(100, updated.frostLevelPct)
+        assertEquals(0, updated.accentIntensityPct)
+    }
+
+    @Test
+    fun dataStoreAndHttpClients_keepSafetyInvariants() {
+        val repoRoot = java.io.File(".").canonicalFile.let {
+            if (java.io.File(it, "settings.gradle").exists()) it else it.parentFile
+        }
+        val dsSource = java.io.File(repoRoot, "core/data/src/main/java/com/nothinglauncher/core/data/LauncherDataStore.kt")
+            .readText()
+            .replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
+            .replace(Regex("//.*"), "")
+        assertTrue(
+            "SharedPreferencesMigration must NOT wipe legacy not_a_thing prefs",
+            !dsSource.contains("SharedPreferencesMigration")
+        )
+        val httpSource = java.io.File(repoRoot, "core/data/src/main/java/com/nothinglauncher/core/data/HttpClients.kt").readText()
+        assertTrue(
+            "HttpClients must keep followSslRedirects(false) so HTTPS never downgrades to HTTP mid-redirect",
+            httpSource.contains(".followSslRedirects(false)") && !httpSource.contains(".followSslRedirects(followHttpsRedirects)")
+        )
+    }
 }

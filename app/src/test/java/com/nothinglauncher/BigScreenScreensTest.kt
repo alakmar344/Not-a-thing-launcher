@@ -299,6 +299,9 @@ class FoldableCoverScreensTest {
         bindTile(R.id.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets)
         bindTile(R.id.tileShare, R.drawable.ic_share, R.string.nt_tile_share)
         bindTile(R.id.tileSettings, R.drawable.ic_tune, R.string.nt_tile_preferences)
+        root.findViewById<TextView>(R.id.customizeFrostLabel)?.text =
+            ctx.getString(R.string.nt_customize_frost_fmt, 70)
+        root.findViewById<com.google.android.material.slider.Slider>(R.id.customizeFrostSlider)?.value = 70f
         paparazzi.snapshot(root)
     }
 }

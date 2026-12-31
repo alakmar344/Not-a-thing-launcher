@@ -70,4 +70,21 @@ class V0Phase4UxAndDeclutterTest {
         assertEquals(70, BootPrefs.snapshot.frostLevelPct)
         assertEquals(BootPrefs.LookPreset.LUCENT, BootPrefs.snapshot.lookPreset)
     }
+
+    @Test
+    fun matchUtilityGroupUsesWordBoundariesAndAvoidsFalsePositives() {
+        val falsePositives = listOf(
+            "com.ledger.wallet" to "Ledger",
+            "com.example.voicemail" to "Voicemail",
+            "com.math.calculus" to "Calculus Tutor",
+            "com.coop.operator" to "Operator Hub",
+            "com.books.bookkeeper" to "Bookkeeper",
+            "com.bench.overclock" to "Overclock",
+        )
+        for ((pkg, label) in falsePositives) {
+            assertEquals("Unexpected utility group for $pkg / $label", null, DeclutterAnalyzer.matchUtilityGroup(pkg, label))
+        }
+        assertEquals("Browser", DeclutterAnalyzer.matchUtilityGroup("com.microsoft.emmx", "Edge"))
+        assertEquals("Calculator", DeclutterAnalyzer.matchUtilityGroup("com.android.calculator2", "Calculator"))
+    }
 }
