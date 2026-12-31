@@ -44,7 +44,9 @@ class LucentSurfaceDrawable(
 
     private val rect = RectF()
     private val rimRect = RectF()
+    private val arcRect = RectF()
     private val path = Path()
+    private val topRimPath = Path()
     private val radii = FloatArray(8)
     private var effectiveRadius = cornerRadiusPx
 
@@ -83,6 +85,7 @@ class LucentSurfaceDrawable(
         val h = bounds.height()
         if (w <= 0 || h <= 0) {
             path.reset()
+            topRimPath.reset()
             return
         }
         val l = bounds.left.toFloat()
@@ -96,12 +99,23 @@ class LucentSurfaceDrawable(
         effectiveRadius = minOf(cornerRadiusPx, w * 0.5f, h * 0.5f)
 
         path.reset()
+        topRimPath.reset()
         if (topOnlyCorners) {
             radii[0] = effectiveRadius; radii[1] = effectiveRadius
             radii[2] = effectiveRadius; radii[3] = effectiveRadius
             radii[4] = 0f; radii[5] = 0f
             radii[6] = 0f; radii[7] = 0f
             path.addRoundRect(rect, radii, Path.Direction.CW)
+
+            val rIn = (effectiveRadius - half).coerceAtLeast(1f)
+            topRimPath.moveTo(rimRect.left, rimRect.bottom)
+            topRimPath.lineTo(rimRect.left, rimRect.top + rIn)
+            arcRect.set(rimRect.left, rimRect.top, rimRect.left + rIn * 2f, rimRect.top + rIn * 2f)
+            topRimPath.arcTo(arcRect, 180f, 90f, false)
+            topRimPath.lineTo(rimRect.right - rIn, rimRect.top)
+            arcRect.set(rimRect.right - rIn * 2f, rimRect.top, rimRect.right, rimRect.top + rIn * 2f)
+            topRimPath.arcTo(arcRect, 270f, 90f, false)
+            topRimPath.lineTo(rimRect.right, rimRect.bottom)
         } else {
             path.addRoundRect(rect, effectiveRadius, effectiveRadius, Path.Direction.CW)
         }
@@ -146,10 +160,10 @@ class LucentSurfaceDrawable(
             canvas.drawRect(rect.left, rect.top, rect.right, rect.top + rect.height() * 0.34f, sheenPaint)
             canvas.restoreToCount(save)
         }
-        val r = (effectiveRadius - rimPaint.strokeWidth * 0.5f).coerceAtLeast(0f)
         if (topOnlyCorners) {
-            canvas.drawRoundRect(rimRect, r, r, rimPaint)
+            canvas.drawPath(topRimPath, rimPaint)
         } else {
+            val r = (effectiveRadius - rimPaint.strokeWidth * 0.5f).coerceAtLeast(0f)
             canvas.drawRoundRect(rimRect, r, r, rimPaint)
         }
     }

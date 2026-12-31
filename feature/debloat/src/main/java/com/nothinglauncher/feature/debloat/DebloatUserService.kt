@@ -43,8 +43,13 @@ class DebloatUserService : IDebloatService.Stub() {
             val proc = ProcessBuilder(command)
                 .redirectErrorStream(true)
                 .start()
+            val finished = proc.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)
+            if (!finished) {
+                proc.destroyForcibly()
+                return "ERR:TIMEOUT"
+            }
             val output = BufferedReader(InputStreamReader(proc.inputStream)).use { it.readText().trim() }
-            val code = proc.waitFor()
+            val code = proc.exitValue()
             if (code == 0) "OK:$output" else "ERR($code):$output"
         } catch (t: Throwable) {
             "ERR:EXCEPTION:${t.javaClass.simpleName}:${t.message.orEmpty()}"

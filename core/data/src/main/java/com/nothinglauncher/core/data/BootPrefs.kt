@@ -2,6 +2,7 @@ package com.nothinglauncher.core.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.concurrent.CopyOnWriteArraySet
 
 /**
  * Fix #4 — Minimal synchronous frame-1 boot flags (`nt_boot_flags`, < 1 KB XML).
@@ -80,11 +81,22 @@ object BootPrefs {
     private const val K_DEFAULTS_APPLIED = "defaults_applied"
     private const val K_V29_MIGRATED = "v29_migrated"
 
+    private val updateLock = Any()
+    private val listeners = CopyOnWriteArraySet<(BootSnapshot) -> Unit>()
+
     @Volatile private var cached: BootSnapshot = BootSnapshot()
     @Volatile private var prefsRef: SharedPreferences? = null
 
     /** Current immutable snapshot; guaranteed safe for synchronous frame-1 reads. */
     val snapshot: BootSnapshot get() = cached
+
+    fun addListener(listener: (BootSnapshot) -> Unit) {
+        listeners.add(listener)
+    }
+
+    fun removeListener(listener: (BootSnapshot) -> Unit) {
+        listeners.remove(listener)
+    }
 
     /** Read once inside `NothingApplication.onCreate()`. Safe to call repeatedly in unit tests. */
     fun init(context: Context): BootSnapshot {
@@ -94,61 +106,80 @@ object BootPrefs {
         } catch (_: Throwable) {
             null
         }
-        prefsRef = sp
-        cached = if (sp == null) {
-            BootSnapshot()
-        } else {
-            BootSnapshot(
-                themeMode = ThemeMode.fromId(sp.getString(K_THEME_MODE, null)),
-                lookPreset = LookPreset.fromId(sp.getString(K_LOOK_PRESET, null)),
-                frostLevelPct = sp.getInt(K_FROST_PCT, DEFAULT_FROST_PCT).coerceIn(0, 100),
-                fontFamily = FontFamily.fromId(sp.getString(K_FONT_FAMILY, null)),
-                accentHueDeg = sp.getFloat(K_ACCENT_HUE, -1f),
-                accentIntensityPct = sp.getInt(K_ACCENT_INTENSITY, DEFAULT_INTENSITY_PCT).coerceIn(0, 100),
-                wallpaperTintIcons = sp.getBoolean(K_WALLPAPER_TINT_ICONS, false),
-                clockFrameless = sp.getBoolean(K_CLOCK_FRAMELESS, true),
-                iconStyle = sp.getString(K_ICON_STYLE, "COLOR") ?: "COLOR",
-                iconShape = sp.getString(K_ICON_SHAPE, "SQUIRCLE") ?: "SQUIRCLE",
-                defaultsApplied = sp.getBoolean(K_DEFAULTS_APPLIED, false),
-                v29Migrated = sp.getBoolean(K_V29_MIGRATED, false),
-            )
-        }
-        return cached
-    }
-
-    /** Atomically updates the in-memory snapshot and persists asynchronously via `apply()`. */
-    fun update(context: Context? = null, transform: (BootSnapshot) -> BootSnapshot): BootSnapshot {
-        val sp = prefsRef ?: context?.let { ctx ->
-            try {
-                (ctx.applicationContext ?: ctx).getSharedPreferences(FILE, Context.MODE_PRIVATE)
-            } catch (_: Throwable) {
-                null
+        val next = synchronized(updateLock) {
+            prefsRef = sp
+            val loaded = if (sp == null) {
+                BootSnapshot()
+            } else {
+                BootSnapshot(
+                    themeMode = ThemeMode.fromId(sp.getString(K_THEME_MODE, null)),
+                    lookPreset = LookPreset.fromId(sp.getString(K_LOOK_PRESET, null)),
+                    frostLevelPct = sp.getInt(K_FROST_PCT, DEFAULT_FROST_PCT).coerceIn(0, 100),
+                    fontFamily = FontFamily.fromId(sp.getString(K_FONT_FAMILY, null)),
+                    accentHueDeg = sp.getFloat(K_ACCENT_HUE, -1f),
+                    accentIntensityPct = sp.getInt(K_ACCENT_INTENSITY, DEFAULT_INTENSITY_PCT).coerceIn(0, 100),
+                    wallpaperTintIcons = sp.getBoolean(K_WALLPAPER_TINT_ICONS, false),
+                    clockFrameless = sp.getBoolean(K_CLOCK_FRAMELESS, true),
+                    iconStyle = sp.getString(K_ICON_STYLE, "COLOR") ?: "COLOR",
+                    iconShape = sp.getString(K_ICON_SHAPE, "SQUIRCLE") ?: "SQUIRCLE",
+                    defaultsApplied = sp.getBoolean(K_DEFAULTS_APPLIED, false),
+                    v29Migrated = sp.getBoolean(K_V29_MIGRATED, false),
+                )
             }
-        }?.also { prefsRef = it }
-        val next = transform(cached).copy(
-            frostLevelPct = transform(cached).frostLevelPct.coerceIn(0, 100),
-            accentIntensityPct = transform(cached).accentIntensityPct.coerceIn(0, 100),
-        )
-        cached = next
-        sp?.edit()?.apply {
-            putString(K_THEME_MODE, next.themeMode.id)
-            putString(K_LOOK_PRESET, next.lookPreset.id)
-            putInt(K_FROST_PCT, next.frostLevelPct)
-            putString(K_FONT_FAMILY, next.fontFamily.id)
-            putFloat(K_ACCENT_HUE, next.accentHueDeg)
-            putInt(K_ACCENT_INTENSITY, next.accentIntensityPct)
-            putBoolean(K_WALLPAPER_TINT_ICONS, next.wallpaperTintIcons)
-            putBoolean(K_CLOCK_FRAMELESS, next.clockFrameless)
-            putString(K_ICON_STYLE, next.iconStyle)
-            putString(K_ICON_SHAPE, next.iconShape)
-            putBoolean(K_DEFAULTS_APPLIED, next.defaultsApplied)
-            putBoolean(K_V29_MIGRATED, next.v29Migrated)
-            apply()
+            cached = loaded
+            loaded
         }
         return next
     }
 
-    /** One-shot seed from legacy `v29.1` SharedPreferences (`not_a_thing`) on first V0 boot. */
+    /** Atomically updates the in-memory snapshot (invoking [transform] once) and persists via `apply()`. */
+    fun update(context: Context? = null, transform: (BootSnapshot) -> BootSnapshot): BootSnapshot {
+        val next: BootSnapshot
+        val changed: Boolean
+        synchronized(updateLock) {
+            val sp = prefsRef ?: context?.let { ctx ->
+                try {
+                    (ctx.applicationContext ?: ctx).getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                } catch (_: Throwable) {
+                    null
+                }
+            }?.also { prefsRef = it }
+            val prev = cached
+            val raw = transform(prev)
+            next = raw.copy(
+                frostLevelPct = raw.frostLevelPct.coerceIn(0, 100),
+                accentIntensityPct = raw.accentIntensityPct.coerceIn(0, 100),
+            )
+            changed = next != prev
+            cached = next
+            sp?.edit()?.apply {
+                putString(K_THEME_MODE, next.themeMode.id)
+                putString(K_LOOK_PRESET, next.lookPreset.id)
+                putInt(K_FROST_PCT, next.frostLevelPct)
+                putString(K_FONT_FAMILY, next.fontFamily.id)
+                putFloat(K_ACCENT_HUE, next.accentHueDeg)
+                putInt(K_ACCENT_INTENSITY, next.accentIntensityPct)
+                putBoolean(K_WALLPAPER_TINT_ICONS, next.wallpaperTintIcons)
+                putBoolean(K_CLOCK_FRAMELESS, next.clockFrameless)
+                putString(K_ICON_STYLE, next.iconStyle)
+                putString(K_ICON_SHAPE, next.iconShape)
+                putBoolean(K_DEFAULTS_APPLIED, next.defaultsApplied)
+                putBoolean(K_V29_MIGRATED, next.v29Migrated)
+                apply()
+            }
+        }
+        if (changed) {
+            for (listener in listeners) {
+                try {
+                    listener(next)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+        return next
+    }
+
+    /** One-shot read-only seed from legacy `v29.1` SharedPreferences (`not_a_thing`) on first V0 boot. */
     fun migrateFromLegacyIfNeeded(context: Context) {
         if (cached.v29Migrated) return
         val appCtx = context.applicationContext ?: context
@@ -161,23 +192,50 @@ object BootPrefs {
             update(appCtx) { it.copy(v29Migrated = true) }
             return
         }
-        val bg = legacy.getString("background", null)
+        // `background` is stored as ordinal Int in NothingPrefs (`0=SILK, 1=DOTS, 2=BLACK, 3=WALLPAPER`),
+        // with string fallback for older test fixtures.
+        val bgOrdinal = runCatching { legacy.getInt("background", -1) }.getOrDefault(-1)
+        val bgStr = runCatching { legacy.getString("background", null) }.getOrNull()
         val look = when {
-            bg.equals("WALLPAPER", true) -> LookPreset.ADAPTIVE
+            bgOrdinal == 3 || bgStr.equals("WALLPAPER", true) -> LookPreset.ADAPTIVE
+            bgOrdinal == 1 || bgStr.equals("DOTS", true) -> LookPreset.CLASSIC
             else -> LookPreset.LUCENT
         }
         val themeMode = when {
-            bg.equals("BLACK", true) -> ThemeMode.BLACK
+            bgOrdinal == 2 || bgStr.equals("BLACK", true) -> ThemeMode.BLACK
             else -> ThemeMode.SYSTEM
         }
+        val iconStyle = when (runCatching { legacy.getInt("v13_icon_style", -1) }.getOrDefault(-1)) {
+            0 -> "COLOR"
+            1 -> "MONO"
+            2 -> "GLASS"
+            3 -> "DOTS"
+            else -> runCatching { legacy.getString("v13_icon_style", "COLOR") }.getOrNull() ?: "COLOR"
+        }
+        val iconShape = when (runCatching { legacy.getInt("v18_icon_shape", -1) }.getOrDefault(-1)) {
+            0 -> "SQUIRCLE"
+            1 -> "CIRCLE"
+            else -> runCatching { legacy.getString("v18_icon_shape", "SQUIRCLE") }.getOrNull() ?: "SQUIRCLE"
+        }
+        val paletteOrd = runCatching { legacy.getInt("v13_accent_palette", -1) }.getOrDefault(-1)
+        val paletteHue = when (paletteOrd) {
+            0 -> 3f     // RED
+            1 -> 30f    // AMBER
+            2 -> 149f   // PHOSPHOR
+            3 -> 219f   // COBALT
+            else -> -1f // MONO / DYNAMIC / unset
+        }
+        val paletteIntensity = if (paletteOrd == 4) 0 else DEFAULT_INTENSITY_PCT
         update(appCtx) {
             it.copy(
                 lookPreset = look,
                 themeMode = themeMode,
-                clockFrameless = legacy.getBoolean("v28_clock_frameless", true),
-                iconStyle = legacy.getString("v13_icon_style", "COLOR") ?: "COLOR",
-                iconShape = legacy.getString("v18_icon_shape", "SQUIRCLE") ?: "SQUIRCLE",
-                defaultsApplied = legacy.getBoolean("defaults_applied_v11", false),
+                accentHueDeg = if (it.accentHueDeg < 0f && paletteHue >= 0f) paletteHue else it.accentHueDeg,
+                accentIntensityPct = if (paletteOrd == 4) paletteIntensity else it.accentIntensityPct,
+                clockFrameless = runCatching { legacy.getBoolean("v28_clock_frameless", true) }.getOrDefault(true),
+                iconStyle = iconStyle,
+                iconShape = iconShape,
+                defaultsApplied = runCatching { legacy.getBoolean("defaults_applied_v11", false) }.getOrDefault(false),
                 v29Migrated = true,
             )
         }
@@ -185,7 +243,10 @@ object BootPrefs {
 
     /** Test-only reset helper. */
     fun resetForTest() {
-        cached = BootSnapshot()
-        prefsRef = null
+        synchronized(updateLock) {
+            cached = BootSnapshot()
+            prefsRef = null
+            listeners.clear()
+        }
     }
 }

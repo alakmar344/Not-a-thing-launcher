@@ -48,10 +48,12 @@ object AwayTimeTracker {
         targetDate: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
         minBreakMs: Long = MIN_BREAK_MS,
+        clipEndMs: Long? = null,
     ): DaySummary {
         val dayStartMs = targetDate.atStartOfDay(zone).toInstant().toEpochMilli()
-        val dayEndMs = targetDate.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val maxDayDuration = (dayEndMs - dayStartMs).coerceAtLeast(0L)
+        val rawDayEndMs = targetDate.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val effectiveEndMs = if (clipEndMs != null) minOf(rawDayEndMs, clipEndMs) else rawDayEndMs
+        val maxDayDuration = (rawDayEndMs - dayStartMs).coerceAtLeast(0L)
 
         val sorted = transitions.sortedBy { it.timestampMs }
         var offStart: Long? = null
@@ -62,7 +64,7 @@ object AwayTimeTracker {
         fun recordInterval(rawStart: Long, rawEnd: Long) {
             if (rawEnd <= rawStart) return
             val s = max(rawStart, dayStartMs)
-            val e = minOf(rawEnd, dayEndMs)
+            val e = minOf(rawEnd, effectiveEndMs)
             val dur = e - s
             if (dur >= minBreakMs) {
                 total += dur
@@ -82,10 +84,10 @@ object AwayTimeTracker {
                 }
             }
         }
-        // If screen is still off crossing the end of the target day, close cleanly at dayEndMs.
+        // Close dangling screen-off interval cleanly at effectiveEndMs (never into the future for today).
         val danglingStart = offStart
-        if (danglingStart != null && danglingStart < dayEndMs) {
-            recordInterval(danglingStart, dayEndMs)
+        if (danglingStart != null && danglingStart < effectiveEndMs) {
+            recordInterval(danglingStart, effectiveEndMs)
         }
 
         return DaySummary(
@@ -98,12 +100,12 @@ object AwayTimeTracker {
 
     /** Queries the past 7 local days via `UsageEvents` (requires optional Usage Access). */
     fun loadLast7Days(context: Context, zone: ZoneId = ZoneId.systemDefault()): List<DaySummary> {
-        val usm = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
         val today = LocalDate.now(zone)
         val rangeStart = today.minusDays(7).atStartOfDay(zone).toInstant().toEpochMilli()
         val nowMs = Instant.now().toEpochMilli()
         val events = mutableListOf<ScreenTransition>()
         try {
+            val usm = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
             val ue = usm.queryEvents(rangeStart, nowMs) ?: return emptyList()
             val ev = UsageEvents.Event()
             while (ue.hasNextEvent()) {
@@ -117,8 +119,15 @@ object AwayTimeTracker {
         } catch (_: Throwable) {
             return emptyList()
         }
+        val sorted = events.sortedBy { it.timestampMs }
         return (6 downTo 0).map { back ->
-            computeDaySummary(events, today.minusDays(back.toLong()), zone)
+            val date = today.minusDays(back.toLong())
+            computeDaySummary(
+                transitions = sorted,
+                targetDate = date,
+                zone = zone,
+                clipEndMs = if (back == 0) nowMs else null,
+            )
         }
     }
 }

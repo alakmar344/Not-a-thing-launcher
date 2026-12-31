@@ -9,8 +9,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Android 17 QPR2–style custom **Hue (`0°–360°`) + Intensity (`0%–100%`)** color engine powered by
- * `androidx.palette:palette-ktx:1.1.0` + `ColorUtils` HSL/LAB tone calibration.
+ * Custom **Hue (`0°–360°`) + Intensity (`0%–100%`)** color engine inspired by Android 17 QPR2,
+ * powered by `androidx.palette:palette-ktx:1.1.0` + `ColorUtils` HSL tone calibration (rather than
+ * full CAM16/HCT).
  *
  * Mathematically guarantees WCAG AA (`>= 4.5:1`) contrast for derived light/dark accents against
  * Paper (`#F4F3EF`) and Obsidian (`#111214`) surfaces regardless of the chosen hue.

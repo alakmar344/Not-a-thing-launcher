@@ -2,7 +2,6 @@ package com.nothinglauncher.core.data
 
 import android.app.Application
 import android.content.Context
-import android.os.Build
 import android.os.Process
 import androidx.room.Dao
 import androidx.room.Database
@@ -221,11 +220,7 @@ abstract class NothingDatabase : RoomDatabase() {
 
         fun get(context: Context): NothingDatabase {
             val appCtx = context.applicationContext ?: context
-            val processName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                Application.getProcessName()
-            } else {
-                appCtx.packageName
-            }
+            val processName = Application.getProcessName()
             check(processName.isNullOrEmpty() || processName == appCtx.packageName) {
                 "NothingDatabase is main-process-only; UID=${Process.myUid()} must not open Room."
             }

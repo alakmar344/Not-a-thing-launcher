@@ -85,13 +85,35 @@ object CollectorStore {
         return out
     }
 
+    private fun computeInSampleSize(width: Int, height: Int, targetPx: Int): Int {
+        var sample = 1
+        var maxDim = maxOf(width, height)
+        while (maxDim / 2 >= targetPx) {
+            sample *= 2
+            maxDim /= 2
+        }
+        return sample.coerceAtLeast(1)
+    }
+
     /** Imports an image selected via `PickVisualMedia` into canonical local storage + Room. */
     suspend fun importFromUri(context: Context, uri: Uri, label: String = "Collectible"): CollectorItemEntity? =
         withContext(Dispatchers.IO) {
             val db = runCatching { NothingDatabase.get(context) }.getOrNull() ?: return@withContext null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, bounds)
+                }
+            }
+            val decodeOpts = BitmapFactory.Options().apply {
+                if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                    inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, MAX_DIMENSION_PX)
+                }
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
             val rawBmp = try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
+                    BitmapFactory.decodeStream(stream, null, decodeOpts)
                 }
             } catch (_: Throwable) {
                 null
