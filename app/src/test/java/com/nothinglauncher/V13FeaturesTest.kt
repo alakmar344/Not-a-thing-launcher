@@ -236,12 +236,15 @@ class V13FeaturesTest {
         assertEquals(BatteryCalendarWidget::class.java.name, arr[1])
         assertEquals(WeatherWidget::class.java.name, arr[2])
         assertEquals(MediaWidget::class.java.name, arr[3])
-        assertEquals(17, arr.size)
+        assertEquals(20, arr.size)
         assertEquals(KineticMatrixWidget::class.java.name, arr[12])
         assertEquals(BentoStackWidget::class.java.name, arr[13])
         assertEquals(YearDotsWidget::class.java.name, arr[14])
         assertEquals(CompanionWidget::class.java.name, arr[15])
-        assertEquals(IntentionWidget::class.java.name, arr.last())
+        assertEquals(IntentionWidget::class.java.name, arr[16])
+        assertEquals(com.nothinglauncher.widgets.AwayTimeWidget::class.java.name, arr[17])
+        assertEquals(com.nothinglauncher.widgets.CollectorWidget::class.java.name, arr[18])
+        assertEquals(com.nothinglauncher.widgets.QuickTile1x1Widget::class.java.name, arr[19])
 
         val widgets = listOf(
             ClockWidget(context),

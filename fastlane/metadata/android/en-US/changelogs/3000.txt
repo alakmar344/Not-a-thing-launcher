@@ -1,0 +1,9 @@
+V0 Reboot (versionCode 3000):
+- Modular 6-module architecture on unmodified AOSP Launcher3 (android-16.0.0_r4)
+- Replaced hand-rolled JSON/prefs/HTTP/auth/QR/math code with FOSS libraries (kotlinx.serialization, DataStore + synchronous BootPrefs, Room, OkHttp 4.12, WorkManager, BiometricX, ZXing Core, exp4j, Palette, Shizuku 13.1.5)
+- Geist Sans & Mono default typography, Lucent Paper & Obsidian translucent surfaces + Frost slider, honest Window.setBackgroundBlurRadius() on overlay sheets with satin fallback
+- Android 17 QPR2 HCT Hue & Intensity sliders (WCAG AA across 360 deg), wallpaper-tinted v3 icons
+- 3 new append-only widgets (20 total): Away Time (#17), Collector Shelf (#18), Quick Tile 1x1 (#19)
+- Offline Now Brief deck, BatchEditController, One UI 9.5 Folder Architect (6 layouts)
+- Instant Settings search, Pixel Lab (Advanced), Mode 1 Instant Declutter (no root), Mode 2 Shizuku Deep Debloater with immutable OEM bootloop denylist & offline batch lock
+- 274 passing tests, verifyReleaseReflection 24/24 (0 problems)

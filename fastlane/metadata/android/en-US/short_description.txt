@@ -1,1 +1,1 @@
-Calm, zero-telemetry Android home screen on AOSP Launcher3. 4.86 MB, 17 widgets
+V0: Geist + Lucent, 20 widgets, Pixel Lab & safe Debloater. ~5.92 MB, 0 ads
