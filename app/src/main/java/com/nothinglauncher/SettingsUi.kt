@@ -144,8 +144,8 @@ object SettingsUi {
                 ).apply {
                     minimumVisibleChange = 0.01f
                     spring = androidx.dynamicanimation.animation.SpringForce(target).apply {
-                        stiffness = 460f
-                        dampingRatio = 0.82f
+                        stiffness = com.nothinglauncher.core.design.SpringMotion.SHEET_STIFFNESS
+                        dampingRatio = com.nothinglauncher.core.design.SpringMotion.SHEET_DAMPING
                     }
                     springAnim = this
                 }
@@ -287,14 +287,31 @@ object SettingsUi {
      */
     fun playEntrance(list: ViewGroup) {
         val d = list.resources.displayMetrics.density
+        if (!com.nothinglauncher.perf.VisualTier.motionAllowed(list.context)) {
+            for (i in 0 until list.childCount) {
+                val v = list.getChildAt(i)
+                v.alpha = 1f
+                v.translationY = 0f
+            }
+            return
+        }
         for (i in 0 until list.childCount) {
             val v = list.getChildAt(i)
-            v.alpha = 0f
-            v.translationY = 18 * d
-            v.animate().alpha(1f).translationY(0f)
-                .setStartDelay(40L + i * 32L).setDuration(340L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator(2f))
-                .start()
+            val delay = 28L + i * 26L
+            if (i == 0) {
+                com.nothinglauncher.core.design.SpringMotion.slideInY(v, 16f * d)
+            } else {
+                v.alpha = 0f
+                v.translationY = 16f * d
+                v.postDelayed({
+                    if (v.isAttachedToWindow) {
+                        com.nothinglauncher.core.design.SpringMotion.slideInY(v, 16f * d)
+                    } else {
+                        v.alpha = 1f
+                        v.translationY = 0f
+                    }
+                }, delay)
+            }
         }
     }
 

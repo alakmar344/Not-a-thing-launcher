@@ -101,12 +101,15 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private var dotWaveIndex: DotWaveIndexView? = null
     private var trailingActionBtn: ImageView? = null
     private var bottomSearchScrim: View? = null
+    private var searchHintsStrip: View? = null
     private var lastBottomScrimNight: Boolean? = null
     private var lastBottomScrimBg: NothingPrefs.Background? = null
     private var stateSub: LauncherStateStore.Subscription? = null
     private var lastNavBottomInset = 0
     private var lastImeLiftPx = 0
     private var queryHasText = false
+    private var searchBoxFocused = false
+    private var searchHintsDismissed = false
     private val hookedRvs = java.util.Collections.newSetFromMap(java.util.WeakHashMap<RecyclerView, Boolean>())
 
     private val listSyncObserver = object : RecyclerView.AdapterDataObserver() {
@@ -317,11 +320,20 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     }
 
     private fun wireSearchQueryCallback() {
-        (mSearchContainer as? DrawerSearchBox)?.onQueryChanged = { raw ->
+        val box = mSearchContainer as? DrawerSearchBox ?: return
+        box.onQueryChanged = { raw ->
             val hasText = raw.isNotEmpty()
             if (hasText != queryHasText) {
                 queryHasText = hasText
                 updateTrailingActionIcon()
+                updateSearchHintsVisibility()
+            }
+        }
+        box.onFocusStateChanged = { focused ->
+            if (focused != searchBoxFocused) {
+                searchBoxFocused = focused
+                if (!focused) searchHintsDismissed = false
+                updateSearchHintsVisibility()
             }
         }
     }
@@ -361,6 +373,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
     private fun ensureBottomSearchActionAttached() {
         val searchBox = mSearchContainer ?: return
         ensureBottomSearchScrim(searchBox)
+        ensureSearchHintsStrip(searchBox)
         if (trailingActionBtn != null && trailingActionBtn?.parent === this) {
             trailingActionBtn?.bringToFront()
             return
@@ -622,12 +635,126 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 val color = if (prefs.background == NothingPrefs.Background.BLACK) {
                     android.graphics.Color.BLACK
                 } else {
-                    ContextCompat.getColor(context, R.color.nothing_bg)
+                    val base = ContextCompat.getColor(context, R.color.nothing_bg)
+                    val isNight = com.nothinglauncher.LucentSurfaces.isNight(context)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(base, if (isNight) 0xD8 else 0xDC)
                 }
                 srv.setBackgroundColor(color)
             } else {
                 srv.background = null
             }
+        }
+        updateSearchHintsVisibility()
+    }
+
+    private fun ensureSearchHintsStrip(searchBox: View) {
+        if (searchHintsStrip?.parent === this) {
+            searchHintsStrip?.bringToFront()
+            return
+        }
+        val d = resources.displayMetrics.density
+        val row = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPaddingRelative((16 * d).toInt(), (4 * d).toInt(), (12 * d).toInt(), (4 * d).toInt())
+        }
+        val scroller = android.widget.HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val chipsRow = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val hints = arrayOf("2+2", "timer 10", "note", "10km in mi", "#ff525c")
+        val typeface = try {
+            com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
+        } catch (_: Exception) {
+            null
+        }
+        val isNight = com.nothinglauncher.LucentSurfaces.isNight(context)
+        val radiusPx = 16f * d
+        hints.forEachIndexed { idx, sample ->
+            val chip = android.widget.TextView(context).apply {
+                text = sample
+                this.typeface = typeface
+                textSize = 12f
+                isSingleLine = true
+                includeFontPadding = false
+                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                setPaddingRelative((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
+                background = com.nothinglauncher.LucentSurfaces.forPill(context, darkMode = isNight, radiusPx = radiusPx)
+                isClickable = true
+                isFocusable = true
+                Tactile.press(this, 0.94f)
+                setOnClickListener { v ->
+                    Tactile.tick(v)
+                    (searchBox as? android.widget.EditText)?.let { et ->
+                        et.setText(sample)
+                        et.setSelection(sample.length)
+                    }
+                }
+            }
+            val clp = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                if (idx < hints.lastIndex) marginEnd = (6 * d).toInt()
+            }
+            chipsRow.addView(chip, clp)
+        }
+        scroller.addView(
+            chipsRow,
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+        row.addView(
+            scroller,
+            android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        val dismiss = ImageView(context).apply {
+            setImageResource(R.drawable.ic_close)
+            setColorFilter(ContextCompat.getColor(context, R.color.text_tertiary))
+            contentDescription = context.getString(R.string.nt_drawer_clear_search_cd)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { v ->
+                Tactile.tick(v)
+                searchHintsDismissed = true
+                updateSearchHintsVisibility()
+            }
+        }
+        val dlp = android.widget.LinearLayout.LayoutParams((32 * d).toInt(), (32 * d).toInt()).apply {
+            marginStart = (4 * d).toInt()
+        }
+        row.addView(dismiss, dlp)
+        val lp = RelativeLayout.LayoutParams(
+            RelativeLayout.LayoutParams.MATCH_PARENT,
+            RelativeLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            addRule(RelativeLayout.ABOVE, R.id.search_container_all_apps)
+            bottomMargin = (4 * d).toInt()
+        }
+        row.visibility = View.GONE
+        addView(row, lp)
+        searchHintsStrip = row
+    }
+
+    private fun updateSearchHintsVisibility() {
+        val strip = searchHintsStrip ?: return
+        val show = searchBoxFocused && !queryHasText && !isSearching && !searchHintsDismissed
+        if (show) {
+            if (strip.visibility != View.VISIBLE) {
+                strip.visibility = View.VISIBLE
+                com.nothinglauncher.core.design.SpringMotion.slideInY(strip, 8f * resources.displayMetrics.density)
+            }
+            strip.bringToFront()
+        } else {
+            strip.visibility = View.GONE
         }
     }
 

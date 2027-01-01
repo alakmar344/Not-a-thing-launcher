@@ -539,7 +539,7 @@ class NothingSettingsActivity : AppCompatActivity() {
     private fun buildToolsPrivacyGroup(col: LinearLayout) {
         SettingsUi.section(col, "Tools & Privacy", accentColor())
         SettingsUi.card(col).also { card ->
-            SettingsUi.actionRow(card, getString(R.string.nt_setting_open_vault), "Biometric-protected hidden apps") {
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_open_vault), null) {
                 HiddenVaultSheet.openWithAuth(this) { refreshAll() }
             }
             SettingsUi.actionRow(card, getString(R.string.nt_setting_instant_declutter), getString(R.string.nt_setting_instant_declutter_sub)) {

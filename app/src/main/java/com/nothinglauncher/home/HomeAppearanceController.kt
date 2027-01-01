@@ -1,6 +1,5 @@
 package com.nothinglauncher.home
 
-import android.animation.ValueAnimator
 import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.Shader
@@ -9,8 +8,8 @@ import android.graphics.drawable.InsetDrawable
 import android.os.Build
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.animation.DecelerateInterpolator
 import androidx.core.view.WindowCompat
+import androidx.dynamicanimation.animation.SpringAnimation
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.util.SystemUiController
@@ -18,6 +17,7 @@ import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotGridDrawable
 import com.nothinglauncher.LucentSurfaces
 import com.nothinglauncher.core.design.LucentSurfaceDrawable
+import com.nothinglauncher.core.design.SpringMotion
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.mindful.FocusModes
 import com.nothinglauncher.perf.HomeSurfaceVisibility
@@ -55,8 +55,8 @@ internal class HomeAppearanceController(
     private var folderOpenFromHotseat = false
     private var lastWorkspaceBlurPx = -1f
     private var lastHotseatBlurPx = -1f
-    private var overlayBlurAnimator: ValueAnimator? = null
-    private var customizeBlurAnimator: ValueAnimator? = null
+    private var overlayBlurAnimator: SpringAnimation? = null
+    private var customizeBlurAnimator: SpringAnimation? = null
 
     var dockGlassBg: InsetDrawable? = null
         private set
@@ -204,40 +204,34 @@ internal class HomeAppearanceController(
     fun setCustomizeSheetOpen(open: Boolean) {
         customizeBlurAnimator?.cancel()
         val target = if (open) 1f else 0f
-        if (!VisualTier.motionAllowed(host)) {
-            customizeProgress = target
-            updateOpticalDepth()
-            return
-        }
-        customizeBlurAnimator = ValueAnimator.ofFloat(customizeProgress, target).apply {
-            duration = if (open) 240L else 190L
-            interpolator = DecelerateInterpolator(2.2f)
-            addUpdateListener {
-                customizeProgress = it.animatedValue as Float
+        customizeBlurAnimator = SpringMotion.springFloat(
+            context = host,
+            start = customizeProgress,
+            target = target,
+            stiffness = if (open) SpringMotion.SHEET_STIFFNESS else SpringMotion.CALM_STIFFNESS,
+            dampingRatio = if (open) SpringMotion.SHEET_DAMPING else SpringMotion.CALM_DAMPING,
+            onUpdate = { v ->
+                customizeProgress = v.coerceIn(0f, 1f)
                 updateOpticalDepth()
             }
-            start()
-        }
+        )
     }
 
     fun animateFolderBlur(open: Boolean, fromHotseat: Boolean) {
         if (open) folderOpenFromHotseat = fromHotseat
         overlayBlurAnimator?.cancel()
         val target = if (open) 1f else 0f
-        if (!VisualTier.motionAllowed(host)) {
-            folderProgress = target
-            updateOpticalDepth()
-            return
-        }
-        overlayBlurAnimator = ValueAnimator.ofFloat(folderProgress, target).apply {
-            duration = if (open) 220L else 180L
-            interpolator = DecelerateInterpolator(2.0f)
-            addUpdateListener {
-                folderProgress = it.animatedValue as Float
+        overlayBlurAnimator = SpringMotion.springFloat(
+            context = host,
+            start = folderProgress,
+            target = target,
+            stiffness = if (open) SpringMotion.SHEET_STIFFNESS else SpringMotion.CALM_STIFFNESS,
+            dampingRatio = if (open) SpringMotion.SHEET_DAMPING else SpringMotion.CALM_DAMPING,
+            onUpdate = { v ->
+                folderProgress = v.coerceIn(0f, 1f)
                 updateOpticalDepth()
             }
-            start()
-        }
+        )
     }
 
     /** Blurs sibling workspace/hotseat nodes *underneath* open overlays (never the overlay itself). */

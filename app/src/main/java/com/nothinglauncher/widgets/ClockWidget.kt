@@ -314,22 +314,45 @@ class ClockWidget(context: Context) : NothingWidget(context) {
             }
         })
 
-        dateView.setOnClickListener { Intents.openCalendar(it.context, it) }
-        clockView.setOnClickListener { Intents.openAlarms(it.context, it) }
-        dotClock.setOnClickListener { Intents.openAlarms(it.context, it) }
-        batteryView.setOnClickListener { Intents.openBatterySettings(it.context, it) }
+        Tactile.press(dateView, 0.96f)
+        dateView.setOnClickListener {
+            Tactile.tick(it)
+            Intents.openCalendar(it.context, it)
+        }
+        Tactile.press(clockView, 0.97f)
+        clockView.setOnClickListener {
+            Tactile.tick(it)
+            Intents.openAlarms(it.context, it)
+        }
+        Tactile.press(dotClock, 0.97f)
+        dotClock.setOnClickListener {
+            Tactile.tick(it)
+            Intents.openAlarms(it.context, it)
+        }
+        Tactile.press(batteryView, 0.96f)
+        batteryView.setOnClickListener {
+            Tactile.tick(it)
+            Intents.openBatterySettings(it.context, it)
+        }
+        Tactile.press(weatherView, 0.96f)
         weatherView.setOnClickListener {
             Tactile.tick(it)
             WeatherRepository.refresh(it.context, prefs) { }
         }
+        Tactile.press(activeCue, 0.96f)
         activeCue.setOnClickListener {
+            Tactile.tick(it)
             if (FocusTimerRepository.snapshot(ctx).running) {
                 com.nothinglauncher.DeskHudActivity.launch(it.context)
             } else {
                 Intents.openAlarms(it.context, it)
             }
         }
-        root.setOnClickListener { Intents.openAlarms(it.context, it) }
+        Tactile.press(root, 0.985f)
+        root.setOnClickListener {
+            Tactile.tick(it)
+            Intents.openAlarms(it.context, it)
+        }
 
         bindClockAndMeta()
         return root

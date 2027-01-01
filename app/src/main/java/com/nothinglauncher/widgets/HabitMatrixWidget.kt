@@ -79,11 +79,8 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
         }
 
         fun pulseGrid(added: Boolean) {
-            if (added && com.nothinglauncher.perf.VisualTier.motionAllowed(ctx)) {
-                grid.animate().cancel()
-                grid.scaleX = 0.96f
-                grid.scaleY = 0.96f
-                grid.animate().scaleX(1f).scaleY(1f).setDuration(220L).start()
+            if (added) {
+                com.nothinglauncher.core.design.SpringMotion.pulseScale(grid, 0.96f)
             }
         }
 

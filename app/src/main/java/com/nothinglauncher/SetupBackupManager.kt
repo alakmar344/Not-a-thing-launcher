@@ -98,7 +98,7 @@ object SetupBackupManager {
                     hideHomeLabels = false
                     showSearchPill = true
                     drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
-                    tactileSound = true
+                    tactileSound = false
                     nightDimDots = false
                     focusMode = false
                     iconShape = NothingPrefs.IconShape.SQUIRCLE
@@ -126,7 +126,7 @@ object SetupBackupManager {
                     hideHomeLabels = false
                     showSearchPill = true
                     drawerLayoutMode = NothingPrefs.DrawerLayoutMode.LIST
-                    tactileSound = true
+                    tactileSound = false
                     nightDimDots = false
                     focusMode = false
                     iconShape = NothingPrefs.IconShape.SQUIRCLE
@@ -140,7 +140,7 @@ object SetupBackupManager {
                     hideHomeLabels = false
                     showSearchPill = true
                     drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
-                    tactileSound = true
+                    tactileSound = false
                     nightDimDots = false
                     focusMode = false
                     iconShape = NothingPrefs.IconShape.SQUIRCLE

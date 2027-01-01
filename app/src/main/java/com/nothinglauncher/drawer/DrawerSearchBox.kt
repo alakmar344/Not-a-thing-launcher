@@ -26,6 +26,7 @@ class DrawerSearchBox @JvmOverloads constructor(
 ) : AppsSearchContainerLayout(context, attrs, defStyleAttr) {
 
     var onQueryChanged: ((String) -> Unit)? = null
+    var onFocusStateChanged: ((Boolean) -> Unit)? = null
 
     private var watcherAttached = false
     private var lastDark: Boolean? = null
@@ -116,6 +117,7 @@ class DrawerSearchBox @JvmOverloads constructor(
     override fun onFocusChanged(focused: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(focused, direction, previouslyFocusedRect)
         updateCapsuleSurface(focused)
+        onFocusStateChanged?.invoke(focused)
     }
 
     fun updateCapsuleSurface(focused: Boolean = hasFocus()) {

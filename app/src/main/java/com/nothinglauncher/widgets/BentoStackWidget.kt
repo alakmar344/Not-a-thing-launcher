@@ -11,7 +11,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.animation.DecelerateInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.nothinglauncher.AccentTheme
@@ -257,12 +256,20 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                 stage.animate().cancel()
                 stage.alpha = 0f
                 stage.translationY = offset
-                stage.animate()
-                    .alpha(1f)
-                    .translationY(0f)
-                    .setDuration(180L)
-                    .setInterpolator(DecelerateInterpolator())
-                    .start()
+                com.nothinglauncher.core.design.SpringMotion.springTo(
+                    stage,
+                    androidx.dynamicanimation.animation.DynamicAnimation.ALPHA,
+                    1f,
+                    com.nothinglauncher.core.design.SpringMotion.CALM_STIFFNESS,
+                    com.nothinglauncher.core.design.SpringMotion.CALM_DAMPING
+                )
+                com.nothinglauncher.core.design.SpringMotion.springTo(
+                    stage,
+                    androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_Y,
+                    0f,
+                    com.nothinglauncher.core.design.SpringMotion.SHEET_STIFFNESS,
+                    com.nothinglauncher.core.design.SpringMotion.SHEET_DAMPING
+                )
             } else {
                 stage.animate().cancel()
                 stage.alpha = 1f

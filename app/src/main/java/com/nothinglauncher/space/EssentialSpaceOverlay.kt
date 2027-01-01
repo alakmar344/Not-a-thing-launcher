@@ -1,9 +1,6 @@
 package com.nothinglauncher.space
 
 import android.Manifest
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
@@ -21,7 +18,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -30,6 +26,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.dynamicanimation.animation.SpringAnimation
 import com.android.launcher3.Insettable
 import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.Launcher
@@ -56,6 +53,7 @@ import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.VoiceMemoRepository
 import com.nothinglauncher.WeatherRepository
+import com.nothinglauncher.core.design.SpringMotion
 import com.nothinglauncher.perf.VisualTier
 import com.nothinglauncher.widgets.HabitMatrixWidget
 import com.nothinglauncher.widgets.HabitPegboardView
@@ -81,7 +79,7 @@ class EssentialSpaceOverlay(
     private var rootView: View? = null
     private var progress: Float = 0f
     private var flingVelocity: Float = 0f
-    private var settleAnimator: ValueAnimator? = null
+    private var settleAnimator: SpringAnimation? = null
     private var attached = false
     private val isRtl get() = Utilities.isRtl(launcher.resources)
 
@@ -258,23 +256,17 @@ class EssentialSpaceOverlay(
             applyProgress(target)
             return
         }
-        settleAnimator = ValueAnimator.ofFloat(start, target).apply {
-            duration = durationMs
-            interpolator = DecelerateInterpolator(2.1f)
-            addUpdateListener { applyProgress(it.animatedValue as Float) }
-            addListener(object : AnimatorListenerAdapter() {
-                private var cancelled = false
-
-                override fun onAnimationCancel(animation: Animator) {
-                    cancelled = true
-                }
-
-                override fun onAnimationEnd(animation: Animator) {
-                    if (!cancelled) applyProgress(target)
-                }
-            })
-            start()
-        }
+        val stiffness = if (durationMs <= 200L) SpringMotion.SHEET_STIFFNESS else SpringMotion.CALM_STIFFNESS
+        val damping = if (durationMs <= 200L) SpringMotion.SHEET_DAMPING else SpringMotion.CALM_DAMPING
+        settleAnimator = SpringMotion.springFloat(
+            context = launcher,
+            start = start,
+            target = target,
+            stiffness = stiffness,
+            dampingRatio = damping,
+            onUpdate = { v -> applyProgress(v.coerceIn(0f, 1f)) },
+            onEnd = { cancelled -> if (!cancelled) applyProgress(target) }
+        )
     }
 
     private fun ensureViewMounted(): View {

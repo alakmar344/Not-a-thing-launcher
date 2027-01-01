@@ -10,7 +10,6 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
-import androidx.core.content.res.ResourcesCompat
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.LucentSurfaces
 import com.nothinglauncher.core.design.LucentSurfaceDrawable
@@ -22,8 +21,8 @@ import kotlin.math.cos
 
 /**
  * v28.0 right-edge A–Z scrubber:
- * - At rest: renders only a whisper-faint vertical edge hairline (no idle badge or heavy track).
- * - While actively dragging: fans out into legible Plus Jakarta Sans letters with a cosine wave
+ * - At rest: renders a calm, subtly legible dot-rhythm cue along the edge.
+ * - While actively dragging: fans out into legible letters with a cosine wave
  *   and a G2-squircle magnified loupe.
  */
 class DotWaveIndexView @JvmOverloads constructor(
@@ -45,7 +44,7 @@ class DotWaveIndexView @JvmOverloads constructor(
         textSize = android.util.TypedValue.applyDimension(
             android.util.TypedValue.COMPLEX_UNIT_SP, 10f, context.resources.displayMetrics
         )
-        typeface = try { ResourcesCompat.getFont(context, R.font.geist_medium) } catch (_: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
     }
     private val hairlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         strokeCap = Paint.Cap.ROUND
@@ -153,15 +152,28 @@ class DotWaveIndexView @JvmOverloads constructor(
         val isNight = LucentSurfaces.isNight(context)
         val baseX = if (rtl) paddingLeft + 7f * density else width - paddingRight - 7f * density
 
-        // Rest state: only a whisper-faint vertical edge hairline — zero idle badge or tick clutter.
+        // Rest state: a calm, subtly legible dot-rhythm cue so A–Z scrubbing is discoverable without clutter.
         if (!touching) {
             val hairlineColor = ContextCompat.getColor(context, R.color.hairline_strong)
             hairlinePaint.color = hairlineColor
-            hairlinePaint.alpha = if (isNight) 58 else 64
-            val yTop = paddingTop + step * 1.2f
-            val yBot = height - paddingBottom - step * 1.2f
+            hairlinePaint.alpha = if (isNight) 52 else 58
+            val yTop = paddingTop + step * 1.1f
+            val yBot = height - paddingBottom - step * 1.1f
             if (yBot > yTop) {
                 canvas.drawLine(baseX, yTop, baseX, yBot, hairlinePaint)
+            }
+            val cueColor = ContextCompat.getColor(context, R.color.text_tertiary)
+            dotPaint.color = cueColor
+            for (i in 0 until count step 2) {
+                val cy = paddingTop + (i + 0.5f) * step
+                val isAnchor = (i % 6 == 0) || i == count - 1
+                dotPaint.alpha = if (isAnchor) {
+                    if (isNight) 150 else 135
+                } else {
+                    if (isNight) 84 else 72
+                }
+                val r = if (isAnchor) 1.55f * density else 1.0f * density
+                canvas.drawCircle(baseX, cy, r, dotPaint)
             }
             return
         }
