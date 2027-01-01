@@ -1,0 +1,6 @@
+v1.0 (versionCode 4000):
+- Unified Lucent Paper & Obsidian design system with Signal Red (#C41926 / #FF525C), Geist Sans/Mono routed everywhere, and single LucentSurfaceDrawable
+- Calm 1-screen onboarding, strict 5-group Settings (StandBy HUD, Mindful Pause, fonts, and opt-in click audio moved to Pixel Lab), and Lucent expanded folders
+- Smart app-first search promotion with translucent backdrop and empty-state hint chips, unified SpringMotion physics, and silent tactile defaults
+- 13 curated widgets (Essentials & Extras) with inline -1 Space Collector sheet, while preserving all 20 append-only legacy IDs (0-19)
+- Removed :feature:pip mascot module (silent CompanionWidget stub kept at index 15 for upgrade safety)

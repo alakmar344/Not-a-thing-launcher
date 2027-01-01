@@ -164,9 +164,16 @@ class V18AtelierAndIconsTest {
     @Test
     fun entryActivityRendersRealIconsAndWidgetsBindEditorialCleanly() {
         val entry = Robolectric.buildActivity(LauncherEntryActivity::class.java).setup().get()
-        val iconsRow = entry.findViewById<LinearLayout>(R.id.entryPreviewIcons)
-        assertEquals(4, iconsRow.childCount)
-        assertTrue((0 until 4).all { iconsRow.getChildAt(it) is ImageView })
+        val texts = mutableListOf<String>()
+        fun collect(v: View) {
+            if (v is android.widget.TextView) texts += v.text.toString()
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) collect(v.getChildAt(i))
+            }
+        }
+        collect(entry.findViewById(android.R.id.content))
+        assertTrue(texts.any { it.contains("10:09") })
+        assertTrue(texts.any { it.contains("SIGNAL RED", ignoreCase = true) })
 
         val host = AppWidgetHostView(context)
         val prefs = NothingPrefs.get(context)

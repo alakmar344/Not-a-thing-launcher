@@ -6,6 +6,34 @@ dates.
 
 ## [Unreleased]
 
+## [1.0] — Minimize & Amplify (2027-01-01)
+
+### Added
+- **Unified Design System (`:core:design`, `app/`):** Made **Signal Red** (`#C41926` light, `5.38:1` on Paper / `#FF525C` dark, `6.31:1` on Obsidian) the default accent, unified `LiquidGlassDrawable` into `LucentSurfaceDrawable` + `LucentSurfaces` (`canBlurSibling` vs `canBlurOverlay`), ensured preset swatches clear custom HCT hue (`accentHueDeg = -1f`), routed all Kotlin UI and `SetupPosterRenderer` fonts through `FontHelper` (Geist Sans/Mono default; alternate fonts in Pixel Lab), and added `TactileEngine.hapticDetent`.
+- **Smart App-First Search & Quiet Drawer (`NothingSearchAlgorithm.kt`, `NothingAllAppsContainerView.kt`, `DotWaveIndexView.kt`):** Added `ScoredApp` ranking (`STRONG_APP_SCORE_THRESHOLD = 75` keeps strong apps above commands; exact `ANSWER`/`ACTION` commands promote above fuzzy apps `< 75`), capped `+1..+8` recency tie-breaker, translucent Lucent search backdrop (except AMOLED Black), dismissible empty-state hint chips (`2+2`, `timer 10`, `note`, `10km in mi`, `#ff525c`), subtle resting dot-rhythm cue on `DotWaveIndexView`, and `LucentSurfaceDrawable` + `FolderArchitect` styling on closed & expanded folders.
+- **Unified `SpringMotion` Physics (`SpringMotion.kt`):** Added `SpringMotion.springFloat` with off-looper and `isMotionAllowed` guards; migrated `NothingSwitch`, `SettingsUi`, `HomeAppearanceController`, `EssentialSpaceOverlay`, `DotGridDrawable`, `BentoStackWidget`, and `HabitMatrixWidget` onto `SpringMotion`.
+- **Curated 13 Widgets & Inline `-1 Space` Collector (`widget_sections.xml`, `CollectorSheet.kt`, `CollectorStore.kt`):** Grouped 13 flagship widgets natively in the picker into **Essentials** (9) and **Extras** (4); added `CollectorDao.rename`/`updateOrder` and inline `CollectorSheet` (capture via `ACTION_PICK_IMAGES` with `ACTION_OPEN_DOCUMENT` fallback, optional rename, move up/down reorder, delete) inside `-1 Space`; added per-widget-ID `SmartFolderWidget` titles/apps, 2,000-character `EssentialNoteWidget`, `ClockWidget` inline face picker & `SpringMotion` transitions, and persisted toggle modes for `WeatherWidget`, `VitalsWidget`, and `YearDotsWidget`.
+- **v1.0 Verification Suites:** Added `V1DesignSystemTest.kt`, `V1SearchAndMotionTest.kt`, and `V1WidgetsAndCollectorTest.kt`.
+
+### Changed
+- **Calm 1-Screen Onboarding & 5-Group Settings (`LauncherEntryActivity.kt`, `NothingSettingsActivity.kt`, `PixelLabActivity.kt`):** Simplified first-run to one calm screen (`Obsidian` / `Paper` / `Adaptive` + `Set as Default Home` + `Enter Home`). Trimmed main Settings to 5 strict groups (`Appearance`, `Home & Layout`, `Gestures & Drawer`, `Tools & Privacy`, `System` + `Permissions & Capabilities` dialog + `Advanced → Pixel Lab`), tucking StandBy HUD, Mindful Pause, alternate fonts, HCT Hue, and opt-in tactile audio strictly into Pixel Lab. Cleared Hidden Vault subtitle (`null`).
+- **Silent Tactile Defaults (`SetupBackupManager.kt`, `TactileEngine.kt`):** Synthesized click audio is now **OFF** by default and across all 4 built-in presets.
+- **Version, Goldens, Website & Metadata (`app/build.gradle`, `docs/`, `README.md`, `fdroid/`, `obtainium/`, `fastlane/`):** Bumped `versionName` to `"1.0"` and `versionCode` to `4000`; regenerated 33 Paparazzi goldens, 15 `docs/site-assets/*.png` renders, and `docs/site-assets/og-preview.png`; updated website (`data-accent="red"` default, removed Pip preview/FAQ, updated tabs/widgets/tokens), README, docs, Obtainium, F-Droid (`CurrentVersion: '1.0'`), and Fastlane metadata (`changelogs/4000.txt`).
+
+### Removed
+- **Pip Mascot Module (`:feature:pip`):** Hard-cut `:feature:pip`, Pip overlays/layouts/chirp audio/tests, `<MascotView>` embeds, `showDrawerRecents`, and 11 unused `LauncherDataStore.Keys`. Kept a minimal silent `CompanionWidget` stub at `R.array.custom_widget_providers` index `15` so persisted widget IDs `16–19` never shift on upgrade. `SetupCodec` ignores retired Pip fields cleanly on decode.
+- **Hidden Legacy Picker Entries (`NothingWidget.kt`):** Set `WIDGET_FEATURE_HIDE_FROM_PICKER` on 7 legacy widgets (`CompassStep`, `DeskBriefing`, `CompanionWidget` stub, `Intention`, `AwayTime`, `Collector` redirecting to inline sheet, `QuickTile1x1`) while keeping `nt_config.xml` strictly 20 entries append-only.
+
+### Fixed
+- **Release Baseline Profile Rule (`app/src/main/baseline-prof.txt`):** Restored missing `HSPL` flags on `FocusSoundEngine;->fillBuffer(...)` caught by `:app:expandReleaseL8ArtProfileWildcards`.
+
+### Verification
+- `recordPaparazziDebug` & `testDebugUnitTest`: **266/266 tests passed across 40 suites** (0 failures, 0 errors, 0 skipped).
+- `assembleDebug`, `assembleRelease` & `lintVitalRelease`: **PASSED**; **`verifyReleaseReflection`: 24 reflective targets checked, 0 problem(s)**.
+- Local unsigned `app-release-unsigned.apk`: `6,394,534` bytes (`6.10 MiB` / `6.39 MB`; `classes.dex`: `4,405,076` bytes, **−108,692 B** vs `v0.1`; `classes2.dex`: `1,364` bytes; `resources.arsc`: `676,944` bytes, **−20,356 B** vs `v0.1`); `DEPENDENCY_INFO_BLOCK` absent.
+- `third_party/aosp/**`: **0 lines modified**; `docs/archive/**`: **0 lines modified**; `nt_config.xml`: **20 entries unchanged**.
+- Note: `/dev/kvm` is unavailable here, so runtime UI verification used Robolectric `4.18.1` and visually inspected Paparazzi goldens; live Shizuku `--user 0` execution and signed APK output are verified in CI / on-device.
+
 ## [0.1] — Search, Clean Drawer, Idle Battery & Hardened Docs (2026-12-31)
 
 ### Added

@@ -1,49 +1,52 @@
-# Features (v0.1)
+# Features (v1.0)
 
-## Progressive Disclosure ("Free Windows, Not Linux")
+## Progressive Disclosure
 
-1. **First Run (`LauncherEntryActivity`):** Calm 3-step strip (`1 · Look · 2 · Frost & Hue · 3 · Set Home`) with zero permission spam.
-2. **Everyday Settings (`NothingSettingsActivity`):** Instant **search/filter bar** at top + clean sections including **Clean & Debloat** (`Instant Declutter`, `Deep Debloat (Shizuku)`).
-3. **Pixel Lab (`PixelLabActivity`, under Advanced):** Look preset (`Classic` / `Lucent` / `Adaptive`), Frost/Readability slider (`0%–100%`), font picker (`Geist` / `Plus Jakarta` / `Space Grotesk`), HCT Hue (`0°–360°`) & Intensity (`0%–100%`) sliders with live AA contrast readout, wallpaper-tinted `v3-` icons, **One UI 9.5 Folder Architect** layout selector, optional Pip companion toggle, backup/QR Studio, and stock Launcher3 settings.
+1. **Calm 1-Screen First Run (`LauncherEntryActivity`):** Live mini hero preview, `Obsidian` / `Paper` / `Adaptive` look selector, `Set as Default Home`, and `Enter Home`. Preserves `nothing://setup` deep links.
+2. **Strict 5-Group Main Settings (`NothingSettingsActivity`):** Instant search/filter bar at top + tablet 2-column layout with zero duplication against Pixel Lab:
+   - **Appearance:** Surface, Look (`Classic` / `Lucent` / `Adaptive` + `Frost`), Backdrop, Accent (`Signal Red` default), Icon style, Icon shape, Icon pack, Wallpaper.
+   - **Home & Layout:** Grid size, Hide home labels, Show search pill, Lock home layout, Allow rotation.
+   - **Gestures & Drawer:** Drawer mode (`Grid` / `Clusters` / `List`), Swipe-down, Double-tap, Pinch.
+   - **Tools & Privacy:** Hidden Vault (no count/subtitle leak), Instant Declutter (Mode 1), Deep Debloat (Mode 2 Shizuku), Setup Share / QR Poster, Export & Import Backup.
+   - **System:** Default home, **Permissions & Capabilities** dialog (Notification Access, Accessibility Lock, Contacts, Usage Access, Weather City), Stock Launcher3 Settings, About (`v1.0`), plus **Advanced → Pixel Lab**.
+3. **Pixel Lab (`PixelLabActivity`, built on shared `SettingsUi`):** Typography (`Geist` / `Plus Jakarta` / `Space Grotesk`), Custom HCT Hue & Intensity sliders with live AA readout, Wallpaper-tinted icons, Widget surfaces sheet, Folder Architect (6 layouts), Standby & Focus (Desk HUD, Dream, keep-awake, seconds, Focus Mode, auto-sound, Mindful Pause, duration, apps picker, Daily Intention, Living Mode, World Clock, Habit Title), Render Tier / Ultra Eco / Night dim, and Tactile Sound (**off by default**) + preview.
 
-## App Drawer & Search
+## Spotlight Search, Drawer & Folders
 
-- **Clean, Jitter-Free Drawer (`NothingAllAppsContainerView`):** Opens directly to the full A–Z Grid (plus optional Smart Clusters and List modes via `⋮`) with no recently opened apps row. Unchanged hidden-package filters skip refreshes, list-sync observers apply strictly to Smart Clusters, and cluster rebuilds deduplicate by signature.
-- **Instant Fuzzy Search (`NothingSearchAlgorithm`, `CommandEngine`):** Single-`TextWatcher` pipeline running off `MODEL_EXECUTOR` against `appsStore.apps` snapshots with `info.debatty:java-string-similarity:2.0.0` (MIT: Damerau-Levenshtein + Jaro-Winkler), exact-length prefix transposition matching (e.g. `"isnt"` → `Instagram`), Unicode NFD diacritic folding, package-name segment fallback, offline math/units/color/timezone/timer commands, non-blocking Contacts lookup, Hidden Vault scrubbing, and a calm `INFO` empty state.
+- **App-First Smart Promotion (`NothingSearchAlgorithm`):** Strong app matches (`score >= 75`: exact, prefix, word-prefix, initials) stay at index `0` directly above the bottom Search capsule; exact `CommandEngine` `ANSWER`/`ACTION` rows promote above weak/fuzzy apps (`score < 75`).
+- **Recency Tie-Breaker:** Launching apps from Search, List, Smart Clusters, or Smart Folder updates `recentComponents` (capped at 8), applying a `+1..+8` tie-breaker boost without overriding stronger text matches.
+- **Spotlight Polish:** Translucent Lucent search backdrop, Lucent command cards (`cmdChevron` hidden on `INFO` rows, Enter on `INFO` falls back to `WEB` row when available), aligned `42dp` icons, and dismissible empty-state hint chips (`2+2`, `timer 10`, `note`, `10km in mi`, `#ff525c`).
+- **Clean A–Z Drawer & Folders:** `DotWaveIndexView` shows a subtle vertical dot-rhythm cue at rest for effortless A–Z discovery. Both closed (`NothingFolderIcon`) and expanded `Folder` popups apply `LucentSurfaceDrawable`, custom spacing tokens (`nt_dimens.xml`), `FontHelper`, and `FolderArchitect.backdropStyleFor()`.
 
-## All 20 Native Custom Widgets (`R.array.custom_widget_providers`, Append-Only)
+## 13 Flagship Widgets (+ 7 Silent Legacy Entries)
 
-Indices `0–16` are permanently preserved for seamless `v29.1 → v0.1` upgrades; `17–19` are appended in `v0`/`v0.1`:
+`R.array.custom_widget_providers` stays strictly **append-only** (indices `0–19`). The 7 legacy entries (`9, 11, 15, 16, 17, 18, 19`) set `WIDGET_FEATURE_HIDE_FROM_PICKER` so existing homes upgrade seamlessly while the picker displays a curated set grouped via `app/src/main/res/xml/widget_sections.xml`:
 
-| Index | Class | Highlights |
+### Essentials (9)
+| Index | Class | v1.0 Highlights |
 | :---: | :--- | :--- |
-| `0` | `ClockWidget` | Frameless editorial Hero (`autoSize`, date, ISO week, tabular time, battery/weather) or boxed dot-matrix faces (`blinkColon = false` default) |
-| `1` | `BatteryCalendarWidget` | Dot-ring battery gauge & calendar day |
-| `2` | `WeatherWidget` | OkHttp + `kotlinx.serialization` Open-Meteo curve, opt-in `3h` `WorkManager` refresh (only while visible listeners attach; skips screen-off & Power Saver), offline cache |
-| `3` | `MediaWidget` | Halftone album art & media transport |
+| `0` | `ClockWidget` | Frameless Geist Hero default, smooth `SpringMotion` hero ↔ boxed switch, discoverable `meridiem` face-picker sheet (5 faces + Frameless toggle), hero `Tactile` taps |
+| `2` | `WeatherWidget` | Open-Meteo curve, opt-in `3h` refresh, **persisted detail mode** |
+| `3` | `MediaWidget` | Halftone album art, transport controls, route pill |
 | `4` | `QuickTogglesWidget` | Multi-tile system toggles |
-| `5` | `FocusTimerWidget` | Dot-ring countdown & focus sessions |
-| `6` | `EssentialNoteWidget` | Local note / checklist pin |
-| `7` | `HabitMatrixWidget` | 28-day dot-matrix streak tracker |
-| `8` | `VitalsWidget` | Storage, memory & battery telemetry |
-| `9` | `CompassStepWidget` | Heading dial & step counter |
-| `10` | `SmartFolderWidget` | Multi-app smart card routed through Mindful Pause |
-| `11` | `DeskBriefingWidget` | StandBy briefing header |
-| `12` | `KineticMatrixWidget` | Interactive dot-matrix art & Snake (accelerometer unregisters whenever settled) |
-| `13` | `BentoStackWidget` | Swipeable stacked card widget |
-| `14` | `YearDotsWidget` | 365-day year progress matrix |
-| `15` | `CompanionWidget` | Optional Pip pocket companion (`:feature:pip`) |
-| `16` | `IntentionWidget` | Daily Intention, Living Mode & impulse-saved pill |
-| **`17`** | **`AwayTimeWidget`** | Nothing OS 5 **Away Time** screen-free streak, longest break & 7-day dots (`UsageEvents`, DST/midnight-safe, 5m cache) |
-| **`18`** | **`CollectorWidget`** | Nothing OS 5 **Collector** offline sticker shelf (`PickVisualMedia`, canonical `filesDir/collector/` storage, Room, 60s bitmap cache) |
-| **`19`** | **`QuickTile1x1Widget`** | Wallpaper-tinted 1×1 tile (Wi-Fi, Bluetooth, DND, Awake, Lock, Clean, Settings; long-press cycles) |
+| `5` | `FocusTimerWidget` | Dot-ring countdown & stopwatch (no competing ring long-press) |
+| `6` | `EssentialNoteWidget` | **2000-char limit** (aligned with `CommandEngine`), cached memo reads |
+| `7` | `HabitMatrixWidget` | 28-day pegboard, `SpringMotion.pulseScale` log bounce (no competing root long-press) |
+| `10` | `SmartFolderWidget` | **Per-widget-ID** independent title & apps, Mindful Pause routing |
+| `13` | `BentoStackWidget` | `SpringMotion` stack flips + `canScrollVertically = true` fixing Home swipe conflicts |
 
-## Core Capabilities
+### Extras (4)
+| Index | Class | v1.0 Highlights |
+| :---: | :--- | :--- |
+| `1` | `BatteryCalendarWidget` | Dot-ring battery gauge & calendar day |
+| `8` | `VitalsWidget` | Storage, RAM, Battery & Screen Time (**persisted mode**) |
+| `12` | `KineticMatrixWidget` | Snake & motion-gated Gravity / Life |
+| `14` | `YearDotsWidget` | 365-day matrix (**persisted elapsed/remaining mode**) |
 
-- **Offline `Now Brief` (`NowBriefEngine`):** Calm 100% local daily deck (next event, weather/rain delta, priority digest, Focus Timer, Away Time streak, checklist progress).
-- **Home Screen Batch Editing (`BatchEditController`):** Multi-select atomic plans for move-to-page, group-into-folder, and remove.
-- **One UI 9.5 Folder Architect (`FolderArchitect` + `NothingFolderIcon`):** 6 layouts — `Grid`, `Max XL`, `Arc`, `Radial`, `Hero`, `Stack`.
-- **Safe, Reversible Debloater (`:feature:debloat`):**
-  - **Mode 1 Instant Declutter (`DeclutterActivity`):** Zero setup, zero root, zero Shizuku. Categorizes OEM/carrier clutter, duplicate utilities, unused 30+ day apps, and Android 15+ archived apps with Hide/Unhide, App Info, and **Calm Drawer Preset**.
-  - **Mode 2 Deep Debloat (`DebloatActivity`):** Optional Shizuku `--user 0`, immutable Apache-2.0 **AOSP + OEM bootloop denylist** (Xiaomi/HyperOS, Samsung One UI, Vivo/OriginOS/Funtouch, ColorOS/OxygenOS/Realme UI), opt-in runtime `uad_lists.json` fetch or SAF Canta JSON import (zero GPL/AGPL bundled), **hard offline system-app batch lock**, Room pre-action rollback ledger, Undo / Restore All, and `restore-bloat.txt` ADB script export.
-- **Upgraded Shortcuts (`NothingShortcuts`):** `Pause Point` (`TOGGLE_MINDFUL`), `Change Icon`, `Rename App`, `Hide in Vault`, and `Clean / Declutter` (`QUICK_DECLUTTER`).
+### Hidden Legacy Compatibility (7)
+`CompassStepWidget` (`9`), `DeskBriefingWidget` (`11`), minimal silent `CompanionWidget` stub (`15`), `IntentionWidget` (`16`), `AwayTimeWidget` (`17`), `CollectorWidget` (`18`, tap now opens inline `CollectorSheet`), `QuickTile1x1Widget` (`19`).
+
+## Inline `-1 Space` Collector & Core Subsystems
+
+- **Inline Collector (`CollectorSheet` + `CollectorStore`):** Embedded directly inside `-1 Space` (phone & tablet) with zero Pixel Lab redirect. Uses Android's Photo Picker (`ACTION_PICK_IMAGES`, API 31–32 `ACTION_OPEN_DOCUMENT` fallback), offline rounded-matte cropping, optional rename, move up/down reorder, and single-item delete backed by Room + canonically path-confined `filesDir/collector/`.
+- **Offline `Now Brief` (`NowBriefEngine`)**, **Hidden Vault** (biometric + PBKDF2 210k encrypted backups; `SetupCodec` ignores retired Pip/`showDrawerRecents` fields cleanly on restore), **Setup Sharing / QR Poster**, **Batch Edit**, and **Safe Debloater** (Mode 1 Instant Declutter + Mode 2 Shizuku `--user 0`).

@@ -574,26 +574,26 @@ abstract class ScreensTest(private val night: Boolean) {
             }
         }
         list.addView(searchPill)
-        SettingsUi.section(list, ctx.getString(R.string.section_home), accent)
+        SettingsUi.section(list, "Appearance", accent)
+        SettingsUi.card(list).also { card ->
+            SettingsUi.choiceRow(card, "Surface", null, listOf("System", "Paper", "Obsidian", "AMOLED"), 2) {}
+            SettingsUi.choiceRow(card, "Look", null, listOf("Classic", "Lucent", "Adaptive"), 1) {}
+            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_style), null, listOf(ctx.getString(R.string.nt_chip_ink), ctx.getString(R.string.nt_chip_pure), ctx.getString(R.string.nt_chip_matrix), ctx.getString(R.string.nt_chip_glass)), 1) {}
+        }
+        SettingsUi.section(list, "Home & Layout", accent)
         SettingsUi.card(list).also { card ->
             SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_grid), null, listOf("3 × 3", "4 × 4", "5 × 5"), 1) {}
-            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_clock_frameless), null, true) {}
-            SettingsUi.switchRow(card, ctx.getString(R.string.setting_seconds), null, false) {}
+            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_hide_labels), null, false) {}
         }
-        SettingsUi.section(list, ctx.getString(R.string.nt_section_clean_debloat), accent)
+        SettingsUi.section(list, "Tools & Privacy", accent)
         SettingsUi.card(list).also { card ->
+            SettingsUi.actionRow(card, ctx.getString(R.string.nt_setting_open_vault), null) {}
             SettingsUi.actionRow(card, ctx.getString(R.string.nt_setting_instant_declutter), ctx.getString(R.string.nt_setting_instant_declutter_sub)) {}
             SettingsUi.actionRow(card, ctx.getString(R.string.nt_setting_deep_debloat), ctx.getString(R.string.nt_setting_deep_debloat_sub)) {}
         }
-        SettingsUi.section(list, ctx.getString(R.string.nt_section_customize), accent)
+        SettingsUi.section(list, ctx.getString(R.string.nt_section_advanced), accent)
         SettingsUi.card(list).also { card ->
             SettingsUi.actionRow(card, ctx.getString(R.string.nt_pixel_lab_title), ctx.getString(R.string.nt_pixel_lab_sub)) {}
-            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_style), null, listOf(ctx.getString(R.string.nt_chip_ink), ctx.getString(R.string.nt_chip_pure), ctx.getString(R.string.nt_chip_matrix), ctx.getString(R.string.nt_chip_glass)), 1) {}
-            SettingsUi.choiceRow(card, ctx.getString(R.string.nt_setting_icon_shape), null, listOf(ctx.getString(R.string.nt_shape_squircle), ctx.getString(R.string.nt_shape_circle)), 0) {}
-        }
-        SettingsUi.section(list, ctx.getString(R.string.nt_section_mindful), accent)
-        SettingsUi.card(list).also { card ->
-            SettingsUi.switchRow(card, ctx.getString(R.string.nt_setting_mindful_pause), null, false) {}
         }
         paparazzi.snapshot(root)
     }
@@ -673,16 +673,16 @@ abstract class ScreensTest(private val night: Boolean) {
         }
         column.addView(kineticCard, LinearLayout.LayoutParams(MATCH, dp(106)).apply { topMargin = dp(8) })
 
-        val v0Row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val awayCard = com.nothinglauncher.widgets.AwayTimeWidget(ctx).createView(AppWidgetHostView(ctx))
-        val collectorCard = com.nothinglauncher.widgets.CollectorWidget(ctx).createView(AppWidgetHostView(ctx))
-        val quickTileCard = com.nothinglauncher.widgets.QuickTile1x1Widget(ctx).createView(AppWidgetHostView(ctx))
-        v0Row.addView(awayCard, LinearLayout.LayoutParams(0, dp(112), 1.6f))
-        v0Row.addView(View(ctx), LinearLayout.LayoutParams(dp(8), 1))
-        v0Row.addView(collectorCard, LinearLayout.LayoutParams(0, dp(112), 1.5f))
-        v0Row.addView(View(ctx), LinearLayout.LayoutParams(dp(8), 1))
-        v0Row.addView(quickTileCard, LinearLayout.LayoutParams(dp(80), dp(112)))
-        column.addView(v0Row, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+        val v1Row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val yearCard = com.nothinglauncher.widgets.YearDotsWidget(ctx).createView(AppWidgetHostView(ctx))
+        val vitalsCard = com.nothinglauncher.widgets.VitalsWidget(ctx).createView(AppWidgetHostView(ctx))
+        val noteCard = com.nothinglauncher.widgets.EssentialNoteWidget(ctx).createView(AppWidgetHostView(ctx))
+        v1Row.addView(yearCard, LinearLayout.LayoutParams(0, dp(112), 1.6f))
+        v1Row.addView(View(ctx), LinearLayout.LayoutParams(dp(8), 1))
+        v1Row.addView(vitalsCard, LinearLayout.LayoutParams(0, dp(112), 1.0f))
+        v1Row.addView(View(ctx), LinearLayout.LayoutParams(dp(8), 1))
+        v1Row.addView(noteCard, LinearLayout.LayoutParams(0, dp(112), 1.2f))
+        column.addView(v1Row, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
         paparazzi.snapshot(backdrop(column))
     }

@@ -259,8 +259,9 @@ class V17PolishAndShareTest {
     @Test
     fun entryChooseLookAndCustomizeCardsRenderCleanly() {
         val entry = Robolectric.buildActivity(LauncherEntryActivity::class.java).setup().get()
-        assertNotNull(entry.findViewById<View>(R.id.entryPreviewCard))
-        assertNotNull(entry.findViewById<LinearLayout>(R.id.entryCapsContainer))
+        val content = entry.findViewById<android.view.ViewGroup>(android.R.id.content)
+        assertTrue(content != null && content.childCount > 0)
+        assertNull(entry.findViewById<View?>(R.id.entryCapsContainer))
 
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val sheet = LayoutInflater.from(themed).inflate(R.layout.sheet_customize, null)

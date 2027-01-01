@@ -458,7 +458,6 @@
     <string name="clock_mode_editorial">Editorial</string>
     <string name="clock_mode_matrix">Matrix</string>
 
-    <!-- Pip Mascot & Companion Widget -->
     <string name="nt_element_away_time">Away Time</string>
     <string name="nt_element_away_time_sub">Screen-free break streak &amp; 7-day trend dots</string>
     <string name="nt_element_collector">Collector Shelf</string>
@@ -468,11 +467,7 @@
     <string name="nt_shortcut_declutter">Clean / Declutter</string>
     <string name="nt_vault_guardian">Vault guarded</string>
 
-    <!-- v23.5 Pip Alive Stage & Environmental Whispers -->
-    <string name="nt_section_pip">Companion (Pip)</string>
-
-
-    <!-- v24 Multi-day Habit Log Sheet & Cute/Useful Pip -->
+    <!-- Multi-day Habit Log Sheet -->
     <string name="nt_habit_sheet_sub">Tap any day dot to log or backfill your streak</string>
     <string name="nt_habit_rename_btn">Rename</string>
     <string name="nt_habit_stat_streak">Streak</string>

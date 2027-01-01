@@ -79,7 +79,7 @@ Lcom/nothinglauncher/IconFactory;
 HSPLcom/nothinglauncher/IconFactory;->render(Landroid/content/res/Resources;Landroid/graphics/drawable/Drawable;Lcom/nothinglauncher/NothingPrefs$IconStyle;ILjava/lang/String;Lcom/nothinglauncher/NothingPrefs$IconShape;)Landroid/graphics/drawable/Drawable;
 HSPLcom/nothinglauncher/IconFactory;->computeDuotoneStencilPixels([IZ[I[F)V
 HSPLcom/nothinglauncher/IconFactory;->computeDotTiersFromPixels([IZ[I[I[I[I[I)V
-Lcom/nothinglauncher/FocusSoundEngine;->fillBuffer(Lcom/nothinglauncher/FocusSoundEngine$Profile;Lcom/nothinglauncher/FocusSoundEngine$SynthState;[SIFLcom/nothinglauncher/FocusSoundEngine$StreamFrameResult;)V
+HSPLcom/nothinglauncher/FocusSoundEngine;->fillBuffer(Lcom/nothinglauncher/FocusSoundEngine$Profile;Lcom/nothinglauncher/FocusSoundEngine$SynthState;[SIFLcom/nothinglauncher/FocusSoundEngine$StreamFrameResult;)V
 Lcom/nothinglauncher/Tactile;
 Lcom/nothinglauncher/home/NothingLauncher;
 HSPLcom/nothinglauncher/home/NothingLauncher;->onCreate(Landroid/os/Bundle;)V

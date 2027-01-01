@@ -44,8 +44,8 @@ android {
         // (android-16.0.0_r4) no longer references removed android:attr/materialColor* tokens.
         // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 3010
-        versionName "0.1"
+        versionCode 4000
+        versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.
