@@ -4,10 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.media.ExifInterface
 import android.net.Uri
 import com.nothinglauncher.core.data.CollectorItemEntity
 import com.nothinglauncher.core.data.NothingDatabase
@@ -19,7 +20,8 @@ import java.util.UUID
 
 /**
  * Nothing OS 5 **Collector** sticker shelf store (zero cloud AI, zero storage permission —
- * imports via `PickVisualMedia` URI and crops/mattes cleanly offline into `filesDir/collector/`).
+ * imports via `PickVisualMedia` URI, rotates via EXIF, crops/mattes cleanly offline into
+ * `filesDir/collector/`).
  *
  * Security invariant: EVERY file lookup passes through [resolveSafeFile] canonical confinement so
  * corrupted DB rows or malicious paths containing `../` can never escape `filesDir/collector/`.
@@ -85,7 +87,7 @@ object CollectorStore {
         return out
     }
 
-    private fun computeInSampleSize(width: Int, height: Int, targetPx: Int): Int {
+    internal fun computeInSampleSize(width: Int, height: Int, targetPx: Int): Int {
         var sample = 1
         var maxDim = maxOf(width, height)
         while (maxDim / 2 >= targetPx) {
@@ -93,6 +95,38 @@ object CollectorStore {
             maxDim /= 2
         }
         return sample.coerceAtLeast(1)
+    }
+
+    private fun readExifOrientation(context: Context, uri: Uri): Int = try {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            ExifInterface(stream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } ?: ExifInterface.ORIENTATION_NORMAL
+    } catch (_: Throwable) {
+        ExifInterface.ORIENTATION_NORMAL
+    }
+
+    private fun applyExifOrientation(bmp: Bitmap, orientation: Int): Bitmap {
+        val m = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> m.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> m.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.preScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.preScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { m.postRotate(90f); m.preScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_TRANSVERSE -> { m.postRotate(270f); m.preScale(-1f, 1f) }
+            else -> return bmp
+        }
+        return try {
+            val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+            if (rotated !== bmp) bmp.recycle()
+            rotated
+        } catch (_: Throwable) {
+            bmp
+        }
     }
 
     /** Imports an image selected via `PickVisualMedia` into canonical local storage + Room. */
@@ -118,8 +152,9 @@ object CollectorStore {
             } catch (_: Throwable) {
                 null
             } ?: return@withContext null
-            val matte = createStickerMatte(rawBmp, 256)
-            if (rawBmp !== matte) rawBmp.recycle()
+            val oriented = applyExifOrientation(rawBmp, readExifOrientation(context, uri))
+            val matte = createStickerMatte(oriented, 256)
+            if (oriented !== matte) oriented.recycle()
 
             val fileName = "col_${UUID.randomUUID().toString().replace("-", "").take(16)}.png"
             val dest = resolveSafeFile(collectorDir(context), fileName) ?: run {
@@ -141,7 +176,13 @@ object CollectorStore {
                 fileName = fileName,
                 label = label.take(40).ifBlank { "Collectible" },
             )
-            val id = db.collectorDao().insert(draft)
+            val id = try {
+                db.collectorDao().insert(draft)
+            } catch (_: Throwable) {
+                // Prevent orphaned PNGs when Room insert fails.
+                dest.delete()
+                return@withContext null
+            }
             draft.copy(id = id)
         }
 
@@ -156,9 +197,7 @@ object CollectorStore {
 
     suspend fun reorderItems(context: Context, orderedIds: List<Long>) = withContext(Dispatchers.IO) {
         val dao = runCatching { NothingDatabase.get(context).collectorDao() }.getOrNull() ?: return@withContext
-        orderedIds.forEachIndexed { idx, id ->
-            runCatching { dao.updateOrder(id, idx) }
-        }
+        runCatching { dao.updateOrders(orderedIds) }
     }
 
     suspend fun removeItem(context: Context, item: CollectorItemEntity) = withContext(Dispatchers.IO) {
@@ -166,11 +205,18 @@ object CollectorStore {
         runCatching { NothingDatabase.get(context) }.getOrNull()?.collectorDao()?.delete(item.id)
     }
 
-    fun loadBitmap(context: Context, item: CollectorItemEntity): Bitmap? {
+    fun loadBitmap(context: Context, item: CollectorItemEntity, maxDimPx: Int = MAX_DIMENSION_PX): Bitmap? {
         val file = resolveSafeFile(collectorDir(context), item.fileName) ?: return null
         if (!file.exists()) return null
         return try {
-            BitmapFactory.decodeFile(file.absolutePath)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            val opts = BitmapFactory.Options().apply {
+                if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                    inSampleSize = computeInSampleSize(bounds.outWidth, bounds.outHeight, maxDimPx)
+                }
+            }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
         } catch (_: Throwable) {
             null
         }

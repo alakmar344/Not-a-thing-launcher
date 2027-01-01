@@ -20,7 +20,7 @@ import kotlin.math.sin
 class DotRingGaugeView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), com.nothinglauncher.core.FontHelper.FontAware {
 
     private val density = resources.displayMetrics.density
     private val dotCount = 40
@@ -41,10 +41,17 @@ class DotRingGaugeView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10.5f, resources.displayMetrics)
         textAlign = Paint.Align.CENTER
         letterSpacing = 0.01f
         typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
+    }
+
+    override fun onFontFamilyChanged(family: com.nothinglauncher.core.data.BootPrefs.FontFamily) {
+        val med = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
+        centerPaint.typeface = med
+        labelPaint.typeface = med
+        invalidate()
     }
 
     var progress01: Float = 0f

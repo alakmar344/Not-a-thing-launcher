@@ -1,63 +1,133 @@
 package com.nothinglauncher
 
 import android.content.ComponentCallbacks2
+import android.os.Handler
+import android.os.Looper
+import androidx.appcompat.app.AppCompatDelegate
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.dagger.LauncherComponentProvider
 import com.android.launcher3.graphics.theme.ThemePreference
 import com.nothinglauncher.core.LauncherBridge
+import com.nothinglauncher.core.LauncherStateStore
+import com.nothinglauncher.core.data.BootPrefs
+import com.nothinglauncher.core.data.HttpClients
+import com.nothinglauncher.core.data.LauncherDataStore
+import com.nothinglauncher.core.design.DesignTokens
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
+import com.nothinglauncher.core.design.SurfaceRuntime
+import com.nothinglauncher.core.design.ThemeSnapshot
+import com.nothinglauncher.feature.debloat.DebloatActivity
+import com.nothinglauncher.feature.debloat.DeclutterBridge
 import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.mindful.MindfulPauseManager
+import com.nothinglauncher.perf.HomeSurfaceVisibility
 import com.nothinglauncher.perf.VisualTier
 
-/** Stock Launcher3 application plus the Not a Thing first-run defaults and unified core wiring. */
+/** Stock Launcher3 application plus unified v1.5 `NothingEnv` state hydration and runtime wiring. */
 class NothingApplication : LauncherApplication() {
 
+    private var lastBootSnapshot: BootPrefs.BootSnapshot? = null
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    private val bootListener: (BootPrefs.BootSnapshot) -> Unit = { next ->
+        val prev = lastBootSnapshot
+        lastBootSnapshot = next
+        val topics = LauncherStateStore.topicsForBootChange(prev, next)
+        if (topics.isNotEmpty()) {
+            val emit = {
+                if (prev != null && prev.themeMode != next.themeMode) {
+                    applyNightModeDelegate(next.themeMode)
+                }
+                if (LauncherStateStore.Topic.ICONS in topics) {
+                    NothingIconLogic.refreshAll(this)
+                }
+                LauncherStateStore.notifyTopics(topics)
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                emit()
+            } else {
+                mainHandler.post(emit)
+            }
+        }
+    }
+
     override fun onCreate() {
-        // Fix #4: read tiny synchronous frame-1 boot snapshot once (no runBlocking, no theme flash).
-        com.nothinglauncher.core.data.BootPrefs.init(this)
-        com.nothinglauncher.core.data.BootPrefs.migrateFromLegacyIfNeeded(this)
-        com.nothinglauncher.core.data.HttpClients.appVersion = BuildConfig.VERSION_NAME
-        com.nothinglauncher.core.design.SurfaceRuntime.register(object : com.nothinglauncher.core.design.SurfaceRuntime.Host {
-            override fun isMotionAllowed(context: android.content.Context): Boolean = VisualTier.motionAllowed(context)
+        // Frame-1 synchronous snapshot read (zero runBlocking, zero flash).
+        val initial = BootPrefs.init(this)
+        BootPrefs.migrateFromLegacyIfNeeded(this)
+        lastBootSnapshot = BootPrefs.snapshot
+        applyNightModeDelegate(lastBootSnapshot?.themeMode ?: initial.themeMode)
+        BootPrefs.addListener(bootListener)
+
+        HttpClients.appVersion = BuildConfig.VERSION_NAME
+        SurfaceRuntime.register(object : SurfaceRuntime.Host {
+            override fun isMotionAllowed(context: android.content.Context): Boolean =
+                VisualTier.motionAllowed(context)
+
             override fun isLiteTier(context: android.content.Context): Boolean =
                 VisualTier.current(context) == VisualTier.Tier.LITE
+
             override fun isUltraEco(context: android.content.Context): Boolean =
                 NothingPrefs.get(context).ultraEcoMode
+
             override fun isNight(context: android.content.Context): Boolean =
                 LucentSurfaces.isNight(context)
+
+            override fun isAmoled(context: android.content.Context): Boolean =
+                LucentSurfaces.isAmoled(context)
+
             override fun accentColor(context: android.content.Context): Int =
                 AccentTheme.accentColor(context)
+
             override fun isCircleShape(context: android.content.Context): Boolean =
                 NothingPrefs.get(context).iconShape == NothingPrefs.IconShape.CIRCLE
-            override fun lookMode(): com.nothinglauncher.core.design.LucentSurfaceDrawable.Look =
+
+            override fun lookMode(): LucentSurfaceDrawable.Look =
                 LucentSurfaces.currentLook()
+
             override fun frostPct(): Int =
-                com.nothinglauncher.core.data.BootPrefs.snapshot.frostLevelPct
+                BootPrefs.snapshot.frostLevelPct
+
+            override fun cornerScale(): Float =
+                BootPrefs.snapshot.cornerLanguage.scale
+
+            override fun densityScale(): Float =
+                BootPrefs.snapshot.densityMode.scale
+
             override fun adaptiveTintColor(context: android.content.Context): Int =
                 LucentSurfaces.adaptiveTintColor(context)
+
+            override fun themeSnapshot(context: android.content.Context): ThemeSnapshot =
+                LucentSurfaces.snapshot(context)
+
             override fun tick(view: android.view.View) = Tactile.tick(view)
             override fun confirm(view: android.view.View) = Tactile.confirm(view)
             override fun reject(view: android.view.View) = Tactile.softReject(view)
             override fun isSurfaceActive(view: android.view.View): Boolean =
-                com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(view)
+                HomeSurfaceVisibility.isActive(view)
+
             override fun addVisibilityListener(listener: () -> Unit) =
-                com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(listener)
+                HomeSurfaceVisibility.addListener(listener)
+
             override fun removeVisibilityListener(listener: () -> Unit) =
-                com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(listener)
+                HomeSurfaceVisibility.removeListener(listener)
         })
-        com.nothinglauncher.feature.debloat.DeclutterBridge.register(object : com.nothinglauncher.feature.debloat.DeclutterBridge.Host {
+        DeclutterBridge.register(object : DeclutterBridge.Host {
             override fun hiddenPackages(context: android.content.Context): Set<String> =
                 NothingPrefs.get(context).hiddenPackages
+
             override fun setPackageHidden(context: android.content.Context, packageName: String, hidden: Boolean) {
                 val p = NothingPrefs.get(context)
                 p.hiddenPackages = if (hidden) p.hiddenPackages + packageName else p.hiddenPackages - packageName
             }
+
             override fun setPackagesHidden(context: android.content.Context, packageNames: Collection<String>, hidden: Boolean) {
                 val p = NothingPrefs.get(context)
                 p.hiddenPackages = if (hidden) p.hiddenPackages + packageNames else p.hiddenPackages - packageNames.toSet()
             }
+
             override fun openDeepDebloat(context: android.content.Context) {
-                val intent = android.content.Intent(context, com.nothinglauncher.feature.debloat.DebloatActivity::class.java)
+                val intent = android.content.Intent(context, DebloatActivity::class.java)
                 if (context !is android.app.Activity) {
                     intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
@@ -67,7 +137,8 @@ class NothingApplication : LauncherApplication() {
         NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()
-        // Protect launches originating from any surface (Home, Drawer, Essential Space digest, shortcuts).
+        // Reconcile authoritative Jetpack DataStore asynchronously once on startup.
+        LauncherDataStore.hydrateBootPrefs(this)
         LauncherBridge.setLaunchInterceptor { ctx, pkg, proceed ->
             if (MindfulPauseManager.shouldIntercept(ctx, pkg)) {
                 val appLabel = try {
@@ -82,18 +153,12 @@ class NothingApplication : LauncherApplication() {
                 false
             }
         }
-        // Android 12+: if the system killed home for memory last time, Auto quality goes Lite.
         VisualTier.checkPastExits(this)
         IconFactory.configureForTier(this)
         WeatherRepository.attachAppContext(this)
     }
 
-    /**
-     * Gives back what the Not a Thing layer can rebuild cheaply as soon as home is out of
-     * sight. On a 3–4 GB phone (and under Android 17's per-app memory limits) every megabyte
-     * the launcher holds while another app runs makes it likelier to be killed and cold-start.
-     */
-    @Suppress("DEPRECATION") // TRIM_MEMORY_RUNNING_* are only delivered before Android 14.
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         val releaseLow = level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
@@ -112,8 +177,21 @@ class NothingApplication : LauncherApplication() {
             themePref.setValue(NothingIconLogic.currentThemeValue(this))
             prefs.defaultsApplied = true
         } else if (themePref.value == ThemePreference.MONO_THEME_VALUE) {
-            // Upgrade v27 installs from stock mono-icons to the native Nothing IconThemeFactory.
             themePref.setValue(NothingIconLogic.currentThemeValue(this))
+        }
+    }
+
+    companion object {
+        fun applyNightModeDelegate(mode: BootPrefs.ThemeMode) {
+            val target = when (mode) {
+                BootPrefs.ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+                BootPrefs.ThemeMode.DARK,
+                BootPrefs.ThemeMode.BLACK -> AppCompatDelegate.MODE_NIGHT_YES
+                BootPrefs.ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            }
+            if (AppCompatDelegate.getDefaultNightMode() != target) {
+                AppCompatDelegate.setDefaultNightMode(target)
+            }
         }
     }
 }

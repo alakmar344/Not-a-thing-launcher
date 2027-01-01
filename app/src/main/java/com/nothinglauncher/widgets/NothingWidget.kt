@@ -5,34 +5,41 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.graphics.Outline
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
 import com.android.systemui.plugins.CustomWidgetPlugin
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.core.LauncherStateStore
+import com.nothinglauncher.core.design.DesignTokens
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
+import com.nothinglauncher.perf.HomeSurfaceVisibility
 
 /**
- * A Not a Thing dot-matrix element, hosted by stock Launcher3 as an in-process custom widget.
+ * Shared v1.5 base host for every Not a Thing dot-matrix widget.
  *
- * Launcher3 lists every class in `R.array.custom_widget_providers` in its widget picker; the
- * user adds, moves, resizes and removes elements exactly like any other widget. Subclasses only
- * describe themselves, optionally supply a picker preview drawable, and build their view.
+ * Inside [onViewCreated], `WidgetChrome` automatically:
+ * 1. Opts out of AOSP's 16dp `RoundedCornerEnforcement` via `android.R.id.background` +
+ *    `clipToOutline = true` using the live concentric `CornerLanguage` `tile_radius` (`26dp` default).
+ * 2. Subscribes once per attached widget to [LauncherStateStore] for live `FONT`, `CORNER`,
+ *    `SURFACE`, `THEME`, `ACCENT`, and `DENSITY` updates across all 20 widgets uniformly.
+ * 3. Preserves semantic optical font weights (`REGULAR`/`MEDIUM`/`SEMIBOLD`) and monospace flags.
  */
 abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPlugin {
 
     abstract val labelRes: Int
-    /** One-line description, used for accessibility and Android 12+ picker cards. */
     abstract val descriptionRes: Int
-    /** Optional drawable preview rendered in Launcher3's stock widget picker. */
     open val previewRes: Int = 0
     open val spanX: Int = 4
     open val spanY: Int = 2
     open val minSpanX: Int = 2
     open val minSpanY: Int = 1
-    /** Whether [onViewCreated] attaches parent press-scale touch feedback; disable for swipe/multi-button widgets. */
     open val autoPressTiles: Boolean = true
-    /** Legacy compatibility widgets stay registered in `R.array.custom_widget_providers` but hidden from the picker. */
     open val hiddenFromPicker: Boolean = false
     open val resizeMode: Int =
         AppWidgetProviderInfo.RESIZE_HORIZONTAL or AppWidgetProviderInfo.RESIZE_VERTICAL
@@ -44,19 +51,17 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
         private val hostVisibilityListener = { dispatchVisibility() }
 
         private fun dispatchVisibility() {
-            onVisibilityChangedCallback(
-                com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this)
-            )
+            onVisibilityChangedCallback(HomeSurfaceVisibility.isActive(this))
         }
 
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
-            com.nothinglauncher.perf.HomeSurfaceVisibility.addListener(hostVisibilityListener)
+            HomeSurfaceVisibility.addListener(hostVisibilityListener)
             dispatchVisibility()
         }
 
         override fun onDetachedFromWindow() {
-            com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(hostVisibilityListener)
+            HomeSurfaceVisibility.removeListener(hostVisibilityListener)
             onVisibilityChangedCallback(false)
             super.onDetachedFromWindow()
         }
@@ -69,37 +74,94 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
         override fun onVisibilityAggregated(isVisible: Boolean) {
             super.onVisibilityAggregated(isVisible)
             onVisibilityChangedCallback(
-                isVisible && isShown && com.nothinglauncher.perf.HomeSurfaceVisibility.isHostVisible(this)
+                isVisible && isShown && HomeSurfaceVisibility.isHostVisible(this)
             )
         }
     }
 
-    /** Builds the element's view for a newly bound widget host. */
     abstract fun createView(host: AppWidgetHostView): View
 
     private companion object {
         const val MAX_SPAN = 12
+
+        fun updateLucentRadiiRecursive(view: View, radiusPx: Float) {
+            (view.background as? LucentSurfaceDrawable)?.let { d ->
+                d.updateCornerRadiusPx(radiusPx)
+            }
+            if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    updateLucentRadiiRecursive(view.getChildAt(i), radiusPx)
+                }
+            }
+        }
     }
 
     final override fun onViewCreated(parent: AppWidgetHostView) {
         parent.removeAllViews()
-        // The host already applies the widget cell padding; the element fills it.
         parent.setPadding(0, 0, 0, 0)
         val view = createView(parent)
+
+        // Wrap in a chrome container tagged @android:id/background + clipToOutline so AOSP's
+        // RoundedCornerEnforcement respects our real concentric tile_radius (26dp default, scaled
+        // live by CornerLanguage) instead of force-clipping widgets and resize frames to 16dp.
+        val chrome = FrameLayout(parent.context).apply {
+            id = android.R.id.background
+            clipToOutline = true
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: Outline) {
+                    val r = LucentSurfaces.scaledCornerPx(v.context, DesignTokens.CORNER_TILE_DP)
+                    outline.setRoundRect(0, 0, v.width, v.height, r)
+                }
+            }
+            addView(
+                view,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+        }
+        // Apply live FontHelper v2 tagging immediately (non-destructive weight preservation).
+        FontHelper.applyRecursivePreservingWeight(view)
+
+        var sub: LauncherStateStore.Subscription? = null
+        chrome.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                sub?.unsubscribe()
+                sub = LauncherStateStore.subscribe(
+                    LauncherStateStore.Topic.FONT,
+                    LauncherStateStore.Topic.CORNER,
+                    LauncherStateStore.Topic.DENSITY,
+                    LauncherStateStore.Topic.THEME,
+                    LauncherStateStore.Topic.SURFACE,
+                    LauncherStateStore.Topic.ACCENT,
+                ) { topics ->
+                    if (!v.isAttachedToWindow) return@subscribe
+                    if (LauncherStateStore.Topic.FONT in topics) {
+                        FontHelper.applyRecursivePreservingWeight(view)
+                    }
+                    if (LauncherStateStore.Topic.CORNER in topics) {
+                        val r = LucentSurfaces.scaledCornerPx(v.context, DesignTokens.CORNER_TILE_DP)
+                        updateLucentRadiiRecursive(view, r)
+                        v.invalidateOutline()
+                    }
+                    v.invalidate()
+                }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                sub?.unsubscribe()
+                sub = null
+            }
+        })
+
         parent.addView(
-            view,
+            chrome,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
-        // Tiles sink a little under the finger with spring rebound. Long-press still reaches Launcher3
-        // (the touch listener never consumes), and a drag cancels the press, springing the tile back.
         if (autoPressTiles) {
             com.nothinglauncher.Tactile.pressTiles(view, pressedScale = 0.975f)
         }
     }
 
     override fun updateWidgetInfo(info: AppWidgetProviderInfo, context: Context) {
-        // Group the elements under this app in the stock picker and load previews/descriptions
-        // from this package instead of the cloned seed provider.
         val provider = ComponentName(
             context.packageName,
             LauncherAppWidgetProviderInfo.CLS_CUSTOM_WIDGET_PREFIX + javaClass.name
@@ -114,7 +176,6 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
         info.icon = com.nothinglauncher.R.mipmap.ic_launcher
         info.initialLayout = 0
         info.configure = null
-        // Field added in Android 9; touching it on 8.0/8.1 throws NoSuchFieldError.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             info.widgetFeatures = if (hiddenFromPicker) {
                 AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER

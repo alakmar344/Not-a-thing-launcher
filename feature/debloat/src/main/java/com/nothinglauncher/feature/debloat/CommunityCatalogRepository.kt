@@ -72,7 +72,7 @@ object CommunityCatalogRepository {
 
     /** Parses either `uad_lists.json` object schema OR Canta array schema strictly. */
     fun parseCatalogJson(rawJson: String, source: String, nowMs: Long = System.currentTimeMillis()): LoadedCatalog? {
-        if (rawJson.length > MAX_CATALOG_BYTES) return null
+        if (rawJson.toByteArray(Charsets.UTF_8).size > MAX_CATALOG_BYTES) return null
         return try {
             val root = json.parseToJsonElement(rawJson)
             val parsed = linkedMapOf<String, CatalogEntry>()
@@ -180,5 +180,6 @@ object CommunityCatalogRepository {
 
     fun clearCache(context: Context) {
         File(context.filesDir, CACHE_FILE).delete()
+        File(context.filesDir, "$CACHE_FILE.tmp").delete()
     }
 }

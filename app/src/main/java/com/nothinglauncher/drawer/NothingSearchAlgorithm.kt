@@ -144,10 +144,9 @@ class NothingSearchAlgorithm(
                                 title = "Search web for \"$trimmed\"",
                                 subtitle = "Open in default browser"
                             ) { ctx ->
-                                val url = "https://duckduckgo.com/?q=" + android.net.Uri.encode(trimmed)
                                 com.nothinglauncher.Intents.start(
                                     ctx,
-                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(CommandEngine.webSearchUrl(trimmed)))
                                 )
                             }
                         )
@@ -221,8 +220,8 @@ class NothingSearchAlgorithm(
                 }
                 for (c in promoted) results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
                 for (entry in scoredApps) results += AdapterItem.asApp(entry.info)
-                for (c in contacts) results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
                 for (c in rest) results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
+                for (c in contacts) results += CommandAdapterItem(NothingSearchAdapterProvider.VIEW_TYPE_COMMAND, c)
             }
             if (scoredApps.isEmpty() && nonWeb.isEmpty() && contacts.isEmpty()) {
                 results += CommandAdapterItem(

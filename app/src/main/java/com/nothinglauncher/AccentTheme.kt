@@ -8,24 +8,36 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.nothinglauncher.core.data.BootPrefs
+import com.nothinglauncher.core.data.LauncherDataStore
+import com.nothinglauncher.core.design.DesignTokens
+import com.nothinglauncher.core.design.HctColorEngine
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
+import com.nothinglauncher.core.design.ThemeSnapshot
+import java.util.Calendar
+import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * Lucent Paper & Obsidian v1.0 accent palette and widget surface resolver.
- * Default is canonical Signal Red (#C41926 light / #FF525C dark).
+ * Cohesive v1.5 accent palette, widget style, and semantic surface-color resolver.
+ *
+ * All surface colors resolve from [LucentSurfaces.isNight] + [ThemeSnapshot] (never raw OS
+ * `uiMode` resources), guaranteeing zero polarity mismatch across Paper/Obsidian/AMOLED and
+ * mathematically enforced WCAG AA contrast across every widget and active pill/tile.
  */
 object AccentTheme {
 
     enum class Palette(val colorHex: Int, val labelRes: Int) {
-        RED(0xFFC41926.toInt(), R.string.accent_red),
-        AMBER(0xFFC2874A.toInt(), R.string.accent_amber),
-        PHOSPHOR(0xFF4B8E6C.toInt(), R.string.accent_phosphor),
-        COBALT(0xFF4A5E82.toInt(), R.string.accent_cobalt),
-        MONO(0xFF7D828E.toInt(), R.string.accent_mono),
-        DYNAMIC(0xFFC41926.toInt(), R.string.accent_dynamic)
+        RED(DesignTokens.SIGNAL_RED_LIGHT, R.string.accent_red),
+        AMBER(DesignTokens.AMBER_LIGHT, R.string.accent_amber),
+        PHOSPHOR(DesignTokens.PHOSPHOR_LIGHT, R.string.accent_phosphor),
+        COBALT(DesignTokens.COBALT_LIGHT, R.string.accent_cobalt),
+        MONO(DesignTokens.MONO_LIGHT, R.string.accent_mono),
+        DYNAMIC(DesignTokens.SIGNAL_RED_LIGHT, R.string.accent_dynamic)
     }
 
     enum class WidgetSurface(val labelRes: Int) {
@@ -61,7 +73,10 @@ object AccentTheme {
         "toggles" to R.string.element_toggles,
         "bento_stack" to R.string.nt_bento_widget_label,
         "year_dots" to R.string.nt_year_widget_label,
-        "intention" to R.string.nt_element_intention
+        "intention" to R.string.nt_element_intention,
+        "away_time" to R.string.nt_away_widget_label,
+        "collector" to R.string.nt_collector_widget_label,
+        "quick_tile_1x1" to R.string.nt_quick_tile_1x1_label,
     )
 
     private val CONTRAST_MAP: Map<String, WidgetSurface> = mapOf(
@@ -81,7 +96,10 @@ object AccentTheme {
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
         "year_dots" to WidgetSurface.PAPER,
-        "intention" to WidgetSurface.GLASS
+        "intention" to WidgetSurface.GLASS,
+        "away_time" to WidgetSurface.PAPER,
+        "collector" to WidgetSurface.GLASS,
+        "quick_tile_1x1" to WidgetSurface.DARK,
     )
 
     private val LIQUID_MAP: Map<String, WidgetSurface> = mapOf(
@@ -101,7 +119,10 @@ object AccentTheme {
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
         "year_dots" to WidgetSurface.GLASS,
-        "intention" to WidgetSurface.GLASS
+        "intention" to WidgetSurface.GLASS,
+        "away_time" to WidgetSurface.GLASS,
+        "collector" to WidgetSurface.GLASS,
+        "quick_tile_1x1" to WidgetSurface.GLASS,
     )
 
     fun applySurfacePreset(context: Context, preset: SurfacePreset) {
@@ -159,33 +180,30 @@ object AccentTheme {
         val onDot: Int,
         val offDot: Int,
         val textPrimary: Int,
-        val textSecondary: Int
+        val textSecondary: Int,
+        val isDark: Boolean = true,
+        val surfaceBg: Int = DesignTokens.OBSIDIAN_SURFACE,
     )
 
     fun surfaceColors(context: Context, widgetKey: String, defaultLight: Boolean = false): SurfaceColors {
         val surface = NothingPrefs.get(context).widgetSurface(widgetKey)
-        val usePaper = surface == WidgetSurface.PAPER || (surface == WidgetSurface.DEFAULT && defaultLight)
-        val useDark = surface == WidgetSurface.DARK
-        return when {
-            usePaper -> SurfaceColors(
-                onDot = ContextCompat.getColor(context, R.color.ink),
-                offDot = ContextCompat.getColor(context, R.color.paper_dot_off),
-                textPrimary = ContextCompat.getColor(context, R.color.ink),
-                textSecondary = ContextCompat.getColor(context, R.color.ink_secondary)
-            )
-            useDark -> SurfaceColors(
-                onDot = 0xFFEFEEEA.toInt(),
-                offDot = 0xFF353947.toInt(),
-                textPrimary = 0xFFEFEEEA.toInt(),
-                textSecondary = 0xFFA6AAB7.toInt()
-            )
-            else -> SurfaceColors(
-                onDot = ContextCompat.getColor(context, R.color.dot_on),
-                offDot = ContextCompat.getColor(context, R.color.dot_off),
-                textPrimary = ContextCompat.getColor(context, R.color.text_primary),
-                textSecondary = ContextCompat.getColor(context, R.color.text_secondary)
-            )
+        val isSystemNight = LucentSurfaces.isNight(context)
+        val useDark = when (surface) {
+            WidgetSurface.PAPER -> false
+            WidgetSurface.DARK -> true
+            WidgetSurface.GLASS -> isSystemNight
+            WidgetSurface.DEFAULT -> isSystemNight && !defaultLight
         }
+        val amoled = useDark && BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK
+        val snap = LucentSurfaces.snapshot(context, darkMode = useDark, amoled = amoled)
+        return SurfaceColors(
+            onDot = snap.dotOn,
+            offDot = snap.dotOff,
+            textPrimary = snap.ink,
+            textSecondary = snap.inkSecondary,
+            isDark = useDark,
+            surfaceBg = snap.surfaceRaised,
+        )
     }
 
     @Volatile private var cachedDynamicAccent: Int = 0
@@ -198,9 +216,15 @@ object AccentTheme {
     }
 
     fun resolveDynamicAccent(context: Context): Int {
+        val isNight = LucentSurfaces.isNight(context)
         val now = android.os.SystemClock.uptimeMillis()
         val existing = cachedDynamicAccent
-        if (existing != 0 && now - cachedDynamicAtMs in 0..DYNAMIC_CACHE_TTL_MS) return existing
+        if (existing != 0 && now - cachedDynamicAtMs in 0..DYNAMIC_CACHE_TTL_MS) {
+            return DesignTokens.ensureReadableText(
+                existing,
+                if (isNight) DesignTokens.OBSIDIAN_RAISED else DesignTokens.PAPER_RAISED
+            )
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             try {
                 val wm = WallpaperManager.getInstance(context)
@@ -228,56 +252,68 @@ object AccentTheme {
                         val resolved = Color.HSVToColor(0xFF, hsv)
                         cachedDynamicAccent = resolved
                         cachedDynamicAtMs = now
-                        return resolved
+                        return DesignTokens.ensureReadableText(
+                            resolved,
+                            if (isNight) DesignTokens.OBSIDIAN_RAISED else DesignTokens.PAPER_RAISED
+                        )
                     }
                 }
             } catch (_: Throwable) {
             }
         }
-        return Palette.RED.colorHex.also {
-            cachedDynamicAccent = it
-            cachedDynamicAtMs = now
-        }
+        val fallback = if (isNight) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
+        cachedDynamicAccent = fallback
+        cachedDynamicAtMs = now
+        return fallback
     }
 
     fun accentColor(context: Context): Int {
         val prefs = NothingPrefs.get(context)
+        val isNight = LucentSurfaces.isNight(context)
+        val bg = if (isNight) DesignTokens.OBSIDIAN_RAISED else DesignTokens.PAPER_RAISED
         return when {
-            prefs.focusMode -> ContextCompat.getColor(context, R.color.text_secondary)
-            else -> com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs) ?: rawAccentColor(context)
+            prefs.focusMode -> if (isNight) DesignTokens.OBSIDIAN_INK_SECONDARY else DesignTokens.PAPER_INK_SECONDARY
+            else -> {
+                val override = com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs, isDark = isNight)
+                DesignTokens.ensureReadableText(override ?: rawAccentColor(context, isNight), bg)
+            }
         }
     }
 
-    fun accentColorFor(context: Context, sc: SurfaceColors): Int =
-        if (NothingPrefs.get(context).focusMode) sc.textSecondary else accentColor(context)
+    fun accentColorFor(context: Context, sc: SurfaceColors): Int {
+        val prefs = NothingPrefs.get(context)
+        if (prefs.focusMode) return sc.textSecondary
+        val override = com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs, isDark = sc.isDark)
+        val raw = override ?: rawAccentColor(context, sc.isDark)
+        return DesignTokens.ensureReadableText(raw, sc.surfaceBg, DesignTokens.MIN_CONTRAST_AA)
+    }
 
-    fun rawAccentColor(context: Context): Int {
-        val boot = com.nothinglauncher.core.data.BootPrefs.snapshot
-        val isNight = LucentSurfaces.isNight(context)
+    fun rawAccentColor(context: Context, isNight: Boolean = LucentSurfaces.isNight(context)): Int {
+        val boot = BootPrefs.snapshot
         if (boot.accentHueDeg >= 0f) {
-            val scheme = com.nothinglauncher.core.design.HctColorEngine.derive(
-                boot.accentHueDeg,
-                boot.accentIntensityPct
-            )
+            val scheme = HctColorEngine.derive(boot.accentHueDeg, boot.accentIntensityPct)
             return if (isNight) scheme.accentDark else scheme.accentLight
         }
         val palette = NothingPrefs.get(context).accentPalette
-        return when {
-            palette == Palette.DYNAMIC -> resolveDynamicAccent(context)
-            palette == Palette.COBALT && isNight -> 0xFF7E96C2.toInt()
-            palette == Palette.RED && isNight -> 0xFFFF525C.toInt()
-            palette == Palette.RED && !isNight -> 0xFFC41926.toInt()
-            palette == Palette.AMBER && !isNight -> 0xFF945E21.toInt()
-            palette == Palette.PHOSPHOR && !isNight -> 0xFF336F50.toInt()
-            palette == Palette.MONO && !isNight -> 0xFF5A606E.toInt()
-            else -> palette.colorHex
-        }
+        return paletteColorFor(palette, isNight, context)
+    }
+
+    fun paletteColorFor(palette: Palette, isNight: Boolean, context: Context? = null): Int = when (palette) {
+        Palette.DYNAMIC -> if (context != null) resolveDynamicAccent(context) else if (isNight) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
+        Palette.RED -> if (isNight) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
+        Palette.AMBER -> if (isNight) DesignTokens.AMBER_DARK else DesignTokens.AMBER_LIGHT
+        Palette.PHOSPHOR -> if (isNight) DesignTokens.PHOSPHOR_DARK else DesignTokens.PHOSPHOR_LIGHT
+        Palette.COBALT -> if (isNight) DesignTokens.COBALT_DARK else DesignTokens.COBALT_LIGHT
+        Palette.MONO -> if (isNight) DesignTokens.MONO_DARK else DesignTokens.MONO_LIGHT
     }
 
     fun softAccentColor(context: Context, alpha: Int = 0x38): Int {
         val base = accentColor(context)
         return Color.argb(alpha.coerceIn(0, 255), Color.red(base), Color.green(base), Color.blue(base))
     }
+
+    fun destructiveColor(context: Context): Int =
+        if (LucentSurfaces.isNight(context)) DesignTokens.DESTRUCTIVE_DARK else DesignTokens.DESTRUCTIVE_LIGHT
 
     fun tintDot(dotView: View, context: Context) {
         val c = accentColor(context)
@@ -293,15 +329,12 @@ object AccentTheme {
 
     fun createSwatchDrawable(context: Context, palette: Palette, selected: Boolean): GradientDrawable {
         val d = context.resources.displayMetrics.density
-        val strokePx = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.75f * d).toInt().coerceAtLeast(1)
-        val isNight = LucentSurfaces.isNight(context)
-        val strokeColor = ContextCompat.getColor(
-            context,
-            if (selected) R.color.text_primary else R.color.hairline_strong
-        )
+        val strokePx = if (selected) (DesignTokens.STROKE_ACTIVE_RING_DP * d).toInt().coerceAtLeast(2) else (DesignTokens.STROKE_CONTROL_DP * d).toInt().coerceAtLeast(1)
+        val snap = LucentSurfaces.snapshot(context)
+        val strokeColor = if (selected) snap.ink else snap.hairlineStrong
         if (palette == Palette.DYNAMIC) {
             val dynamicCol = resolveDynamicAccent(context)
-            val secondaryCol = if (isNight) 0xFF7D74C8.toInt() else 0xFF6B62B8.toInt()
+            val secondaryCol = if (snap.isDark) 0xFF7D74C8.toInt() else 0xFF6B62B8.toInt()
             return GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(dynamicCol, secondaryCol, 0xFF5A9FB8.toInt())
@@ -310,11 +343,7 @@ object AccentTheme {
                 setStroke(strokePx, strokeColor)
             }
         }
-        val fillColor = if (palette == Palette.MONO) {
-            ContextCompat.getColor(context, R.color.dot_on)
-        } else {
-            palette.colorHex
-        }
+        val fillColor = if (palette == Palette.MONO) snap.ink else paletteColorFor(palette, snap.isDark, context)
         return GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(fillColor)
@@ -323,8 +352,8 @@ object AccentTheme {
     }
 
     /**
-     * Populates an interactive 6-dot hardware accent palette strip shared by CustomizeSheet and Settings.
-     * Shows a calm hint when a Living Mode (`Night`/`Zen`) temporarily shifts the active accent.
+     * Populates the shared 6-dot accent palette strip used by CustomizeSheet and Settings.
+     * Selection clears automatically when a custom HCT hue overrides preset palettes.
      */
     fun populateSwatchStrip(
         context: Context,
@@ -342,7 +371,7 @@ object AccentTheme {
         container.removeAllViews()
         val views = ArrayList<View>(entries.size)
 
-        fun updateSelectionUi(active: Palette) {
+        fun updateSelectionUi(active: Palette?) {
             entries.forEachIndexed { idx, palette ->
                 val v = views[idx]
                 val sel = palette == active
@@ -353,11 +382,19 @@ object AccentTheme {
                 (v.parent as? View)?.isSelected = sel
             }
             if (labelView != null) {
-                val baseLabel = context.getString(active.labelRes)
-                val modeOverride = com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs)
+                val boot = BootPrefs.snapshot
+                val baseLabel = if (boot.accentHueDeg >= 0f) {
+                    HctColorEngine.describeHue(boot.accentHueDeg)
+                } else {
+                    context.getString((active ?: prefs.accentPalette).labelRes)
+                }
+                val modeOverride = com.nothinglauncher.mindful.FocusModes.modeAccentOverride(
+                    prefs,
+                    isDark = LucentSurfaces.isNight(context)
+                )
                 if (modeOverride != null && !prefs.focusMode) {
                     val modeShort = context.getString(
-                        com.nothinglauncher.mindful.FocusModes.resolveEffectiveMode(prefs).shortLabelRes
+                        com.nothinglauncher.mindful.FocusModes.resolveEffectiveMode(prefs, Calendar.getInstance().get(Calendar.HOUR_OF_DAY)).shortLabelRes
                     )
                     labelView.text = "$baseLabel · $modeShort"
                 } else {
@@ -371,17 +408,17 @@ object AccentTheme {
                 isDuplicateParentStateEnabled = true
             }
             val dotLp = android.widget.FrameLayout.LayoutParams(sizePx, sizePx, Gravity.CENTER)
-            val touchSizePx = maxOf(sizePx, (44f * d).toInt())
+            val touchSizePx = maxOf(sizePx, (DesignTokens.MIN_TOUCH_TARGET_DP * d).toInt())
             val hit = android.widget.FrameLayout(context).apply {
                 contentDescription = context.getString(palette.labelRes)
                 isClickable = true
                 isFocusable = true
                 Tactile.press(this, 0.90f)
                 addView(dot, dotLp)
-                androidx.core.view.ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
                     override fun onInitializeAccessibilityNodeInfo(
                         host: View,
-                        info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                        info: AccessibilityNodeInfoCompat
                     ) {
                         super.onInitializeAccessibilityNodeInfo(host, info)
                         info.isCheckable = true
@@ -389,8 +426,8 @@ object AccentTheme {
                     }
                 })
                 setOnClickListener {
+                    // Single coordinated update: clear custom hue in DataStore/BootPrefs then set preset.
                     prefs.accentPalette = palette
-                    com.nothinglauncher.core.data.LauncherDataStore.setAccentHue(context, -1f, com.nothinglauncher.core.data.BootPrefs.snapshot.accentIntensityPct)
                     updateSelectionUi(palette)
                     onSelected(palette)
                 }
@@ -402,58 +439,57 @@ object AccentTheme {
             container.addView(hit, lp)
         }
         container.gravity = (container.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) or Gravity.CENTER_VERTICAL
-        updateSelectionUi(prefs.accentPalette)
+        updateSelectionUi(if (BootPrefs.snapshot.accentHueDeg >= 0f) null else prefs.accentPalette)
     }
 
-    private val themeListeners = java.util.concurrent.CopyOnWriteArraySet<() -> Unit>()
+    private val themeListeners = CopyOnWriteArraySet<() -> Unit>()
 
     fun addThemeListener(listener: () -> Unit) { themeListeners += listener }
     fun removeThemeListener(listener: () -> Unit) { themeListeners -= listener }
     fun notifyThemeChanged() {
         themeListeners.forEach {
-            try { it() } catch (_: Throwable) {}
+            try { it() } catch (t: Throwable) {
+                if (t is VirtualMachineError) throw t
+            }
         }
         com.nothinglauncher.core.LauncherStateStore.notifyThemeChanged()
     }
 
+    /** Applies the unified [LucentSurfaceDrawable] engine across all 4 `WidgetSurface` styles. */
     fun applyWidgetSurface(view: View, context: Context, widgetKey: String, defaultLight: Boolean = false) {
         val surface = NothingPrefs.get(context).widgetSurface(widgetKey)
-        val density = context.resources.displayMetrics.density
-        val radius = context.resources.getDimension(R.dimen.tile_radius)
-        when (surface) {
-            WidgetSurface.DEFAULT -> {
-                val isDark = LucentSurfaces.isNight(context)
-                val useDarkSurface = isDark && !defaultLight
-                val cur = view.background as? com.nothinglauncher.core.design.LucentSurfaceDrawable
-                if (cur != null && cur.matchesConfig(radius, useDarkSurface, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD)) return
-                view.background = LucentSurfaces.forCard(context, useDarkSurface, radius)
-            }
-            WidgetSurface.DARK -> view.background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF1C2028.toInt(), 0xFF151820.toInt())
-            ).apply {
-                cornerRadius = radius
-                setStroke((0.45f * density).toInt().coerceAtLeast(1), 0x12FFFFFF.toInt())
-            }
-            WidgetSurface.PAPER -> view.background = GradientDrawable().apply {
-                cornerRadius = radius
-                setColor(ContextCompat.getColor(context, R.color.paper))
-                if (LucentSurfaces.isNight(context)) {
-                    setStroke((0.45f * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.tile_light_stroke))
-                }
-            }
-            WidgetSurface.GLASS -> {
-                val isDark = LucentSurfaces.isNight(context)
-                val cur = view.background as? com.nothinglauncher.core.design.LucentSurfaceDrawable
-                if (cur != null && cur.matchesConfig(radius, isDark, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD)) return
-                view.background = LucentSurfaces.forCard(context, isDark, radius)
-            }
+        val radius = LucentSurfaces.scaledCornerPx(context, DesignTokens.CORNER_TILE_DP)
+        val systemDark = LucentSurfaces.isNight(context)
+        val useDark = when (surface) {
+            WidgetSurface.PAPER -> false
+            WidgetSurface.DARK -> true
+            WidgetSurface.GLASS -> systemDark
+            WidgetSurface.DEFAULT -> systemDark && !defaultLight
         }
+        val amoled = useDark && BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK
+        val tint = LucentSurfaces.adaptiveTintColor(context)
+        val cur = view.background as? LucentSurfaceDrawable
+        if (cur != null && cur.matchesConfig(
+                radiusPx = radius,
+                darkMode = useDark,
+                style = LucentSurfaceDrawable.Style.CARD,
+                tintColor = tint,
+                amoled = amoled
+            )
+        ) {
+            return
+        }
+        view.background = LucentSurfaces.forCard(
+            context = context,
+            darkMode = useDark,
+            radiusPx = radius,
+            amoled = amoled,
+        )
     }
 
     /**
-     * Styles a chip/button pill inside a widget using resolved [SurfaceColors] so PAPER surfaces
-     * in dark mode and DARK surfaces in light mode always preserve crisp WCAG contrast.
+     * Styles a chip/button pill inside a widget using resolved [SurfaceColors] so contrast stays
+     * WCAG AA (`>= 4.5:1`) on Paper, Obsidian, AMOLED, and Adaptive surfaces.
      */
     fun applySurfacePill(view: TextView, sc: SurfaceColors, active: Boolean) {
         val d = view.resources.displayMetrics.density
@@ -474,17 +510,17 @@ object AccentTheme {
         }
         view.background = pillBg
         if (active) {
-            // Invert relative to sc.textPrimary so active pill text stays high-contrast on any surface.
-            val bgLuminance = Color.luminance(sc.textPrimary)
-            view.setTextColor(if (bgLuminance > 0.5f) 0xFF151820.toInt() else 0xFFF7F6F2.toInt())
+            view.setTextColor(
+                DesignTokens.ensureReadableText(sc.surfaceBg, sc.textPrimary, DesignTokens.MIN_CONTRAST_AA)
+            )
         } else {
             view.setTextColor(sc.textPrimary)
         }
     }
 
     /**
-     * Styles a sub-tile/chip inside a widget (e.g. Hardware Toggles) so it adapts to Paper,
-     * Obsidian Dark, and Frosted Glass surfaces with crisp contrast in both light and dark modes.
+     * Styles a sub-tile inside a widget (e.g. Hardware Toggles) with guaranteed WCAG AA foreground
+     * and accent contrast on both inactive and inverted-active states.
      */
     fun applySurfaceTile(
         view: View,
@@ -495,18 +531,28 @@ object AccentTheme {
     ): SurfaceColors {
         val colors = surfaceColors(context, widgetKey, defaultLight)
         if (active) {
-            view.setBackgroundResource(R.drawable.bg_tile_active)
-            val activeFg = ContextCompat.getColor(context, R.color.pill_active_text)
-            val sec = if (NothingPrefs.get(context).focusMode) {
-                Color.argb(0xB8, Color.red(activeFg), Color.green(activeFg), Color.blue(activeFg))
+            val radius = LucentSurfaces.scaledCornerPx(context, DesignTokens.CORNER_CONTROL_DP)
+            val activeBg = colors.textPrimary
+            val activeFg = DesignTokens.ensureReadableText(colors.surfaceBg, activeBg, DesignTokens.MIN_CONTRAST_AA)
+            val prefs = NothingPrefs.get(context)
+            val rawAcc = if (prefs.focusMode) {
+                DesignTokens.blendArgb(activeFg, activeBg, 0.22f)
             } else {
-                accentColor(context)
+                com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs, isDark = !colors.isDark)
+                    ?: rawAccentColor(context, !colors.isDark)
+            }
+            val safeAccent = DesignTokens.ensureReadableText(rawAcc, activeBg, DesignTokens.MIN_CONTRAST_AA)
+            view.background = GradientDrawable().apply {
+                cornerRadius = radius
+                setColor(activeBg)
             }
             return SurfaceColors(
                 onDot = activeFg,
-                offDot = colors.offDot,
+                offDot = DesignTokens.blendArgb(activeFg, activeBg, 0.65f),
                 textPrimary = activeFg,
-                textSecondary = sec
+                textSecondary = safeAccent,
+                isDark = !colors.isDark,
+                surfaceBg = activeBg,
             )
         }
         applyWidgetSurface(view, context, widgetKey, defaultLight)

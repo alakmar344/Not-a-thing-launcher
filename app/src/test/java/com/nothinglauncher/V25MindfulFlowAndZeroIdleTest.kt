@@ -127,7 +127,7 @@ class V25MindfulFlowAndZeroIdleTest {
         assertTrue(FocusModes.shouldCalmLabels(prefs, 12))
         assertTrue(FocusModes.shouldDimDots(prefs, 12))
         assertEquals(5, FocusModes.effectivePauseSeconds(prefs, 12))
-        assertEquals(AccentTheme.Palette.PHOSPHOR.colorHex, FocusModes.modeAccentOverride(prefs, 12))
+        assertEquals(com.nothinglauncher.core.design.DesignTokens.PHOSPHOR_DARK, FocusModes.modeAccentOverride(prefs, 12))
 
         prefs.accentPalette = AccentTheme.Palette.MONO
         assertNull("Monochrome palette must remain strictly monochrome in every mode", FocusModes.modeAccentOverride(prefs, 23))

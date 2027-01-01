@@ -1,0 +1,5 @@
+v1.5 — Cohesive NothingEnv System
+- One live environment: Surface (Paper / Obsidian / AMOLED / System), Look (Classic / Lucent / Adaptive), Frost, Backdrop, Accent/Hue, Corner Language (Crisp / Balanced / Soft), Density (Compact / Standard / Airy), Font Family, Icons, and Motion update every pixel live with zero restarts.
+- 6 one-tap Theme Presets (Obsidian Signal, Paper Studio, AMOLED Stealth, Adaptive Glass, Mono Ink, Amber Warm) in Customize & Settings.
+- Android 14–17 AOSP theme parity (values-v34 overrides), concentric widget corner clipping fix, refreshed Signal Red widget previews, and shared SegmentedCapsuleView & LucentSlider controls.
+- Hardened BootPrefs ordinal migration, EXIF-rotated Collector photos, NT3: QR setup sharing, Universal Spotlight 2.0, posture re-inflation in -1 Space, and Shizuku anti-deadlock & Quickstep guards.

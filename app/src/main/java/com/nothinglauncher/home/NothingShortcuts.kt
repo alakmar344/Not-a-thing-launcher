@@ -109,9 +109,10 @@ object NothingShortcuts {
     ) {
         override fun onClick(view: View) {
             dismissTaskMenuView()
-            mTarget.startActivity(
-                android.content.Intent(mTarget, com.nothinglauncher.feature.debloat.DeclutterActivity::class.java)
-            )
+            val pkg = mItemInfo.targetComponent?.packageName ?: mItemInfo.targetPackage
+            val intent = android.content.Intent(mTarget, com.nothinglauncher.feature.debloat.DeclutterActivity::class.java)
+            if (!pkg.isNullOrBlank()) intent.putExtra("target_package", pkg)
+            mTarget.startActivity(intent)
         }
     }
 

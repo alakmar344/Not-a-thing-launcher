@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Stock Launcher3 settings theme (same items as AOSP) with the Not a Thing font. -->
     <style name="HomeSettings.Theme" parent="@android:style/Theme.DeviceDefault.Settings">
         <item name="android:listPreferredItemPaddingEnd">16dp</item>
         <item name="android:listPreferredItemPaddingStart">24dp</item>
@@ -13,5 +12,7 @@
         <item name="preferenceTheme">@style/HomeSettings.PreferenceTheme</item>
         <item name="android:windowAnimationStyle">@android:style/Animation</item>
         <item name="android:fontFamily">@font/geist</item>
+        <item name="android:colorAccent">@color/accent_brand</item>
+        <item name="android:colorEdgeEffect">@color/hairline_strong</item>
     </style>
 </resources>

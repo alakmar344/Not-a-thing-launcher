@@ -72,8 +72,11 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             val calColors = AccentTheme.surfaceColors(ctx, "calendar", defaultLight = false)
             val batColors = AccentTheme.surfaceColors(ctx, "battery", defaultLight = false)
             battery.findViewById<TextView?>(R.id.batteryLabel)?.setTextColor(batColors.textSecondary)
-            batteryView.accentColor = AccentTheme.accentColorFor(ctx, batColors)
+            val batAccent = AccentTheme.accentColorFor(ctx, batColors)
+            batteryView.accentColor = batAccent
             batteryView.applySurfaceColors(batColors)
+            (chargingBolt as? android.widget.ImageView)?.imageTintList =
+                android.content.res.ColorStateList.valueOf(batAccent)
             AccentTheme.tintDot(calDot, ctx)
             val now = Calendar.getInstance()
             val monthTv = calendar.findViewById<TextView>(R.id.calMonth)
@@ -91,6 +94,8 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
             val alarmRow = calendar.findViewById<View>(R.id.calAlarmRow)
             val alarmText = calendar.findViewById<TextView>(R.id.calAlarm)
+            calendar.findViewById<android.widget.ImageView?>(R.id.calAlarmIcon)?.imageTintList =
+                android.content.res.ColorStateList.valueOf(calColors.textSecondary)
             alarmText.setTextColor(calColors.textSecondary)
             alarmRow.isVisible = alarm != null
             if (alarm != null) {
@@ -105,20 +110,21 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             }
         }
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
+        var rolloverSub: (() -> Unit)? = null
         var receiverRegistered = false
         fun syncReceiver() {
             val want = com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(row)
             if (want && !receiverRegistered) {
-                val filter = IntentFilter().apply {
-                    addAction(Intent.ACTION_DATE_CHANGED)
-                    addAction(Intent.ACTION_TIME_CHANGED)
-                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                    addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
-                }
+                val filter = IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
                 appCtx.registerReceiver(receiver, filter)
+                rolloverSub = com.nothinglauncher.core.SystemEventHub.subscribeRollover(appCtx) {
+                    if (row.isAttachedToWindow) row.post { if (row.isAttachedToWindow) bindCalendar() }
+                }
                 receiverRegistered = true
                 bindCalendar()
             } else if (!want && receiverRegistered) {
+                rolloverSub?.invoke()
+                rolloverSub = null
                 try { appCtx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
                 receiverRegistered = false
             }
@@ -132,7 +138,9 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                     com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
                     com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
                     com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.FONT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.CORNER
                 ) {
                     if (row.isAttachedToWindow) row.post { if (row.isAttachedToWindow) bindCalendar() }
                 }
@@ -145,6 +153,8 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                 com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
                 stateSub?.unsubscribe()
                 stateSub = null
+                rolloverSub?.invoke()
+                rolloverSub = null
                 if (receiverRegistered) {
                     try { appCtx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
                     receiverRegistered = false

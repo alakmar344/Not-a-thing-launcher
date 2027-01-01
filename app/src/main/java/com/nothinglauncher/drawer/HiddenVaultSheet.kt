@@ -104,7 +104,7 @@ object HiddenVaultSheet {
         val scroll = root.findViewById<View>(R.id.vaultScroll)
         val empty = root.findViewById<View>(R.id.vaultEmpty)
         val count = root.findViewById<TextView>(R.id.vaultCount)
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             if (currentDialog === dialog) currentDialog = null
         }
         val d = context.resources.displayMetrics.density

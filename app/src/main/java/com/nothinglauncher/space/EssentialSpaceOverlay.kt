@@ -59,6 +59,8 @@ import com.nothinglauncher.widgets.HabitMatrixWidget
 import com.nothinglauncher.widgets.HabitPegboardView
 import java.util.Calendar
 import java.util.Locale
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
@@ -207,6 +209,7 @@ class EssentialSpaceOverlay(
 
     override fun onActivityDestroyed() {
         stopTickers()
+        collectorScope.cancel()
         VoiceMemoRepository.releaseAll()
         unregisterListeners()
     }
@@ -814,48 +817,46 @@ class EssentialSpaceOverlay(
 
         val appCtx = launcher.applicationContext ?: launcher
         val reqGen = ++collectorBindGen
-        collectorExecutor.execute {
-            val loaded = runCatching {
-                kotlinx.coroutines.runBlocking {
+        collectorScope.launch {
+            val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
                     val items = com.nothinglauncher.feature.space.CollectorStore.listItems(appCtx)
                     val thumbs = items.take(4).mapNotNull {
-                        com.nothinglauncher.feature.space.CollectorStore.loadBitmap(appCtx, it)
+                        com.nothinglauncher.feature.space.CollectorStore.loadBitmap(appCtx, it, maxDimPx = 192)
                     }
                     items.size to thumbs
-                }
-            }.getOrNull() ?: (0 to emptyList())
-            card.post {
-                if (!card.isAttachedToWindow || reqGen != collectorBindGen) return@post
-                val (count, thumbs) = loaded
-                strip.removeAllViews()
-                if (count == 0 || thumbs.isEmpty()) {
-                    statusTv.setText(R.string.nt_collector_empty_space)
-                    strip.visibility = View.GONE
-                } else {
-                    statusTv.text = launcher.getString(R.string.nt_widget_collector_count_fmt, count)
-                    strip.visibility = View.VISIBLE
-                    thumbs.forEachIndexed { i, bmp ->
-                        val iv = ImageView(launcher).apply {
-                            setImageBitmap(bmp)
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                            contentDescription = launcher.getString(R.string.nt_element_collector)
-                        }
-                        strip.addView(
-                            iv,
-                            LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-                                if (i > 0) marginStart = dp(8)
-                            }
-                        )
+                }.getOrDefault(0 to emptyList())
+            }
+            if (!card.isAttachedToWindow || reqGen != collectorBindGen) return@launch
+            val (count, thumbs) = loaded
+            strip.removeAllViews()
+            if (count == 0 || thumbs.isEmpty()) {
+                statusTv.setText(R.string.nt_collector_empty_space)
+                strip.visibility = View.GONE
+            } else {
+                statusTv.text = launcher.getString(R.string.nt_widget_collector_count_fmt, count)
+                strip.visibility = View.VISIBLE
+                thumbs.forEachIndexed { i, bmp ->
+                    val iv = ImageView(launcher).apply {
+                        setImageBitmap(bmp)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        contentDescription = launcher.getString(R.string.nt_element_collector)
                     }
+                    strip.addView(
+                        iv,
+                        LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                            if (i > 0) marginStart = dp(8)
+                        }
+                    )
                 }
             }
         }
     }
 
     private var collectorBindGen = 0
-    private val collectorExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-        Thread(r, "nt-space-collector").apply { isDaemon = true }
-    }
+    private val collectorScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate
+    )
 
 
     private fun bindBriefing() {
@@ -1452,7 +1453,19 @@ class EssentialSpaceOverlay(
         if (mountedWideLayout != null && mountedWideLayout != wantWide) {
             // Re-inflate inside the existing wrapper so open/closed animation state stays intact.
             val prevScroll = wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)?.scrollY ?: 0
+            mountedWideLayout = wantWide
+            collectorCardRef = null
             lastDigestSig = null
+            wrapper.removeAllViews()
+            val content = LayoutInflater.from(launcher).inflate(R.layout.essential_space_overlay, wrapper, false)
+            wrapper.addView(
+                content,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            )
+            applyBackdropSurface(wrapper)
+            applyInsetRect = setupInsets(wrapper)
+            setupButtons(wrapper)
+            com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(wrapper)
             if (isShown) bindAll()
             val scroll = wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)
             scroll?.post { scroll.scrollTo(0, prevScroll) }

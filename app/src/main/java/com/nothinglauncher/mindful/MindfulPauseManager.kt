@@ -278,6 +278,7 @@ object MindfulPauseManager {
                     openBtn.isEnabled = true
                     openBtn.alpha = 1f
                     openBtn.text = context.getString(R.string.nt_mindful_open_anyway, appTitle.text)
+                    openBtn.announceForAccessibility(openBtn.text)
                 }
             }
         }
@@ -304,7 +305,7 @@ object MindfulPauseManager {
             onProceed()
         }
 
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             dismissed = true
             handler.removeCallbacks(tickRunnable)
             if (activePauseDialog === dialog) activePauseDialog = null

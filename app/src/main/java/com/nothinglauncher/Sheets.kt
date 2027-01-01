@@ -4,60 +4,100 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
-import androidx.core.content.ContextCompat
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.widget.NestedScrollView
+import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.core.NothingControls
+import com.nothinglauncher.core.design.DesignTokens
+import com.nothinglauncher.core.design.WindowBlurHelper
 import com.nothinglauncher.databinding.DialogConfirmBinding
 import com.nothinglauncher.databinding.DialogEditNoteBinding
-import com.nothinglauncher.perf.VisualTier
 
-/** Floating bottom sheets & dialogs in the v10 visual language. */
+/**
+ * Unified v1.5 floating bottom sheets & dialogs.
+ *
+ * Features:
+ * - Polarity-aware backdrop dim (`0.44` light / `0.56` dark)
+ * - Honest Android 12+ cross-window blur via `WindowBlurHelper` (`DesignTokens.BLUR_SHEET_DP`)
+ * - Non-clobberable dismiss fan-out (`addOnDismissListener`) so callers never leak blur listeners
+ * - Automatic spring drag-to-dismiss on the sheet handle
+ * - Consistent `bars.top`/`bottom`/`ime` safe insets & `BigScreenUi` tablet height clamping
+ * - Live `ThemeSnapshot` + `FontHelper` v2 styling across all programmatic choice/confirm sheets
+ */
 object Sheets {
 
-    fun create(context: Context, content: View): Dialog {
+    private val dismissHooks = java.util.WeakHashMap<Dialog, MutableList<() -> Unit>>()
+
+    /** Registers a dismiss callback without overwriting WindowBlurHelper cleanup or other hooks. */
+    fun addOnDismissListener(dialog: Dialog, onDismiss: () -> Unit) {
+        val list = dismissHooks.getOrPut(dialog) { mutableListOf() }
+        list.add(onDismiss)
+    }
+
+    fun create(context: Context, content: View, dragHandle: View? = null): Dialog {
         val dialog = Dialog(context, R.style.Theme_NothingLauncher_Sheet)
         dialog.setContentView(content)
         dialog.setCanceledOnTouchOutside(true)
+        val snap = LucentSurfaces.snapshot(context)
         val blurHandle = dialog.window?.let { win ->
             win.apply {
                 val width = BigScreenUi.sheetWindowWidthPx(context)
                 setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
                 setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-                attributes = attributes.apply { dimAmount = 0.50f }
+                attributes = attributes.apply { dimAmount = snap.backdropDim }
             }
-            com.nothinglauncher.core.design.WindowBlurHelper.attach(
+            WindowBlurHelper.attach(
                 window = win,
                 context = context,
-                blurRadiusDp = BLUR_DP
+                blurRadiusDp = DesignTokens.BLUR_SHEET_DP
             ) { blurActive ->
-                content.background = LucentSurfaces.forSheet(context, blurActive = blurActive)
+                content.background = LucentSurfaces.forSheet(
+                    context = context,
+                    darkMode = snap.isDark,
+                    radiusPx = snap.sheetRadiusPx,
+                    blurActive = blurActive
+                )
             }
         }
-        // Release via window detach instead of setOnDismissListener so callers setting their own
-        // OnDismissListener never overwrite and leak WindowManager's cross-window blur listener.
-        if (blurHandle != null) {
-            var released = false
-            val releaseOnce = {
-                if (!released) {
-                    released = true
-                    blurHandle.release()
+        var released = false
+        val releaseAll = {
+            if (!released) {
+                released = true
+                blurHandle?.release()
+                val hooks = dismissHooks.remove(dialog)
+                hooks?.forEach {
+                    try { it() } catch (_: Throwable) {}
                 }
             }
-            dialog.window?.decorView?.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-                override fun onViewAttachedToWindow(v: View) = Unit
-                override fun onViewDetachedFromWindow(v: View) {
-                    releaseOnce()
-                    v.removeOnAttachStateChangeListener(this)
-                }
-            })
-            dialog.setOnDismissListener { releaseOnce() }
         }
-        // Keep tall sheets scroll-safe on short landscape phones, foldables, and split-screen windows.
+        dialog.window?.decorView?.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                releaseAll()
+                v.removeOnAttachStateChangeListener(this)
+            }
+        })
+        dialog.setOnDismissListener { releaseAll() }
+        FontHelper.applyRecursivePreservingWeight(content)
+
+        // Attach spring drag-to-dismiss to explicit handle when supplied.
+        if (dragHandle != null) {
+            NothingControls.attachSheetDragToDismiss(dialog, content, dragHandle)
+        }
+
+        // Clamp tall sheets safely on short landscape phones, foldables, and split-screen windows.
         var clampedForMaxH = -1
         content.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             if (v.height <= 0) return@addOnLayoutChangeListener
@@ -71,7 +111,6 @@ object Sheets {
                     maxH
                 }
                 clampedForMaxH != -1 && maxH != clampedForMaxH -> {
-                    // Window bounds changed (rotation / split-screen); allow one natural re-measure.
                     clampedForMaxH = -1
                     WindowManager.LayoutParams.WRAP_CONTENT
                 }
@@ -86,10 +125,9 @@ object Sheets {
         val baseT = content.paddingTop
         val baseR = content.paddingRight
         val baseB = content.paddingBottom
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(content) { v, insets ->
             val bars = insets.getInsets(
-                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-                    androidx.core.view.WindowInsetsCompat.Type.ime()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
             )
             v.setPadding(baseL + bars.left, baseT, baseR + bars.right, baseB + bars.bottom)
             insets
@@ -98,10 +136,14 @@ object Sheets {
     }
 
     fun applySheetSurface(context: Context, content: View, blurActive: Boolean = false) {
-        content.background = LucentSurfaces.forSheet(context, blurActive = blurActive)
+        val snap = LucentSurfaces.snapshot(context)
+        content.background = LucentSurfaces.forSheet(
+            context = context,
+            darkMode = snap.isDark,
+            radiusPx = snap.sheetRadiusPx,
+            blurActive = blurActive
+        )
     }
-
-    private const val BLUR_DP = 40f
 
     /** Shows [dialog] unless its activity is going away (avoids BadTokenException). */
     fun showSafely(context: Context, dialog: Dialog) {
@@ -174,12 +216,43 @@ object Sheets {
         return dialog
     }
 
-    fun showConfirm(context: Context, title: Int, body: Int, ok: Int, onOk: () -> Unit): Dialog {
+    fun showConfirm(
+        context: Context,
+        title: Int,
+        body: Int,
+        ok: Int,
+        destructive: Boolean = false,
+        onOk: () -> Unit
+    ): Dialog = showConfirmText(
+        context = context,
+        title = context.getString(title),
+        body = context.getString(body),
+        ok = context.getString(ok),
+        destructive = destructive,
+        onOk = onOk,
+    )
+
+    fun showConfirmText(
+        context: Context,
+        title: String,
+        body: String,
+        ok: String,
+        destructive: Boolean = false,
+        onOk: () -> Unit
+    ): Dialog {
         val b = DialogConfirmBinding.inflate(LayoutInflater.from(context))
         val dialog = create(context, b.root)
-        b.confirmTitle.setText(title)
-        b.confirmBody.setText(body)
-        b.confirmOk.setText(ok)
+        val snap = LucentSurfaces.snapshot(context)
+        b.confirmTitle.text = title
+        b.confirmBody.text = body
+        b.confirmOk.text = ok
+        if (destructive) {
+            b.confirmOk.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 999f * context.resources.displayMetrics.density
+                setColor(snap.destructive)
+            }
+            b.confirmOk.setTextColor(snap.onDestructive)
+        }
         Tactile.press(b.confirmCancel)
         Tactile.press(b.confirmOk, tickOnUp = false)
         b.confirmCancel.setOnClickListener {
@@ -195,7 +268,7 @@ object Sheets {
         return dialog
     }
 
-    /** Bottom-sheet single-choice picker styled natively in the v18 optical glass sheet language. */
+    /** Bottom-sheet single-choice picker styled natively in the unified v1.5 Lucent language. */
     fun showChoice(
         context: Context,
         title: String,
@@ -204,70 +277,56 @@ object Sheets {
         onPick: (Int) -> Unit
     ): Dialog {
         val d = context.resources.displayMetrics.density
-        val pad = (20 * d).toInt()
-        val container = android.widget.LinearLayout(context).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_sheet)
+        val snap = LucentSurfaces.snapshot(context)
+        val pad = snap.pageMarginPx
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(pad, (14 * d).toInt(), pad, pad)
         }
-        val handle = View(context).apply {
-            setBackgroundResource(R.drawable.bg_drag_handle)
-            layoutParams = android.widget.LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = (14 * d).toInt()
-            }
-        }
+        val handle = NothingControls.dragHandle(context)
         container.addView(handle)
 
-        val titleView = android.widget.TextView(context).apply {
+        val titleView = TextView(context).apply {
             text = title
             textSize = 18f
-            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-            typeface = try {
-                com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
-            } catch (_: Exception) {
-                null
-            }
+            setTextColor(snap.ink)
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
         }
         container.addView(titleView)
 
-        val scroll = androidx.core.widget.NestedScrollView(context).apply {
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+        val scroll = NestedScrollView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
         }
         val card = SettingsUi.card(scroll)
         container.addView(scroll)
 
-        val dialog = create(context, container)
-        val accent = AccentTheme.accentColor(context)
-        val primaryText = ContextCompat.getColor(context, R.color.text_primary)
-        val secondaryText = ContextCompat.getColor(context, R.color.text_secondary)
-
+        val dialog = create(context, container, dragHandle = handle)
         labels.forEachIndexed { idx, label ->
             if (idx > 0) {
                 card.addView(View(context).apply {
-                    setBackgroundColor(ContextCompat.getColor(context, R.color.hairline))
-                }, android.widget.LinearLayout.LayoutParams(
-                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                    (1 * d).toInt().coerceAtLeast(1)
+                    setBackgroundColor(snap.hairline)
+                }, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (DesignTokens.STROKE_HAIRLINE_DP * d).toInt().coerceAtLeast(1)
                 ).apply { marginStart = (18 * d).toInt() })
             }
             val isSel = idx == selected
-            val row = android.widget.LinearLayout(context).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = (48 * d).toInt()
+                minimumHeight = (DesignTokens.MIN_TOUCH_TARGET_DP * d).toInt()
                 setBackgroundResource(R.drawable.fg_ripple_card)
                 setPadding((16 * d).toInt(), (13 * d).toInt(), (16 * d).toInt(), (13 * d).toInt())
                 isClickable = true
                 isFocusable = true
                 isSelected = isSel
-                androidx.core.view.ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
+                ViewCompat.setAccessibilityDelegate(this, object : AccessibilityDelegateCompat() {
                     override fun onInitializeAccessibilityNodeInfo(
                         host: View,
-                        info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                        info: AccessibilityNodeInfoCompat
                     ) {
                         super.onInitializeAccessibilityNodeInfo(host, info)
                         info.isCheckable = true
@@ -275,20 +334,21 @@ object Sheets {
                     }
                 })
             }
-            val tv = android.widget.TextView(context).apply {
+            val tv = TextView(context).apply {
                 text = label
                 textSize = 14.5f
-                setTextColor(if (isSel) primaryText else secondaryText)
+                setTextColor(if (isSel) snap.ink else snap.inkSecondary)
+                FontHelper.applySelected(this, if (isSel) FontHelper.Weight.MEDIUM else FontHelper.Weight.REGULAR)
             }
             val dot = View(context).apply {
                 val r = (8 * d).toInt()
-                layoutParams = android.widget.LinearLayout.LayoutParams(r, r)
+                layoutParams = LinearLayout.LayoutParams(r, r)
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(if (isSel) accent else ContextCompat.getColor(context, R.color.dot_off))
+                    setColor(if (isSel) snap.accent else snap.dotOff)
                 }
             }
-            row.addView(tv, android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(tv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(dot)
             row.setOnClickListener {
                 Tactile.tick(it)
@@ -298,17 +358,22 @@ object Sheets {
             card.addView(row)
         }
 
-        val cancelBtn = android.widget.TextView(context).apply {
+        val cancelBtn = TextView(context).apply {
             setText(android.R.string.cancel)
             textSize = 14f
             gravity = Gravity.CENTER
-            minimumHeight = (48 * d).toInt()
-            setTextColor(secondaryText)
-            setBackgroundResource(R.drawable.bg_pill_outline)
+            minimumHeight = (DesignTokens.MIN_TOUCH_TARGET_DP * d).toInt()
+            setTextColor(snap.inkSecondary)
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 999f * d
+                setColor(android.graphics.Color.TRANSPARENT)
+                setStroke((DesignTokens.STROKE_CONTROL_DP * d).toInt().coerceAtLeast(1), snap.hairlineStrong)
+            }
             setPadding((14 * d).toInt(), (11 * d).toInt(), (14 * d).toInt(), (11 * d).toInt())
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
             Tactile.press(this)
             setOnClickListener { dialog.dismiss() }
@@ -318,13 +383,12 @@ object Sheets {
         return dialog
     }
 
-    /** Opens the keyboard with the sheet and lets the IME "Done" key confirm single-line fields. */
     private fun setupTextInput(dialog: Dialog, input: EditText, allowDone: Boolean, onDone: () -> Unit) {
         input.requestFocus()
         input.post {
             val window = dialog.window ?: return@post
-            androidx.core.view.WindowCompat.getInsetsController(window, input)
-                .show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            WindowCompat.getInsetsController(window, input)
+                .show(WindowInsetsCompat.Type.ime())
         }
         if (allowDone) {
             input.setOnEditorActionListener { _, actionId, _ ->

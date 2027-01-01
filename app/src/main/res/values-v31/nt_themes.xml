@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Stock Launcher3 settings theme (same items as AOSP) with the Not a Thing font. -->
     <style name="HomeSettings.Theme" parent="@android:style/Theme.DeviceDefault.Settings">
         <item name="android:listPreferredItemPaddingEnd">16dp</item>
         <item name="android:listPreferredItemPaddingStart">24dp</item>
@@ -12,5 +11,37 @@
         <item name="android:windowNoTitle">true</item>
         <item name="preferenceTheme">@style/HomeSettings.PreferenceTheme</item>
         <item name="android:fontFamily">@font/geist</item>
+        <item name="android:colorAccent">@color/accent_brand</item>
+        <item name="android:colorEdgeEffect">@color/hairline_strong</item>
+    </style>
+
+    <style name="HomeSettings.PreferenceTheme" parent="@style/PreferenceThemeOverlay">
+        <item name="preferenceCategoryStyle">@style/HomeSettings.CategoryStyle</item>
+        <item name="preferenceCategoryTitleTextAppearance">@style/HomeSettings.CategoryTitle</item>
+        <item name="preferenceFragmentCompatStyle">@style/HomeSettings.FragmentCompatStyle</item>
+        <item name="preferenceScreenStyle">@style/HomeSettings.PreferenceScreenStyle</item>
+        <item name="preferenceStyle">@style/HomeSettings.PreferenceStyle</item>
+        <item name="switchPreferenceStyle">@style/HomeSettings.SwitchPreferenceStyle</item>
+        <item name="android:fontFamily">@font/geist</item>
+    </style>
+
+    <style name="HomeSettings.PreferenceTitle" parent="@android:style/TextAppearance.Material.Subhead">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="HomeSettings.CategoryTitle" parent="@android:style/TextAppearance.Material.Body2">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+        <item name="android:textColor">@color/accent_brand</item>
+    </style>
+
+    <style name="HomeSettings.CollapsedToolbarTitle" parent="@android:style/TextAppearance.DeviceDefault.Widget.ActionBar.Title">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="HomeSettings.ExpandedToolbarTitle" parent="HomeSettings.CollapsedToolbarTitle">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+        <item name="android:textSize">32sp</item>
     </style>
 </resources>

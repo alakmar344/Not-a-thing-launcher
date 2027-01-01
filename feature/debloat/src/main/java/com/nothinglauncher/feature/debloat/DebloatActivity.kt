@@ -148,10 +148,23 @@ class DebloatActivity : AppCompatActivity() {
     }
 
     private val shizukuBackend = object : DebloatEngine.Backend {
-        override fun disablePackage(pkg: String): String = service?.disablePackageForUser0(pkg) ?: "ERR:NO_SHIZUKU"
-        override fun uninstallKeepData(pkg: String): String = service?.uninstallPackageKeepDataForUser0(pkg) ?: "ERR:NO_SHIZUKU"
-        override fun enablePackage(pkg: String): String = service?.enablePackageForUser0(pkg) ?: "ERR:NO_SHIZUKU"
-        override fun restorePackage(pkg: String): String = service?.restorePackageForUser0(pkg) ?: "ERR:NO_SHIZUKU"
+        private fun callIpc(block: (IDebloatService) -> String): String {
+            val s = service ?: return "ERR:NO_SHIZUKU"
+            return try {
+                block(s)
+            } catch (e: android.os.RemoteException) {
+                service = null
+                isServiceBound = false
+                runOnUiThread { updateStatusBanner() }
+                "ERR:REMOTE_DEAD:${e.javaClass.simpleName}"
+            } catch (t: Throwable) {
+                "ERR:IPC:${t.javaClass.simpleName}"
+            }
+        }
+        override fun disablePackage(pkg: String): String = callIpc { it.disablePackageForUser0(pkg) }
+        override fun uninstallKeepData(pkg: String): String = callIpc { it.uninstallPackageKeepDataForUser0(pkg) }
+        override fun enablePackage(pkg: String): String = callIpc { it.enablePackageForUser0(pkg) }
+        override fun restorePackage(pkg: String): String = callIpc { it.restorePackageForUser0(pkg) }
     }
 
     private val isDark: Boolean
@@ -180,12 +193,25 @@ class DebloatActivity : AppCompatActivity() {
         }
 
         val dark = isDark
-        val bg = if (dark) DesignTokens.OBSIDIAN_SURFACE else DesignTokens.PAPER_SURFACE
-        val ink = if (dark) DesignTokens.OBSIDIAN_INK else DesignTokens.PAPER_INK
-        val secondary = if (dark) 0xFF9EA4B2.toInt() else 0xFF545A68.toInt()
-        val geist = runCatching {
-            ResourcesCompat.getFont(this, com.nothinglauncher.core.design.R.font.geist)
-        }.getOrNull()
+        val amoled = BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK
+        val snap = com.nothinglauncher.core.design.ThemeSnapshot.resolve(
+            isDark = dark,
+            isAmoled = amoled,
+            rawAccent = if (dark) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT,
+            cornerScale = BootPrefs.snapshot.cornerLanguage.scale,
+            densityScale = BootPrefs.snapshot.densityMode.scale,
+        )
+        val bg = snap.surface
+        val ink = snap.ink
+        val secondary = snap.inkSecondary
+        val fontName = when (BootPrefs.snapshot.fontFamily) {
+            BootPrefs.FontFamily.PLUS_JAKARTA -> "plus_jakarta_sans"
+            BootPrefs.FontFamily.SPACE_GROTESK -> "space_grotesk"
+            else -> "geist"
+        }
+        val fontRes = resources.getIdentifier(fontName, "font", packageName)
+            .takeIf { it != 0 } ?: com.nothinglauncher.core.design.R.font.geist
+        val geist = runCatching { ResourcesCompat.getFont(this, fontRes) }.getOrNull()
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
 
@@ -201,13 +227,19 @@ class DebloatActivity : AppCompatActivity() {
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.updatePadding(top = dp(14) + bars.top, bottom = dp(12) + bars.bottom)
+            v.updatePadding(
+                left = dp(20) + bars.left,
+                top = dp(14) + bars.top,
+                right = dp(20) + bars.right,
+                bottom = dp(12) + bars.bottom
+            )
             insets
         }
 
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         nav.addView(MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             text = "← Back"
+            minHeight = dp(48)
             setTextColor(ink)
             if (geist != null) typeface = geist
             setOnClickListener { finish() }
@@ -215,6 +247,8 @@ class DebloatActivity : AppCompatActivity() {
         nav.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         nav.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "Connect Shizuku"
+            minHeight = dp(48)
+            setTextColor(snap.accent)
             if (geist != null) typeface = geist
             setOnClickListener { connectShizuku() }
         })

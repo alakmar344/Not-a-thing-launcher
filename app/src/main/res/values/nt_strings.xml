@@ -166,7 +166,7 @@
     <string name="nt_preset_monolith">Monolith</string>
     <string name="nt_preset_monolith_sub">Pure black, monochrome icons, hidden labels</string>
     <string name="nt_preset_command">Focus</string>
-    <string name="nt_preset_command_sub">Alabaster cards, monochrome icons, list drawer</string>
+    <string name="nt_preset_command_sub">Paper cards, monochrome icons, list drawer</string>
     <string name="nt_preset_studio">Wallpaper</string>
     <string name="nt_preset_studio_sub">Wallpaper backdrop, glass icons, crystal cards</string>
     <string name="nt_cap_weather">Location</string>
@@ -257,7 +257,7 @@
     <string name="element_desk_sub">Schedule, weather &amp; StandBy.</string>
     <string name="nt_surface_default">Default</string>
     <string name="nt_surface_dark">Obsidian</string>
-    <string name="nt_surface_paper">Alabaster</string>
+    <string name="nt_surface_paper">Paper</string>
     <string name="nt_surface_glass">Glass</string>
     <string name="nt_setting_widget_surfaces">Widget surfaces</string>
     <string name="nt_setting_widget_surfaces_sub" translatable="false"></string>
@@ -336,7 +336,7 @@
     <string name="nt_surface_preset_default">Default</string>
     <string name="nt_surface_preset_contrast">Studio</string>
     <string name="nt_surface_preset_dark">Obsidian</string>
-    <string name="nt_surface_preset_paper">Alabaster</string>
+    <string name="nt_surface_preset_paper">Paper</string>
     <string name="nt_surface_preset_glass">Glass</string>
     <string name="nt_setting_focus_auto_sound">Auto ambient sound</string>
     <string name="nt_setting_focus_auto_sound_sub" translatable="false"></string>
@@ -355,35 +355,35 @@
     <string name="nt_sound_gain_fmt">%1$d%%</string>
     <string name="nt_customize_backdrop">BACKDROP</string>
     <string name="nt_customize_icons">ICONS</string>
-    <string name="nt_customize_surfaces">Surfaces</string>
+    <string name="nt_customize_surfaces">Widget Style</string>
     <string name="nt_customize_seconds">Sec</string>
     <string name="nt_customize_labels">Labels</string>
     <string name="nt_chip_mono">MONO</string>
     <string name="nt_chip_dots">DOTS</string>
     <string name="nt_chip_color">COLOR</string>
-    <string name="nt_chip_black">BLACK</string>
+    <string name="nt_chip_black">SOLID</string>
     <string name="nt_chip_wall">WALL</string>
     <string name="nt_readiness_fmt">%1$d of %2$d ready</string>
     <string name="nt_folder_search_hint">Filter apps…</string>
 
-    <!-- Quiet Luxury & Subtle Liquid Glass UI Strings -->
-    <string name="accent_dynamic">Wallpaper</string>
-    <string name="nt_surface_preset_liquid">Liquid</string>
+    <!-- Quiet Luxury & Subtle Lucent UI Strings -->
+    <string name="accent_dynamic">Dynamic</string>
+    <string name="nt_surface_preset_liquid">Lucent</string>
     <string name="nt_search_hint_clean">Search</string>
 
     <string name="nt_theme_obsidian">Obsidian</string>
     <string name="nt_theme_paper">Paper</string>
-    <string name="nt_theme_monolith">Monolith</string>
-    <string name="nt_theme_liquid">Liquid</string>
+    <string name="nt_theme_monolith">AMOLED</string>
+    <string name="nt_theme_liquid">Lucent</string>
 
     <string name="nt_customize_look">Look</string>
-    <string name="nt_customize_canvas">Canvas</string>
+    <string name="nt_customize_canvas">Backdrop</string>
     <string name="nt_customize_accent">Accent</string>
     <string name="nt_chip_dots_clean">Dots</string>
     <string name="nt_chip_glass">Glass</string>
-    <string name="nt_chip_grid">Grid</string>
+    <string name="nt_chip_grid">Dots</string>
     <string name="nt_chip_pure">Pure</string>
-    <string name="nt_chip_photo">Photo</string>
+    <string name="nt_chip_photo">Wallpaper</string>
     <string name="nt_tile_share">Share</string>
 
     <string name="nt_entry_choose_look">Choose your look</string>
@@ -401,7 +401,7 @@
     <string name="nt_drawer_title">Apps</string>
     <string name="nt_drawer_mode_list">List</string>
     <string name="nt_drawer_mode_grid">Grid</string>
-    <string name="nt_drawer_mode_groups">Groups</string>
+    <string name="nt_drawer_mode_groups">Smart</string>
 
     <string name="nt_change_icon">Change icon</string>
     <string name="nt_icon_picker_title">Choose icon</string>
@@ -432,13 +432,13 @@
     <string name="nt_share_invalid">Not a valid Not a Thing setup link or code</string>
     <string name="nt_share_applied">Look applied</string>
 
-    <!-- v18 (New v0) Signature Quiet Luxury & Optical Glass -->
-    <string name="nt_theme_alabaster">Alabaster</string>
-    <string name="nt_theme_crystal">Crystal</string>
+    <!-- v1.5 Unified Design System -->
+    <string name="nt_theme_alabaster">Paper</string>
+    <string name="nt_theme_crystal">Lucent</string>
     <string name="nt_customize_studio_title">Appearance</string>
     <string name="nt_sheet_customize_details">Customize</string>
     <string name="nt_section_customize">Customization</string>
-    <string name="nt_customize_aesthetic">Theme</string>
+    <string name="nt_customize_aesthetic">Surface</string>
     <string name="nt_customize_shape">Shape</string>
     <string name="nt_shape_squircle">Squircle</string>
     <string name="nt_shape_circle">Circle</string>
@@ -661,4 +661,69 @@
     <string name="nt_pixel_lab_stock_settings">Stock Launcher3 Home Settings ›</string>
     <string name="nt_retired_widget_title">Legacy Widget</string>
     <string name="nt_retired_widget_sub">Retired in v1.0 — long-press to remove</string>
+
+    <!-- v1.5 Cohesive System Strings -->
+    <string name="nt_away_widget_label">Away Time</string>
+    <string name="nt_collector_widget_label">Collector</string>
+    <string name="nt_quick_tile_1x1_label">Quick Tile 1×1</string>
+    <string name="nt_setting_surface_amoled">AMOLED</string>
+    <string name="nt_setting_corner_language">Corners</string>
+    <string name="nt_setting_corner_language_sub">Scales concentric radii across cards, widgets, dock, folders &amp; sheets</string>
+    <string name="nt_corner_crisp">Crisp</string>
+    <string name="nt_corner_balanced">Balanced</string>
+    <string name="nt_corner_soft">Soft</string>
+    <string name="nt_setting_density">Density</string>
+    <string name="nt_setting_density_sub">Coherent spacing rhythm across Settings, sheets &amp; surfaces</string>
+    <string name="nt_density_compact">Compact</string>
+    <string name="nt_density_standard">Standard</string>
+    <string name="nt_density_airy">Airy</string>
+    <string name="nt_theme_studio_title">One-tap themes</string>
+    <string name="nt_theme_studio_obsidian_signal">Obsidian Signal</string>
+    <string name="nt_theme_studio_paper_studio">Paper Studio</string>
+    <string name="nt_theme_studio_amoled_stealth">AMOLED Stealth</string>
+    <string name="nt_theme_studio_adaptive_glass">Adaptive Glass</string>
+    <string name="nt_theme_studio_mono_ink">Mono Ink</string>
+    <string name="nt_theme_studio_amber_warm">Amber Warm</string>
+    <string name="nt_dismiss_hints_cd">Dismiss search hints</string>
+    <string name="nt_batch_done_btn">Done</string>
+    <string name="nt_batch_hide_vault">Hide in Vault</string>
+    <string name="nt_batch_move_choose">Move to page</string>
+    <string name="nt_batch_page_fmt">Page %1$d</string>
+    <string name="nt_bento_tap_pause">Tap to pause</string>
+    <string name="nt_bento_tap_start">Tap to start focus</string>
+    <string name="nt_vitals_used">USED</string>
+    <string name="nt_vitals_mem">MEM</string>
+    <string name="nt_vitals_chrg">CHRG</string>
+    <string name="nt_vitals_save">SAVE</string>
+    <string name="nt_vitals_bat">BAT</string>
+    <string name="nt_vitals_charging">CHARGING</string>
+    <string name="nt_vitals_idle">IDLE</string>
+    <string name="nt_vitals_power_save">POWER SAVE</string>
+    <string name="nt_vitals_battery_ok">BATTERY OK</string>
+    <string name="nt_vitals_unavailable">UNAVAILABLE</string>
+    <string name="nt_vitals_access">ACCESS</string>
+    <string name="nt_vitals_active">ACTIVE</string>
+    <string name="nt_compass_perm">PERM</string>
+    <string name="nt_compass_steps">STEPS</string>
+    <string name="nt_vault_merge_title">Restore hidden apps</string>
+    <string name="nt_vault_merge_body">Merge backup vault apps with your current Vault or replace them?</string>
+    <string name="nt_vault_merge_btn">Merge</string>
+    <string name="nt_vault_replace_btn">Replace</string>
+    <string name="nt_action_undo">Undo</string>
+    <string name="nt_note_clear_title">Clear note?</string>
+    <string name="nt_note_clear_body">This removes your current Essential Space note and checklist.</string>
+    <string name="nt_note_clear_ok">Clear</string>
+    <string name="nt_dream_battery_fmt">%1$d%%</string>
+    <string name="nt_dream_media_fmt">%1$s</string>
+    <string name="nt_declutter_confirm_preset_title">Apply Calm Drawer preset?</string>
+    <string name="nt_declutter_confirm_preset_body">Hides detected clutter apps in your Vault. You can unhide them anytime.</string>
+    <string name="nt_search_badge_setting">Setting</string>
+    <string name="nt_search_badge_note">Note</string>
+    <string name="nt_search_badge_habit">Habit</string>
+    <string name="nt_search_badge_action">Action</string>
+    <string name="nt_search_badge_answer">Answer</string>
+    <string name="nt_search_badge_info">Info</string>
+    <string name="nt_search_badge_theme">Theme</string>
+    <string name="nt_search_badge_focus">Focus</string>
+    <string name="nt_widget_style_title">Widget Style</string>
 </resources>

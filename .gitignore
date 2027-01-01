@@ -25,3 +25,6 @@ dist/
 # Private / internal notes kept out of version control
 bug.md
 docs/RELEASING.md
+
+# Robolectric DataStore test output
+app/datastore/

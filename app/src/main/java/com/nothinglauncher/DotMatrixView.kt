@@ -96,7 +96,10 @@ open class DotMatrixView @JvmOverloads constructor(
     fun animateText(newText: String, revealDurationMs: Long = 340L) {
         if (text == newText) return
         text = newText
-        if (revealDurationMs > 0L && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        if (revealDurationMs > 0L &&
+            !NothingPrefs.get(context).ultraEcoMode &&
+            com.nothinglauncher.perf.VisualTier.motionAllowed(context)
+        ) {
             playReveal(revealDurationMs)
         }
     }

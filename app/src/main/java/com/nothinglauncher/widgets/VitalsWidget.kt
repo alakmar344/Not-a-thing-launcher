@@ -55,7 +55,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                     ring.progress01 = v.storageUsedPct / 100f
                     ring.highlightActive = v.storageUsedPct >= 88
                     ring.centerText = "${v.storageUsedPct}%"
-                    ring.subtitle = "USED"
+                    ring.subtitle = ctx.getString(R.string.nt_vitals_used)
                     footer.text = String.format(Locale.US, "%.1f GB FREE", v.freeStorageGb)
                 }
                 1 -> {
@@ -63,7 +63,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                     ring.progress01 = v.ramUsedPct / 100f
                     ring.highlightActive = v.ramUsedPct >= 85
                     ring.centerText = "${v.ramUsedPct}%"
-                    ring.subtitle = "MEM"
+                    ring.subtitle = ctx.getString(R.string.nt_vitals_mem)
                     footer.text = String.format(Locale.US, "%.1f / %.1f GB", v.availRamGb, v.totalRamGb)
                 }
                 2 -> {
@@ -72,11 +72,25 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                     ring.progress01 = if (known) bat.levelPct / 100f else 0f
                     ring.highlightActive = bat.charging || (known && bat.levelPct <= 20)
                     ring.centerText = if (known) "${bat.levelPct}%" else "--%"
-                    ring.subtitle = if (bat.charging) "CHRG" else if (bat.powerSaveMode) "SAVE" else "BAT"
+                    ring.subtitle = ctx.getString(
+                        when {
+                            bat.charging -> R.string.nt_vitals_chrg
+                            bat.powerSaveMode -> R.string.nt_vitals_save
+                            else -> R.string.nt_vitals_bat
+                        }
+                    )
                     footer.text = if (bat.tempCelsius != 0f) {
-                        String.format(Locale.US, "%.1f°C · %s", bat.tempCelsius, if (bat.charging) "CHARGING" else "IDLE")
+                        val state = ctx.getString(if (bat.charging) R.string.nt_vitals_charging else R.string.nt_vitals_idle)
+                        String.format(Locale.US, "%.1f°C · %s", bat.tempCelsius, state)
                     } else {
-                        if (bat.charging) "CHARGING" else if (bat.powerSaveMode) "POWER SAVE" else if (known) "BATTERY OK" else "UNAVAILABLE"
+                        ctx.getString(
+                            when {
+                                bat.charging -> R.string.nt_vitals_charging
+                                bat.powerSaveMode -> R.string.nt_vitals_power_save
+                                known -> R.string.nt_vitals_battery_ok
+                                else -> R.string.nt_vitals_unavailable
+                            }
+                        )
                     }
                 }
                 else -> {
@@ -86,7 +100,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                         ring.progress01 = 0f
                         ring.highlightActive = false
                         ring.centerText = "--"
-                        ring.subtitle = "ACCESS"
+                        ring.subtitle = ctx.getString(R.string.nt_vitals_access)
                         footer.setText(R.string.vitals_tap_usage)
                     } else {
                         val h = mins / 60
@@ -95,7 +109,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                         ring.highlightActive = mins >= 240
                         ring.centerText = if (h > 0) "${h}H" else "${m}M"
                         ring.subtitle = if (h > 0) "${m}M" else "TODAY"
-                        footer.text = "${h}H ${m}M ACTIVE"
+                        footer.text = "${h}H ${m}M ${ctx.getString(R.string.nt_vitals_active)}"
                     }
                 }
             }
@@ -117,26 +131,17 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
             }
             Intents.start(ctx, intent, it)
         }
-        val batReceiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(c: Context?, intent: Intent?) {
-                if (root.isAttachedToWindow && mode == 2) bind()
-            }
-        }
-        var batRegistered = false
+        var unsubBat: (() -> Unit)? = null
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         val wrapper = LifecycleFrameLayout(ctx) { visible ->
-            if (visible && !batRegistered) {
-                try {
-                    appCtx.registerReceiver(
-                        batReceiver,
-                        android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-                    )
-                    batRegistered = true
-                } catch (_: Throwable) {}
+            if (visible && unsubBat == null) {
+                unsubBat = com.nothinglauncher.core.SystemEventHub.subscribeBattery(appCtx) {
+                    if (root.isAttachedToWindow && mode == 2) bind()
+                }
                 bind()
-            } else if (!visible && batRegistered) {
-                try { appCtx.unregisterReceiver(batReceiver) } catch (_: Throwable) {}
-                batRegistered = false
+            } else if (!visible && unsubBat != null) {
+                unsubBat?.invoke()
+                unsubBat = null
             }
         }.apply {
             addView(root)
@@ -158,10 +163,8 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
                 override fun onViewDetachedFromWindow(v: View) {
                     stateSub?.unsubscribe()
                     stateSub = null
-                    if (batRegistered) {
-                        try { appCtx.unregisterReceiver(batReceiver) } catch (_: Throwable) {}
-                        batRegistered = false
-                    }
+                    unsubBat?.invoke()
+                    unsubBat = null
                 }
             })
         }

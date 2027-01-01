@@ -192,7 +192,7 @@ def main():
     res = ET.parse(a.values).getroot()
     errors, checked = [], 0
     for sig in sorted(set(undesugared)):
-        errors.append(f'undesugared API call in release dex (breaks < Android 11/14): {sig}')
+        errors.append(f'undesugared API call in release dex (breaks < minSdk 31 / Android 12): {sig}')
 
     def need(name, ctor, supertype, why, require_public=False):
         nonlocal checked
@@ -287,6 +287,11 @@ def main():
             'LauncherBridge.searchControllerField',
         ),
         (
+            'com.android.launcher3.allapps.search.AllAppsSearchBarController',
+            'mSearchAlgorithm',
+            'LauncherBridge.installSearchAlgorithm',
+        ),
+        (
             'com.android.launcher3.Launcher',
             'mWidgetVisibilityTracker',
             'NothingLauncher.disableWidgetVisibilityTrackerIfUnsupported',
@@ -298,6 +303,19 @@ def main():
             errors.append(f'{cls_name}: class missing from release dex ({why})')
         elif field_name not in classes[cls_name].get('fields', set()):
             errors.append(f'{cls_name}: field {field_name} stripped/obfuscated ({why})')
+
+    # 4. Shizuku UserService AIDL + WorkManager worker reflection targets.
+    for cls_name, ctor, why in [
+        ('com.nothinglauncher.feature.debloat.DebloatUserService', NOARG_CTOR, 'Shizuku UserService IPC'),
+        ('com.nothinglauncher.feature.debloat.IDebloatService$Stub', None, 'Shizuku AIDL Binder Stub'),
+        ('com.nothinglauncher.WeatherRepository$WeatherRefreshWorker', '(Landroid/content/Context;Landroidx/work/WorkerParameters;)V', 'WorkManager reflection'),
+    ]:
+        if ctor is not None:
+            need(cls_name, ctor, None, why)
+        else:
+            checked += 1
+            if cls_name not in classes:
+                errors.append(f'{cls_name}: class missing from release dex ({why})')
 
     for e in errors:
         print('ERROR:', e)

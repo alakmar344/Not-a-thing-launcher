@@ -28,7 +28,7 @@ import kotlin.math.cos
 class DotWaveIndexView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), com.nothinglauncher.core.FontHelper.FontAware {
 
     var onLetterSelected: ((String) -> Unit)? = null
     var onScrubStateChanged: ((String?) -> Unit)? = null
@@ -42,7 +42,7 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = android.util.TypedValue.applyDimension(
-            android.util.TypedValue.COMPLEX_UNIT_SP, 10f, context.resources.displayMetrics
+            android.util.TypedValue.COMPLEX_UNIT_SP, 10.5f, context.resources.displayMetrics
         )
         typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
     }
@@ -66,7 +66,56 @@ class DotWaveIndexView @JvmOverloads constructor(
     private val bubbleRect = RectF()
     private val bubblePath = Path()
 
-    private val edgeStripPx: Float get() = 34f * density
+    private val edgeStripPx: Float get() = com.nothinglauncher.core.design.DesignTokens.MIN_TOUCH_TARGET_DP * density
+
+    init {
+        contentDescription = "A to Z app index"
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(
+            this,
+            object : androidx.core.view.AccessibilityDelegateCompat() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.stateDescription = LETTERS.getOrNull(activeIndex) ?: LETTERS.first()
+                    info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+                    info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
+                }
+
+                override fun performAccessibilityAction(host: View, action: Int, args: android.os.Bundle?): Boolean {
+                    val cur = if (activeIndex in LETTERS.indices) activeIndex else 0
+                    return when (action) {
+                        androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> {
+                            val next = (cur + 1).coerceAtMost(LETTERS.lastIndex)
+                            activeIndex = next
+                            onLetterSelected?.invoke(LETTERS[next])
+                            announceForAccessibility(LETTERS[next])
+                            true
+                        }
+                        androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD -> {
+                            val prev = (cur - 1).coerceAtLeast(0)
+                            activeIndex = prev
+                            onLetterSelected?.invoke(LETTERS[prev])
+                            announceForAccessibility(LETTERS[prev])
+                            true
+                        }
+                        else -> super.performAccessibilityAction(host, action, args)
+                    }
+                }
+            }
+        )
+    }
+
+    override fun onFontFamilyChanged(family: com.nothinglauncher.core.data.BootPrefs.FontFamily) {
+        labelPaint.typeface = try {
+            com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
+        } catch (_: Exception) { null }
+        bubbleTextPaint.typeface = try {
+            com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.SEMIBOLD)
+        } catch (_: Exception) { null }
+        invalidate()
+    }
 
     private val isRtlView: Boolean
         get() = layoutDirection == View.LAYOUT_DIRECTION_RTL
@@ -229,11 +278,12 @@ class DotWaveIndexView @JvmOverloads constructor(
             )
             bubbleRect.set(bx, by, bx + bubbleSize, by + bubbleSize)
             OpticalShapes.buildSquirclePath(bubblePath, bubbleRect.left, bubbleRect.top, bubbleRect.right, bubbleRect.bottom)
-            bubbleBgPaint.color = if (isNight) 0xF21B1F27.toInt() else 0xF9FAF9F6.toInt()
-            bubbleRimPaint.color = if (isNight) 0x30FFFFFF else 0x22000000
+            val snap = LucentSurfaces.snapshot(context)
+            bubbleBgPaint.color = snap.surfaceSheet
+            bubbleRimPaint.color = snap.hairlineStrong
             canvas.drawPath(bubblePath, bubbleBgPaint)
             canvas.drawPath(bubblePath, bubbleRimPaint)
-            bubbleTextPaint.color = accent
+            bubbleTextPaint.color = snap.accent
             val tOff = -(bubbleTextPaint.ascent() + bubbleTextPaint.descent()) * 0.5f
             canvas.drawText(LETTERS[activeIndex], bubbleRect.centerX(), bubbleRect.centerY() + tOff, bubbleTextPaint)
         }

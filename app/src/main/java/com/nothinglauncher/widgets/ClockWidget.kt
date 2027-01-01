@@ -300,16 +300,33 @@ class ClockWidget(context: Context) : NothingWidget(context) {
 
         val visListener = { syncActiveObservers() }
 
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 HomeSurfaceVisibility.addListener(visListener)
                 FocusTimerRepository.addListener(timerListener)
                 prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.FONT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.CORNER,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.DENSITY,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.DESK,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ECO,
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bindClockAndMeta() }
+                }
                 bindClockAndMeta()
                 syncActiveObservers()
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                stateSub?.unsubscribe()
+                stateSub = null
                 HomeSurfaceVisibility.removeListener(visListener)
                 ticking = false
                 handler.removeCallbacks(minuteTicker)
@@ -532,7 +549,9 @@ class ClockWidget(context: Context) : NothingWidget(context) {
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 HomeSurfaceVisibility.addListener(visibilityListener)
-                bindDate(Calendar.getInstance())
+                if (clock.previewTime == null && editorial?.previewTime == null) {
+                    bindDate(Calendar.getInstance())
+                }
                 prefs.addListener(listener)
             }
 

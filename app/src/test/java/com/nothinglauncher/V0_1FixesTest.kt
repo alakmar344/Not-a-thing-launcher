@@ -74,7 +74,7 @@ class V0_1FixesTest {
 
         val twoChar = CommandEngine.evaluateInstant(context, "in")
         assertTrue(twoChar.any { it.kind == CommandEngine.Kind.WEB })
-        assertEquals("None", CommandEngine.displayBadge("INFO"))
+        assertEquals("Info", CommandEngine.displayBadge("INFO"))
     }
 
     @Test

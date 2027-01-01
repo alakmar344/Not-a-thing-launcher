@@ -8,8 +8,8 @@ import android.view.View
 
 /**
  * Lightweight host-provided runtime bridge so isolated feature modules and `:core:design`
- * drawables can honor motion, visual tier, surface occlusion gating, haptics, look/frost state,
- * and wallpaper adaptive tinting without depending on `:app` or `:core:data`.
+ * drawables honor motion, visual tier, polarity, AMOLED, look/frost, adaptive wallpaper tint,
+ * corner language, density rhythm, and haptics without depending on `:app` or `:core:data`.
  */
 object SurfaceRuntime {
 
@@ -18,11 +18,15 @@ object SurfaceRuntime {
         fun isLiteTier(context: Context): Boolean
         fun isUltraEco(context: Context): Boolean
         fun isNight(context: Context): Boolean
+        fun isAmoled(context: Context): Boolean = false
         fun accentColor(context: Context): Int
         fun isCircleShape(context: Context): Boolean
         fun lookMode(): LucentSurfaceDrawable.Look = LucentSurfaceDrawable.Look.LUCENT
         fun frostPct(): Int = DesignTokens.DEFAULT_FROST_PCT
+        fun cornerScale(): Float = 1.0f
+        fun densityScale(): Float = 1.0f
         fun adaptiveTintColor(context: Context): Int = Color.TRANSPARENT
+        fun themeSnapshot(context: Context): ThemeSnapshot? = null
         fun tick(view: View)
         fun confirm(view: View)
         fun reject(view: View) = Unit
@@ -52,8 +56,14 @@ object SurfaceRuntime {
                 Configuration.UI_MODE_NIGHT_YES
             )
 
+    fun isAmoled(context: Context): Boolean =
+        host?.isAmoled(context) ?: false
+
     fun accentColor(context: Context): Int =
         host?.accentColor(context) ?: if (isNight(context)) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
+
+    fun destructiveColor(context: Context): Int =
+        if (isNight(context)) DesignTokens.DESTRUCTIVE_DARK else DesignTokens.DESTRUCTIVE_LIGHT
 
     fun isCircleShape(context: Context): Boolean =
         host?.isCircleShape(context) ?: false
@@ -64,8 +74,27 @@ object SurfaceRuntime {
     fun frostPct(): Int =
         (host?.frostPct() ?: DesignTokens.DEFAULT_FROST_PCT).coerceIn(0, 100)
 
+    fun cornerScale(): Float =
+        (host?.cornerScale() ?: 1.0f).coerceIn(0.35f, 1.5f)
+
+    fun densityScale(): Float =
+        (host?.densityScale() ?: 1.0f).coerceIn(0.75f, 1.35f)
+
     fun adaptiveTintColor(context: Context): Int =
         host?.adaptiveTintColor(context) ?: Color.TRANSPARENT
+
+    fun themeSnapshot(context: Context): ThemeSnapshot =
+        host?.themeSnapshot(context) ?: ThemeSnapshot.resolve(
+            isDark = isNight(context),
+            isAmoled = isAmoled(context),
+            look = lookMode(),
+            frostPct = frostPct(),
+            adaptiveTint = adaptiveTintColor(context),
+            rawAccent = accentColor(context),
+            cornerScale = cornerScale(),
+            densityScale = densityScale(),
+            density = context.resources.displayMetrics.density,
+        )
 
     fun tick(view: View) {
         host?.tick(view)

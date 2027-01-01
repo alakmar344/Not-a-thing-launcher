@@ -89,14 +89,19 @@ class NothingDreamService : DreamService() {
                 bindTelemetry()
             }
             val canvas = dreamCanvasView
-            if (canvas != null && prefs.deskBurnInShift) {
+            if (canvas != null && prefs.deskBurnInShift && !prefs.ultraEcoMode) {
                 if (minute != lastShiftMinute) {
                     lastShiftMinute = minute
                     shiftStep = (shiftStep + 1) % 4
                     val d = resources.displayMetrics.density
                     val dx = when (shiftStep) { 1 -> 2f; 3 -> -2f; else -> 0f } * d
                     val dy = when (shiftStep) { 2 -> 2f; 3 -> -2f; else -> 0f } * d
-                    canvas.animate().translationX(dx).translationY(dy).setDuration(900L).start()
+                    if (com.nothinglauncher.perf.VisualTier.motionAllowed(this@NothingDreamService)) {
+                        canvas.animate().translationX(dx).translationY(dy).setDuration(900L).start()
+                    } else {
+                        canvas.translationX = dx
+                        canvas.translationY = dy
+                    }
                 }
             } else if (canvas != null && (canvas.translationX != 0f || canvas.translationY != 0f)) {
                 canvas.translationX = 0f
@@ -143,12 +148,7 @@ class NothingDreamService : DreamService() {
 
         val cycleFace = View.OnClickListener {
             Tactile.tick(it)
-            prefs.clockFaceMode = when (prefs.clockFaceMode) {
-                0, 4 -> 1
-                1 -> 2
-                2 -> 3
-                else -> 4
-            }
+            prefs.clockFaceMode = DeskHudActivity.nextClockFaceMode(prefs.clockFaceMode)
             tickCal.timeZone = TimeZone.getDefault()
             tickCal.timeInMillis = System.currentTimeMillis()
             bindClock(tickCal)
@@ -286,8 +286,8 @@ class NothingDreamService : DreamService() {
         val pct = if (level >= 0) (level * 100) / scale else -1
         batTv.text = when {
             pct < 0 -> "--%"
-            charging -> "⚡ $pct%"
-            else -> "$pct%"
+            charging -> "⚡ " + getString(R.string.nt_dream_battery_fmt, pct)
+            else -> getString(R.string.nt_dream_battery_fmt, pct)
         }
     }
 
@@ -310,7 +310,7 @@ class NothingDreamService : DreamService() {
         }
         val media = MediaSessionRepository.state
         val mediaStr = if (!locked && media.permissionGranted && media.hasSession && media.isPlaying && media.title.isNotBlank()) {
-            "♫ ${media.title}"
+            "♫ " + getString(R.string.nt_dream_media_fmt, media.title)
         } else null
         val wStr = weather?.let { "${it.temperature}° ${it.city.uppercase(Locale.getDefault())}" }
         dreamWeatherTextView?.text =

@@ -1,42 +1,60 @@
-# Design System — Lucent Paper & Obsidian (v1.0)
+# Design System — Unified NothingEnv (v1.5)
 
-Not a Thing Launcher **v1.0** unifies every screen, dock, search pill, closed/expanded folder, sheet, `-1 Space`, and widget under one **Lucent Paper & Obsidian** design language — **Geist Sans/Mono**, **Signal Red**, and a single `LucentSurfaceDrawable` engine.
+Not a Thing Launcher **v1.5** delivers iOS-grade cohesiveness across every screen, dock, search pill, folder, sheet, widget, `-1 Space`, StandBy HUD, Dream, Pixel Lab, and Debloater via one immutable **`ThemeSnapshot`** derived from canonical **`DesignTokens`**.
 
-## Typography
+## Canonical Palette & WCAG 2.1 AA Tokens (`DesignTokens.kt`)
 
-- **Default:** **Geist Sans** (`core/design/src/main/res/font/geist*.ttf`, Regular / Medium / SemiBold / Bold) and **Geist Mono** (Regular / Bold), licensed under **SIL OFL 1.1** (`licenses/Geist-OFL.txt`).
-- **Routing:** All custom views and programmatic sheets resolve fonts via `FontHelper` (`Weight.REGULAR` / `MEDIUM` / `SEMIBOLD`), eliminating hardcoded `Plus Jakarta` overrides.
-- **Optional (Pixel Lab):** `Plus Jakarta Sans` and `Space Grotesk` remain bundled in `app/src/main/res/font/` and selectable in **Pixel Lab**.
+| Token | Light (Paper) | Dark (Obsidian) | AMOLED | Contrast Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Surface** | `#F4F3EF` | `#111214` | `#000000` | Base canvas |
+| **Sheet / Card** | `#FBFBF8` | `#13151A` | `#07080A` | Primary elevated plane |
+| **Raised** | `#ECEAE4` | `#1A1D23` | `#0D0E11` | Controls, chips, segmented wells |
+| **Ink Primary** | `#141517` | `#F2F2F0` | `#F2F2F0` | `16.46:1` Paper · `16.72:1` Obsidian · `18.73:1` AMOLED |
+| **Ink Secondary** | `#525866` | `#A5ABB8` | `#A5ABB8` | `6.42:1` Paper · `8.14:1` Obsidian |
+| **Ink Tertiary** | `#5D6371` | `#8B93A3` | `#8B93A3` | `5.42:1` Paper · `5.47:1` on raised |
+| **Signal Red** *(default)* | `#C41926` | `#FF525C` | `#FF525C` | `5.38:1` Paper · `5.90:1` Obsidian |
+| **Cobalt** | `#445A82` | `#89A4D4` | `#89A4D4` | `6.24:1` Paper · `7.43:1` Obsidian |
+| **Warm Amber** | `#945E21` | `#D99B5A` | `#D99B5A` | `4.87:1` Paper · `7.84:1` Obsidian |
+| **Phosphor Green** | `#336F50` | `#66B38B` | `#66B38B` | `5.36:1` Paper · `7.48:1` Obsidian |
+| **Pure Mono** | `#535967` | `#A3A9B6` | `#A3A9B6` | `6.32:1` Paper · `7.95:1` Obsidian |
 
-## Unified Appearance Model
+`ensureReadableText()` automatically nudges dynamic/HCT accent text toward pure white or black until contrast meets `4.5:1` (`MIN_CONTRAST_AA`). `tools/gen_nothing_theme.py` regenerates 319 Android resource colors including **132 Android 14+ `values-v34`/`values-night-v34` system tokens** so AOSP surfaces match `DesignTokens.kt`.
 
-Every surface reads one canonical state contract backed by `BootPrefs`:
+## Global `NothingEnv` Axes
 
-- **Surface:** `System` / `Paper` (`#F4F3EE`, ink `#141517`) / `Obsidian` (`#111214`, ink `#F2F2F0`) / `AMOLED` (`#000000`)
+Every surface reads and updates live from `BootPrefs.snapshot` → `ThemeSnapshot`:
+
+- **Surface:** `System` / `Paper` / `Obsidian` / `AMOLED` (true `#000000` everywhere, including search dim, scrims, sheets, Desk HUD, and Debloater).
 - **Backdrop:** `Wallpaper` / `Solid` / `Dots`
 - **Look:** `Classic` / `Lucent` *(default, 70% Frost floor)* / `Adaptive` *(wallpaper-tinted satin)* + single **`Frost`** slider (`0%–100%`)
-- **Accent:** **Signal Red** default (`#C41926` light / `#FF525C` dark). Selecting **any** preset swatch clears custom HCT hue (`accentHueDeg = -1f`) so presets apply immediately.
+- **Corner Language:** `Crisp` / `Balanced` / `Soft` — concentrically scales sheets (`28dp`), tiles (`26dp`), cards (`24dp`), dock (`20dp`), pills (`19dp`), controls (`14dp`), chips (`12dp`), inner icons (`10dp`), and dynamic `ViewOutlineProvider` widgets.
+- **Density Mode:** `Compact` / `Standard` / `Airy` — scales page margins (`18dp`), card padding (`16dp`), section gaps (`16dp`), tile gaps (`12dp`), and row heights (`52dp`) while keeping interactive touch targets `>= 48dp`.
+- **Typography (`FontHelper` v2):** `Geist Sans`/`Mono` default (`SIL OFL 1.1`), plus `Plus Jakarta Sans` and `Space Grotesk` in Pixel Lab, propagating live via `FontHelper.FontAware.onFontFamilyChanged(family)`.
+- **Accent:** Signal Red default, Cobalt, Warm Amber, Phosphor Green, Pure Mono, Dynamic, or Custom HCT Hue (`0°–360°`, Intensity `0%–100%`). Selecting any preset swatch clears custom HCT hue cleanly.
 
-## Signal Red & Corner Radius Tokens
+## Shared Controls (`NothingControls.kt`)
 
-| Token | Light | Dark | Contrast |
-| :--- | :--- | :--- | :--- |
-| **Signal Red (`accent_brand` / `nothing_red`)** | `#C41926` | `#FF525C` | `5.38:1` on Paper · `5.98:1` on white · `5.90:1` on Obsidian · `5.75:1` on raised |
-| **Radii** | `card_radius 24dp` | `tile_radius 26dp` | `dock_radius 20dp` · `pill_radius 19dp` |
+All interactive sheets and activities share one control library instead of bespoke one-offs:
 
-`app/src/main/res-launcher3-theme/` is regenerated via `tools/gen_nothing_theme.py` so system tokens match `SIGNAL_RED` (no Cobalt `#4A5E82` fallback on `system_error_light`).
+- `attachSheetDragToDismiss` & `dragHandle`
+- `headerBar` & `48dp` `circularIconButton`
+- `SegmentedCapsuleView` (shared across Customize, Drawer Menu, and Pixel Lab)
+- `LucentSlider` (replaces Material `Slider` for cohesive Frost/Hue/Intensity sliders)
+- `SettingsUi.switchRow` returning `NothingSwitch` directly
+- `Sheets.addOnDismissListener` composing listeners safely without overwriting
 
 ## Single Lucent Surface Engine & Honest Android 12+ Blur
 
-`LiquidGlassDrawable` has been merged into **`LucentSurfaceDrawable`** (`:core:design`), adding `Style`, pressed radial hotspot, G2 squircle paths, `frostOverrideAlpha`, live `SurfaceRuntime` refresh, and `Adaptive` wallpaper tint blending (`LucentSurfaces`).
+`LucentSurfaceDrawable` v2 (`:core:design`) supports `AMOLED_BLACK`, live `tintProvider` / `amoledProvider`, and accurate `matchesConfig()`.
 
 | Surface | Mechanism | Fallback (`LITE` / reduced motion / unsupported) |
 | :--- | :--- | :--- |
-| **Home Dock, Search Pill & Widgets (over live wallpaper)** | `LucentSurfaceDrawable`: translucent satin fill driven by **Frost (`0%–100%`, default `70%`)**, `0.6dp` optical rim, subtle top sheen. **Zero `RenderEffect`.** | Identical — razor-sharp, 0 GPU blur cost |
-| **App Drawer, `-1 Space` & Expanded Folders** | `LucentSurfaces.canBlurSibling()` (API 31+, motion allowed, `!= LITE`) blurs *sibling workspace/hotseat nodes beneath the overlay* + translucent satin backdrop | Crisp scale/alpha settle + solid/translucent satin scrim |
-| **Bottom Sheets, Dialogs & Popups (separate window)** | `LucentSurfaces.canBlurOverlay()` (`WindowBlurHelper`, `Window.setBackgroundBlurRadius()` + `FLAG_BLUR_BEHIND`, reacting live to `isCrossWindowBlurEnabled`) | High-readability satin fallback with `0.6dp` rim |
+| **Home Dock, Search Pill & Widgets (over live wallpaper)** | `LucentSurfaceDrawable`: translucent satin fill driven by **Frost (`0%–100%`)**, `0.55–0.60dp` optical rim, subtle sheen. **Zero `RenderEffect`.** | Identical — 0 GPU blur cost |
+| **App Drawer, `-1 Space` & Expanded Folders** | `LucentSurfaces.canBlurSibling()` (API 31+, motion allowed, `!= LITE`) blurs sibling workspace/hotseat nodes beneath overlays | Crisp satin scrim |
+| **Bottom Sheets, Dialogs & Popups (separate window)** | `LucentSurfaces.canBlurOverlay()` (`WindowBlurHelper`, `Window.setBackgroundBlurRadius()`) | High-readability satin fallback with `0.6dp` rim |
 
 ## Motion & Haptics
 
-- **`SpringMotion`:** Interruptible `SpringAnimation` presets (`SHEET`, `EXPRESSIVE`, `CALM`) across `springTo`, `springFloat`, `pulseScale`, and `slideInY`, honoring Battery Saver, reduced motion, Ultra Eco, and `VisualTier.LITE`.
-- **`TactileEngine`:** 4 distinct haptic cues (`tick`, `detent`, `confirm`, `softReject`). `Tactile.press()` composes cleanly with existing `OnTouchListener`s without clobbering them. Synthesized PCM sound is **off by default** (opt-in in Pixel Lab).
+- **`SpringMotion`:** Interruptible `SpringAnimation` presets (`SHEET`, `EXPRESSIVE`, `CALM`) honoring Battery Saver, reduced motion, Ultra Eco, and `VisualTier.LITE`.
+- **`TactileEngine`:** `tick`, `detent`, `confirm`, and `softReject` haptics with synthesized audio **off by default**.
+- `DotMatrixView` and StandBy/Dream burn-in shift explicitly gate animations on `!ultraEcoMode && VisualTier.motionAllowed`.

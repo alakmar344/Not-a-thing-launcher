@@ -20,7 +20,14 @@ class EditorialClockView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr), com.nothinglauncher.core.FontHelper.FontAware {
+
+    override fun onFontFamilyChanged(family: com.nothinglauncher.core.data.BootPrefs.FontFamily) {
+        digitPaint.typeface = try {
+            com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
+        } catch (_: Exception) { null }
+        invalidate()
+    }
 
     var timeZone: TimeZone? = null
         set(value) {

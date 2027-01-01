@@ -61,7 +61,16 @@ class NothingFolderIcon @JvmOverloads constructor(
             val slots = FolderArchitect.computeSlots(layout, previewItems.size)
             val bounds = bg.currentDrawBounds()
             val wellSize = bounds.width().coerceAtLeast(1)
-            // Draw back-to-front for STACK so slot 0 sits crisp on top.
+            val save = canvas.save()
+            val clipPath = android.graphics.Path()
+            val isCircle = NothingPrefs.get(context).iconShape == NothingPrefs.IconShape.CIRCLE
+            val bf = RectF(bounds)
+            if (isCircle) {
+                clipPath.addOval(bf, android.graphics.Path.Direction.CW)
+            } else {
+                com.nothinglauncher.OpticalShapes.buildSquirclePath(clipPath, bf.left, bf.top, bf.right, bf.bottom)
+            }
+            canvas.clipPath(clipPath)
             val indices = if (layout == FolderArchitect.Layout.STACK) slots.indices.reversed() else slots.indices
             for (idx in indices) {
                 val item = previewItems.getOrNull(idx) as? ItemInfoWithIcon ?: continue
@@ -75,7 +84,9 @@ class NothingFolderIcon @JvmOverloads constructor(
                 iconDrawable.bounds = tmpIconRect
                 iconDrawable.alpha = (slot.alpha * 255f).roundToInt().coerceIn(0, 255)
                 iconDrawable.draw(canvas)
+                iconDrawable.alpha = 255
             }
+            canvas.restoreToCount(save)
         }
         drawDot(canvas)
     }

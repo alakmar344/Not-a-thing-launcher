@@ -1,52 +1,36 @@
-# Features (v1.0)
+# Features (v1.5)
 
-## Progressive Disclosure
+## Cohesive First Run, Theme Presets & Settings
 
-1. **Calm 1-Screen First Run (`LauncherEntryActivity`):** Live mini hero preview, `Obsidian` / `Paper` / `Adaptive` look selector, `Set as Default Home`, and `Enter Home`. Preserves `nothing://setup` deep links.
-2. **Strict 5-Group Main Settings (`NothingSettingsActivity`):** Instant search/filter bar at top + tablet 2-column layout with zero duplication against Pixel Lab:
-   - **Appearance:** Surface, Look (`Classic` / `Lucent` / `Adaptive` + `Frost`), Backdrop, Accent (`Signal Red` default), Icon style, Icon shape, Icon pack, Wallpaper.
-   - **Home & Layout:** Grid size, Hide home labels, Show search pill, Lock home layout, Allow rotation.
-   - **Gestures & Drawer:** Drawer mode (`Grid` / `Clusters` / `List`), Swipe-down, Double-tap, Pinch.
-   - **Tools & Privacy:** Hidden Vault (no count/subtitle leak), Instant Declutter (Mode 1), Deep Debloat (Mode 2 Shizuku), Setup Share / QR Poster, Export & Import Backup.
-   - **System:** Default home, **Permissions & Capabilities** dialog (Notification Access, Accessibility Lock, Contacts, Usage Access, Weather City), Stock Launcher3 Settings, About (`v1.0`), plus **Advanced → Pixel Lab**.
-3. **Pixel Lab (`PixelLabActivity`, built on shared `SettingsUi`):** Typography (`Geist` / `Plus Jakarta` / `Space Grotesk`), Custom HCT Hue & Intensity sliders with live AA readout, Wallpaper-tinted icons, Widget surfaces sheet, Folder Architect (6 layouts), Standby & Focus (Desk HUD, Dream, keep-awake, seconds, Focus Mode, auto-sound, Mindful Pause, duration, apps picker, Daily Intention, Living Mode, World Clock, Habit Title), Render Tier / Ultra Eco / Night dim, and Tactile Sound (**off by default**) + preview.
+1. **Calm First Run (`LauncherEntryActivity`):** Scrollable 2×2 surface chooser (**Obsidian**, **Paper**, **AMOLED**, **Adaptive**), `v1.5` header, `Set as Default Home`, and `Enter Home`. Supports `hub` mode with a close button (`48dp` `circularIconButton`) and non-destructive theme preview, plus `nothing://setup` deep links.
+2. **Customize Sheet (`CustomizeSheet` + `ThemePresets`):** Live **6 one-tap full-system presets** (`Obsidian Signal`, `Paper Studio`, `AMOLED Stealth`, `Adaptive Glass`, `Mono Ink`, `Amber Warm`), inline **Corner Language** (`Crisp` / `Balanced` / `Soft`) and **Density Mode** (`Compact` / `Standard` / `Airy`) `SegmentedCapsuleView`s, inline **Wallpaper Picker**, `LucentSlider` Frost control, and `44dp` high-contrast chips.
+3. **Strict 5-Group Main Settings (`NothingSettingsActivity`):** Instant search/filter bar + tablet 2-column layout with zero duplication against Pixel Lab:
+   - **Appearance**, **Home & Layout**, **Gestures & Drawer**, **Tools & Privacy** (Hidden Vault with empty subtitle, Instant Declutter, Deep Debloat, Setup Share / QR Poster, Export & Import Backup), and **System** (`Permissions & Capabilities` dialog, Stock Launcher3 Settings, About `v1.5`, **Advanced → Pixel Lab**).
+4. **Pixel Lab (`PixelLabActivity`):** Rebuilt on `NothingThemeHost`, `NothingControls.headerBar`, `LucentSlider`, and live `LauncherStateStore` subscription with `highlight_section` deep-link scroll, Typography (`Geist` / `Plus Jakarta` / `Space Grotesk`), Custom HCT Hue & Intensity sliders (`clearAccentHue` fix), Wallpaper-tinted icons, Folder Architect (6 layouts), StandBy & Focus, Render Tier (`Active tier:` live subtitle), Ultra Eco, Night dim, and opt-in Tactile Sound.
 
-## Spotlight Search, Drawer & Folders
+## Universal Spotlight 2.0, Drawer & Folders
 
-- **App-First Smart Promotion (`NothingSearchAlgorithm`):** Strong app matches (`score >= 75`: exact, prefix, word-prefix, initials) stay at index `0` directly above the bottom Search capsule; exact `CommandEngine` `ANSWER`/`ACTION` rows promote above weak/fuzzy apps (`score < 75`).
-- **Recency Tie-Breaker:** Launching apps from Search, List, Smart Clusters, or Smart Folder updates `recentComponents` (capped at 8), applying a `+1..+8` tie-breaker boost without overriding stronger text matches.
-- **Spotlight Polish:** Translucent Lucent search backdrop, Lucent command cards (`cmdChevron` hidden on `INFO` rows, Enter on `INFO` falls back to `WEB` row when available), aligned `42dp` icons, and dismissible empty-state hint chips (`2+2`, `timer 10`, `note`, `10km in mi`, `#ff525c`).
-- **Clean A–Z Drawer & Folders:** `DotWaveIndexView` shows a subtle vertical dot-rhythm cue at rest for effortless A–Z discovery. Both closed (`NothingFolderIcon`) and expanded `Folder` popups apply `LucentSurfaceDrawable`, custom spacing tokens (`nt_dimens.xml`), `FontHelper`, and `FolderArchitect.backdropStyleFor()`.
+- **App-First Smart Promotion (`NothingSearchAlgorithm`):** Strong app matches (`score >= 75`) stay above commands; async contacts merge stably behind `rest`; deduplicated row icon binding reuses `SmartClusterSheet.bindThemedIcon`; strict `position == 0` `"Open"` cue.
+- **Universal Spotlight 2.0 (`CommandEngine`):** Instant routes for `amoled`, `paper`, `obsidian`, `adaptive`, `frost`, `corner`, `density`, `font`, `hue`, `pixel lab`, `debloat`, `declutter`, `backup`, `vault`, `widgets`, and `theme`, plus safe append/replace choice for `note`, destructive confirmation dialog for `clear note`, and canonical vocabulary (`Dots` / `Solid` / `Backdrop` / `Lucent`).
+- **Drawer & Smart Clusters:** `DrawerMenuSheet` uses shared `SegmentedCapsuleView` and non-clobbering dismiss listeners; `NothingAllAppsContainerView` reacts live to `SURFACE`/`BACKDROP`/`FONT`/`CORNER`/`DENSITY` with AMOLED scrim, `48dp` hint-dismiss button, and full `lastClusterSignature` hashing; `SmartClusterSheet` adapts 5/4 columns and adds long-press Hide in Vault / Mindful pause / App info; `DotWaveIndexView` offers a `48dp` accessible edge strip with live `FontAware` & `ThemeSnapshot` loupe colors; `NothingFolderIcon` clips previews cleanly inside the squircle well.
 
-## 13 Flagship Widgets (+ 7 Silent Legacy Entries)
+## 13 Curated Flagship Widgets (+ 7 Silent Legacy Entries)
 
-`R.array.custom_widget_providers` stays strictly **append-only** (indices `0–19`). The 7 legacy entries (`9, 11, 15, 16, 17, 18, 19`) set `WIDGET_FEATURE_HIDE_FROM_PICKER` so existing homes upgrade seamlessly while the picker displays a curated set grouped via `app/src/main/res/xml/widget_sections.xml`:
+All widgets inherit dynamic `CornerLanguage` rounding via `NothingWidget.kt`'s `ViewOutlineProvider` (`@android:id/background`) and live `FontAware` typography. `R.array.custom_widget_providers` stays strictly **append-only** (indices `0–19`):
 
-### Essentials (9)
-| Index | Class | v1.0 Highlights |
-| :---: | :--- | :--- |
-| `0` | `ClockWidget` | Frameless Geist Hero default, smooth `SpringMotion` hero ↔ boxed switch, discoverable `meridiem` face-picker sheet (5 faces + Frameless toggle), hero `Tactile` taps |
-| `2` | `WeatherWidget` | Open-Meteo curve, opt-in `3h` refresh, **persisted detail mode** |
-| `3` | `MediaWidget` | Halftone album art, transport controls, route pill |
-| `4` | `QuickTogglesWidget` | Multi-tile system toggles |
-| `5` | `FocusTimerWidget` | Dot-ring countdown & stopwatch (no competing ring long-press) |
-| `6` | `EssentialNoteWidget` | **2000-char limit** (aligned with `CommandEngine`), cached memo reads |
-| `7` | `HabitMatrixWidget` | 28-day pegboard, `SpringMotion.pulseScale` log bounce (no competing root long-press) |
-| `10` | `SmartFolderWidget` | **Per-widget-ID** independent title & apps, Mindful Pause routing |
-| `13` | `BentoStackWidget` | `SpringMotion` stack flips + `canScrollVertically = true` fixing Home swipe conflicts |
+- **Essentials (9):** `ClockWidget` (`0`), `WeatherWidget` (`2`), `MediaWidget` (`3`), `QuickTogglesWidget` (`4`), `FocusTimerWidget` (`5`), `EssentialNoteWidget` (`6`), `HabitMatrixWidget` (`7`), `SmartFolderWidget` (`10`, dynamic secondary icon tint), `BentoStackWidget` (`13`).
+- **Extras (4):** `BatteryCalendarWidget` (`1`, `SystemEventHub.subscribeRollover`, `FONT`/`CORNER` topics), `VitalsWidget` (`8`), `KineticMatrixWidget` (`12`), `YearDotsWidget` (`14`).
+- **Hidden Legacy Compatibility (7):** `CompassStepWidget` (`9`, persisted `step_mode` + localized strings), `DeskBriefingWidget` (`11`), silent `CompanionWidget` stub (`15`), `IntentionWidget` (`16`), `AwayTimeWidget` (`17`), `CollectorWidget` (`18`, routed through `CollectorStore.listItems(ctx)` + `maxDimPx = 256` + `cacheGeneration`), `QuickTile1x1Widget` (`19`).
+- All 15 `preview_widget_*.xml` drawables match canonical Signal Red `#FF525C`.
 
-### Extras (4)
-| Index | Class | v1.0 Highlights |
-| :---: | :--- | :--- |
-| `1` | `BatteryCalendarWidget` | Dot-ring battery gauge & calendar day |
-| `8` | `VitalsWidget` | Storage, RAM, Battery & Screen Time (**persisted mode**) |
-| `12` | `KineticMatrixWidget` | Snake & motion-gated Gravity / Life |
-| `14` | `YearDotsWidget` | 365-day matrix (**persisted elapsed/remaining mode**) |
+## `-1 Space`, Collector, StandBy HUD, Dream & Sharing
 
-### Hidden Legacy Compatibility (7)
-`CompassStepWidget` (`9`), `DeskBriefingWidget` (`11`), minimal silent `CompanionWidget` stub (`15`), `IntentionWidget` (`16`), `AwayTimeWidget` (`17`), `CollectorWidget` (`18`, tap now opens inline `CollectorSheet`), `QuickTile1x1Widget` (`19`).
+- **Inline Collector (`CollectorSheet` + `CollectorStore`):** EXIF orientation rotation, orphan PNG deletion on DB insert failure, atomic Room `updateOrders` transaction, `inSampleSize` decoding, single-dialog guard, `snap.destructive` Delete tint, and `dismissActive()`.
+- **Posture-Aware `-1 Space` (`EssentialSpaceOverlay`):** Coroutine `collectorScope` cancelled in `onActivityDestroyed()`, true `600dp` re-inflation on posture transitions, `NowBriefEngine(maxItems = 6)`, and bare `[x]`/`[ ]` checklist parsing.
+- **StandBy HUD & Dream:** Share `DeskHudActivity.nextClockFaceMode()`, AMOLED backdrop parity, Eco/motion-gated burn-in shift, and localized battery/media strings.
+- **Setup Sharing (`SetupCodec` `NT3:`):** Bit-packed 6-byte v1.5 trailer encoding the full `NothingEnv` state with 100% backward `NT2:` decoding; `SetupPosterRenderer` honors `ThemeSnapshot`, AMOLED, custom HCT hue, and `FontHelper`; `ShareSetupSheet` adds a loading spinner and `48dp` paste button.
 
-## Inline `-1 Space` Collector & Core Subsystems
+## Instant Declutter & Safe Deep Debloater (`:feature:debloat`)
 
-- **Inline Collector (`CollectorSheet` + `CollectorStore`):** Embedded directly inside `-1 Space` (phone & tablet) with zero Pixel Lab redirect. Uses Android's Photo Picker (`ACTION_PICK_IMAGES`, API 31–32 `ACTION_OPEN_DOCUMENT` fallback), offline rounded-matte cropping, optional rename, move up/down reorder, and single-item delete backed by Room + canonically path-confined `filesDir/collector/`.
-- **Offline `Now Brief` (`NowBriefEngine`)**, **Hidden Vault** (biometric + PBKDF2 210k encrypted backups; `SetupCodec` ignores retired Pip/`showDrawerRecents` fields cleanly on restore), **Setup Sharing / QR Poster**, **Batch Edit**, and **Safe Debloater** (Mode 1 Instant Declutter + Mode 2 Shizuku `--user 0`).
+- **Mode 1 (`DeclutterActivity`):** Matches `ThemeSnapshot` + AMOLED + app font fallback, `L/T/R/B` edge insets, inline search seeded from `target_package` shortcut extra, confirmation dialog, and `Snackbar` Undo on Calm Drawer preset.
+- **Mode 2 (`DebloatActivity` + `DebloatEngine` + `DebloatUserService`):** Concurrent stdout drain prevents 64KB pipe deadlock before 15s timeout; `HardBlocklist` protects the active Recents/Quickstep provider; `DebloatEngine` honors `previousState == "DISABLED"` on restore and only rolls back pre-exec blocked/invalid rows; `CommunityCatalogRepository` checks UTF-8 byte length and cleans `.tmp` cache files; `DebloatActivity` wraps IPC calls for `RemoteException` safety with `48dp` nav buttons.

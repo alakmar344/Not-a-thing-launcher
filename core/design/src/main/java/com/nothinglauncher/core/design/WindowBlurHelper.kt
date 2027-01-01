@@ -21,8 +21,8 @@ object WindowBlurHelper {
         fun release() = detach()
     }
 
-    const val DEFAULT_SHEET_BLUR_DP = 28f
-    const val DEFAULT_DIALOG_BLUR_DP = 22f
+    const val DEFAULT_SHEET_BLUR_DP = DesignTokens.BLUR_SHEET_DP
+    const val DEFAULT_DIALOG_BLUR_DP = DesignTokens.BLUR_DIALOG_DP
 
     fun isSupported(context: Context): Boolean {
         if (SurfaceRuntime.isLiteTier(context)) return false

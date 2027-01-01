@@ -167,6 +167,11 @@ interface CollectorDao {
     @Query("UPDATE collector_items SET sortOrder = :sortOrder WHERE id = :id")
     suspend fun updateOrder(id: Long, sortOrder: Int)
 
+    @androidx.room.Transaction
+    suspend fun updateOrders(orderedIds: List<Long>) {
+        orderedIds.forEachIndexed { index, id -> updateOrder(id, index) }
+    }
+
     @Query("DELETE FROM collector_items WHERE id = :id")
     suspend fun delete(id: Long)
 }
@@ -208,7 +213,7 @@ interface DebloatJournalDao {
         DebloatJournalEntity::class,
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class NothingDatabase : RoomDatabase() {
     abstract fun habitLogDao(): HabitLogDao
@@ -232,7 +237,6 @@ abstract class NothingDatabase : RoomDatabase() {
             }
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(appCtx, NothingDatabase::class.java, DB_NAME)
-                    .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()
                     .also { instance = it }
             }

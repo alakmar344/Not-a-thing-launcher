@@ -119,6 +119,7 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
             }
         }
 
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         wrapper = LifecycleFrameLayout(ctx) { visible ->
             updateTicker(visible)
             if (visible) bind()
@@ -128,11 +129,26 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
                 override fun onViewAttachedToWindow(v: View) {
                     FocusTimerRepository.addListener(repoListener)
                     prefs.addListener(prefListener)
+                    stateSub?.unsubscribe()
+                    stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                        com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.TIMER,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.ECO,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.FONT,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.CORNER,
+                    ) {
+                        if (wrapper.isAttachedToWindow) wrapper.post { if (wrapper.isAttachedToWindow) bind() }
+                    }
                     bind()
                     updateTicker(com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(this@apply))
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
+                    stateSub?.unsubscribe()
+                    stateSub = null
                     updateTicker(false)
                     handler.removeCallbacks(ticker)
                     FocusTimerRepository.removeListener(repoListener)

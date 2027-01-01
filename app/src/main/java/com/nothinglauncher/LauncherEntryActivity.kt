@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -19,15 +20,18 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.core.NothingControls
+import com.nothinglauncher.core.NothingThemeHost
 import com.nothinglauncher.core.data.BootPrefs
 import com.nothinglauncher.core.data.LauncherDataStore
 import com.nothinglauncher.core.design.DesignTokens
 import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.core.design.SpringMotion
+import com.nothinglauncher.home.NothingLauncher
 
 /**
- * Calm 1-screen first-run experience for Not a Thing v1.0:
- * Choose **Obsidian** / **Paper** / **Adaptive**, set default home, and enter Home.
+ * Calm 1-screen first-run & setup hub experience for Not a Thing v1.5:
+ * Choose **Obsidian** / **Paper** / **AMOLED** / **Adaptive**, set default home, and enter Home.
  * Permissions live calmly inside Settings -> System -> Permissions & Capabilities.
  */
 class LauncherEntryActivity : AppCompatActivity() {
@@ -40,10 +44,13 @@ class LauncherEntryActivity : AppCompatActivity() {
     private lateinit var enterHomeBtn: TextView
     private val lookCards = mutableListOf<Pair<String, LinearLayout>>()
     private var selectedChoice = "obsidian"
+    private var isHubMode = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        NothingThemeHost.syncLocalNightMode(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        isHubMode = intent?.getBooleanExtra("hub", false) == true
         selectedChoice = detectCurrentChoice()
 
         rootFrame = FrameLayout(this)
@@ -53,22 +60,41 @@ class LauncherEntryActivity : AppCompatActivity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(24), dp(36), dp(24), dp(28))
+            setPadding(dp(24), dp(24), dp(24), dp(28))
         }
-        BigScreenUi.applyMaxWidth(col, 520)
+        BigScreenUi.applyMaxWidth(col, 540)
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(col, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
         ViewCompat.setOnApplyWindowInsetsListener(col) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.updatePadding(
                 left = dp(24) + bars.left,
-                top = dp(32) + bars.top,
+                top = dp(24) + bars.top,
                 right = dp(24) + bars.right,
                 bottom = dp(28) + bars.bottom
             )
             insets
         }
 
+        if (isHubMode) {
+            val topBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(4)
+                }
+                addView(NothingControls.circularIconButton(this@LauncherEntryActivity, R.drawable.ic_close, "Close") {
+                    finish()
+                })
+            }
+            col.addView(topBar)
+        }
+
         val eyebrow = TextView(this).apply {
-            text = "NOT A THING · V1.0"
+            text = "NOT A THING · V1.5"
             textSize = 11f
             letterSpacing = 0.14f
             gravity = Gravity.CENTER
@@ -82,7 +108,7 @@ class LauncherEntryActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, dp(6))
         }
         val subtitle = TextView(this).apply {
-            text = "Calm, instant, zero telemetry. Pick a look to start."
+            text = "Calm, cohesive, zero telemetry. Pick a surface to start."
             textSize = 14f
             gravity = Gravity.CENTER
             FontHelper.applySelected(this)
@@ -106,9 +132,8 @@ class LauncherEntryActivity : AppCompatActivity() {
         }
         val previewMeta = TextView(this).apply {
             text = "LUCENT · GEIST · SIGNAL RED"
-            textSize = 10f
+            textSize = 10.5f
             letterSpacing = 0.12f
-            alpha = 0.65f
             FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
             setPadding(0, dp(8), 0, 0)
         }
@@ -116,61 +141,70 @@ class LauncherEntryActivity : AppCompatActivity() {
         previewCard.addView(previewTime)
         previewCard.addView(previewMeta)
 
-        // 3 crisp Look choices (Obsidian / Paper / Adaptive)
-        val lookRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        // 2x2 crisp surface choices (Obsidian / Paper / AMOLED / Adaptive)
+        val choicesGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                 topMargin = dp(20)
-                bottomMargin = dp(24)
+                bottomMargin = dp(20)
             }
         }
         val choices = listOf(
             Triple("obsidian", "Obsidian", "Matte dark"),
             Triple("paper", "Paper", "Warm light"),
+            Triple("amoled", "AMOLED", "True black"),
             Triple("adaptive", "Adaptive", "Wallpaper tint")
         )
         lookCards.clear()
-        choices.forEachIndexed { idx, (id, label, sub) ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                setPadding(dp(10), dp(14), dp(10), dp(14))
-                isClickable = true
-                isFocusable = true
-                addView(TextView(this@LauncherEntryActivity).apply {
-                    text = label
-                    textSize = 13.5f
-                    gravity = Gravity.CENTER
-                    FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
-                })
-                addView(TextView(this@LauncherEntryActivity).apply {
-                    text = sub
-                    textSize = 11f
-                    alpha = 0.65f
-                    gravity = Gravity.CENTER
-                    FontHelper.applySelected(this)
-                    setPadding(0, dp(2), 0, 0)
-                })
-                Tactile.press(this, 0.96f)
-                setOnClickListener {
-                    selectedChoice = id
-                    applyChoice(id)
-                    SpringMotion.pulseScale(this, 0.95f)
-                    renderLookState(eyebrow, title, subtitle, previewMeta)
+        choices.chunked(2).forEachIndexed { rowIdx, pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    if (rowIdx > 0) topMargin = dp(10)
                 }
             }
-            lookCards += id to card
-            lookRow.addView(
-                card,
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) marginStart = dp(10)
+            pair.forEachIndexed { idx, (id, label, sub) ->
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    minimumHeight = dp(64)
+                    setPadding(dp(12), dp(14), dp(12), dp(14))
+                    isClickable = true
+                    isFocusable = true
+                    addView(TextView(this@LauncherEntryActivity).apply {
+                        text = label
+                        textSize = 13.5f
+                        gravity = Gravity.CENTER
+                        FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
+                    })
+                    addView(TextView(this@LauncherEntryActivity).apply {
+                        text = sub
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        FontHelper.applySelected(this)
+                        setPadding(0, dp(2), 0, 0)
+                    })
+                    Tactile.press(this, 0.96f)
+                    setOnClickListener {
+                        selectedChoice = id
+                        applyChoice(id)
+                        SpringMotion.pulseScale(this, 0.95f)
+                        renderLookState(eyebrow, title, subtitle, previewMeta)
+                    }
                 }
-            )
+                lookCards += id to card
+                row.addView(
+                    card,
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (idx > 0) marginStart = dp(10)
+                    }
+                )
+            }
+            choicesGrid.addView(row)
         }
 
         val spacer = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, dp(16), 1f)
         }
 
         setHomeBtn = TextView(this).apply {
@@ -187,7 +221,7 @@ class LauncherEntryActivity : AppCompatActivity() {
             }
         }
         enterHomeBtn = TextView(this).apply {
-            text = "Enter Home"
+            text = if (isHubMode) getString(R.string.nt_batch_done_btn) else "Enter Home"
             textSize = 14f
             gravity = Gravity.CENTER
             minHeight = dp(48)
@@ -197,11 +231,12 @@ class LauncherEntryActivity : AppCompatActivity() {
             Tactile.press(this, 0.97f)
             setOnClickListener {
                 NothingPrefs.get(this@LauncherEntryActivity).onboardingDone = true
-                startActivity(
-                    Intent(Intent.ACTION_MAIN)
-                        .addCategory(Intent.CATEGORY_HOME)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
+                if (!isHubMode) {
+                    startActivity(
+                        Intent(this@LauncherEntryActivity, NothingLauncher::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    )
+                }
                 finish()
             }
         }
@@ -210,14 +245,14 @@ class LauncherEntryActivity : AppCompatActivity() {
         col.addView(title)
         col.addView(subtitle)
         col.addView(previewCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        col.addView(lookRow)
+        col.addView(choicesGrid)
         col.addView(spacer)
         col.addView(setHomeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(10)
         })
         col.addView(enterHomeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        rootFrame.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
+        rootFrame.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
         setContentView(rootFrame)
         renderLookState(eyebrow, title, subtitle, previewMeta)
 
@@ -249,6 +284,7 @@ class LauncherEntryActivity : AppCompatActivity() {
 
     private fun detectCurrentChoice(): String = when {
         BootPrefs.snapshot.lookPreset == BootPrefs.LookPreset.ADAPTIVE -> "adaptive"
+        BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK -> "amoled"
         BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.LIGHT -> "paper"
         else -> "obsidian"
     }
@@ -257,67 +293,115 @@ class LauncherEntryActivity : AppCompatActivity() {
         val prefs = NothingPrefs.get(this)
         when (id) {
             "paper" -> {
-                LauncherDataStore.setThemeMode(this, BootPrefs.ThemeMode.LIGHT)
-                LauncherDataStore.setLookPreset(this, BootPrefs.LookPreset.LUCENT)
-                prefs.background = NothingPrefs.Background.DOTS
-                AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.PAPER)
+                LauncherDataStore.applySnapshot(this) {
+                    it.copy(
+                        themeMode = BootPrefs.ThemeMode.LIGHT,
+                        lookPreset = BootPrefs.LookPreset.LUCENT,
+                    )
+                }
+                if (!isHubMode) {
+                    prefs.background = NothingPrefs.Background.DOTS
+                    AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.PAPER)
+                }
+            }
+            "amoled" -> {
+                LauncherDataStore.applySnapshot(this) {
+                    it.copy(
+                        themeMode = BootPrefs.ThemeMode.BLACK,
+                        lookPreset = BootPrefs.LookPreset.CLASSIC,
+                    )
+                }
+                if (!isHubMode) {
+                    prefs.background = NothingPrefs.Background.BLACK
+                    AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.DARK)
+                }
             }
             "adaptive" -> {
-                LauncherDataStore.setThemeMode(this, BootPrefs.ThemeMode.SYSTEM)
-                LauncherDataStore.setLookPreset(this, BootPrefs.LookPreset.ADAPTIVE)
-                prefs.background = NothingPrefs.Background.WALLPAPER
-                AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.DEFAULT)
+                LauncherDataStore.applySnapshot(this) {
+                    it.copy(
+                        themeMode = BootPrefs.ThemeMode.SYSTEM,
+                        lookPreset = BootPrefs.LookPreset.ADAPTIVE,
+                    )
+                }
+                if (!isHubMode) {
+                    prefs.background = NothingPrefs.Background.WALLPAPER
+                    AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.DEFAULT)
+                }
             }
             else -> {
-                LauncherDataStore.setThemeMode(this, BootPrefs.ThemeMode.DARK)
-                LauncherDataStore.setLookPreset(this, BootPrefs.LookPreset.LUCENT)
-                prefs.background = NothingPrefs.Background.DOTS
-                AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.DARK)
+                LauncherDataStore.applySnapshot(this) {
+                    it.copy(
+                        themeMode = BootPrefs.ThemeMode.DARK,
+                        lookPreset = BootPrefs.LookPreset.LUCENT,
+                    )
+                }
+                if (!isHubMode) {
+                    prefs.background = NothingPrefs.Background.DOTS
+                    AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.DARK)
+                }
             }
         }
-        prefs.setWidgetSurface("clock", AccentTheme.WidgetSurface.DEFAULT)
-        prefs.accentPalette = AccentTheme.Palette.RED
+        if (!isHubMode) {
+            prefs.setWidgetSurface("clock", AccentTheme.WidgetSurface.DEFAULT)
+            prefs.accentPalette = AccentTheme.Palette.RED
+            LauncherDataStore.clearAccentHue(this)
+        }
         AccentTheme.notifyThemeChanged()
     }
 
     private fun renderLookState(eyebrow: TextView, title: TextView, subtitle: TextView, previewMeta: TextView) {
+        val snap = LucentSurfaces.snapshot(this)
         val isPaper = selectedChoice == "paper"
+        val isAmoled = selectedChoice == "amoled"
         val isDark = !isPaper
         val d = resources.displayMetrics.density
-        val bg = if (isPaper) DesignTokens.PAPER_SURFACE else DesignTokens.OBSIDIAN_SURFACE
+        val bg = when {
+            isAmoled -> DesignTokens.AMOLED_BLACK
+            isPaper -> DesignTokens.PAPER_SURFACE
+            else -> DesignTokens.OBSIDIAN_SURFACE
+        }
         val ink = if (isPaper) DesignTokens.PAPER_INK else DesignTokens.OBSIDIAN_INK
-        val sec = if (isPaper) 0xFF545A68.toInt() else 0xFF9EA4B2.toInt()
+        val sec = if (isPaper) DesignTokens.PAPER_INK_SECONDARY else DesignTokens.OBSIDIAN_INK_SECONDARY
         val accent = if (isDark) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
 
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = isPaper
-            isAppearanceLightNavigationBars = isPaper
-        }
+        NothingThemeHost.applySystemBars(this, snap)
         rootFrame.setBackgroundColor(bg)
         eyebrow.setTextColor(accent)
         title.setTextColor(ink)
         subtitle.setTextColor(sec)
         previewTime.setTextColor(ink)
         previewMeta.setTextColor(sec)
+        previewMeta.text = when (selectedChoice) {
+            "amoled" -> "AMOLED · CLASSIC · TRUE BLACK"
+            "adaptive" -> "ADAPTIVE · WALLPAPER · LIVE TINT"
+            "paper" -> "PAPER · LUCENT · WARM LIGHT"
+            else -> "OBSIDIAN · LUCENT · SIGNAL RED"
+        }
         previewDot.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(accent)
         }
         previewCard.background = LucentSurfaceDrawable(
-            cornerRadiusPx = 26f * d,
+            cornerRadiusPx = snap.tileRadiusPx,
             darkMode = isDark,
             density = d,
+            amoled = isAmoled,
             tintColor = if (selectedChoice == "adaptive") AccentTheme.resolveDynamicAccent(this) else Color.TRANSPARENT,
-            look = if (selectedChoice == "adaptive") LucentSurfaceDrawable.Look.ADAPTIVE else LucentSurfaceDrawable.Look.LUCENT
+            look = when (selectedChoice) {
+                "adaptive" -> LucentSurfaceDrawable.Look.ADAPTIVE
+                "amoled" -> LucentSurfaceDrawable.Look.CLASSIC
+                else -> LucentSurfaceDrawable.Look.LUCENT
+            }
         )
         lookCards.forEach { (id, card) ->
             val selected = id == selectedChoice
             card.background = LucentSurfaceDrawable(
-                cornerRadiusPx = 18f * d,
+                cornerRadiusPx = snap.cardRadiusPx,
                 darkMode = isDark,
                 density = d,
+                amoled = isAmoled,
                 accentStrokeColor = if (selected) accent else 0,
-                look = LucentSurfaceDrawable.Look.LUCENT
+                look = if (isAmoled) LucentSurfaceDrawable.Look.CLASSIC else LucentSurfaceDrawable.Look.LUCENT
             )
             for (i in 0 until card.childCount) {
                 (card.getChildAt(i) as? TextView)?.setTextColor(if (i == 0) ink else sec)

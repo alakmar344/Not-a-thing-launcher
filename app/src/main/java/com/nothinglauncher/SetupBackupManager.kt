@@ -149,6 +149,20 @@ object SetupBackupManager {
                 }
             }
         }
+        val (targetTheme, targetLook) = when (preset) {
+            Preset.TELEMETRY -> com.nothinglauncher.core.data.BootPrefs.ThemeMode.DARK to com.nothinglauncher.core.data.BootPrefs.LookPreset.LUCENT
+            Preset.MONOLITH -> com.nothinglauncher.core.data.BootPrefs.ThemeMode.BLACK to com.nothinglauncher.core.data.BootPrefs.LookPreset.CLASSIC
+            Preset.COMMAND -> com.nothinglauncher.core.data.BootPrefs.ThemeMode.LIGHT to com.nothinglauncher.core.data.BootPrefs.LookPreset.CLASSIC
+            Preset.STUDIO -> com.nothinglauncher.core.data.BootPrefs.ThemeMode.SYSTEM to com.nothinglauncher.core.data.BootPrefs.LookPreset.ADAPTIVE
+        }
+        com.nothinglauncher.core.data.LauncherDataStore.applySnapshot(context) { cur ->
+            cur.copy(
+                themeMode = targetTheme,
+                lookPreset = targetLook,
+                accentHueDeg = -1f,
+            )
+        }
+        AccentTheme.notifyThemeChanged()
     }
 
     fun launchExport(activity: Activity) {

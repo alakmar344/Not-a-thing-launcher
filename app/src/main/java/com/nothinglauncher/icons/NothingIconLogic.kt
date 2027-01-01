@@ -224,6 +224,7 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
         fun applyStyle(context: Context, style: NothingPrefs.IconStyle) {
             val prefs = NothingPrefs.get(context)
             prefs.iconStyle = style
+            com.nothinglauncher.core.data.LauncherDataStore.setIconStyle(context, style.name)
             IconFactory.clearCache()
             syncThemePreference(context)
             refreshAll(context)
@@ -232,13 +233,13 @@ class NothingIconLogic(@Suppress("UNUSED_PARAMETER") context: Context) {
         fun applyShape(context: Context, shape: NothingPrefs.IconShape) {
             val prefs = NothingPrefs.get(context)
             prefs.iconShape = shape
+            com.nothinglauncher.core.data.LauncherDataStore.setIconShape(context, shape.name)
             syncThemePreference(context)
             refreshAll(context)
         }
 
         fun isNight(context: Context): Int =
-            if ((context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES) 1 else 0
+            if (com.nothinglauncher.LucentSurfaces.isNight(context)) 1 else 0
 
         /** Re-renders every cached icon (light/dark switch, icon style, shape, pack, or rename). */
         fun refreshAll(context: Context) {

@@ -44,8 +44,8 @@ android {
         // (android-16.0.0_r4) no longer references removed android:attr/materialColor* tokens.
         // Predictive back, edge-to-edge, and adaptive large-screen resizability remain honored.
         targetSdk libs.versions.targetSdk.get().toInteger()
-        versionCode 4000
-        versionName "1.0"
+        versionCode 4500
+        versionName "1.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Custom UI copy is English-only; stripping 84 unused AOSP/Material/AndroidX locale tables
         // dramatically shrinks both resources.arsc in the APK and base/resources.pb in the AAB.
@@ -172,8 +172,8 @@ dependencies {
     implementation project(':feature:space')
     implementation project(':feature:debloat')
 
-    // V0 public FOSS library stack (Maven Central / Google Maven only, Apache-2.0 / MIT).
-    implementation libs.kotlinx.serialization.json
+    // V1.5 public FOSS library stack (Maven Central / Google Maven only, Apache-2.0 / MIT).
+    implementation libs.androidx.work.runtime.ktx
     implementation libs.androidx.biometric
     implementation libs.androidx.activity.ktx
     implementation libs.zxing.core

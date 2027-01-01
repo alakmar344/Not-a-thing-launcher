@@ -281,14 +281,22 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             LauncherStateStore.Topic.ICONS,
             LauncherStateStore.Topic.LABELS,
             LauncherStateStore.Topic.THEME,
+            LauncherStateStore.Topic.SURFACE,
+            LauncherStateStore.Topic.BACKDROP,
             LauncherStateStore.Topic.ACCENT,
+            LauncherStateStore.Topic.FONT,
+            LauncherStateStore.Topic.CORNER,
+            LauncherStateStore.Topic.DENSITY,
             LauncherStateStore.Topic.HIDDEN_APPS
         ) { topics ->
             post {
                 if (!isAttachedToWindow) return@post
                 (mSearchContainer as? DrawerSearchBox)?.refreshTheme()
                 updateBottomSearchScrim()
+                updateSearchBackdropDim()
                 updateTrailingActionIcon()
+                refreshSearchHintChipsTheme()
+                com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(this)
                 if (LauncherStateStore.Topic.HIDDEN_APPS in topics) {
                     applyHiddenFilter()
                 } else {
@@ -433,17 +441,18 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val boxH = searchBox.height.takeIf { it > 0 } ?: (52f * d).toInt()
         val fadePx = 24f * d
         val desiredH = boxBottom + boxH + fadePx.toInt()
-        val dark = com.nothinglauncher.LucentSurfaces.isNight(context)
+        val snap = com.nothinglauncher.LucentSurfaces.snapshot(context)
+        val dark = snap.isDark
         val bgMode = prefs.background
         val lp = scrim.layoutParams as? RelativeLayout.LayoutParams
         val heightChanged = lp != null && lp.height != desiredH
         if (lastBottomScrimNight != dark || lastBottomScrimBg != bgMode || scrim.background == null || heightChanged) {
             lastBottomScrimNight = dark
             lastBottomScrimBg = bgMode
-            val solid = if (bgMode == NothingPrefs.Background.BLACK) {
+            val solid = if (snap.isAmoled || bgMode == NothingPrefs.Background.BLACK) {
                 android.graphics.Color.BLACK
             } else {
-                ContextCompat.getColor(context, R.color.nothing_bg)
+                snap.surface
             }
             val rgb = solid and 0x00FFFFFF
             val fadeStop = (fadePx / desiredH.coerceAtLeast(1)).coerceIn(0.1f, 0.45f)
@@ -632,12 +641,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         bottomSearchScrim?.visibility = if (isSearching) View.GONE else View.VISIBLE
         searchRecyclerView?.let { srv ->
             if (isSearching) {
-                val color = if (prefs.background == NothingPrefs.Background.BLACK) {
+                val snap = com.nothinglauncher.LucentSurfaces.snapshot(context)
+                val color = if (snap.isAmoled || prefs.background == NothingPrefs.Background.BLACK) {
                     android.graphics.Color.BLACK
                 } else {
-                    val base = ContextCompat.getColor(context, R.color.nothing_bg)
-                    val isNight = com.nothinglauncher.LucentSurfaces.isNight(context)
-                    androidx.core.graphics.ColorUtils.setAlphaComponent(base, if (isNight) 0xD8 else 0xDC)
+                    androidx.core.graphics.ColorUtils.setAlphaComponent(snap.surface, if (snap.isDark) 0xDC else 0xE2)
                 }
                 srv.setBackgroundColor(color)
             } else {
@@ -645,6 +653,21 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             }
         }
         updateSearchHintsVisibility()
+    }
+
+    private fun refreshSearchHintChipsTheme() {
+        val strip = searchHintsStrip as? android.widget.LinearLayout ?: return
+        val snap = com.nothinglauncher.LucentSurfaces.snapshot(context)
+        val scroller = strip.getChildAt(0) as? android.widget.HorizontalScrollView
+        val chipsRow = scroller?.getChildAt(0) as? android.widget.LinearLayout
+        if (chipsRow != null) {
+            for (i in 0 until chipsRow.childCount) {
+                val chip = chipsRow.getChildAt(i) as? android.widget.TextView ?: continue
+                chip.setTextColor(snap.inkSecondary)
+                chip.background = com.nothinglauncher.LucentSurfaces.forPill(context, darkMode = snap.isDark, radiusPx = snap.pillRadiusPx)
+            }
+        }
+        (strip.getChildAt(1) as? ImageView)?.setColorFilter(snap.inkTertiary)
     }
 
     private fun ensureSearchHintsStrip(searchBox: View) {
@@ -656,7 +679,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val row = android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPaddingRelative((16 * d).toInt(), (4 * d).toInt(), (12 * d).toInt(), (4 * d).toInt())
+            setPaddingRelative((16 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
         }
         val scroller = android.widget.HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
@@ -666,14 +689,15 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             orientation = android.widget.LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        val hints = arrayOf("2+2", "timer 10", "note", "10km in mi", "#ff525c")
+        val hints = arrayOf("2+2", "timer 10", "frost", "corner", "pixel lab", "note")
         val typeface = try {
             com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
         } catch (_: Exception) {
             null
         }
-        val isNight = com.nothinglauncher.LucentSurfaces.isNight(context)
-        val radiusPx = 16f * d
+        val snap = com.nothinglauncher.LucentSurfaces.snapshot(context)
+        val isNight = snap.isDark
+        val radiusPx = snap.pillRadiusPx
         hints.forEachIndexed { idx, sample ->
             val chip = android.widget.TextView(context).apply {
                 text = sample
@@ -681,7 +705,9 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 textSize = 12f
                 isSingleLine = true
                 includeFontPadding = false
-                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                setTextColor(snap.inkSecondary)
+                minHeight = (36 * d).toInt()
+                gravity = android.view.Gravity.CENTER
                 setPaddingRelative((12 * d).toInt(), (7 * d).toInt(), (12 * d).toInt(), (7 * d).toInt())
                 background = com.nothinglauncher.LucentSurfaces.forPill(context, darkMode = isNight, radiusPx = radiusPx)
                 isClickable = true
@@ -716,10 +742,10 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         )
         val dismiss = ImageView(context).apply {
             setImageResource(R.drawable.ic_close)
-            setColorFilter(ContextCompat.getColor(context, R.color.text_tertiary))
-            contentDescription = context.getString(R.string.nt_drawer_clear_search_cd)
+            setColorFilter(snap.inkTertiary)
+            contentDescription = context.getString(R.string.nt_dismiss_hints_cd)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
+            setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
             isClickable = true
             isFocusable = true
             setOnClickListener { v ->
@@ -728,7 +754,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                 updateSearchHintsVisibility()
             }
         }
-        val dlp = android.widget.LinearLayout.LayoutParams((32 * d).toInt(), (32 * d).toInt()).apply {
+        val dlp = android.widget.LinearLayout.LayoutParams((48 * d).toInt(), (48 * d).toInt()).apply {
             marginStart = (4 * d).toInt()
         }
         row.addView(dismiss, dlp)
@@ -748,6 +774,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val strip = searchHintsStrip ?: return
         val show = searchBoxFocused && !queryHasText && !isSearching && !searchHintsDismissed
         if (show) {
+            refreshSearchHintChipsTheme()
             if (strip.visibility != View.VISIBLE) {
                 strip.visibility = View.VISIBLE
                 com.nothinglauncher.core.design.SpringMotion.slideInY(strip, 8f * resources.displayMetrics.density)
@@ -1026,10 +1053,19 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         }
 
         var sig = 17
+        sig = 31 * sig + com.nothinglauncher.icons.NothingIconLogic.currentStyle(context).ordinal
+        sig = 31 * sig + com.nothinglauncher.icons.NothingIconLogic.currentShape(context).ordinal
+        sig = 31 * sig + if (com.nothinglauncher.LucentSurfaces.isNight(context)) 1 else 0
+        val customLabels = prefs.customAppLabels
         for (c in clusters) {
             sig = 31 * sig + c.key.hashCode()
             sig = 31 * sig + c.apps.size
-            sig = 31 * sig + (c.apps.firstOrNull()?.componentName?.hashCode() ?: 0)
+            for (app in c.apps) {
+                val flat = app.componentName?.flattenToString().orEmpty()
+                sig = 31 * sig + flat.hashCode()
+                sig = 31 * sig + (app.user?.hashCode() ?: 0)
+                sig = 31 * sig + (customLabels[flat]?.hashCode() ?: 0)
+            }
         }
         val alreadyClustered = items.isNotEmpty() && items[0] is ClusterPairAdapterItem
         if (list === mainAppsList && !forceRebuild && alreadyClustered && sig == lastClusterSignature) {

@@ -34,9 +34,19 @@ class NothingPrefs private constructor(context: Context) {
         var depth: Int = 0
         val keys = LinkedHashSet<String>()
         val rollback = LinkedHashMap<String, Any?>()
+        val postCommit = ArrayList<() -> Unit>()
     }
 
     private val batchStateTL = ThreadLocal<BatchState>()
+
+    private fun runOrDefer(action: () -> Unit) {
+        val active = batchStateTL.get()
+        if (active != null && active.depth > 0) {
+            active.postCommit.add(action)
+        } else {
+            action()
+        }
+    }
 
     private fun clearAllParsedCaches() {
         cacheHiddenPkgs = null
@@ -65,8 +75,10 @@ class NothingPrefs private constructor(context: Context) {
             if (outer) {
                 batchStateTL.remove()
                 val keys = ArrayList(state.keys)
+                val postCommit = ArrayList(state.postCommit)
                 if (succeeded) {
                     state.editor?.apply()
+                    postCommit.forEach { it() }
                     if (keys.isNotEmpty()) {
                         val dispatch = {
                             if (!hasRealSp) {
@@ -128,7 +140,7 @@ class NothingPrefs private constructor(context: Context) {
 
     private fun getBool(key: String, def: Boolean): Boolean {
         mem(key).let { if (it !== Unset) return it as? Boolean ?: def }
-        val loaded = sp?.getBoolean(key, def) ?: def
+        val loaded = try { sp?.getBoolean(key, def) ?: def } catch (_: ClassCastException) { def }
         memFallback[key] = loaded
         return loaded
     }
@@ -137,7 +149,7 @@ class NothingPrefs private constructor(context: Context) {
 
     private fun getInt(key: String, def: Int): Int {
         mem(key).let { if (it !== Unset) return it as? Int ?: def }
-        val loaded = sp?.getInt(key, def) ?: def
+        val loaded = try { sp?.getInt(key, def) ?: def } catch (_: ClassCastException) { def }
         memFallback[key] = loaded
         return loaded
     }
@@ -146,7 +158,7 @@ class NothingPrefs private constructor(context: Context) {
 
     private fun getLong(key: String, def: Long): Long {
         mem(key).let { if (it !== Unset) return it as? Long ?: def }
-        val loaded = sp?.getLong(key, def) ?: def
+        val loaded = try { sp?.getLong(key, def) ?: def } catch (_: ClassCastException) { def }
         memFallback[key] = loaded
         return loaded
     }
@@ -155,14 +167,14 @@ class NothingPrefs private constructor(context: Context) {
 
     private fun getStr(key: String, def: String = ""): String {
         mem(key).let { if (it !== Unset) return (it as? String) ?: def }
-        val loaded = sp?.getString(key, def) ?: def
+        val loaded = try { sp?.getString(key, def) ?: def } catch (_: ClassCastException) { def }
         memFallback[key] = loaded
         return loaded
     }
 
     private fun getNullableStr(key: String): String? {
         mem(key).let { if (it !== Unset) return it as? String }
-        val loaded = sp?.getString(key, null)
+        val loaded = try { sp?.getString(key, null) } catch (_: ClassCastException) { null }
         memFallback[key] = loaded ?: NULL
         return loaded
     }
@@ -217,8 +229,8 @@ class NothingPrefs private constructor(context: Context) {
         get() = AccentTheme.Palette.entries.getOrElse(getInt(K_ACCENT_PALETTE, AccentTheme.Palette.RED.ordinal)) { AccentTheme.Palette.RED }
         set(value) {
             putInt(K_ACCENT_PALETTE, value.ordinal)
-            com.nothinglauncher.core.data.BootPrefs.update {
-                if (it.accentHueDeg >= 0f) it.copy(accentHueDeg = -1f) else it
+            runOrDefer {
+                com.nothinglauncher.core.data.LauncherDataStore.clearAccentHue(boundContext)
             }
         }
 
@@ -244,7 +256,13 @@ class NothingPrefs private constructor(context: Context) {
 
     var folderLayoutName: String
         get() = getStr("folder_layout_v0", "GRID")
-        set(value) = putStr("folder_layout_v0", value)
+        set(value) {
+            val safe = com.nothinglauncher.core.data.BootPrefs.sanitizeFolderLayout(value)
+            putStr("folder_layout_v0", safe)
+            runOrDefer {
+                com.nothinglauncher.core.data.LauncherDataStore.setFolderLayout(boundContext, safe)
+            }
+        }
 
     var drawerLayoutMode: DrawerLayoutMode
         get() = DrawerLayoutMode.entries.getOrElse(getInt(K_DRAWER_MODE, 0)) { DrawerLayoutMode.GRID }
@@ -275,8 +293,13 @@ class NothingPrefs private constructor(context: Context) {
         set(value) = putInt(K_CLOCK_FACE, value.coerceIn(0, 4))
 
     var clockFrameless: Boolean
-        get() = getBool(K_CLOCK_FRAMELESS, true)
-        set(value) = putBool(K_CLOCK_FRAMELESS, value)
+        get() = getBool(K_CLOCK_FRAMELESS, com.nothinglauncher.core.data.BootPrefs.snapshot.clockFrameless)
+        set(value) {
+            putBool(K_CLOCK_FRAMELESS, value)
+            runOrDefer {
+                com.nothinglauncher.core.data.LauncherDataStore.setClockFrameless(boundContext, value)
+            }
+        }
 
     var worldClockZoneId: String
         get() = getStr(K_WORLD_ZONE, "UTC").ifBlank { "UTC" }
@@ -543,6 +566,14 @@ class NothingPrefs private constructor(context: Context) {
         }
     }
 
+    fun removeQuickFolderFor(widgetId: Int) {
+        if (widgetId <= 0) return
+        editBatch {
+            putStr("v1_folder_title_$widgetId", null)
+            putStr("v1_folder_apps_$widgetId", null)
+        }
+    }
+
     var weatherDetailMode: Int
         get() = getInt("v1_weather_detail_mode", 0).coerceIn(0, 2)
         set(value) = putInt("v1_weather_detail_mode", value.coerceIn(0, 2))
@@ -735,7 +766,21 @@ class NothingPrefs private constructor(context: Context) {
             .orEmpty()
         val safeFolderApps = quickFolderApps.filter { it.substringBefore('/') !in hidden }
 
-        put("version", 18)
+        put("version", 19)
+        val boot = com.nothinglauncher.core.data.BootPrefs.snapshot
+        put("themeMode", boot.themeMode.id)
+        put("lookPreset", boot.lookPreset.id)
+        put("frostLevelPct", boot.frostLevelPct)
+        put("fontFamily", boot.fontFamily.id)
+        put("accentHueDeg", boot.accentHueDeg.toDouble())
+        put("accentIntensityPct", boot.accentIntensityPct)
+        put("wallpaperTintIcons", boot.wallpaperTintIcons)
+        put("cornerLanguage", boot.cornerLanguage.id)
+        put("densityMode", boot.densityMode.id)
+        put("folderLayoutName", folderLayoutName)
+        put("weatherDetailMode", weatherDetailMode)
+        put("vitalsMode", vitalsMode)
+        put("yearDotsShowRemaining", yearDotsShowRemaining)
         put("background", background.name)
         put("visualQuality", visualQuality.name)
         put("accentPalette", accentPalette.name)
@@ -815,10 +860,12 @@ class NothingPrefs private constructor(context: Context) {
      * Validates schema and decrypts any `"encryptedVault"` payload BEFORE mutating any preference,
      * failing closed on invalid JSON, bad schema version, deeply nested JSON, or missing/wrong passphrase.
      */
+    @JvmOverloads
     fun importBackup(
         raw: String,
         vaultPassphrase: CharArray? = null,
-        allowLegacyPlaintextVault: Boolean = false
+        allowLegacyPlaintextVault: Boolean = false,
+        mergeVault: Boolean = false,
     ): ImportStatus {
         if (raw.length > MAX_IMPORT_JSON_CHARS || !isSafeJsonDepth(raw)) return ImportStatus.INVALID_FORMAT
         return try {
@@ -865,6 +912,10 @@ class NothingPrefs private constructor(context: Context) {
                 if (o.has("showSeconds")) showSeconds = o.optBoolean("showSeconds", showSeconds)
                 if (o.has("hideHomeLabels")) hideHomeLabels = o.optBoolean("hideHomeLabels", hideHomeLabels)
                 if (o.has("showSearchPill")) showSearchPill = o.optBoolean("showSearchPill", showSearchPill)
+                if (o.has("folderLayoutName")) folderLayoutName = o.optString("folderLayoutName", "GRID")
+                if (o.has("weatherDetailMode")) weatherDetailMode = o.optInt("weatherDetailMode", weatherDetailMode)
+                if (o.has("vitalsMode")) vitalsMode = o.optInt("vitalsMode", vitalsMode)
+                if (o.has("yearDotsShowRemaining")) yearDotsShowRemaining = o.optBoolean("yearDotsShowRemaining", yearDotsShowRemaining)
                 o.optString("drawerLayoutMode").takeIf { it.isNotEmpty() }?.let { n ->
                     DrawerLayoutMode.entries.firstOrNull { it.name == n }?.let { drawerLayoutMode = it }
                 }
@@ -896,14 +947,54 @@ class NothingPrefs private constructor(context: Context) {
                         .toSet()
                 }
 
+                // Restore cohesive v1.5 BootPrefs snapshot atomically after accentPalette setter.
+                val hasBootFields = o.has("themeMode") || o.has("lookPreset") || o.has("frostLevelPct") ||
+                    o.has("fontFamily") || o.has("accentHueDeg") || o.has("accentIntensityPct") ||
+                    o.has("wallpaperTintIcons") || o.has("cornerLanguage") || o.has("densityMode")
+                if (hasBootFields) {
+                    val tm = if (o.has("themeMode")) com.nothinglauncher.core.data.BootPrefs.ThemeMode.fromId(o.optString("themeMode")) else null
+                    val lp = if (o.has("lookPreset")) com.nothinglauncher.core.data.BootPrefs.LookPreset.fromId(o.optString("lookPreset")) else null
+                    val fp = if (o.has("frostLevelPct")) o.optInt("frostLevelPct", com.nothinglauncher.core.data.BootPrefs.DEFAULT_FROST_PCT) else null
+                    val ff = if (o.has("fontFamily")) com.nothinglauncher.core.data.BootPrefs.FontFamily.fromId(o.optString("fontFamily")) else null
+                    val hue = if (o.has("accentHueDeg")) o.optDouble("accentHueDeg", -1.0).toFloat() else null
+                    val inten = if (o.has("accentIntensityPct")) o.optInt("accentIntensityPct", com.nothinglauncher.core.data.BootPrefs.DEFAULT_INTENSITY_PCT) else null
+                    val wti = if (o.has("wallpaperTintIcons")) o.optBoolean("wallpaperTintIcons") else null
+                    val cl = if (o.has("cornerLanguage")) com.nothinglauncher.core.data.BootPrefs.CornerLanguage.fromId(o.optString("cornerLanguage")) else null
+                    val dm = if (o.has("densityMode")) com.nothinglauncher.core.data.BootPrefs.DensityMode.fromId(o.optString("densityMode")) else null
+                    val fl = if (o.has("folderLayoutName")) folderLayoutName else null
+                    val st = iconStyle.name
+                    val sh = iconShape.name
+                    val cf = clockFrameless
+                    runOrDefer {
+                        com.nothinglauncher.core.data.LauncherDataStore.applySnapshot(boundContext) { cur ->
+                            cur.copy(
+                                themeMode = tm ?: cur.themeMode,
+                                lookPreset = lp ?: cur.lookPreset,
+                                frostLevelPct = fp ?: cur.frostLevelPct,
+                                fontFamily = ff ?: cur.fontFamily,
+                                accentHueDeg = hue ?: cur.accentHueDeg,
+                                accentIntensityPct = inten ?: cur.accentIntensityPct,
+                                wallpaperTintIcons = wti ?: cur.wallpaperTintIcons,
+                                cornerLanguage = cl ?: cur.cornerLanguage,
+                                densityMode = dm ?: cur.densityMode,
+                                folderLayout = fl ?: cur.folderLayout,
+                                iconStyle = st,
+                                iconShape = sh,
+                                clockFrameless = cf,
+                            )
+                        }
+                    }
+                }
+
                 if (decryptedVault != null) {
-                    hiddenPackages = decryptedVault.hiddenPackages
+                    hiddenPackages = if (mergeVault) hiddenPackages + decryptedVault.hiddenPackages else decryptedVault.hiddenPackages
                 } else if (allowLegacyPlaintextVault) {
                     o.optJSONArray("hiddenPackages")?.let { arr ->
                         val cap = arr.length().coerceAtMost(500)
-                        hiddenPackages = (0 until cap)
+                        val incoming = (0 until cap)
                             .mapNotNull { arr.optString(it).trim().takeIf { s -> PACKAGE_REGEX.matches(s) } }
                             .toSet()
+                        hiddenPackages = if (mergeVault) hiddenPackages + incoming else incoming
                     }
                 }
 
@@ -1117,12 +1208,12 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_WEATHER_CACHE = "weather_cache"
         internal const val K_BACKGROUND = "background"
         internal const val K_SECONDS = "show_seconds"
-        private const val K_ICONS_NIGHT = "icons_rendered_night"
-        private const val K_TILES_PLACED = "default_tiles_placed"
-        private const val K_DEFAULTS_APPLIED = "defaults_applied_v11"
+        internal const val K_ICONS_NIGHT = "icons_rendered_night"
+        internal const val K_TILES_PLACED = "default_tiles_placed"
+        internal const val K_DEFAULTS_APPLIED = "defaults_applied_v11"
         internal const val K_QUALITY = "visual_quality"
-        private const val K_MEM_PRESSURE = "memory_pressure_seen"
-        private const val K_EXIT_CHECK = "last_exit_check"
+        internal const val K_MEM_PRESSURE = "memory_pressure_seen"
+        internal const val K_EXIT_CHECK = "last_exit_check"
 
         internal const val K_ACCENT_PALETTE = "v13_accent_palette"
         internal const val K_ICON_STYLE = "v13_icon_style"
@@ -1139,10 +1230,10 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_CLOCK_FACE = "v13_clock_face"
         internal const val K_CLOCK_FRAMELESS = "v28_clock_frameless"
         internal const val K_WORLD_ZONE = "v13_world_zone"
-        private const val K_GESTURE_DOWN = "v13_gesture_down"
-        private const val K_GESTURE_DOUBLE_TAP = "v13_gesture_double_tap"
-        private const val K_GESTURE_PINCH = "v13_gesture_pinch"
-        private const val K_ONBOARDING_DONE = "v13_onboarding_done"
+        internal const val K_GESTURE_DOWN = "v13_gesture_down"
+        internal const val K_GESTURE_DOUBLE_TAP = "v13_gesture_double_tap"
+        internal const val K_GESTURE_PINCH = "v13_gesture_pinch"
+        internal const val K_ONBOARDING_DONE = "v13_onboarding_done"
         internal const val K_HABIT_TITLE = "v13_habit_title"
         internal const val K_HABIT_DATES = "v13_habit_dates"
         internal const val K_HIDDEN_PACKAGES = "v13_hidden_packages"
@@ -1168,7 +1259,7 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_FOCUS_SESSIONS_DATE = "v16_focus_sessions_date"
         internal const val K_FOCUS_SESSIONS_COUNT = "v16_focus_sessions_count"
         internal const val K_FOCUS_MINUTES_TODAY = "v16_focus_minutes_today"
-        private const val K_LOCK_HOME = "v17_lock_home"
+        internal const val K_LOCK_HOME = "v17_lock_home"
         internal const val K_CUSTOM_ICONS = "v17_custom_icons"
         internal const val K_BENTO_PAGE = "v17_bento_page"
         internal const val K_BENTO_PAGES = "v17_bento_pages"

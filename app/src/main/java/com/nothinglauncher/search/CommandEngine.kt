@@ -143,12 +143,14 @@ object CommandEngine {
                 title = "Search web for \"$q\"",
                 subtitle = "Open in default browser"
             ) { ctx ->
-                val url = "https://duckduckgo.com/?q=" + Uri.encode(q)
-                Intents.start(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                Intents.start(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(webSearchUrl(q))))
             }
         }
         return out
     }
+
+    fun webSearchUrl(query: String): String =
+        "https://duckduckgo.com/?q=" + Uri.encode(query.trim())
 
     /** Optional non-blocking contact lookup; returns empty unless READ_CONTACTS is granted. */
     fun evaluateContacts(context: Context, rawQuery: String): List<CommandResult> {
@@ -198,13 +200,28 @@ object CommandEngine {
         if (low.startsWith("note ") && q.length > 5) {
             val noteBody = q.substring(5).trim().take(2000)
             if (noteBody.isNotEmpty()) {
+                val existing = NothingPrefs.get(context).essentialNote.trim()
                 return CommandResult(
                     Kind.ACTION, "NOTE",
-                    "Save to Focus Note",
+                    if (existing.isEmpty()) "Save to Focus Note" else "Append to Focus Note",
                     noteBody
                 ) { ctx ->
-                    NothingPrefs.get(ctx).essentialNote = noteBody
-                    Toast.makeText(ctx, "Saved to Focus Note", Toast.LENGTH_SHORT).show()
+                    val prefs = NothingPrefs.get(ctx)
+                    val cur = prefs.essentialNote.trim()
+                    if (cur.isEmpty()) {
+                        prefs.essentialNote = noteBody
+                        Toast.makeText(ctx, "Saved to Focus Note", Toast.LENGTH_SHORT).show()
+                    } else {
+                        com.nothinglauncher.Sheets.showChoice(
+                            ctx,
+                            "Focus Note already has text",
+                            listOf("Append line", "Replace note"),
+                            0
+                        ) { which ->
+                            prefs.essentialNote = if (which == 0) "$cur\n$noteBody" else noteBody
+                            Toast.makeText(ctx, "Focus Note updated", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
             }
         }
@@ -413,10 +430,18 @@ object CommandEngine {
                 }
             }
             low == "clear note" || low == "wipe note" -> CommandResult(
-                Kind.ACTION, "NOTE", "Clear Focus Note", "Empties shared Dock Space & Desk scratchpad"
+                Kind.ACTION, "NOTE", "Clear Focus Note", "Empties shared -1 Space & Desk scratchpad"
             ) { ctx ->
-                NothingPrefs.get(ctx).essentialNote = ""
-                Toast.makeText(ctx, "Focus Note cleared", Toast.LENGTH_SHORT).show()
+                com.nothinglauncher.Sheets.showConfirmText(
+                    context = ctx,
+                    title = ctx.getString(R.string.nt_note_clear_title),
+                    body = ctx.getString(R.string.nt_note_clear_body),
+                    ok = ctx.getString(R.string.nt_note_clear_ok),
+                    destructive = true
+                ) {
+                    NothingPrefs.get(ctx).essentialNote = ""
+                    Toast.makeText(ctx, "Focus Note cleared", Toast.LENGTH_SHORT).show()
+                }
             }
             low == "noise" || low == "soundscape" -> CommandResult(
                 Kind.ACTION, "SOUND",
@@ -479,6 +504,7 @@ object CommandEngine {
                         "Set accent: ${context.getString(pal.labelRes)}",
                         "Applies immediately across your launcher"
                     ) { ctx ->
+                        com.nothinglauncher.core.data.LauncherDataStore.clearAccentHue(ctx)
                         NothingPrefs.get(ctx).accentPalette = pal
                         AccentTheme.notifyThemeChanged()
                         Toast.makeText(ctx, "${ctx.getString(pal.labelRes)} accent", Toast.LENGTH_SHORT).show()
@@ -490,36 +516,90 @@ object CommandEngine {
                 val bg = when {
                     target.startsWith("dot") || target.startsWith("gri") -> NothingPrefs.Background.DOTS
                     target.startsWith("sil") -> NothingPrefs.Background.SILK
-                    target.startsWith("bla") || target.startsWith("amo") || target.startsWith("pur") -> NothingPrefs.Background.BLACK
+                    target.startsWith("bla") || target.startsWith("amo") || target.startsWith("sol") -> NothingPrefs.Background.BLACK
                     target.startsWith("wal") || target.startsWith("pho") -> NothingPrefs.Background.WALLPAPER
                     else -> null
                 }
                 bg?.let { b ->
                     val label = when (b) {
-                        NothingPrefs.Background.DOTS -> "Grid"
+                        NothingPrefs.Background.DOTS -> "Dots"
                         NothingPrefs.Background.SILK -> "Silk"
-                        NothingPrefs.Background.BLACK -> "Pure black"
+                        NothingPrefs.Background.BLACK -> "Solid"
                         NothingPrefs.Background.WALLPAPER -> "Wallpaper"
                     }
                     CommandResult(
                         Kind.ACTION, "LOOK",
-                        "Canvas: $label",
+                        "Backdrop: $label",
                         "Switch home screen backdrop"
                     ) { ctx ->
                         NothingPrefs.get(ctx).background = b
                         AccentTheme.notifyThemeChanged()
-                        Toast.makeText(ctx, "$label canvas", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, "$label backdrop", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-            low == "liquid" || low == "glass" -> CommandResult(
+            low == "liquid" || low == "lucent" || low == "glass" -> CommandResult(
                 Kind.ACTION, "LOOK",
-                "Apply Liquid theme",
+                "Apply Lucent theme",
                 "Subtle specular glass across cards"
             ) { ctx ->
+                com.nothinglauncher.core.data.LauncherDataStore.setLookPreset(ctx, com.nothinglauncher.core.data.BootPrefs.LookPreset.LUCENT)
                 AccentTheme.applySurfacePreset(ctx, AccentTheme.SurfacePreset.LIQUID)
                 AccentTheme.notifyThemeChanged()
-                Toast.makeText(ctx, R.string.nt_theme_liquid, Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, R.string.nt_theme_crystal, Toast.LENGTH_SHORT).show()
+            }
+            low == "amoled" || low == "black" -> CommandResult(
+                Kind.ACTION, "LOOK",
+                "Apply AMOLED Stealth",
+                "True #000000 OLED canvas & monochrome icons"
+            ) { ctx ->
+                com.nothinglauncher.core.ThemePresets.apply(ctx, com.nothinglauncher.core.ThemePresets.ALL[2])
+            }
+            low == "paper" || low == "light" -> CommandResult(
+                Kind.ACTION, "LOOK",
+                "Apply Paper Studio",
+                "Warm light stationery canvas across all surfaces"
+            ) { ctx ->
+                com.nothinglauncher.core.ThemePresets.apply(ctx, com.nothinglauncher.core.ThemePresets.ALL[1])
+            }
+            low == "obsidian" || low == "dark" -> CommandResult(
+                Kind.ACTION, "LOOK",
+                "Apply Obsidian Signal",
+                "Matte dark surface with Signal Red accents"
+            ) { ctx ->
+                com.nothinglauncher.core.ThemePresets.apply(ctx, com.nothinglauncher.core.ThemePresets.ALL[0])
+            }
+            low == "adaptive" -> CommandResult(
+                Kind.ACTION, "LOOK",
+                "Apply Adaptive Glass",
+                "Live wallpaper-tinted Lucent glass everywhere"
+            ) { ctx ->
+                com.nothinglauncher.core.ThemePresets.apply(ctx, com.nothinglauncher.core.ThemePresets.ALL[3])
+            }
+            low == "frost" || low == "corner" || low == "corners" || low == "density" || low == "font" || low == "hue" || low == "pixel lab" || low == "lab" -> CommandResult(
+                Kind.ACTION, "SETTING",
+                "Open Pixel Lab · ${q.replaceFirstChar { it.titlecase(Locale.US) }}",
+                "Typography, HCT hue, frost, folders & render tier"
+            ) { ctx ->
+                val intent = Intent(ctx, com.nothinglauncher.settings.PixelLabActivity::class.java)
+                    .putExtra("highlight_section", low.takeIf { it != "pixel lab" && it != "lab" } ?: "Typography")
+                Intents.start(ctx, intent)
+            }
+            low == "debloat" || low == "declutter" || low == "clean" -> CommandResult(
+                Kind.ACTION, "SETTING",
+                "Open Instant Declutter",
+                "Hide clutter, duplicate utilities & unused apps"
+            ) { ctx ->
+                val cls = if (low == "debloat") "com.nothinglauncher.feature.debloat.DebloatActivity"
+                    else "com.nothinglauncher.feature.debloat.DeclutterActivity"
+                Intents.start(ctx, Intent().setClassName(ctx, cls))
+            }
+            low == "backup" || low == "vault" || low == "widgets" || low == "theme" || low == "themes" -> CommandResult(
+                Kind.ACTION, "SETTING",
+                "Launcher Settings · ${q.replaceFirstChar { it.titlecase(Locale.US) }}",
+                "Jump directly into NothingEnv preferences"
+            ) { ctx ->
+                Intents.start(ctx, Intent(ctx, NothingSettingsActivity::class.java))
             }
             else -> null
         }
@@ -550,9 +630,13 @@ object CommandEngine {
         "KEY" -> "Key"
         "CLR", "COLOR", "HEX" -> "Color"
         "WEB" -> "Web"
-        "INFO" -> "None"
+        "INFO" -> "Info"
         "CALL" -> "Call"
         "HUD" -> "StandBy"
+        "CMD" -> "Action"
+        "SYS", "SETTING" -> "Setting"
+        "ECO" -> "Power"
+        "HABIT" -> "Habit"
         else -> rawBadge.lowercase(Locale.US).replaceFirstChar { it.titlecase(Locale.US) }
     }
 

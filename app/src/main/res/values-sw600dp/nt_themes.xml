@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Override AOSP values-sw600dp/styles.xml so tablets keep Geist + sentence case on DropTargetButton. -->
+    <style name="DropTargetButton" parent="DropTargetButtonBase">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0.02</item>
+    </style>
+</resources>

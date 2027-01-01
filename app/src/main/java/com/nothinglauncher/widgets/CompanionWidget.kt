@@ -5,15 +5,15 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.widget.TextView
+import com.nothinglauncher.LucentSurfaces
 import com.nothinglauncher.R
 import com.nothinglauncher.core.FontHelper
-import com.nothinglauncher.core.design.DesignTokens
-import com.nothinglauncher.core.design.LucentSurfaceDrawable
+import com.nothinglauncher.core.LauncherStateStore
 
 /**
  * Minimal silent stub retained at index 15 of `R.array.custom_widget_providers` so persisted
  * widget IDs for indices 16..19 never shift on upgrades from pre-v1.0 builds.
- * Hidden from the v1.0 widget picker.
+ * Now dynamically follows `LucentSurfaces.snapshot` (polarity, AMOLED, Frost, Look, Font, Corner).
  */
 class CompanionWidget(context: Context) : NothingWidget(context) {
     override val labelRes = R.string.nt_retired_widget_title
@@ -29,29 +29,36 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context
         val d = ctx.resources.displayMetrics.density
-        val night = (ctx.resources.configuration.uiMode and
-            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-            android.content.res.Configuration.UI_MODE_NIGHT_YES
-        val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
-        return TextView(ctx).apply {
+        val tv = TextView(ctx).apply {
             text = ctx.getString(R.string.nt_retired_widget_sub)
             textSize = 12f
             gravity = Gravity.CENTER
             setPadding((16f * d).toInt(), (10f * d).toInt(), (16f * d).toInt(), (10f * d).toInt())
-            setTextColor(if (night) DesignTokens.OBSIDIAN_INK else DesignTokens.PAPER_INK)
-            alpha = 0.72f
+            alpha = 0.78f
             FontHelper.applySelected(this)
-            background = LucentSurfaceDrawable(
-                cornerRadiusPx = ctx.resources.getDimension(R.dimen.tile_radius),
-                darkMode = night,
-                density = d,
-                frostPct = snap.frostLevelPct,
-                look = when (snap.lookPreset) {
-                    com.nothinglauncher.core.data.BootPrefs.LookPreset.CLASSIC -> LucentSurfaceDrawable.Look.CLASSIC
-                    com.nothinglauncher.core.data.BootPrefs.LookPreset.LUCENT -> LucentSurfaceDrawable.Look.LUCENT
-                    com.nothinglauncher.core.data.BootPrefs.LookPreset.ADAPTIVE -> LucentSurfaceDrawable.Look.ADAPTIVE
-                }
-            )
         }
+        fun bind() {
+            val snap = LucentSurfaces.snapshot(ctx)
+            tv.setTextColor(snap.ink)
+            tv.background = LucentSurfaces.forCard(ctx, snap.isDark, snap.tileRadiusPx, amoled = snap.isAmoled)
+        }
+        bind()
+        var sub: LauncherStateStore.Subscription? = null
+        tv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                sub?.unsubscribe()
+                sub = LauncherStateStore.subscribeSimple(
+                    LauncherStateStore.Topic.THEME,
+                    LauncherStateStore.Topic.SURFACE,
+                    LauncherStateStore.Topic.CORNER,
+                ) { if (tv.isAttachedToWindow) tv.post { if (tv.isAttachedToWindow) bind() } }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                sub?.unsubscribe()
+                sub = null
+            }
+        })
+        return tv
     }
 }
