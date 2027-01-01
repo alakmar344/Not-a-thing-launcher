@@ -158,12 +158,12 @@ class PerfAndZeroBatteryTest {
         val v = View(themed)
         prefs.clearAllWidgetSurfaces()
         AccentTheme.applyWidgetSurface(v, themed, "clock", defaultLight = false)
-        val firstBg = v.background as? LiquidGlassDrawable
+        val firstBg = v.background as? com.nothinglauncher.core.design.LucentSurfaceDrawable
         assertNotNull(firstBg)
         val radius = themed.resources.getDimension(R.dimen.tile_radius)
-        val expectDark = LiquidGlassDrawable.isNight(themed)
-        assertTrue(firstBg!!.matchesConfig(radius, expectDark, LiquidGlassDrawable.Style.CARD))
-        assertFalse(firstBg.matchesConfig(radius, !expectDark, LiquidGlassDrawable.Style.CARD))
+        val expectDark = LucentSurfaces.isNight(themed)
+        assertTrue(firstBg!!.matchesConfig(radius, expectDark, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD))
+        assertFalse(firstBg.matchesConfig(radius, !expectDark, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD))
 
         AccentTheme.applyWidgetSurface(v, themed, "clock", defaultLight = false)
         assertSame("Re-applying identical widget surface must reuse existing drawable", firstBg, v.background)

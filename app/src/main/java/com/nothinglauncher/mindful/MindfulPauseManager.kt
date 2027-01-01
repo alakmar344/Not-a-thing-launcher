@@ -329,7 +329,7 @@ object MindfulPauseManager {
         root.addView(TextView(context).apply {
             setText(R.string.nt_mode_sheet_title)
             textSize = 18f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+            typeface = com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
             setTextColor(context.getColor(R.color.text_primary))
         })
         root.addView(TextView(context).apply {
@@ -421,7 +421,7 @@ object MindfulPauseManager {
             addView(TextView(context).apply {
                 setText(R.string.nt_setting_mindful_apps)
                 textSize = 18f
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+                typeface = com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
                 setTextColor(context.getColor(R.color.text_primary))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })

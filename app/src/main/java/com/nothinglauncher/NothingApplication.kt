@@ -24,13 +24,20 @@ class NothingApplication : LauncherApplication() {
             override fun isUltraEco(context: android.content.Context): Boolean =
                 NothingPrefs.get(context).ultraEcoMode
             override fun isNight(context: android.content.Context): Boolean =
-                LiquidGlassDrawable.isNight(context)
+                LucentSurfaces.isNight(context)
             override fun accentColor(context: android.content.Context): Int =
                 AccentTheme.accentColor(context)
             override fun isCircleShape(context: android.content.Context): Boolean =
                 NothingPrefs.get(context).iconShape == NothingPrefs.IconShape.CIRCLE
+            override fun lookMode(): com.nothinglauncher.core.design.LucentSurfaceDrawable.Look =
+                LucentSurfaces.currentLook()
+            override fun frostPct(): Int =
+                com.nothinglauncher.core.data.BootPrefs.snapshot.frostLevelPct
+            override fun adaptiveTintColor(context: android.content.Context): Int =
+                LucentSurfaces.adaptiveTintColor(context)
             override fun tick(view: android.view.View) = Tactile.tick(view)
             override fun confirm(view: android.view.View) = Tactile.confirm(view)
+            override fun reject(view: android.view.View) = Tactile.softReject(view)
             override fun isSurfaceActive(view: android.view.View): Boolean =
                 com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(view)
             override fun addVisibilityListener(listener: () -> Unit) =

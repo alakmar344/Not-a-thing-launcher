@@ -228,7 +228,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         } else {
             scroll.background = DotGridDrawable.forTier(this)
         }
-        val lightBars = !LiquidGlassDrawable.isNight(this) && bg != NothingPrefs.Background.BLACK
+        val lightBars = !LucentSurfaces.isNight(this) && bg != NothingPrefs.Background.BLACK
         androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = lightBars
             isAppearanceLightNavigationBars = lightBars
@@ -244,7 +244,7 @@ class LauncherEntryActivity : AppCompatActivity() {
 
         when (prefs.widgetSurface("clock")) {
             AccentTheme.WidgetSurface.PAPER -> card.setBackgroundResource(R.drawable.bg_tile_light)
-            else -> card.background = LiquidGlassDrawable.forCard(this)
+            else -> card.background = LucentSurfaces.forCard(this)
         }
 
         findViewById<DotMatrixClockView?>(R.id.entryPreviewClock)?.apply {
@@ -255,7 +255,7 @@ class LauncherEntryActivity : AppCompatActivity() {
         findViewById<View?>(R.id.entryBrandDot)?.let { AccentTheme.tintDot(it, this) }
         findViewById<View?>(R.id.entryPreviewAccentDot)?.let { AccentTheme.tintDot(it, this) }
         findViewById<TextView?>(R.id.entryPreviewSummary)?.setTextColor(sc.textPrimary)
-        findViewById<View?>(R.id.entryPreviewPill)?.background = LiquidGlassDrawable.forPill(this)
+        findViewById<View?>(R.id.entryPreviewPill)?.background = LucentSurfaces.forPill(this)
 
         val iconsRow = findViewById<LinearLayout?>(R.id.entryPreviewIcons) ?: return
         iconsRow.removeAllViews()

@@ -149,7 +149,7 @@ class V13FeaturesTest {
         val p = NothingPrefs.get(context)
         p.accentPalette = AccentTheme.Palette.PHOSPHOR
         p.focusMode = false
-        val expectedPhosphor = if (LiquidGlassDrawable.isNight(context)) {
+        val expectedPhosphor = if (LucentSurfaces.isNight(context)) {
             AccentTheme.Palette.PHOSPHOR.colorHex
         } else {
             0xFF336F50.toInt()

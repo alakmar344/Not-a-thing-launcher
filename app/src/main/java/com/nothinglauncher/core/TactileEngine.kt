@@ -123,6 +123,17 @@ object TactileEngine {
         play(view.context, Cue.TICK)
     }
 
+    fun hapticDetent(view: View) {
+        if (!NothingPrefs.get(view.context).ultraEcoMode) {
+            val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+            } else {
+                HapticFeedbackConstants.CLOCK_TICK
+            }
+            view.performHapticFeedback(flag)
+        }
+    }
+
     fun hapticConfirm(view: View, cue: Cue = Cue.CONFIRM) {
         if (!NothingPrefs.get(view.context).ultraEcoMode) {
             val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

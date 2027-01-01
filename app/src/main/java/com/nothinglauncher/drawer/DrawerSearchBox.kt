@@ -9,7 +9,8 @@ import android.view.ViewGroup
 import com.android.launcher3.allapps.ActivityAllAppsContainerView
 import com.android.launcher3.allapps.search.AppsSearchContainerLayout
 import com.nothinglauncher.AccentTheme
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.R
 import com.nothinglauncher.core.LauncherBridge
 
@@ -118,13 +119,13 @@ class DrawerSearchBox @JvmOverloads constructor(
     }
 
     fun updateCapsuleSurface(focused: Boolean = hasFocus()) {
-        val dark = LiquidGlassDrawable.isNight(context)
+        val dark = LucentSurfaces.isNight(context)
         if (lastDark == dark && lastFocused == focused) return
         lastDark = dark
         lastFocused = focused
         val radius = 26f * resources.displayMetrics.density
         val stroke = if (focused) AccentTheme.accentColor(context) else 0
-        background = LiquidGlassDrawable.forPill(context, darkMode = dark, radiusPx = radius, accentStrokeColor = stroke)
+        background = LucentSurfaces.forPill(context, darkMode = dark, radiusPx = radius, accentStrokeColor = stroke)
     }
 
     fun refreshTheme() {

@@ -35,7 +35,7 @@ class DotRingGaugeView @JvmOverloads constructor(
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.dot_on)
         textAlign = Paint.Align.CENTER
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
         fontFeatureSettings = "tnum"
         letterSpacing = -0.02f
     }
@@ -44,7 +44,7 @@ class DotRingGaugeView @JvmOverloads constructor(
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
         textAlign = Paint.Align.CENTER
         letterSpacing = 0.01f
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
     }
 
     var progress01: Float = 0f

@@ -214,8 +214,13 @@ class NothingPrefs private constructor(context: Context) {
     // --- v13 personalization, physics, Essential Space & tools ---
 
     var accentPalette: AccentTheme.Palette
-        get() = AccentTheme.Palette.entries.getOrElse(getInt(K_ACCENT_PALETTE, AccentTheme.Palette.COBALT.ordinal)) { AccentTheme.Palette.COBALT }
-        set(value) = putInt(K_ACCENT_PALETTE, value.ordinal)
+        get() = AccentTheme.Palette.entries.getOrElse(getInt(K_ACCENT_PALETTE, AccentTheme.Palette.RED.ordinal)) { AccentTheme.Palette.RED }
+        set(value) {
+            putInt(K_ACCENT_PALETTE, value.ordinal)
+            com.nothinglauncher.core.data.BootPrefs.update {
+                if (it.accentHueDeg >= 0f) it.copy(accentHueDeg = -1f) else it
+            }
+        }
 
     var iconStyle: IconStyle
         get() = IconStyle.entries.getOrElse(getInt(K_ICON_STYLE, IconStyle.COLOR.ordinal)) { IconStyle.COLOR }

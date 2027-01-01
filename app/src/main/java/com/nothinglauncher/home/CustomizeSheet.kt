@@ -15,7 +15,8 @@ import com.android.launcher3.widget.picker.WidgetsFullSheet
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.Intents
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
@@ -113,7 +114,7 @@ object CustomizeSheet {
                 val selected = activePreset == preset
                 val strokeWidth = if (selected) (2.2f * d).toInt().coerceAtLeast(3) else (0.75f * d).toInt().coerceAtLeast(1)
                 if (useGlass) {
-                    card.background = LiquidGlassDrawable.forCard(
+                    card.background = LucentSurfaces.forCard(
                         launcher,
                         radiusPx = radius,
                         accentStrokeColor = if (selected) accent else 0
@@ -145,7 +146,7 @@ object CustomizeSheet {
                 0xDA1E222B.toInt(),
                 useGlass = true
             )
-            b.themePreviewGlassChip.background = LiquidGlassDrawable.forPill(launcher, radiusPx = 9f * d)
+            b.themePreviewGlassChip.background = LucentSurfaces.forPill(launcher, radiusPx = 9f * d)
         }
 
         fun syncStudioChips() {
@@ -365,7 +366,7 @@ object CustomizeSheet {
         val title = TextView(context).apply {
             text = context.getString(R.string.nt_setting_widget_surfaces)
             textSize = 18f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+            typeface = com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
             setTextColor(context.getColor(R.color.text_primary))
         }
         container.addView(title)

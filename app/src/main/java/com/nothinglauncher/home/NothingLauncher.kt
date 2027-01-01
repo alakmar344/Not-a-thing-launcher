@@ -39,7 +39,8 @@ import com.android.systemui.plugins.shared.LauncherOverlayManager
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotMatrixClockView
 import com.nothinglauncher.Intents
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
@@ -578,15 +579,15 @@ class NothingLauncher : Launcher() {
         hierarchyChainUnsub = dragLayer?.let { dl ->
             LauncherBridge.addHierarchyListener(dl, object : ViewGroup.OnHierarchyChangeListener {
                 override fun onChildViewAdded(parent: View?, child: View?) {
-                    val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
+                    val isNight = LucentSurfaces.isNight(this@NothingLauncher)
                     val d = resources.displayMetrics.density
                     when (child) {
                         is Folder -> {
-                            child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 30f * d)
+                            child.background = LucentSurfaces.forCard(this@NothingLauncher, isNight, 30f * d)
                             appearance.animateFolderBlur(true, fromHotseat = child.info?.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT)
                         }
                         is PopupContainerWithArrow<*> -> {
-                            child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 24f * d)
+                            child.background = LucentSurfaces.forCard(this@NothingLauncher, isNight, 24f * d)
                             appearance.animateFolderBlur(true, fromHotseat = false)
                         }
                     }

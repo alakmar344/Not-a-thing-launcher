@@ -33,7 +33,7 @@ class BreathRingView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.text_primary)
         fontFeatureSettings = "tnum"
         typeface = try {
-            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+            com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
         } catch (_: Throwable) {
             null
         }

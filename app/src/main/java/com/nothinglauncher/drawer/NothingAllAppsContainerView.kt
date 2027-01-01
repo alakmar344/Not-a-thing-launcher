@@ -420,7 +420,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val boxH = searchBox.height.takeIf { it > 0 } ?: (52f * d).toInt()
         val fadePx = 24f * d
         val desiredH = boxBottom + boxH + fadePx.toInt()
-        val dark = com.nothinglauncher.LiquidGlassDrawable.isNight(context)
+        val dark = com.nothinglauncher.LucentSurfaces.isNight(context)
         val bgMode = prefs.background
         val lp = scrim.layoutParams as? RelativeLayout.LayoutParams
         val heightChanged = lp != null && lp.height != desiredH

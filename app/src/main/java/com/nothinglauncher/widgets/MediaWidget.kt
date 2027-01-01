@@ -68,7 +68,7 @@ class MediaWidget(context: Context) : NothingWidget(context) {
         var lastAuraDrawable: GradientDrawable? = null
 
         fun apply(state: MediaSessionRepository.State) {
-            // Unwrap any prior aura LayerDrawable so AccentTheme can reuse the underlying LiquidGlassDrawable cleanly.
+            // Unwrap any prior aura LayerDrawable so AccentTheme can reuse the underlying LucentSurfaceDrawable cleanly.
             (root.background as? LayerDrawable)?.getDrawable(0)?.let { root.background = it }
             AccentTheme.applyWidgetSurface(root, ctx, "media", defaultLight = false)
             val baseSurfaceBg = root.background

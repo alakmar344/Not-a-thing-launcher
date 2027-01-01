@@ -40,12 +40,12 @@ class BatteryDotsView @JvmOverloads constructor(
     }
     private val percentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (e: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.SEMIBOLD) } catch (e: Exception) { null }
         fontFeatureSettings = "tnum"
         letterSpacing = -0.03f
     }
     private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (e: Exception) { null }
     }
     private val innerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -65,7 +65,7 @@ class BatteryDotsView @JvmOverloads constructor(
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
         textAlign = Paint.Align.CENTER
         letterSpacing = 0.02f
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (e: Exception) { null }
     }
 
     var level: Int = 0

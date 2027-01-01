@@ -111,9 +111,9 @@ class V27_5AuditFixesTest {
 
     @Test
     fun liquidGlassDrawable_matchesConfigIncludesAccentStroke() {
-        val base = LiquidGlassDrawable.forCard(ctx, darkMode = true, radiusPx = 24f, accentStrokeColor = 0)
-        assertTrue(base.matchesConfig(24f, true, LiquidGlassDrawable.Style.CARD, 0))
-        assertFalse(base.matchesConfig(24f, true, LiquidGlassDrawable.Style.CARD, Color.RED))
+        val base = LucentSurfaces.forCard(ctx, darkMode = true, radiusPx = 24f, accentStrokeColor = 0)
+        assertTrue(base.matchesConfig(24f, true, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD, 0))
+        assertFalse(base.matchesConfig(24f, true, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD, Color.RED))
     }
 
     @Test
@@ -121,7 +121,7 @@ class V27_5AuditFixesTest {
         val v = View(ctx)
         assertNull(v.background)
         Sheets.applySheetSurface(ctx, v)
-        assertTrue(v.background is LiquidGlassDrawable)
+        assertTrue(v.background is com.nothinglauncher.core.design.LucentSurfaceDrawable)
     }
 
     @Test

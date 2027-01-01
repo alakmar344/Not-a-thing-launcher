@@ -10,7 +10,8 @@ import com.android.launcher3.LauncherState
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
@@ -26,7 +27,7 @@ class HotseatSearchPill @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
 
-    private var glassBg: LiquidGlassDrawable? = null
+    private var glassBg: LucentSurfaceDrawable? = null
     private var lastGlassNight: Boolean? = null
     private val timerListener: () -> Unit = { post { if (isAttachedToWindow) refreshAccent() } }
     private val soundListener: (FocusSoundEngine.Profile) -> Unit = { post { if (isAttachedToWindow) refreshAccent() } }
@@ -82,13 +83,13 @@ class HotseatSearchPill @JvmOverloads constructor(
     }
 
     fun refreshAccent() {
-        val isNight = LiquidGlassDrawable.isNight(context)
+        val isNight = LucentSurfaces.isNight(context)
         val cached = glassBg
-        val radiusPx = 19f * resources.displayMetrics.density
+        val radiusPx = resources.getDimension(R.dimen.pill_radius)
         if (cached != null && lastGlassNight == isNight && background === cached) {
             cached.invalidateSelf()
         } else {
-            val drawable = LiquidGlassDrawable.forPill(context, darkMode = isNight, radiusPx = radiusPx)
+            val drawable = LucentSurfaces.forPill(context, darkMode = isNight, radiusPx = radiusPx)
             glassBg = drawable
             lastGlassNight = isNight
             background = drawable

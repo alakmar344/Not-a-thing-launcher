@@ -16,7 +16,8 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.util.SystemUiController
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotGridDrawable
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.mindful.FocusModes
 import com.nothinglauncher.perf.HomeSurfaceVisibility
@@ -99,7 +100,7 @@ internal class HomeAppearanceController(
 
     fun syncSystemBarAppearance(force: Boolean = false) {
         val w = host.window ?: return
-        val isDarkSurface = LiquidGlassDrawable.isNight(host) ||
+        val isDarkSurface = LucentSurfaces.isNight(host) ||
             prefs.background == NothingPrefs.Background.BLACK
         val lightBars = !isDarkSurface
         val drawerActive = drawerProgress > 0.05f
@@ -140,7 +141,7 @@ internal class HomeAppearanceController(
             dockGlassLook = null
             return
         }
-        val isDark = LiquidGlassDrawable.isNight(host)
+        val isDark = LucentSurfaces.isNight(host)
         val snap = com.nothinglauncher.core.data.BootPrefs.snapshot
         val existing = dockGlassBg
         if (!forceRefresh &&
@@ -152,8 +153,7 @@ internal class HomeAppearanceController(
         ) {
             return
         }
-        val d = host.resources.displayMetrics.density
-        val glass = LiquidGlassDrawable.forDock(host, isDark, 18f * d)
+        val glass = LucentSurfaces.forDock(host, isDark, host.resources.getDimension(com.nothinglauncher.R.dimen.dock_radius))
         val inset = InsetDrawable(glass, 0, 0, 0, 0)
         dockGlassDark = isDark
         dockGlassFrostPct = snap.frostLevelPct
@@ -243,8 +243,7 @@ internal class HomeAppearanceController(
     /** Blurs sibling workspace/hotseat nodes *underneath* open overlays (never the overlay itself). */
     fun updateOpticalDepth() {
         val motion = VisualTier.motionAllowed(host)
-        val tier = VisualTier.current(host)
-        val allowBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && motion && tier != VisualTier.Tier.LITE
+        val allowBlur = LucentSurfaces.canBlurSibling(host)
         val density = host.resources.displayMetrics.density
         val blurStep = (2f * density).coerceAtLeast(1f)
         val occluded = drawerProgress >= 0.99f || spaceProgress >= 0.99f

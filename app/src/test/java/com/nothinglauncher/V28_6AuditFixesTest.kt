@@ -32,7 +32,7 @@ class V28_6AuditFixesTest {
     @Test
     fun liquidGlassDrawable_handlesTinyBoundsWithoutCrashing() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        val drawable = LiquidGlassDrawable.forPill(ctx, darkMode = true, radiusPx = 12f)
+        val drawable = LucentSurfaces.forPill(ctx, darkMode = true, radiusPx = 12f)
         drawable.setBounds(0, 0, 10, 10)
         drawable.setBounds(0, 0, 100, 12)
         drawable.setBounds(0, 0, 1, 1)

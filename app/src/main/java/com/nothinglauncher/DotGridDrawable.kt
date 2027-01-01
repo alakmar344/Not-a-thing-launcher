@@ -42,7 +42,7 @@ class DotGridDrawable(
     private val vignette: Boolean = true,
     lightDotColor: Int = 0,
     private val rippleEnabled: Boolean = false,
-    private val rippleColor: Int = 0xFF4A5E82.toInt(),
+    private val rippleColor: Int = 0xFFC41926.toInt(),
     private val dimDots: Boolean = false,
     private val silkGradient: Boolean = false,
     private val silkBottomColor: Int = backgroundColor,
@@ -276,7 +276,7 @@ class DotGridDrawable(
             val prefs = NothingPrefs.get(context)
             val fx = VisualTier.effects(context)
             val tier = VisualTier.current(context)
-            val night = LiquidGlassDrawable.isNight(context)
+            val night = LucentSurfaces.isNight(context)
             val isSilk = prefs.background == NothingPrefs.Background.SILK
             val accent = AccentTheme.accentColor(context)
             val baseBg = context.getColor(R.color.nothing_bg)

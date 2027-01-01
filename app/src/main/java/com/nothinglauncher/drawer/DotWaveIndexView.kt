@@ -12,7 +12,8 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import com.nothinglauncher.AccentTheme
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.OpticalShapes
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
@@ -61,7 +62,7 @@ class DotWaveIndexView @JvmOverloads constructor(
         textSize = android.util.TypedValue.applyDimension(
             android.util.TypedValue.COMPLEX_UNIT_SP, 18f, context.resources.displayMetrics
         )
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_semibold) } catch (_: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.SEMIBOLD) } catch (_: Exception) { null }
     }
     private val bubbleRect = RectF()
     private val bubblePath = Path()
@@ -149,7 +150,7 @@ class DotWaveIndexView @JvmOverloads constructor(
 
         val rtl = isRtlView
         val step = availH / count
-        val isNight = LiquidGlassDrawable.isNight(context)
+        val isNight = LucentSurfaces.isNight(context)
         val baseX = if (rtl) paddingLeft + 7f * density else width - paddingRight - 7f * density
 
         // Rest state: only a whisper-faint vertical edge hairline — zero idle badge or tick clutter.

@@ -249,7 +249,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
                 cornerRadiusPx = 16f * d,
-                darkMode = com.nothinglauncher.LiquidGlassDrawable.isNight(this@NothingSettingsActivity),
+                darkMode = com.nothinglauncher.LucentSurfaces.isNight(this@NothingSettingsActivity),
                 density = d,
             )
             setPadding((14 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
@@ -981,7 +981,7 @@ class NothingSettingsActivity : AppCompatActivity() {
         val headerTitle = TextView(this).apply {
             setText(R.string.nt_desk_title)
             textSize = 18f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(this@NothingSettingsActivity, R.font.plus_jakarta_medium)
+            typeface = com.nothinglauncher.core.FontHelper.resolveTypeface(this@NothingSettingsActivity, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
             setTextColor(getColor(R.color.text_primary))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }

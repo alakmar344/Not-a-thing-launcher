@@ -72,7 +72,7 @@ class EditorialClockView @JvmOverloads constructor(
     private val digitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = textColor
         typeface = try {
-            ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+            com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
         } catch (_: Exception) {
             null
         }

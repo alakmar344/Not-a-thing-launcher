@@ -16,7 +16,8 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.views.ActivityContext
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.IconFactory
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
@@ -220,11 +221,11 @@ class NothingSearchAdapterProvider(
         }
         side.container.visibility = View.VISIBLE
         val d = ctx.resources.displayMetrics.density
-        val isNight = LiquidGlassDrawable.isNight(ctx)
+        val isNight = LucentSurfaces.isNight(ctx)
         val radiusPx = 24f * d
-        val curBg = side.card.background as? LiquidGlassDrawable
-        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LiquidGlassDrawable.Style.CARD)) {
-            side.card.background = LiquidGlassDrawable.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
+        val curBg = side.card.background as? LucentSurfaceDrawable
+        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LucentSurfaceDrawable.Style.CARD)) {
+            side.card.background = LucentSurfaces.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
         }
         side.title.text = cluster.title
         val openSheet = View.OnClickListener {

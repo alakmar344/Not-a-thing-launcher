@@ -47,7 +47,7 @@ class V19IosPolishTest {
 
     @Test
     fun liquidGlassDockSupportsOutlineAndTouchHotspot() {
-        val dock = LiquidGlassDrawable.forDock(context, darkMode = true)
+        val dock = LucentSurfaces.forDock(context, darkMode = true)
         dock.setBounds(0, 0, 480, 96)
         assertTrue(dock.isStateful)
         val outline = Outline()
@@ -107,8 +107,8 @@ class V19IosPolishTest {
         val batCalRow = batCalRoot as LinearLayout
         val batteryBg = batCalRow.getChildAt(0)
         val calendarBg = batCalRow.getChildAt(1)
-        assertTrue(batteryBg.background is LiquidGlassDrawable)
-        assertTrue(calendarBg.background is LiquidGlassDrawable)
+        assertTrue(batteryBg.background is com.nothinglauncher.core.design.LucentSurfaceDrawable)
+        assertTrue(calendarBg.background is com.nothinglauncher.core.design.LucentSurfaceDrawable)
         assertFalse(calendarBg.background is GradientDrawable)
     }
 

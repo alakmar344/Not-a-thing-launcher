@@ -40,10 +40,10 @@ class NothingSwitch @JvmOverloads constructor(
     private var offColor = ContextCompat.getColor(context, R.color.hairline_strong)
     private var onColor = AccentTheme.accentColor(context)
 
-    private var isNight = LiquidGlassDrawable.isNight(context)
+    private var isNight = LucentSurfaces.isNight(context)
 
     fun refreshAccent() {
-        isNight = LiquidGlassDrawable.isNight(context)
+        isNight = LucentSurfaces.isNight(context)
         onColor = AccentTheme.accentColor(context)
         offColor = ContextCompat.getColor(context, R.color.hairline_strong)
         thumbPaint.color = 0xFFFFFFFF.toInt()

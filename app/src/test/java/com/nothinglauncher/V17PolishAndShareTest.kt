@@ -76,10 +76,10 @@ class V17PolishAndShareTest {
     fun liquidGlassDrawableAndSurfacePresetLiquidWorkInLightAndDarkModes() {
         val canvas = Canvas(Bitmap.createBitmap(240, 140, Bitmap.Config.ARGB_8888))
         listOf(
-            LiquidGlassDrawable.forCard(context, darkMode = true),
-            LiquidGlassDrawable.forCard(context, darkMode = false),
-            LiquidGlassDrawable.forPill(context, darkMode = true),
-            LiquidGlassDrawable.forSheet(context, darkMode = false)
+            LucentSurfaces.forCard(context, darkMode = true),
+            LucentSurfaces.forCard(context, darkMode = false),
+            LucentSurfaces.forPill(context, darkMode = true),
+            LucentSurfaces.forSheet(context, darkMode = false)
         ).forEach { drawable ->
             drawable.bounds = Rect(0, 0, 240, 140)
             drawable.draw(canvas)
