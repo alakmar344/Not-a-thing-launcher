@@ -332,20 +332,6 @@ class PixelLabActivity : AppCompatActivity() {
                 NothingIconLogic.refreshAll(this@PixelLabActivity)
             }
         })
-        extraCard.addView(MaterialSwitch(this).apply {
-            setText(R.string.nt_pixel_lab_show_pip)
-            textOn = ""
-            textOff = ""
-            showText = false
-            textSize = 14f
-            setTextColor(ink)
-            FontHelper.applySelected(this)
-            isChecked = prefs.showMascot
-            setOnCheckedChangeListener { _, checked ->
-                prefs.showMascot = checked
-                AccentTheme.notifyThemeChanged()
-            }
-        })
         val folderLabel = rowLabel("Folder Architect Layout (One UI 9.5)")
         folderLabel.setPadding(0, dp(10), 0, dp(4))
         extraCard.addView(folderLabel)

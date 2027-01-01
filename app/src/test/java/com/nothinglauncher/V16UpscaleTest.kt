@@ -115,9 +115,8 @@ class V16UpscaleTest {
         assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "toggles" })
         assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "bento_stack" })
         assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "year_dots" })
-        assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "companion" })
         assertTrue(AccentTheme.WIDGET_SURFACE_KEYS.any { it.first == "intention" })
-        assertEquals(18, AccentTheme.WIDGET_SURFACE_KEYS.size)
+        assertEquals(17, AccentTheme.WIDGET_SURFACE_KEYS.size)
 
         AccentTheme.applySurfacePreset(context, AccentTheme.SurfacePreset.PAPER)
         for ((key, _) in AccentTheme.WIDGET_SURFACE_KEYS) {

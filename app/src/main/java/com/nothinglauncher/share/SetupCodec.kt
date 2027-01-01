@@ -16,6 +16,9 @@ import java.util.zip.Inflater
  *
  * Security & privacy contract: ONLY aesthetic and layout preferences are serialized
  * (zero hidden Vault packages, custom private labels, or personal notes).
+ *
+ * Backward compatible with older `NT2:` codes: retired `showDrawerRecents` (flag bit 32) and
+ * Pip fields (clockByte bit `0x10` and trailing `pipLookByte`) are ignored safely on decode.
  */
 object SetupCodec {
 
@@ -37,7 +40,6 @@ object SetupCodec {
         val showSearchPill: Boolean,
         val lockHomeLayout: Boolean,
         val focusAutoSound: Boolean,
-        val showDrawerRecents: Boolean,
         val nightDimDots: Boolean,
         val clockFaceMode: Int,
         val visualQuality: NothingPrefs.VisualQuality,
@@ -45,11 +47,7 @@ object SetupCodec {
         val surfacePresetName: String,
         val iconPackPackage: String,
         val explicitSurfaces: Map<String, AccentTheme.WidgetSurface>,
-        val iconShape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE,
-        val showMascot: Boolean = false,
-        val pipFinish: com.nothinglauncher.core.design.PipFinish = com.nothinglauncher.core.design.PipFinish.STEEL,
-        val pipFlair: com.nothinglauncher.core.design.PipFlair = com.nothinglauncher.core.design.PipFlair.BEACON,
-        val pipStageSize: NothingPrefs.PipStageSize = NothingPrefs.PipStageSize.STANDARD
+        val iconShape: NothingPrefs.IconShape = NothingPrefs.IconShape.SQUIRCLE
     ) {
         fun recipeSummary(context: Context): String {
             val lookName = when (surfacePresetName) {
@@ -87,7 +85,6 @@ object SetupCodec {
             showSearchPill = prefs.showSearchPill,
             lockHomeLayout = prefs.lockHomeLayout,
             focusAutoSound = prefs.focusAutoSound,
-            showDrawerRecents = prefs.showDrawerRecents,
             nightDimDots = prefs.nightDimDots,
             clockFaceMode = prefs.clockFaceMode,
             visualQuality = prefs.visualQuality,
@@ -95,11 +92,7 @@ object SetupCodec {
             surfacePresetName = preset.name,
             iconPackPackage = prefs.iconPackPackage.take(120),
             explicitSurfaces = explicit,
-            iconShape = prefs.iconShape,
-            showMascot = prefs.showMascot,
-            pipFinish = prefs.pipFinish,
-            pipFlair = prefs.pipFlair,
-            pipStageSize = prefs.pipStageSize
+            iconShape = prefs.iconShape
         )
     }
 
@@ -120,11 +113,12 @@ object SetupCodec {
             if (p.showSearchPill) flags = flags or 4
             if (p.lockHomeLayout) flags = flags or 8
             if (p.focusAutoSound) flags = flags or 16
-            if (p.showDrawerRecents) flags = flags or 32
+            // bit 32 retired (was showDrawerRecents)
             if (p.nightDimDots) flags = flags or 64
             if (p.iconShape == NothingPrefs.IconShape.CIRCLE) flags = flags or 128
             out.writeByte(flags)
-            val clockByte = (p.clockFaceMode and 0x07) or (if (!p.showMascot) 0x10 else 0)
+            // bit 0x10 retired (was !showMascot)
+            val clockByte = (p.clockFaceMode and 0x07) or 0x10
             out.writeByte(clockByte)
             out.writeByte(p.visualQuality.ordinal)
             out.writeByte(p.bentoStackPage.coerceIn(0, 4))
@@ -147,10 +141,6 @@ object SetupCodec {
                     out.writeByte(0)
                 }
             }
-            val pipLookByte = (p.pipFinish.ordinal and 0x07) or
-                ((p.pipFlair.ordinal and 0x03) shl 3) or
-                ((p.pipStageSize.ordinal and 0x03) shl 5)
-            out.writeByte(pipLookByte)
         }
 
         val input = raw.toByteArray()
@@ -241,7 +231,6 @@ object SetupCodec {
                 val flags = inp.readUnsignedByte()
                 val rawClockByte = inp.readUnsignedByte()
                 val clockFace = (rawClockByte and 0x07).coerceIn(0, 4)
-                val showMascot = (rawClockByte and 0x10) == 0
                 val quality = NothingPrefs.VisualQuality.entries.getOrNull(inp.readUnsignedByte())
                     ?: NothingPrefs.VisualQuality.AUTO
                 val bentoPage = inp.readUnsignedByte().coerceIn(0, 4)
@@ -260,16 +249,8 @@ object SetupCodec {
                     val surf = AccentTheme.WidgetSurface.entries.getOrNull(sIdx)
                     if (key != null && surf != null) surfaces[key] = surf
                 }
-                val pipLookByte = if (inp.available() > 0) inp.readUnsignedByte() else 0
-                val pipFinish = com.nothinglauncher.core.design.PipFinish.entries.getOrElse(pipLookByte and 0x07) {
-                    com.nothinglauncher.core.design.PipFinish.STEEL
-                }
-                val pipFlair = com.nothinglauncher.core.design.PipFlair.entries.getOrElse((pipLookByte ushr 3) and 0x03) {
-                    com.nothinglauncher.core.design.PipFlair.BEACON
-                }
-                val pipStageSize = NothingPrefs.PipStageSize.entries.getOrElse((pipLookByte ushr 5) and 0x03) {
-                    NothingPrefs.PipStageSize.STANDARD
-                }
+                // Consume & ignore optional legacy trailing pipLookByte if present.
+                if (inp.available() > 0) inp.readUnsignedByte()
                 SetupPayload(
                     background = bg,
                     accentPalette = pal,
@@ -280,7 +261,6 @@ object SetupCodec {
                     showSearchPill = (flags and 4) != 0,
                     lockHomeLayout = (flags and 8) != 0,
                     focusAutoSound = (flags and 16) != 0,
-                    showDrawerRecents = (flags and 32) != 0,
                     nightDimDots = (flags and 64) != 0,
                     clockFaceMode = clockFace,
                     visualQuality = quality,
@@ -288,11 +268,7 @@ object SetupCodec {
                     surfacePresetName = preset.name,
                     iconPackPackage = packPkg,
                     explicitSurfaces = surfaces,
-                    iconShape = if ((flags and 128) != 0) NothingPrefs.IconShape.CIRCLE else NothingPrefs.IconShape.SQUIRCLE,
-                    showMascot = showMascot,
-                    pipFinish = pipFinish,
-                    pipFlair = pipFlair,
-                    pipStageSize = pipStageSize
+                    iconShape = if ((flags and 128) != 0) NothingPrefs.IconShape.CIRCLE else NothingPrefs.IconShape.SQUIRCLE
                 )
             }
         } catch (_: Throwable) {
@@ -319,17 +295,12 @@ object SetupCodec {
             showSearchPill = payload.showSearchPill
             lockHomeLayout = payload.lockHomeLayout
             focusAutoSound = payload.focusAutoSound
-            showDrawerRecents = payload.showDrawerRecents
             nightDimDots = payload.nightDimDots
             clockFaceMode = payload.clockFaceMode
             visualQuality = payload.visualQuality
             bentoStackPage = payload.bentoStackPage
             iconPackPackage = safePack
             iconShape = payload.iconShape
-            showMascot = payload.showMascot
-            pipFinish = payload.pipFinish
-            pipFlair = payload.pipFlair
-            pipStageSize = payload.pipStageSize
             clearAllWidgetSurfaces()
             AccentTheme.SurfacePreset.entries.firstOrNull { it.name == payload.surfacePresetName }?.let {
                 AccentTheme.applySurfacePreset(context, it)

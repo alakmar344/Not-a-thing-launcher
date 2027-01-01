@@ -81,7 +81,6 @@ object DevicePostureManager {
         val spaceSplitMode: SpaceSplitMode,
         val deskToggleColumns: Int,
         val compactWideHeader: Boolean,
-        val pipScaleFactor: Float,
         val maxSheetWidthDp: Int,
         val maxSheetHeightFraction: Float
     ) {
@@ -181,12 +180,6 @@ object DevicePostureManager {
         }
         val toggleCols = if (deskMode == DeskSplitMode.TABLET_COCKPIT && w < 760) 2 else 4
         val compactWideHeader = (w in 600..760)
-        val pipScale = when {
-            w >= 900 -> 1.08f
-            w >= 600 -> 1.03f
-            w < 360 || h < 560 -> 0.90f
-            else -> 1.0f
-        }
         val maxSheetWidthDp = when {
             snapshot.foldPosture == FoldPosture.BOOK -> ((w / 2) - 24).coerceIn(300, 480)
             w >= 600 -> 540
@@ -204,7 +197,6 @@ object DevicePostureManager {
             spaceSplitMode = spaceMode,
             deskToggleColumns = toggleCols,
             compactWideHeader = compactWideHeader,
-            pipScaleFactor = pipScale,
             maxSheetWidthDp = maxSheetWidthDp,
             maxSheetHeightFraction = maxSheetHeightFraction
         )

@@ -225,14 +225,8 @@ class DeskHudActivity : AppCompatActivity() {
         batteryBolt.isVisible = batteryView.charging
         batteryView.onStateChanged = { _, charging ->
             batteryBolt.isVisible = charging
-            syncDeskMascot()
         }
 
-        findViewById<MascotView?>(R.id.deskMascot)?.let { mascot ->
-            PipInteractions.register(mascot, PipInteractions.Scope.DESK)
-            mascot.onMascotTap = { PipCompanionSheet.show(this) }
-            mascot.onMascotLongPress = { PipCompanionSheet.show(this) }
-        }
         wireControls()
         lastMetaMinute = -1
         lastTimerSig = null
@@ -244,7 +238,6 @@ class DeskHudActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         val wantWide = newConfig.screenWidthDp >= 600
         if (wantWide != mountedWideLayout) {
-            findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
             deskCanvas.animate().cancel()
             mountedWideLayout = wantWide
             setContentView(R.layout.activity_desk_hud)
@@ -327,11 +320,9 @@ class DeskHudActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        PipCompanionSheet.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         com.nothinglauncher.widgets.HabitMatrixWidget.dismissActive()
         deskCanvas.animate().cancel()
-        findViewById<MascotView?>(R.id.deskMascot)?.let { PipInteractions.unregister(it) }
         super.onDestroy()
     }
 
@@ -439,8 +430,6 @@ class DeskHudActivity : AppCompatActivity() {
             setOnClickListener {
                 Tactile.confirm(it)
                 HardwareControlRepository.toggleTorch(this@DeskHudActivity)
-                if (HardwareControlRepository.torchOn) PipInteractions.notifyBeaconFlare(PipInteractions.Scope.DESK)
-                else PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindToggles()
             }
         }
@@ -450,7 +439,6 @@ class DeskHudActivity : AppCompatActivity() {
                 Tactile.confirm(it)
                 prefs.focusMode = !prefs.focusMode
                 deskRoot.background = DotGridDrawable.forTier(this@DeskHudActivity)
-                PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindAll()
             }
         }
@@ -459,7 +447,6 @@ class DeskHudActivity : AppCompatActivity() {
             setOnClickListener {
                 Tactile.confirm(it)
                 HardwareControlRepository.cycleRingerOrOpenSettings(this@DeskHudActivity)
-                PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindToggles()
             }
         }
@@ -468,7 +455,6 @@ class DeskHudActivity : AppCompatActivity() {
             setOnClickListener {
                 Tactile.confirm(it)
                 val added = HabitMatrixWidget.toggleToday(prefs)
-                if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod(PipInteractions.Scope.DESK)
                 bindToggles()
             }
             setOnLongClickListener {
@@ -763,7 +749,6 @@ class DeskHudActivity : AppCompatActivity() {
         batteryView.accentColor = accent
         weatherView.accentColor = accent
         glyphCanvas.accentColor = accent
-        syncDeskMascot()
 
         bindTopBar()
         bindClockMeta(Calendar.getInstance())
@@ -799,26 +784,6 @@ class DeskHudActivity : AppCompatActivity() {
         )
     }
 
-    private fun syncDeskMascot() {
-        val mascot = findViewById<MascotView?>(R.id.deskMascot) ?: return
-        val show = prefs.showMascot
-        mascot.isVisible = show
-        if (!show) return
-        mascot.syncFromPrefs(this)
-        val deskMode = Mode.fromPref(prefs.deskMode)
-        val media = MediaSessionRepository.state
-        val playing = media.permissionGranted && media.hasSession && media.isPlaying
-        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        mascot.mood = when {
-            deskMode == Mode.FOCUS || prefs.focusMode -> MascotView.Mood.FOCUS
-            playing || FocusSoundEngine.isPlaying() -> MascotView.Mood.JAMMING
-            batteryView.charging -> MascotView.Mood.CHARGING
-            deskMode == Mode.GLYPH -> MascotView.Mood.CURIOUS
-            hour >= 22 || hour < 6 -> MascotView.Mood.SLEEPY
-            else -> MascotView.Mood.CALM
-        }
-    }
-
     private fun bindTopBar() {
         val activeAwake = prefs.deskKeepAwake || prefs.caffeineEnabled
         awakeBtn.setBackgroundResource(if (activeAwake) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
@@ -830,7 +795,6 @@ class DeskHudActivity : AppCompatActivity() {
             tv.setBackgroundResource(if (selected) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
             tv.setTextColor(getColor(if (selected) R.color.pill_active_text else R.color.text_secondary))
         }
-        syncDeskMascot()
     }
 
     private fun bindClockMeta(cal: Calendar) {
@@ -960,7 +924,6 @@ class DeskHudActivity : AppCompatActivity() {
             }
             setTextColor(getColor(if (canControl && state.isPlaying) R.color.text_primary else R.color.text_secondary))
         }
-        syncDeskMascot()
     }
 
     private fun bindToggles() {

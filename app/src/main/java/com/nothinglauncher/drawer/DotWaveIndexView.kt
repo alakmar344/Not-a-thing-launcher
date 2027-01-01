@@ -14,7 +14,6 @@ import androidx.core.content.res.ResourcesCompat
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.LiquidGlassDrawable
 import com.nothinglauncher.OpticalShapes
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import kotlin.math.abs
@@ -87,7 +86,6 @@ class DotWaveIndexView @JvmOverloads constructor(
                 touchY = event.y
                 parent?.requestDisallowInterceptTouchEvent(true)
                 val normY = (((event.y - paddingTop) / h) - 0.5f) * 2f
-                PipInteractions.notifyScrub(PipInteractions.Scope.DRAWER, if (isRtlView) -0.85f else 0.85f, normY)
                 val idx = indexForY(event.y, paddingTop.toFloat(), h, LETTERS.size)
                 activeIndex = idx
                 lastEmittedIndex = idx
@@ -102,7 +100,6 @@ class DotWaveIndexView @JvmOverloads constructor(
                 touchY = event.y
                 parent?.requestDisallowInterceptTouchEvent(true)
                 val normY = (((event.y - paddingTop) / h) - 0.5f) * 2f
-                PipInteractions.notifyScrub(PipInteractions.Scope.DRAWER, if (isRtlView) -0.85f else 0.85f, normY)
                 val idx = indexForY(event.y, paddingTop.toFloat(), h, LETTERS.size)
                 activeIndex = idx
                 if (idx != lastEmittedIndex) {
@@ -122,7 +119,6 @@ class DotWaveIndexView @JvmOverloads constructor(
                 lastEmittedIndex = -1
                 parent?.requestDisallowInterceptTouchEvent(false)
                 onScrubStateChanged?.invoke(null)
-                PipInteractions.notifyGaze(PipInteractions.Scope.DRAWER, 0f, 0f)
                 if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
                 invalidate()
                 return true

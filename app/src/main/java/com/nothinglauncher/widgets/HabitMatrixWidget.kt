@@ -21,7 +21,6 @@ import androidx.core.content.ContextCompat
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DayRolloverWatcher
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
@@ -80,7 +79,6 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
         }
 
         fun pulseGrid(added: Boolean) {
-            if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
             if (added && com.nothinglauncher.perf.VisualTier.motionAllowed(ctx)) {
                 grid.animate().cancel()
                 grid.scaleX = 0.96f
@@ -389,7 +387,6 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
                             setOnClickListener {
                                 Tactile.confirm(it)
                                 val added = toggleDate(prefs, key)
-                                if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
                                 bindSheet()
                                 onChanged?.invoke()
                             }
@@ -419,7 +416,6 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             todayBtn.setOnClickListener {
                 Tactile.confirm(it)
                 val added = toggleToday(prefs)
-                if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
                 bindSheet()
                 onChanged?.invoke()
             }

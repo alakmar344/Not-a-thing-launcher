@@ -55,7 +55,6 @@ class NothingDreamService : DreamService() {
     private var dreamBatteryPillView: TextView? = null
     private var dreamWeatherTextView: TextView? = null
     private var dreamDigestTextView: TextView? = null
-    private var dreamMascotView: MascotView? = null
     private var lastDreamCharging: Boolean = false
 
     private val weatherListener: (WeatherRepository.Weather?) -> Unit = { weather ->
@@ -141,9 +140,6 @@ class NothingDreamService : DreamService() {
         dreamBatteryPillView = root.findViewById(R.id.dreamBatteryPill)
         dreamWeatherTextView = root.findViewById(R.id.dreamWeatherText)
         dreamDigestTextView = root.findViewById(R.id.dreamDigestText)
-        dreamMascotView = root.findViewById<MascotView?>(R.id.dreamMascot)?.apply {
-            surfaceTone = MascotView.SurfaceTone.DARK
-        }
 
         val cycleFace = View.OnClickListener {
             Tactile.tick(it)
@@ -224,19 +220,6 @@ class NothingDreamService : DreamService() {
         val date = dreamDateView ?: return
         val accent = AccentTheme.accentColor(this)
         dreamAccentDotView?.let { AccentTheme.tintDot(it, this) }
-        dreamMascotView?.let { m ->
-            val show = prefs.showMascot
-            m.isVisible = show
-            if (show) {
-                m.surfaceTone = MascotView.SurfaceTone.DARK
-                m.syncFromPrefs(this)
-                m.mood = when {
-                    lastDreamCharging -> MascotView.Mood.CHARGING
-                    prefs.focusMode -> MascotView.Mood.FOCUS
-                    else -> MascotView.Mood.SLEEPY
-                }
-            }
-        }
         val fx = com.nothinglauncher.perf.VisualTier.effects(this)
         digital.glow = fx.dotGlow
         word.glow = fx.dotGlow
@@ -305,15 +288,6 @@ class NothingDreamService : DreamService() {
             pct < 0 -> "--%"
             charging -> "⚡ $pct%"
             else -> "$pct%"
-        }
-        dreamMascotView?.let { m ->
-            if (prefs.showMascot) {
-                m.mood = when {
-                    charging -> MascotView.Mood.CHARGING
-                    prefs.focusMode -> MascotView.Mood.FOCUS
-                    else -> MascotView.Mood.SLEEPY
-                }
-            }
         }
     }
 

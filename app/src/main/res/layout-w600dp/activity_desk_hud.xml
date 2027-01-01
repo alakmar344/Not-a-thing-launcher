@@ -27,15 +27,6 @@
                 android:background="@drawable/dot_red"
                 android:visibility="gone" />
 
-            <com.nothinglauncher.MascotView
-                android:id="@+id/deskMascot"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:layout_marginEnd="10dp"
-                android:visibility="gone"
-                app:mascotInteractive="true"
-                app:mascotMood="calm" />
-
             <TextView
                 style="@style/Text.Label"
                 android:layout_width="wrap_content"

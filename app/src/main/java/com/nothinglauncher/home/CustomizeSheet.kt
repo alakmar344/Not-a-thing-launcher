@@ -16,10 +16,7 @@ import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.Intents
 import com.nothinglauncher.LiquidGlassDrawable
-import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipCompanionSheet
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
 import com.nothinglauncher.SetupBackupManager
@@ -67,7 +64,7 @@ object CustomizeSheet {
     fun show(launcher: Launcher) {
         val b = SheetCustomizeBinding.inflate(LayoutInflater.from(launcher))
         val dialog = Sheets.create(launcher, b.root)
-        track(dialog, launcher) { PipInteractions.unregister(b.customizeMascot) }
+        track(dialog, launcher)
         val prefs = NothingPrefs.get(launcher)
 
         fun tile(t: ItemSheetTileBinding, icon: Int, label: Int, action: () -> Unit) {
@@ -170,13 +167,6 @@ object CustomizeSheet {
 
             applyThemeCardAppearance()
             b.chipMode.text = com.nothinglauncher.mindful.FocusModes.effectiveLabel(launcher, prefs)
-
-            val showMascot = prefs.showMascot
-            b.customizeMascot.isVisible = showMascot
-            if (showMascot) {
-                b.customizeMascot.syncFromPrefs(launcher)
-                b.customizeMascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
-            }
         }
 
         fun wireThemeCard(card: View, preset: AccentTheme.SurfacePreset) {
@@ -191,7 +181,6 @@ object CustomizeSheet {
                 AccentTheme.notifyThemeChanged()
                 (launcher as? NothingLauncher)?.refreshBackdropPublic()
                 syncStudioChips()
-                if (prefs.showMascot) b.customizeMascot.reactTap()
             }
         }
         wireThemeCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK)
@@ -228,15 +217,6 @@ object CustomizeSheet {
                 Tactile.tick(it)
                 NothingIconLogic.applyStyle(launcher, style)
                 syncStudioChips()
-                if (prefs.showMascot) {
-                    b.customizeMascot.lookX = when (style) {
-                        NothingPrefs.IconStyle.COLOR -> -0.6f
-                        NothingPrefs.IconStyle.MONO -> -0.2f
-                        NothingPrefs.IconStyle.GLASS -> 0.2f
-                        NothingPrefs.IconStyle.DOTS -> 0.6f
-                    }
-                    b.customizeMascot.reactTap()
-                }
             }
         }
         wireIconChip(b.chipIconMono, NothingPrefs.IconStyle.MONO)
@@ -250,10 +230,6 @@ object CustomizeSheet {
                 Tactile.tick(it)
                 NothingIconLogic.applyShape(launcher, shape)
                 syncStudioChips()
-                if (prefs.showMascot) {
-                    b.customizeMascot.lookX = if (shape == NothingPrefs.IconShape.CIRCLE) 0.5f else -0.5f
-                    b.customizeMascot.reactFlip()
-                }
             }
         }
         wireShapeChip(b.chipShapeSquircle, NothingPrefs.IconShape.SQUIRCLE)
@@ -297,15 +273,6 @@ object CustomizeSheet {
             showWidgetSurfacesSheet(launcher) { AccentTheme.notifyThemeChanged() }
         }
         syncStudioChips()
-        PipInteractions.register(b.customizeMascot, PipInteractions.Scope.SHEET)
-        b.customizeMascot.onMascotTap = {
-            dialog.dismiss()
-            PipCompanionSheet.show(launcher)
-        }
-        b.customizeMascot.onMascotLongPress = {
-            dialog.dismiss()
-            PipCompanionSheet.show(launcher)
-        }
 
         AccentTheme.populateSwatchStrip(
             launcher,
@@ -318,7 +285,6 @@ object CustomizeSheet {
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()
             applyThemeCardAppearance()
             syncStudioChips()
-            if (prefs.showMascot) b.customizeMascot.reactCelebrate()
         }
 
         Sheets.showSafely(launcher, dialog)

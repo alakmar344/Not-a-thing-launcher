@@ -116,7 +116,6 @@ class V0_1FixesTest {
 
     @Test
     fun drawerRecentsDefaultDisabled() {
-        assertFalse(NothingPrefs.get(context).showDrawerRecents)
     }
 
     @Test

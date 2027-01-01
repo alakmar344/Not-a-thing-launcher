@@ -217,7 +217,6 @@
     <string name="nt_setting_hide_labels">Hide labels</string>
     <string name="nt_setting_search_pill">Search bar</string>
     <string name="nt_setting_drawer_mode">Drawer layout</string>
-    <string name="nt_setting_drawer_recents">Recent apps</string>
     <string name="nt_setting_tactile_sound">Tactile clicks</string>
     <string name="nt_setting_night_dim">Night dim</string>
     <string name="nt_setting_night_dim_sub">Softens backdrop after 22:00</string>
@@ -460,9 +459,6 @@
     <string name="clock_mode_matrix">Matrix</string>
 
     <!-- Pip Mascot & Companion Widget -->
-    <string name="nt_setting_show_mascot">Mascot companion</string>
-    <string name="nt_setting_show_mascot_sub">Show Pip across home, drawer &amp; sheets</string>
-    <string name="element_companion">Pip Companion</string>
     <string name="nt_element_away_time">Away Time</string>
     <string name="nt_element_away_time_sub">Screen-free break streak &amp; 7-day trend dots</string>
     <string name="nt_element_collector">Collector Shelf</string>
@@ -470,77 +466,11 @@
     <string name="nt_element_quick_tile_1x1">Quick Tile 1×1</string>
     <string name="nt_element_quick_tile_1x1_sub">Compact wallpaper-tinted action tile</string>
     <string name="nt_shortcut_declutter">Clean / Declutter</string>
-    <string name="element_companion_sub">Live smart companion reacting to touch, scroll, focus &amp; battery.</string>
-    <string name="nt_companion_calm">Quiet &amp; steady</string>
-    <string name="nt_companion_curious">Looking around</string>
-    <string name="nt_companion_happy">Feeling bright</string>
-    <string name="nt_companion_smart">Ready to compute</string>
-    <string name="nt_companion_focus">Deep focus · %1$s</string>
-    <string name="nt_companion_charging">Charging · %1$d%%</string>
-    <string name="nt_companion_sleepy">Winding down</string>
-    <string name="nt_companion_habit_done">%1$dd streak · done today</string>
-    <string name="nt_companion_jamming">Listening · %1$s</string>
-    <string name="nt_companion_weather">%1$d° · %2$s</string>
     <string name="nt_vault_guardian">Vault guarded</string>
-    <string name="nt_pip_sheet_sub">Tap, double-tap, pet or fling Pip · quick launcher controls</string>
-    <string name="nt_pip_action_focus_start">25m Focus</string>
-    <string name="nt_pip_action_focus_pause">Pause %1$s</string>
-    <string name="nt_pip_action_habit_log">Log Habit</string>
-    <string name="nt_companion_action_log">Log</string>
-    <string name="nt_pip_action_habit_done">%1$dd Done</string>
-    <string name="nt_pip_action_sound">Sound: %1$s</string>
-    <string name="nt_pip_action_note">Quick Note</string>
-    <string name="nt_pip_action_desk">Desk HUD</string>
-    <string name="nt_pip_action_vault">Vault</string>
-    <string name="nt_pip_action_quiet_on">Quiet Focus On</string>
-    <string name="nt_pip_action_quiet_off">Quiet Focus</string>
-    <string name="nt_pip_moods_label">Expressions</string>
-    <string name="nt_pip_controls_label">Quick actions</string>
-    <string name="nt_pip_tips_label">Try in Command Search</string>
-    <string name="nt_pip_tip_copied">Copied command: %1$s</string>
-    <string name="nt_pip_whisper_pet">Purring happily</string>
-    <string name="nt_pip_whisper_dizzy">Whoa, spinning!</string>
-    <string name="nt_pip_whisper_love">Pip appreciates you</string>
-    <string name="nt_pip_whisper_smart">Try math, units, or timers in Search</string>
-    <string name="nt_pip_whisper_focus_ready">Ready for a 25-minute focus sprint</string>
-    <string name="nt_pip_whisper_habit_nudge">Today’s %1$s check-in is waiting</string>
 
     <!-- v23.5 Pip Alive Stage & Environmental Whispers -->
     <string name="nt_section_pip">Companion (Pip)</string>
-    <string name="nt_setting_pip_presence">Home presence</string>
-    <string name="nt_pip_presence_stage">Floating stage</string>
-    <string name="nt_pip_presence_pill">Minimal pill</string>
-    <string name="nt_pip_presence_widget">Widget only</string>
-    <string name="nt_setting_pip_whispers">In-world whispers</string>
-    <string name="nt_setting_pip_whispers_sub">Show brief Glass speech pills on Home (muted in Focus Mode)</string>
-    <string name="nt_setting_pip_ambient">Ambient idle life</string>
-    <string name="nt_setting_pip_ambient_sub">Glances, ear wiggles, stretches &amp; cozy doze on idle Home</string>
-    <string name="nt_setting_pip_chirps">Hardware chirps</string>
-    <string name="nt_setting_pip_chirps_sub">Optional subtle pocket piezo tones on interactions</string>
-    <string name="nt_setting_pip_reset">Reset Pip perch</string>
-    <string name="nt_setting_pip_reset_sub">Return Pip cleanly onto the dock horizon</string>
-    <string name="nt_pip_reset_done">Pip hopped back onto the dock</string>
 
-    <string name="nt_pip_hub_action">Hub</string>
-    <string name="nt_pip_greet_morning">Morning! Ready?</string>
-    <string name="nt_pip_greet_afternoon">Afternoon check-in</string>
-    <string name="nt_pip_greet_evening">Evening wind-down</string>
-    <string name="nt_pip_greet_night">Up late tonight</string>
-    <string name="nt_pip_whisper_charging">Plugged in · %1$d%%</string>
-    <string name="nt_pip_whisper_charged" formatted="false">100% charged!</string>
-    <string name="nt_pip_whisper_low_battery">Low power · %1$d%%</string>
-    <string name="nt_pip_whisper_media">♪ %1$s</string>
-    <string name="nt_pip_whisper_notif">New priority ping</string>
-    <string name="nt_pip_whisper_notif_multi">%1$d new alerts</string>
-    <string name="nt_pip_whisper_drag_danger">Whoa — careful!</string>
-    <string name="nt_pip_whisper_drag_self">Hey, watch my ears!</string>
-    <string name="nt_pip_whisper_drag_drop">Looking neat</string>
-    <string name="nt_pip_whisper_folder">Ooh, inside?</string>
-    <string name="nt_pip_whisper_peek_back">Back on deck!</string>
-    <string name="nt_pip_whisper_focus_done">Focus complete!</string>
-    <string name="nt_pip_whisper_streak">Streak: %1$dd</string>
-    <string name="nt_pip_whisper_doze">Snoozing…</string>
-    <string name="nt_pip_whisper_customize">Ooh, sharp look!</string>
 
     <!-- v24 Multi-day Habit Log Sheet & Cute/Useful Pip -->
     <string name="nt_habit_sheet_sub">Tap any day dot to log or backfill your streak</string>
@@ -552,35 +482,6 @@
     <string name="nt_habit_today_unmark">Done today · tap to undo</string>
     <string name="nt_habit_backfilled">Logged %1$s</string>
     <string name="nt_habit_removed">Unmarked %1$s</string>
-    <string name="nt_pip_tap_hub">Open Pip Hub</string>
-    <string name="nt_pip_tap_checklist">Today checklist</string>
-    <string name="nt_pip_tap_habit">Log habit</string>
-    <string name="nt_pip_checklist_title">Today’s tasks</string>
-    <string name="nt_pip_checklist_empty">Nothing queued — add a small step for today</string>
-    <string name="nt_pip_checklist_add">+ Add task</string>
-    <string name="nt_pip_checklist_hint">What needs to get done today?</string>
-    <string name="nt_pip_style_label">Look &amp; behavior</string>
-    <string name="nt_pip_finish_steel">Sky Plush</string>
-    <string name="nt_pip_finish_obsidian">Midnight</string>
-    <string name="nt_pip_finish_ceramic">Cloud Milk</string>
-    <string name="nt_pip_finish_copper">Warm Peach</string>
-    <string name="nt_pip_finish_sage">Matcha Mint</string>
-    <string name="nt_pip_flair_beacon">Dewdrop</string>
-    <string name="nt_pip_flair_sprout">Sprout</string>
-    <string name="nt_pip_flair_star">Star</string>
-    <string name="nt_pip_flair_halo">Halo</string>
-    <string name="nt_pip_rename_title">Name your companion</string>
-    <string name="nt_pip_rename_hint">Pip</string>
-    <string name="nt_pip_sound_cycle">Ringer: %1$s</string>
-    <string name="nt_pip_sound_on">On</string>
-    <string name="nt_pip_sound_vibrate">Vibrate</string>
-    <string name="nt_pip_sound_off">Off</string>
-    <string name="nt_pip_open_habit_log">History</string>
-    <string name="nt_pip_preset_standard">Cozy</string>
-    <string name="nt_pip_preset_compact">Mini</string>
-    <string name="nt_pip_preset_hero">Plush</string>
-    <string name="nt_companion_tasks_left">%1$d left · %2$s</string>
-    <string name="nt_companion_all_done">All caught up · %1$dd</string>
 
     <!-- v25 Living Modes, Mindful Pause, Daily Intention & Ultra Zero-Idle -->
     <string name="nt_section_mindful">Modes &amp; Mindful Flow</string>
@@ -645,12 +546,6 @@
     <string name="nt_vitals_ram_fmt">RAM %1$.1f / %2$.1f GB</string>
     <string name="nt_vitals_screen_fmt">  ·  Screen %1$dh %2$dm</string>
     <string name="nt_customize_icons_label">Icons</string>
-    <string name="nt_pip_timer_paused">Timer paused</string>
-    <string name="nt_pip_next_fmt">Next: %1$s</string>
-    <string name="nt_pip_done_chip">Done ✓</string>
-    <string name="nt_pip_pause_chip">Pause</string>
-    <string name="nt_pip_checked_fmt">Checked off “%1$s”!</string>
-    <string name="nt_pip_habit_ready_fmt">Ready to log %1$s?</string>
     <string name="nt_setting_tactile_sound_sub">Subtle relay clicks &amp; singing-bowl timer bell (muted on silent/vibrate &amp; Zen/Night)</string>
     <string name="nt_setting_sound_preview">Preview Studio sound</string>
     <string name="nt_setting_sound_preview_sub">Hear the calm focus bell and tactile relay engine</string>
@@ -670,8 +565,6 @@
     <string name="media_next_cd">Next track</string>
     <string name="timer_ring_cd">Focus timer control</string>
     <string name="nt_mindful_no_social_found">No common social apps detected — select apps manually</string>
-    <string name="nt_pip_tap_whisper">Share a quick whisper</string>
-    <string name="nt_pip_tap_focus">Toggle focus timer</string>
     <string name="nt_vault_count_fmt">%1$d hidden</string>
 
     <!-- v28.0 Tesler's Law Redesign: Drawer, Smart Clusters & Frameless Home Hero -->
@@ -755,11 +648,12 @@
     <string name="nt_pixel_lab_hue_reset">Reset to preset palette</string>
     <string name="nt_pixel_lab_hue_preset">Using preset palette</string>
     <string name="nt_pixel_lab_wallpaper_tint">Wallpaper-tinted icons (v3 theme)</string>
-    <string name="nt_pixel_lab_show_pip">Show Pip Companion (optional)</string>
     <string name="nt_pixel_lab_font_selected_fmt">%1$s selected</string>
     <string name="nt_pixel_lab_folder_fmt">Folder layout: %1$s</string>
     <string name="nt_pixel_lab_declutter">Clean &amp; Declutter Apps</string>
     <string name="nt_pixel_lab_export_backup">Export Encrypted Backup</string>
     <string name="nt_pixel_lab_import_backup">Import Backup / Preset</string>
     <string name="nt_pixel_lab_stock_settings">Stock Launcher3 Home Settings ›</string>
+    <string name="nt_retired_widget_title">Legacy Widget</string>
+    <string name="nt_retired_widget_sub">Retired in v1.0 — long-press to remove</string>
 </resources>

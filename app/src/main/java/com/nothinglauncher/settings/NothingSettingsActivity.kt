@@ -27,11 +27,8 @@ import com.nothinglauncher.DotMatrixClockView
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.Intents
 import com.nothinglauncher.LauncherEntryActivity
-import com.nothinglauncher.MascotView
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipCompanionSheet
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SecondsTickerView
 import com.nothinglauncher.SettingsUi
@@ -58,7 +55,6 @@ class NothingSettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private val prefs by lazy { NothingPrefs.get(this) }
     private var dialog: Dialog? = null
-    private var studioMascotRef: MascotView? = null
     private var topScrimView: View? = null
     private var bottomScrimView: View? = null
     private val statusRefreshers = mutableListOf<() -> Unit>()
@@ -118,24 +114,6 @@ class NothingSettingsActivity : AppCompatActivity() {
         }
 
         buildUnifiedSettings()
-        binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { m ->
-            PipInteractions.register(m, PipInteractions.Scope.SETTINGS)
-            m.onMascotTap = { PipCompanionSheet.show(this) }
-            m.onMascotLongPress = { PipCompanionSheet.show(this) }
-        }
-        binding.settingsScroll.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-            val dy = scrollY - oldScrollY
-            if (dy != 0) {
-                PipInteractions.notifyScroll(
-                    PipInteractions.Scope.SETTINGS,
-                    dx = 0f,
-                    dy = dy.toFloat(),
-                    fast = kotlin.math.abs(dy) > 90
-                )
-            }
-        }
-        syncHeaderMascot()
-        statusRefreshers += { syncHeaderMascot() }
         if (savedInstanceState == null && VisualTier.effects(this).entranceMotion &&
             VisualTier.motionAllowed(this)
         ) {
@@ -161,14 +139,11 @@ class NothingSettingsActivity : AppCompatActivity() {
         try { if (dialog?.isShowing == true) dialog?.dismiss() } catch (_: Throwable) {}
         dialog = null
         CustomizeSheet.dismissActive()
-        PipCompanionSheet.dismissActive()
         com.nothinglauncher.drawer.HiddenVaultSheet.dismissActive()
         com.nothinglauncher.share.ShareSetupSheet.dismissActive()
         com.nothinglauncher.mindful.MindfulPauseManager.dismissActive()
         com.nothinglauncher.widgets.HabitMatrixWidget.dismissActive()
-        binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { PipInteractions.unregister(it) }
-        studioMascotRef?.let { PipInteractions.unregister(it) }
-        studioMascotRef = null
+        
         super.onDestroy()
     }
 
@@ -176,16 +151,6 @@ class NothingSettingsActivity : AppCompatActivity() {
         try { if (dialog?.isShowing == true) dialog?.dismiss() } catch (_: Throwable) {}
         dialog = next
         return next
-    }
-
-    private fun syncHeaderMascot() {
-        val mascot = binding.root.findViewById<MascotView?>(R.id.settingsMascot) ?: return
-        val show = prefs.showMascot
-        mascot.isVisible = show
-        if (show) {
-            mascot.syncFromPrefs(this)
-            mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.CALM
-        }
     }
 
     private fun refreshAll() {
@@ -863,71 +828,6 @@ class NothingSettingsActivity : AppCompatActivity() {
                 }
             }
 
-            val showMascotSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_show_mascot),
-                getString(R.string.nt_setting_show_mascot_sub),
-                prefs.showMascot
-            ) { enabled ->
-                prefs.showMascot = enabled
-                refreshAll()
-                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.let { m ->
-                    if (enabled) m.reactTap()
-                }
-            }
-
-            val presenceModes = listOf(
-                NothingPrefs.PipPresenceMode.PILL,
-                NothingPrefs.PipPresenceMode.STAGE,
-                NothingPrefs.PipPresenceMode.WIDGET_ONLY
-            )
-            val presenceRow = SettingsUi.choiceRow(
-                card, getString(R.string.nt_setting_pip_presence), null,
-                listOf(
-                    getString(R.string.nt_pip_presence_pill),
-                    getString(R.string.nt_pip_presence_stage),
-                    getString(R.string.nt_pip_presence_widget)
-                ),
-                presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
-            ) { prefs.pipPresenceMode = presenceModes[it] }
-
-            val whispersSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_pip_whispers),
-                getString(R.string.nt_setting_pip_whispers_sub),
-                prefs.pipWhispersEnabled
-            ) { prefs.pipWhispersEnabled = it }
-
-            val ambientSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_pip_ambient),
-                getString(R.string.nt_setting_pip_ambient_sub),
-                prefs.pipAmbientEnabled
-            ) { prefs.pipAmbientEnabled = it }
-
-            val chirpsSw = SettingsUi.switchRow(
-                card, getString(R.string.nt_setting_pip_chirps),
-                getString(R.string.nt_setting_pip_chirps_sub),
-                prefs.pipSoundChirps
-            ) { prefs.pipSoundChirps = it }
-
-            statusRefreshers += {
-                showMascotSw.setChecked(prefs.showMascot, animate = false, notify = false)
-                @Suppress("UNCHECKED_CAST")
-                (presenceRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(
-                    presenceModes.indexOf(prefs.pipPresenceMode).coerceAtLeast(0)
-                )
-                whispersSw.setChecked(prefs.pipWhispersEnabled, animate = false, notify = false)
-                ambientSw.setChecked(prefs.pipAmbientEnabled, animate = false, notify = false)
-                chirpsSw.setChecked(prefs.pipSoundChirps, animate = false, notify = false)
-            }
-
-            SettingsUi.actionRow(
-                card, getString(R.string.nt_setting_pip_reset),
-                getString(R.string.nt_setting_pip_reset_sub)
-            ) {
-                prefs.resetPipPerch()
-                binding.root.findViewById<MascotView?>(R.id.settingsMascot)?.reactTap()
-                android.widget.Toast.makeText(this, R.string.nt_pip_reset_done, android.widget.Toast.LENGTH_SHORT).show()
-            }
-
             SettingsUi.actionRow(card, getString(R.string.nt_choose_wallpaper), null, trailingIcon = R.drawable.ic_wallpaper) {
                 Intents.openWallpaperPicker(this)
             }
@@ -1078,16 +978,6 @@ class NothingSettingsActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
         }
-        val studioMascot = MascotView(this).apply {
-            mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
-            layoutParams = LinearLayout.LayoutParams((30 * d).toInt(), (30 * d).toInt()).apply {
-                marginEnd = (10 * d).toInt()
-            }
-            PipInteractions.register(this, PipInteractions.Scope.SETTINGS)
-            onMascotTap = { PipCompanionSheet.show(this@NothingSettingsActivity) }
-            onMascotLongPress = { PipCompanionSheet.show(this@NothingSettingsActivity) }
-        }
-        studioMascotRef = studioMascot
         val headerTitle = TextView(this).apply {
             setText(R.string.nt_desk_title)
             textSize = 18f
@@ -1102,7 +992,6 @@ class NothingSettingsActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
             setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
         }
-        headerRow.addView(studioMascot)
         headerRow.addView(headerTitle)
         headerRow.addView(palettePill)
         card.addView(headerRow)
@@ -1190,11 +1079,6 @@ class NothingSettingsActivity : AppCompatActivity() {
             liveSeconds.accentColor = ac
             liveSeconds.isVisible = prefs.showSeconds
             palettePill.text = getString(prefs.accentPalette.labelRes)
-            studioMascot.isVisible = prefs.showMascot
-            if (prefs.showMascot) {
-                studioMascot.syncFromPrefs(this@NothingSettingsActivity)
-                studioMascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
-            }
         }
         syncPreview()
         statusRefreshers += ::syncPreview

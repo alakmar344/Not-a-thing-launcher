@@ -12,7 +12,6 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.search.SearchAlgorithm
 import com.android.launcher3.search.SearchCallback
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.search.CommandEngine
 import java.util.concurrent.Executors
@@ -115,7 +114,6 @@ class NothingSearchAlgorithm(
             val emptyApps = matchedApps.isEmpty() && !hasSmartMatch
             mainHandler.post {
                 if (gen == searchSeq.get()) {
-                    PipInteractions.notifySearch(trimmed.length, hasSmartMatch, emptyApps)
                     callback.onSearchResult(rawQuery, results)
                 }
             }

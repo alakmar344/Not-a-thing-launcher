@@ -127,11 +127,9 @@ object FocusTimerRepository {
         if (justCompleted) {
             com.nothinglauncher.core.TactileEngine.play(context, com.nothinglauncher.core.TactileEngine.Cue.FOCUS_BELL)
             if (Looper.myLooper() == Looper.getMainLooper()) {
-                PipInteractions.notifyCelebrate()
                 listeners.forEach { it() }
             } else {
                 mainHandler.post {
-                    PipInteractions.notifyCelebrate()
                     listeners.forEach { it() }
                 }
             }

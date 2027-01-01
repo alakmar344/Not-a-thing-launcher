@@ -169,7 +169,6 @@ dependencies {
     // V0 modular product layers.
     implementation project(':core:design')
     implementation project(':core:data')
-    implementation project(':feature:pip')
     implementation project(':feature:space')
     implementation project(':feature:debloat')
 

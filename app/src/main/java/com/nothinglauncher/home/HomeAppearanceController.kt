@@ -291,7 +291,6 @@ internal class HomeAppearanceController(
                 )
             }
         }
-        host.notifyPipOpticalDepth(drawerProgress, spaceProgress, customizeProgress, folderProgress)
     }
 
     fun debugOpticalBlurPx(): Pair<Float, Float> = lastWorkspaceBlurPx to lastHotseatBlurPx

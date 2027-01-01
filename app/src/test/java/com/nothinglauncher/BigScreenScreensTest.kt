@@ -67,9 +67,7 @@ class BigScreenScreensTest {
     fun tabletBentoHome() {
         val prefs = NothingPrefs.get(ctx)
         val prevFrameless = prefs.clockFrameless
-        val prevPresence = prefs.pipPresenceMode
         prefs.clockFrameless = true
-        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.WIDGET_ONLY
         try {
             val stage = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
@@ -132,7 +130,6 @@ class BigScreenScreensTest {
             paparazzi.snapshot(stage)
         } finally {
             prefs.clockFrameless = prevFrameless
-            prefs.pipPresenceMode = prevPresence
         }
     }
 
@@ -335,9 +332,7 @@ class BigScreenLightScreensTest {
     fun tabletBentoHomeLight() {
         val prefs = NothingPrefs.get(ctx)
         val prevFrameless = prefs.clockFrameless
-        val prevPresence = prefs.pipPresenceMode
         prefs.clockFrameless = true
-        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.WIDGET_ONLY
         try {
             val match = ViewGroup.LayoutParams.MATCH_PARENT
             val stage = LinearLayout(ctx).apply {
@@ -400,7 +395,6 @@ class BigScreenLightScreensTest {
             paparazzi.snapshot(stage)
         } finally {
             prefs.clockFrameless = prevFrameless
-            prefs.pipPresenceMode = prevPresence
         }
     }
 }

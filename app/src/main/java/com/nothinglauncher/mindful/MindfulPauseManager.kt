@@ -23,7 +23,6 @@ import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DayRolloverWatcher
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.NothingSwitch
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
 import com.nothinglauncher.Sheets
@@ -287,7 +286,6 @@ object MindfulPauseManager {
         stayBtn.setOnClickListener {
             Tactile.confirm(it)
             val savedToday = recordImpulseSaved(prefs)
-            PipInteractions.notifyCelebrate()
             Toast.makeText(
                 context,
                 context.getString(R.string.nt_mindful_saved_toast, savedToday),
@@ -399,7 +397,6 @@ object MindfulPauseManager {
             maxLength = 72
         ) { updated ->
             setDailyIntention(prefs, updated)
-            PipInteractions.notifyNod()
             AccentTheme.notifyThemeChanged()
             onChanged()
         }

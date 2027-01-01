@@ -6,8 +6,8 @@ import android.content.res.Configuration
 import android.view.View
 
 /**
- * Lightweight host-provided runtime bridge so isolated feature modules (such as `:feature:pip`)
- * can honor motion, visual tier, surface occlusion gating, haptics, chirps, and theme config
+ * Lightweight host-provided runtime bridge so isolated feature modules
+ * can honor motion, visual tier, surface occlusion gating, haptics, and theme config
  * without depending on `:app`.
  */
 object SurfaceRuntime {
@@ -19,10 +19,8 @@ object SurfaceRuntime {
         fun isNight(context: Context): Boolean
         fun accentColor(context: Context): Int
         fun isCircleShape(context: Context): Boolean
-        fun readPipConfig(context: Context): PipConfig
         fun tick(view: View)
         fun confirm(view: View)
-        fun playChirp(context: Context?, chirp: PipChirp)
         fun isSurfaceActive(view: View): Boolean
         fun addVisibilityListener(listener: () -> Unit)
         fun removeVisibilityListener(listener: () -> Unit)
@@ -55,19 +53,12 @@ object SurfaceRuntime {
     fun isCircleShape(context: Context): Boolean =
         host?.isCircleShape(context) ?: false
 
-    fun readPipConfig(context: Context): PipConfig =
-        host?.readPipConfig(context) ?: PipConfig(accentColor = accentColor(context))
-
     fun tick(view: View) {
         host?.tick(view)
     }
 
     fun confirm(view: View) {
         host?.confirm(view)
-    }
-
-    fun playChirp(context: Context?, chirp: PipChirp) {
-        host?.playChirp(context, chirp)
     }
 
     fun isSurfaceActive(view: View): Boolean =

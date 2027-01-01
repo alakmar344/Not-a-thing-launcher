@@ -10,7 +10,6 @@ import com.android.launcher3.allapps.ActivityAllAppsContainerView
 import com.android.launcher3.allapps.search.AppsSearchContainerLayout
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.LiquidGlassDrawable
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.core.LauncherBridge
 
@@ -49,7 +48,6 @@ class DrawerSearchBox @JvmOverloads constructor(
                 override fun afterTextChanged(s: Editable?) {
                     val raw = s?.toString().orEmpty()
                     onQueryChanged?.invoke(raw)
-                    PipInteractions.notifySearch(raw.trim().length, hasSmartMatch = false, emptyResults = false)
                 }
             })
         }
@@ -154,7 +152,6 @@ class DrawerSearchBox @JvmOverloads constructor(
     override fun clearSearchResult() {
         super.clearSearchResult()
         onQueryChanged?.invoke("")
-        PipInteractions.notifySearch(0, hasSmartMatch = false, emptyResults = false)
     }
 
     override fun setInsets(insets: Rect) {

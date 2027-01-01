@@ -20,8 +20,6 @@ import com.nothinglauncher.HardwareControlRepository
 import com.nothinglauncher.Intents
 import com.nothinglauncher.LauncherEntryActivity
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipCompanionSheet
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SetupBackupManager
 import com.nothinglauncher.settings.NothingSettingsActivity
@@ -259,41 +257,12 @@ object CommandEngine {
                 "Reset Focus Timer",
                 "Resets countdown/stopwatch"
             ) { FocusTimerRepository.reset(it) }
-            low == "pip dance" || low == "pip vibe" -> CommandResult(
-                Kind.ACTION, "PIP",
-                "Make Pip Dance",
-                "Musical antenna jam & hops"
-            ) { PipInteractions.notifyDance() }
-            low == "pip flip" || low == "pip spin" -> CommandResult(
-                Kind.ACTION, "PIP",
-                "Make Pip Do a Flip",
-                "360° spring aerial"
-            ) { PipInteractions.notifyFlip() }
-            low == "pip ping" || low == "pip beacon" -> CommandResult(
-                Kind.ACTION, "PIP",
-                "Ping Pip Beacon",
-                "Radar pulse & telemetry check"
-            ) { PipInteractions.notifyAntennaPoke() }
-            low == "pip reset" -> CommandResult(
-                Kind.ACTION, "PIP",
-                "Reset Pip to Dock",
-                "Returns Pip cleanly to the Dock horizon"
-            ) { ctx ->
-                NothingPrefs.get(ctx).resetPipPerch()
-                PipInteractions.notifyTapHappy()
-            }
-            low == "pip" || low == "mascot" || low == "companion" || low == "ask pip" -> CommandResult(
-                Kind.ACTION, "PIP",
-                "Open Pip Companion",
-                PipCompanionSheet.resolveSmartWhisper(context)
-            ) { ctx -> PipCompanionSheet.show(ctx) }
             low == "torch" || low == "flashlight" || low == "flash" -> CommandResult(
                 Kind.ACTION, "CMD",
                 if (HardwareControlRepository.torchOn) "Turn Flashlight Off" else "Turn Flashlight On",
                 "Hardware torch toggle"
             ) {
                 HardwareControlRepository.toggleTorch(it)
-                if (HardwareControlRepository.torchOn) PipInteractions.notifyBeaconFlare() else PipInteractions.notifyNod()
             }
             low == "focus" || low == "focus mode" -> CommandResult(
                 Kind.ACTION, "CMD",
@@ -302,7 +271,6 @@ object CommandEngine {
             ) {
                 val p = NothingPrefs.get(it)
                 p.focusMode = !p.focusMode
-                PipInteractions.notifyNod()
                 Toast.makeText(
                     it,
                     if (p.focusMode) "Focus Mode active" else "Focus Mode off",
@@ -438,7 +406,6 @@ object CommandEngine {
                 ) { ctx ->
                     if (!HabitMatrixWidget.isDoneToday(NothingPrefs.get(ctx))) {
                         HabitMatrixWidget.toggleToday(NothingPrefs.get(ctx))
-                        PipInteractions.notifyCelebrate()
                         Toast.makeText(ctx, "Habit logged", Toast.LENGTH_SHORT).show()
                     } else {
                         HabitMatrixWidget.showHistorySheet(ctx)

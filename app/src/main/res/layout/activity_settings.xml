@@ -55,15 +55,6 @@
                     android:text="@string/nt_tile_settings"
                     android:textColor="@color/text_primary"
                     android:textSize="30sp" />
-
-                <com.nothinglauncher.MascotView
-                    android:id="@+id/settingsMascot"
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:layout_marginStart="10dp"
-                    android:visibility="gone"
-                    app:mascotInteractive="true"
-                    app:mascotMood="calm" />
             </LinearLayout>
 
             <TextView

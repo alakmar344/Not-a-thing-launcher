@@ -29,29 +29,8 @@ class NothingApplication : LauncherApplication() {
                 AccentTheme.accentColor(context)
             override fun isCircleShape(context: android.content.Context): Boolean =
                 NothingPrefs.get(context).iconShape == NothingPrefs.IconShape.CIRCLE
-            override fun readPipConfig(context: android.content.Context): com.nothinglauncher.core.design.PipConfig {
-                val p = NothingPrefs.get(context)
-                return com.nothinglauncher.core.design.PipConfig(
-                    accentColor = AccentTheme.accentColor(context),
-                    circleShape = p.iconShape == NothingPrefs.IconShape.CIRCLE,
-                    finish = p.pipFinish,
-                    flair = p.pipFlair,
-                    ambientIdleEnabled = p.pipAmbientEnabled,
-                )
-            }
             override fun tick(view: android.view.View) = Tactile.tick(view)
             override fun confirm(view: android.view.View) = Tactile.confirm(view)
-            override fun playChirp(context: android.content.Context?, chirp: com.nothinglauncher.core.design.PipChirp) {
-                val mapped = when (chirp) {
-                    com.nothinglauncher.core.design.PipChirp.HAPPY -> PipChirpEngine.Chirp.HAPPY
-                    com.nothinglauncher.core.design.PipChirp.LOVE -> PipChirpEngine.Chirp.LOVE
-                    com.nothinglauncher.core.design.PipChirp.PING -> PipChirpEngine.Chirp.PING
-                    com.nothinglauncher.core.design.PipChirp.CELEBRATE -> PipChirpEngine.Chirp.CELEBRATE
-                    com.nothinglauncher.core.design.PipChirp.STARTLED -> PipChirpEngine.Chirp.STARTLED
-                    com.nothinglauncher.core.design.PipChirp.DIZZY -> PipChirpEngine.Chirp.DIZZY
-                }
-                PipChirpEngine.play(context, mapped)
-            }
             override fun isSurfaceActive(view: android.view.View): Boolean =
                 com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(view)
             override fun addVisibilityListener(listener: () -> Unit) =

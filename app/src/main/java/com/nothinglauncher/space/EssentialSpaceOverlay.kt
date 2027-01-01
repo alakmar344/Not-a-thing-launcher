@@ -44,7 +44,6 @@ import com.nothinglauncher.DotGridDrawable
 import com.nothinglauncher.DotMatrixView
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
-import com.nothinglauncher.MascotView
 import com.nothinglauncher.HardwareControlRepository
 import com.nothinglauncher.Intents
 import com.nothinglauncher.MediaArtDotsView
@@ -52,8 +51,6 @@ import com.nothinglauncher.MediaDotsView
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.NotificationDigestRepository
-import com.nothinglauncher.PipCompanionSheet
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
@@ -142,7 +139,6 @@ class EssentialSpaceOverlay(
         settleAnimator?.cancel()
         setOverlayHardwareLayer(false)
         launcher.workspace?.setLauncherOverlay(null)
-        rootView?.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { PipInteractions.unregister(it) }
         rootView?.let { v -> (v.parent as? ViewGroup)?.removeView(v) }
         rootView = null
         lastDigestSig = null
@@ -426,12 +422,6 @@ class EssentialSpaceOverlay(
         DayRolloverWatcher.attach(wrapper) {
             if (progress > 0f) bindAll()
         }
-        wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
-            PipInteractions.register(mascot, PipInteractions.Scope.SPACE)
-            mascot.onMascotTap = { PipCompanionSheet.show(launcher) }
-            mascot.onMascotLongPress = { PipCompanionSheet.show(launcher) }
-        }
-        attachScrollListener(wrapper)
         com.nothinglauncher.BigScreenUi.applyMaxWidth(wrapper.findViewById(R.id.essentialColumn), 980)
         val hostLp: ViewGroup.LayoutParams = if (host is InsettableFrameLayout) {
             InsettableFrameLayout.LayoutParams(
@@ -449,20 +439,6 @@ class EssentialSpaceOverlay(
         return wrapper
     }
 
-    private fun attachScrollListener(wrapper: View) {
-        wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)
-            ?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                val dy = scrollY - oldScrollY
-                if (dy != 0) {
-                    PipInteractions.notifyScroll(
-                        PipInteractions.Scope.SPACE,
-                        dx = 0f,
-                        dy = dy.toFloat(),
-                        fast = abs(dy) > 90
-                    )
-                }
-            }
-    }
 
     private fun setupInsets(view: View): (Rect) -> Unit {
         val column = view.findViewById<View>(R.id.essentialColumn)
@@ -510,27 +486,23 @@ class EssentialSpaceOverlay(
         torch.setOnClickListener {
             Tactile.confirm(it)
             HardwareControlRepository.toggleTorch(launcher)
-            if (HardwareControlRepository.torchOn) PipInteractions.notifyBeaconFlare() else PipInteractions.notifyNod()
             bindHardwarePills()
         }
         focus.setOnClickListener {
             Tactile.confirm(it)
             prefs.focusMode = !prefs.focusMode
             onFocusModeToggled()
-            PipInteractions.notifyNod()
             bindAll()
         }
         caffeine.setOnClickListener {
             Tactile.confirm(it)
             prefs.caffeineEnabled = !prefs.caffeineEnabled
             applyCaffeineFlag()
-            PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
             bindHardwarePills()
         }
         sound.setOnClickListener {
             Tactile.confirm(it)
             HardwareControlRepository.cycleRingerOrOpenSettings(launcher)
-            PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
             bindHardwarePills()
         }
 
@@ -552,12 +524,10 @@ class EssentialSpaceOverlay(
             Tactile.confirm(it)
             if (VoiceMemoRepository.isRecording) {
                 VoiceMemoRepository.stopRecording()
-                PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
             } else if (!VoiceMemoRepository.hasRecordPermission(launcher)) {
                 onRequestRecordPermission()
             } else {
                 VoiceMemoRepository.startRecording(launcher)
-                PipInteractions.notifyBeaconFlare(PipInteractions.Scope.SPACE)
             }
             bindMemoRow()
         }
@@ -619,7 +589,6 @@ class EssentialSpaceOverlay(
         val habitAction = View.OnClickListener {
             Tactile.confirm(it)
             val added = HabitMatrixWidget.toggleToday(prefs)
-            if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
             bindHabit()
         }
         view.findViewById<View?>(R.id.spaceHabitToggle)?.apply {
@@ -631,7 +600,6 @@ class EssentialSpaceOverlay(
             onDateCellSelected = { dateKey ->
                 Tactile.confirm(this)
                 val added = HabitMatrixWidget.toggleDate(prefs, dateKey)
-                if (added) PipInteractions.notifyCelebrate() else PipInteractions.notifyNod()
                 bindHabit()
             }
         }
@@ -698,9 +666,7 @@ class EssentialSpaceOverlay(
         view.alpha = 1f
         view.translationX = if (isRtl) w * (1f - clamped) else -w * (1f - clamped)
         if (clamped < 0.98f) {
-            PipInteractions.notifyGaze(PipInteractions.Scope.SPACE, -(1f - clamped) * 0.85f, 0f)
         } else if (!wasOpen || clamped >= 0.99f) {
-            PipInteractions.notifyGaze(PipInteractions.Scope.SPACE, 0f, 0f)
         }
         if (!wasOpen && clamped > 0f) {
             registerListeners()
@@ -776,18 +742,6 @@ class EssentialSpaceOverlay(
         bindMedia(MediaSessionRepository.state)
     }
 
-    private fun resolveSpaceMascotMood(prefs: NothingPrefs): MascotView.Mood {
-        val state = MediaSessionRepository.state
-        val mediaPlaying = state.permissionGranted && state.hasSession && state.isPlaying
-        val hour = cal.get(Calendar.HOUR_OF_DAY)
-        return when {
-            prefs.focusMode -> MascotView.Mood.FOCUS
-            mediaPlaying -> MascotView.Mood.JAMMING
-            hour >= 22 || hour < 6 -> MascotView.Mood.SLEEPY
-            hour < 12 -> MascotView.Mood.HAPPY
-            else -> MascotView.Mood.CALM
-        }
-    }
 
     private fun bindBriefing() {
         val view = rootView ?: return
@@ -801,14 +755,6 @@ class EssentialSpaceOverlay(
         view.findViewById<TextView>(R.id.essentialGreeting).text =
             DateFormat.format("EEEE, MMM d", cal).toString()
 
-        view.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
-            val show = prefs.showMascot
-            mascot.isVisible = show
-            if (show) {
-                mascot.syncFromPrefs(launcher)
-                mascot.mood = resolveSpaceMascotMood(prefs)
-            }
-        }
 
         val weather = WeatherRepository.cached(prefs)
         view.findViewById<TextView>(R.id.essentialWeatherPill).text =
@@ -943,8 +889,6 @@ class EssentialSpaceOverlay(
                 setOnClickListener {
                     Tactile.tick(it)
                     prefs.essentialNote = toggleChecklistLine(prefs.essentialNote, lineIdx)
-                    if (!checked) PipInteractions.notifyCelebrate(PipInteractions.Scope.SPACE)
-                    else PipInteractions.notifyNod(PipInteractions.Scope.SPACE)
                     bindNote()
                 }
                 androidx.core.view.ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {
@@ -1134,12 +1078,6 @@ class EssentialSpaceOverlay(
         view.findViewById<MediaDotsView?>(R.id.spaceMediaBars)?.apply {
             accentColor = accent
             isPlaying = canControl && state.isPlaying
-        }
-        view.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
-            val prefs = NothingPrefs.get(launcher)
-            if (prefs.showMascot) {
-                mascot.mood = resolveSpaceMascotMood(prefs)
-            }
         }
         val art = view.findViewById<MediaArtDotsView?>(R.id.spaceMediaArt)
         val showArt = VisualTier.current(launcher) != VisualTier.Tier.LITE &&
@@ -1399,24 +1337,6 @@ class EssentialSpaceOverlay(
         if (mountedWideLayout != null && mountedWideLayout != wantWide) {
             // Re-inflate inside the existing wrapper so open/closed animation state stays intact.
             val prevScroll = wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)?.scrollY ?: 0
-            wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { PipInteractions.unregister(it) }
-            wrapper.removeAllViews()
-            val content = LayoutInflater.from(launcher).inflate(R.layout.essential_space_overlay, wrapper, false)
-            wrapper.addView(
-                content,
-                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-            )
-            mountedWideLayout = wantWide
-            applyBackdropSurface(wrapper)
-            applyInsetRect = setupInsets(wrapper)
-            ViewCompat.requestApplyInsets(wrapper)
-            setupButtons(wrapper)
-            attachScrollListener(wrapper)
-            wrapper.findViewById<MascotView?>(R.id.spaceBriefingMascot)?.let { mascot ->
-                PipInteractions.register(mascot, PipInteractions.Scope.SPACE)
-                mascot.onMascotTap = { PipCompanionSheet.show(launcher) }
-                mascot.onMascotLongPress = { PipCompanionSheet.show(launcher) }
-            }
             lastDigestSig = null
             if (isShown) bindAll()
             val scroll = wrapper.findViewById<androidx.core.widget.NestedScrollView?>(R.id.essentialScroll)

@@ -104,24 +104,6 @@ class LauncherEntryActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<MascotView?>(R.id.entryMascot)?.let { m ->
-            PipInteractions.register(m, PipInteractions.Scope.ENTRY)
-            m.onMascotTap = { PipCompanionSheet.show(this) }
-            m.onMascotLongPress = { PipCompanionSheet.show(this) }
-        }
-        findViewById<android.widget.ScrollView?>(R.id.entryScroll)
-            ?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                val dy = scrollY - oldScrollY
-                if (dy != 0) {
-                    PipInteractions.notifyScroll(
-                        PipInteractions.Scope.ENTRY,
-                        dx = 0f,
-                        dy = dy.toFloat(),
-                        fast = kotlin.math.abs(dy) > 90
-                    )
-                }
-            }
-
         buildPresets()
         bindAccentStrip()
         addV0CalmOnboardingStrip()
@@ -176,8 +158,6 @@ class LauncherEntryActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        PipCompanionSheet.dismissActive()
-        findViewById<MascotView?>(R.id.entryMascot)?.let { PipInteractions.unregister(it) }
         super.onDestroy()
     }
 
@@ -190,7 +170,6 @@ class LauncherEntryActivity : AppCompatActivity() {
             buildPresets()
             refreshStatus()
             refreshMiniPreview()
-            findViewById<MascotView?>(R.id.entryMascot)?.reactBeaconFlare()
         }
     }
 
@@ -351,22 +330,6 @@ class LauncherEntryActivity : AppCompatActivity() {
 
     private fun refreshStatus() {
         findViewById<DotMatrixView?>(R.id.entryHero)?.dotColor = AccentTheme.accentColor(this)
-        findViewById<MascotView?>(R.id.entryMascot)?.let { mascot ->
-            val prefs = NothingPrefs.get(this)
-            val show = prefs.showMascot
-            mascot.isVisible = show
-            if (show) {
-                mascot.syncFromPrefs(this)
-                mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
-                mascot.lookX = when (appliedPresetIndex) {
-                    0 -> -0.5f
-                    1 -> -0.15f
-                    2 -> 0.15f
-                    3 -> 0.5f
-                    else -> 0f
-                }
-            }
-        }
 
         val isDefault = isDefaultHome()
         findViewById<TextView>(R.id.entryHomeStatus).apply {
@@ -448,7 +411,6 @@ class LauncherEntryActivity : AppCompatActivity() {
                     bindAccentStrip()
                     refreshStatus()
                     refreshMiniPreview()
-                    findViewById<MascotView?>(R.id.entryMascot)?.reactCelebrate()
                 }
             }
         }

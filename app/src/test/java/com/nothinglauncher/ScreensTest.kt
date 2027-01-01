@@ -135,9 +135,7 @@ abstract class ScreensTest(private val night: Boolean) {
     private fun home(style: NothingPrefs.IconStyle): View {
         val prefs = NothingPrefs.get(ctx)
         val prevFrameless = prefs.clockFrameless
-        val prevPresence = prefs.pipPresenceMode
         prefs.clockFrameless = true
-        prefs.pipPresenceMode = NothingPrefs.PipPresenceMode.WIDGET_ONLY
         try {
             val column = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
@@ -177,7 +175,6 @@ abstract class ScreensTest(private val night: Boolean) {
             return backdrop(column)
         } finally {
             prefs.clockFrameless = prevFrameless
-            prefs.pipPresenceMode = prevPresence
         }
     }
 
@@ -687,8 +684,6 @@ abstract class ScreensTest(private val night: Boolean) {
         v0Row.addView(quickTileCard, LinearLayout.LayoutParams(dp(80), dp(112)))
         column.addView(v0Row, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
-        val companionCard = com.nothinglauncher.widgets.CompanionWidget(ctx).createView(AppWidgetHostView(ctx))
-        column.addView(companionCard, LinearLayout.LayoutParams(MATCH, dp(88)).apply { topMargin = dp(8) })
         paparazzi.snapshot(backdrop(column))
     }
 

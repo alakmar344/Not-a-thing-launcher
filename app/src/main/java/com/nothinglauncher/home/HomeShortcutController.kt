@@ -12,7 +12,6 @@ import com.nothinglauncher.DeskHudActivity
 import com.nothinglauncher.Intents
 import com.nothinglauncher.NothingLockAccessibilityService
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Sheets
 import com.nothinglauncher.drawer.HiddenVaultSheet
@@ -26,8 +25,6 @@ internal class HomeShortcutController(
     private val host: NothingLauncher,
     private val prefs: NothingPrefs,
 ) {
-
-    private val tmpScreenLoc = IntArray(2)
 
     fun handleKeyUp(
         keyCode: Int,
@@ -161,14 +158,6 @@ internal class HomeShortcutController(
             if (comp != null && comp.packageName != host.packageName) {
                 prefs.recordAppLaunch(comp.flattenToString())
                 host.refreshDrawerHeaderPublic()
-                if (v != null && v.isAttachedToWindow) {
-                    v.getLocationOnScreen(tmpScreenLoc)
-                    host.notifyPipAppLaunching(
-                        tmpScreenLoc[0] + v.width * 0.5f,
-                        tmpScreenLoc[1] + v.height * 0.5f
-                    )
-                }
-                PipInteractions.notifyWink()
             }
         }
         return list
