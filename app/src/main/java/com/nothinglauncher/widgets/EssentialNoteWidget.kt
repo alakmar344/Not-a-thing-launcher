@@ -41,6 +41,7 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
         val memoText = root.findViewById<TextView>(R.id.noteWidgetMemoText)
         var latestMemo: VoiceMemoRepository.Memo? = null
         var memoQueryGen = 0
+        var memoLoaded = false
 
         fun applyMemoChip(latest: VoiceMemoRepository.Memo?) {
             latestMemo = latest
@@ -55,7 +56,7 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
             }
         }
 
-        fun bind() {
+        fun bind(refreshMemos: Boolean = false) {
             AccentTheme.applyWidgetSurface(root, ctx, "note", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "note", defaultLight = false)
             AccentTheme.tintDot(dot, ctx, sc)
@@ -80,18 +81,21 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
             memoIcon.setColorFilter(sc.textPrimary)
 
             applyMemoChip(latestMemo)
-            val gen = ++memoQueryGen
-            com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
-                val latest = VoiceMemoRepository.listMemos(appCtx).firstOrNull()
-                root.post {
-                    if (root.isAttachedToWindow && gen == memoQueryGen) {
-                        applyMemoChip(latest)
+            if (refreshMemos || !memoLoaded) {
+                memoLoaded = true
+                val gen = ++memoQueryGen
+                com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
+                    val latest = VoiceMemoRepository.listMemos(appCtx).firstOrNull()
+                    root.post {
+                        if (root.isAttachedToWindow && gen == memoQueryGen) {
+                            applyMemoChip(latest)
+                        }
                     }
                 }
             }
         }
 
-        val memoListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
+        val memoListener: () -> Unit = { if (root.isAttachedToWindow) bind(refreshMemos = true) }
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
 
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
@@ -104,10 +108,10 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
                     com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
                     com.nothinglauncher.core.LauncherStateStore.Topic.MODE
                 ) {
-                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind() }
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) bind(refreshMemos = false) }
                 }
                 VoiceMemoRepository.addListener(memoListener)
-                bind()
+                bind(refreshMemos = true)
             }
 
             override fun onViewDetachedFromWindow(v: View) {
@@ -125,10 +129,10 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
                 ctx.getString(R.string.essential_note_title),
                 ctx.getString(R.string.quick_note_hint),
                 prefs.essentialNote,
-                maxLength = 180
+                maxLength = 2000
             ) { updated ->
                 prefs.essentialNote = updated
-                bind()
+                bind(refreshMemos = false)
             }
         }
 
@@ -136,10 +140,10 @@ class EssentialNoteWidget(context: Context) : NothingWidget(context) {
             val latest = latestMemo ?: VoiceMemoRepository.listMemos(appCtx).firstOrNull() ?: return@setOnClickListener
             Tactile.confirm(it)
             VoiceMemoRepository.togglePlayback(latest)
-            bind()
+            bind(refreshMemos = true)
         }
 
-        bind()
+        bind(refreshMemos = false)
         return root
     }
 }

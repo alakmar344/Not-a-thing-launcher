@@ -97,15 +97,6 @@
                     android:text="@string/greeting_morning"
                     android:textColor="@color/text_primary"
                     android:textSize="19sp" />
-
-                <com.nothinglauncher.MascotView
-                    android:id="@+id/spaceBriefingMascot"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:layout_marginStart="12dp"
-                    android:visibility="gone"
-                    app:mascotInteractive="true"
-                    app:mascotMood="calm" />
             </LinearLayout>
 
             <LinearLayout

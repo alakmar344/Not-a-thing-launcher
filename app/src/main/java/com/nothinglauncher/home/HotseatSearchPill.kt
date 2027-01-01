@@ -10,29 +10,24 @@ import com.android.launcher3.LauncherState
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.FocusSoundEngine
 import com.nothinglauncher.FocusTimerRepository
-import com.nothinglauncher.LiquidGlassDrawable
-import com.nothinglauncher.MascotView
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipCompanionSheet
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.drawer.HiddenVaultSheet
-import com.nothinglauncher.widgets.HabitMatrixWidget
-import java.util.Calendar
 
 /**
- * v28.0 compact centered `Search` pill hovering above the grounded Dock (iOS Spotlight pattern).
+ * Compact centered `Search` pill hovering above the grounded Dock.
  * - Tapping opens the App Drawer focused directly on the bottom Search bar with the keyboard up.
  * - Long-pressing opens the Hidden Vault.
- * - Zero Pip mascot or 9-dot button clutter by default; Pip remains opt-in from Settings (`PILL`).
  */
 class HotseatSearchPill @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
 
-    private var glassBg: LiquidGlassDrawable? = null
+    private var glassBg: LucentSurfaceDrawable? = null
     private var lastGlassNight: Boolean? = null
     private val timerListener: () -> Unit = { post { if (isAttachedToWindow) refreshAccent() } }
     private val soundListener: (FocusSoundEngine.Profile) -> Unit = { post { if (isAttachedToWindow) refreshAccent() } }
@@ -55,10 +50,6 @@ class HotseatSearchPill @JvmOverloads constructor(
             }
             true
         }
-        findViewById<MascotView?>(R.id.pillMascot)?.apply {
-            onMascotTap = { PipCompanionSheet.show(context) }
-            onMascotLongPress = { PipCompanionSheet.show(context) }
-        }
         findViewById<View?>(R.id.pillApps)?.setOnClickListener { openDrawer(search = false) }
         refreshVisibility()
         refreshAccent()
@@ -66,9 +57,6 @@ class HotseatSearchPill @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        findViewById<MascotView?>(R.id.pillMascot)?.let {
-            PipInteractions.register(it, PipInteractions.Scope.HOME)
-        }
         FocusTimerRepository.addListener(timerListener)
         FocusSoundEngine.addListener(soundListener)
         refreshVisibility()
@@ -76,7 +64,6 @@ class HotseatSearchPill @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
-        findViewById<MascotView?>(R.id.pillMascot)?.let { PipInteractions.unregister(it) }
         FocusTimerRepository.removeListener(timerListener)
         FocusSoundEngine.removeListener(soundListener)
         super.onDetachedFromWindow()
@@ -96,43 +83,24 @@ class HotseatSearchPill @JvmOverloads constructor(
     }
 
     fun refreshAccent() {
-        val isNight = LiquidGlassDrawable.isNight(context)
+        val isNight = LucentSurfaces.isNight(context)
         val cached = glassBg
-        val radiusPx = 19f * resources.displayMetrics.density
+        val radiusPx = resources.getDimension(R.dimen.pill_radius)
         if (cached != null && lastGlassNight == isNight && background === cached) {
             cached.invalidateSelf()
         } else {
-            val drawable = LiquidGlassDrawable.forPill(context, darkMode = isNight, radiusPx = radiusPx)
+            val drawable = LucentSurfaces.forPill(context, darkMode = isNight, radiusPx = radiusPx)
             glassBg = drawable
             lastGlassNight = isNight
             background = drawable
         }
-        val prefs = NothingPrefs.get(context)
         val timerRunning = FocusTimerRepository.snapshot(context).running
         findViewById<View?>(R.id.pillAccentDot)?.let { dot ->
             AccentTheme.tintDot(dot, context)
             dot.isVisible = timerRunning || FocusSoundEngine.isPlaying()
         }
-        val showPillMascot = prefs.showMascot && prefs.pipPresenceMode == NothingPrefs.PipPresenceMode.PILL
-        findViewById<View?>(R.id.pillSearchIcon)?.isVisible = !showPillMascot
+        findViewById<View?>(R.id.pillSearchIcon)?.isVisible = true
         findViewById<View?>(R.id.pillApps)?.isVisible = false
-        findViewById<MascotView?>(R.id.pillMascot)?.let { mascot ->
-            mascot.isVisible = showPillMascot
-            if (showPillMascot) {
-                mascot.syncFromPrefs(context)
-                val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                val isLate = prefs.nightDimDots && (hour >= 22 || hour < 6)
-                val effMode = com.nothinglauncher.mindful.FocusModes.resolveEffectiveMode(prefs)
-                mascot.mood = when {
-                    effMode == com.nothinglauncher.mindful.FocusModes.HomeMode.DEEP_WORK ||
-                        prefs.focusMode || timerRunning -> MascotView.Mood.FOCUS
-                    FocusSoundEngine.isPlaying() -> MascotView.Mood.JAMMING
-                    isLate -> MascotView.Mood.SLEEPY
-                    HabitMatrixWidget.isDoneToday(prefs) -> MascotView.Mood.HAPPY
-                    else -> MascotView.Mood.CALM
-                }
-            }
-        }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

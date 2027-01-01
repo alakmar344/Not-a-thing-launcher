@@ -29,20 +29,20 @@ OUT = os.path.join(ROOT, "app/src/main/res-launcher3-theme")
 
 TONES = [0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
 
-# Warm Executive Stationery: warm porcelain/charcoal greys and muted Slate Indigo accent3.
+# Lucent Paper & Obsidian (v1.0): neutral paper/obsidian greys and canonical Signal Red accent3.
 GREY = ["#FFFFFF", "#FAF9F6", "#F6F5F1", "#ECEAE4", "#D6D3CB", "#B8B6AF", "#9B9B96",
         "#7D7F85", "#626670", "#383D48", "#20242E", "#161920", "#101216"]
 COOL_GREY = ["#FFFFFF", "#F9FAFB", "#F2F3F5", "#E7E9EE", "#CDD1DA", "#B0B6C2", "#939AA9",
              "#778091", "#5E6676", "#454C5C", "#2D3340", "#1A1E26", "#101216"]
-INDIGO = ["#FFFFFF", "#F7F9FC", "#EDF1F7", "#DCE3F0", "#BCC8DF", "#9BAEC9", "#7E96C2",
-          "#4A5E82", "#3C4E6E", "#2F3E58", "#232F44", "#182030", "#101622"]
+SIGNAL_RED = ["#FFFFFF", "#FFF5F5", "#FFE6E8", "#FFC9CD", "#FF9CA2", "#FF737B", "#FF525C",
+              "#C41926", "#A4131E", "#840E17", "#610A11", "#3D060B", "#1A0305"]
 
 PALETTE = {
-    # Primary + secondary roles stay neutral: warm porcelain / charcoal slate.
+    # Primary + secondary roles stay neutral: paper / obsidian monochrome.
     "accent1": GREY,
     "accent2": COOL_GREY,
-    # Tertiary role is muted Slate Indigo: notification dots, focus & active cues.
-    "accent3": INDIGO,
+    # Tertiary role is canonical Signal Red (#C41926 light / #FF525C dark).
+    "accent3": SIGNAL_RED,
     "neutral1": GREY,
     "neutral2": COOL_GREY,
 }
@@ -106,7 +106,7 @@ def to_nothing(hex_value, name):
     _, lightness, saturation = colorsys.rgb_to_hls(r, g, b)
     if saturation < 0.12:
         return hex_value  # already neutral
-    ramp = INDIGO if ("tertiary" in name or "error" in name) else GREY
+    ramp = SIGNAL_RED if ("tertiary" in name or "error" in name) else GREY
 
     def light(h):
         rr, gg, bb = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))

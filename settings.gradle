@@ -21,7 +21,6 @@ include ':app'
 // Modular V0 product layers (Apache-2.0, zero dependency on third_party/aosp).
 include ':core:design'
 include ':core:data'
-include ':feature:pip'
 include ':feature:space'
 include ':feature:debloat'
 

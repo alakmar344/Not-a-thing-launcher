@@ -36,7 +36,8 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
         val label = root.findViewById<TextView>(R.id.vitalsLabel)
         val ring = root.findViewById<DotRingGaugeView>(R.id.vitalsRing)
         val footer = root.findViewById<TextView>(R.id.vitalsFooter)
-        var mode = 0 // 0 = storage, 1 = ram, 2 = battery, 3 = screen time
+        val prefs = com.nothinglauncher.NothingPrefs.get(ctx)
+        var mode = prefs.vitalsMode // 0 = storage, 1 = ram, 2 = battery, 3 = screen time
 
         fun bind() {
             val v = HardwareControlRepository.readVitals(ctx)
@@ -103,6 +104,7 @@ class VitalsWidget(context: Context) : NothingWidget(context) {
         val cycleClick = View.OnClickListener {
             Tactile.tick(it)
             mode = (mode + 1) % 4
+            prefs.vitalsMode = mode
             bind()
         }
         footer.setOnClickListener {

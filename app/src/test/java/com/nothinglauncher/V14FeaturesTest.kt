@@ -239,20 +239,16 @@ class V14FeaturesTest {
         val rightCol = activity.findViewById<LinearLayout>(R.id.settingsListRight)
         assertTrue(rightCol.isVisible)
 
-        fun <T : View> findFirst(root: View, cls: Class<T>): T? {
-            if (cls.isInstance(root)) return cls.cast(root)
+        val texts = mutableListOf<String>()
+        fun collect(root: View) {
+            if (root is TextView) texts += root.text.toString()
             if (root is ViewGroup) {
-                for (i in 0 until root.childCount) {
-                    findFirst(root.getChildAt(i), cls)?.let { return it }
-                }
+                for (i in 0 until root.childCount) collect(root.getChildAt(i))
             }
-            return null
         }
-
-        val liveClock = findFirst(rightCol, DotMatrixClockView::class.java)
-        val liveTicker = findFirst(rightCol, SecondsTickerView::class.java)
-        assertNotNull(liveClock)
-        assertNotNull(liveTicker)
+        collect(rightCol)
+        assertTrue(texts.any { it.equals("Tools & Privacy", ignoreCase = true) })
+        assertTrue(texts.any { it.equals("System", ignoreCase = true) })
     }
 
     @Test

@@ -9,8 +9,8 @@
     <color name="ink_secondary">#5A606E</color>
     <color name="nothing_bg">#07080A</color>
     <color name="nothing_black">#050608</color>
-    <color name="nothing_red">#C96864</color>
-    <color name="accent_brand">#7E96C2</color>
+    <color name="nothing_red">#FF525C</color>
+    <color name="accent_brand">#FF525C</color>
     <color name="nothing_white">#F4F3EF</color>
     <color name="paper">#F4F3EE</color>
     <color name="paper_dot_off">#DDDAD2</color>
@@ -28,7 +28,7 @@
     <color name="surface_dark">#0E1015</color>
     <color name="surface_raised">#1C2028</color>
     <color name="surface_sheet">#FA111318</color>
-    <color name="text_highlight">#367E96C2</color>
+    <color name="text_highlight">#36FF525C</color>
     <color name="text_primary">#F4F3EF</color>
     <color name="text_secondary">#9EA4B2</color>
     <color name="text_tertiary">#8991A1</color>

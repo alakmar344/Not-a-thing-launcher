@@ -36,6 +36,16 @@ object FolderArchitect {
         val shadowAlphaPct: Int = 22,
     )
 
+    /** Resolves calibrated expanded-folder backdrop parameters for [layout]. */
+    fun backdropStyleFor(layout: Layout): BackdropStyle = when (layout) {
+        Layout.GRID -> BackdropStyle(blurRadiusDp = 24f, opacityPct = 82, shadowAlphaPct = 20)
+        Layout.MAX_XL -> BackdropStyle(blurRadiusDp = 28f, opacityPct = 86, shadowAlphaPct = 24)
+        Layout.ARC -> BackdropStyle(blurRadiusDp = 26f, opacityPct = 78, shadowAlphaPct = 18)
+        Layout.RADIAL -> BackdropStyle(blurRadiusDp = 28f, opacityPct = 80, shadowAlphaPct = 20)
+        Layout.HERO -> BackdropStyle(blurRadiusDp = 30f, opacityPct = 88, shadowAlphaPct = 26)
+        Layout.STACK -> BackdropStyle(blurRadiusDp = 26f, opacityPct = 84, shadowAlphaPct = 22)
+    }
+
     fun computeSlots(layout: Layout, count: Int): List<Slot> {
         val n = count.coerceIn(0, 6)
         if (n == 0) return emptyList()

@@ -34,6 +34,7 @@ class QuickTile1x1Widget(context: Context) : NothingWidget(context) {
     override val spanY = 1
     override val minSpanX = 1
     override val minSpanY = 1
+    override val hiddenFromPicker = true
 
     enum class Action(val shortLabel: String, val badge: String) {
         WIFI("Wi-Fi", "WF"),

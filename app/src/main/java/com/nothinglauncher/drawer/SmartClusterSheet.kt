@@ -116,7 +116,7 @@ object SmartClusterSheet {
                 setTextColor(labelColor)
                 setPadding(0, (6 * d).toInt(), 0, 0)
                 typeface = try {
-                    androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+                    com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
                 } catch (_: Exception) {
                     null
                 }

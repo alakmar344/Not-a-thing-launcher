@@ -149,15 +149,6 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:textSize="20sp" />
-
-                            <com.nothinglauncher.MascotView
-                                android:id="@+id/spaceBriefingMascot"
-                                android:layout_width="38dp"
-                                android:layout_height="38dp"
-                                android:layout_marginStart="12dp"
-                                android:visibility="gone"
-                                app:mascotInteractive="true"
-                                app:mascotMood="calm" />
                         </LinearLayout>
 
                         <TextView

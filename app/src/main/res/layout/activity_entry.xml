@@ -86,14 +86,6 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.nothinglauncher.MascotView
-                android:id="@+id/entryMascot"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="12dp"
-                app:mascotInteractive="true"
-                app:mascotMood="calm" />
-
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

@@ -76,10 +76,10 @@ class V17PolishAndShareTest {
     fun liquidGlassDrawableAndSurfacePresetLiquidWorkInLightAndDarkModes() {
         val canvas = Canvas(Bitmap.createBitmap(240, 140, Bitmap.Config.ARGB_8888))
         listOf(
-            LiquidGlassDrawable.forCard(context, darkMode = true),
-            LiquidGlassDrawable.forCard(context, darkMode = false),
-            LiquidGlassDrawable.forPill(context, darkMode = true),
-            LiquidGlassDrawable.forSheet(context, darkMode = false)
+            LucentSurfaces.forCard(context, darkMode = true),
+            LucentSurfaces.forCard(context, darkMode = false),
+            LucentSurfaces.forPill(context, darkMode = true),
+            LucentSurfaces.forSheet(context, darkMode = false)
         ).forEach { drawable ->
             drawable.bounds = Rect(0, 0, 240, 140)
             drawable.draw(canvas)
@@ -259,8 +259,9 @@ class V17PolishAndShareTest {
     @Test
     fun entryChooseLookAndCustomizeCardsRenderCleanly() {
         val entry = Robolectric.buildActivity(LauncherEntryActivity::class.java).setup().get()
-        assertNotNull(entry.findViewById<View>(R.id.entryPreviewCard))
-        assertNotNull(entry.findViewById<LinearLayout>(R.id.entryCapsContainer))
+        val content = entry.findViewById<android.view.ViewGroup>(android.R.id.content)
+        assertTrue(content != null && content.childCount > 0)
+        assertNull(entry.findViewById<View?>(R.id.entryCapsContainer))
 
         val themed = ContextThemeWrapper(context, R.style.NtTheme_Backdrop_Dark)
         val sheet = LayoutInflater.from(themed).inflate(R.layout.sheet_customize, null)

@@ -3,12 +3,13 @@ package com.nothinglauncher.core.design
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Color
 import android.view.View
 
 /**
- * Lightweight host-provided runtime bridge so isolated feature modules (such as `:feature:pip`)
- * can honor motion, visual tier, surface occlusion gating, haptics, chirps, and theme config
- * without depending on `:app`.
+ * Lightweight host-provided runtime bridge so isolated feature modules and `:core:design`
+ * drawables can honor motion, visual tier, surface occlusion gating, haptics, look/frost state,
+ * and wallpaper adaptive tinting without depending on `:app` or `:core:data`.
  */
 object SurfaceRuntime {
 
@@ -19,10 +20,12 @@ object SurfaceRuntime {
         fun isNight(context: Context): Boolean
         fun accentColor(context: Context): Int
         fun isCircleShape(context: Context): Boolean
-        fun readPipConfig(context: Context): PipConfig
+        fun lookMode(): LucentSurfaceDrawable.Look = LucentSurfaceDrawable.Look.LUCENT
+        fun frostPct(): Int = DesignTokens.DEFAULT_FROST_PCT
+        fun adaptiveTintColor(context: Context): Int = Color.TRANSPARENT
         fun tick(view: View)
         fun confirm(view: View)
-        fun playChirp(context: Context?, chirp: PipChirp)
+        fun reject(view: View) = Unit
         fun isSurfaceActive(view: View): Boolean
         fun addVisibilityListener(listener: () -> Unit)
         fun removeVisibilityListener(listener: () -> Unit)
@@ -55,8 +58,14 @@ object SurfaceRuntime {
     fun isCircleShape(context: Context): Boolean =
         host?.isCircleShape(context) ?: false
 
-    fun readPipConfig(context: Context): PipConfig =
-        host?.readPipConfig(context) ?: PipConfig(accentColor = accentColor(context))
+    fun lookMode(): LucentSurfaceDrawable.Look =
+        host?.lookMode() ?: LucentSurfaceDrawable.Look.LUCENT
+
+    fun frostPct(): Int =
+        (host?.frostPct() ?: DesignTokens.DEFAULT_FROST_PCT).coerceIn(0, 100)
+
+    fun adaptiveTintColor(context: Context): Int =
+        host?.adaptiveTintColor(context) ?: Color.TRANSPARENT
 
     fun tick(view: View) {
         host?.tick(view)
@@ -66,8 +75,8 @@ object SurfaceRuntime {
         host?.confirm(view)
     }
 
-    fun playChirp(context: Context?, chirp: PipChirp) {
-        host?.playChirp(context, chirp)
+    fun reject(view: View) {
+        host?.reject(view)
     }
 
     fun isSurfaceActive(view: View): Boolean =

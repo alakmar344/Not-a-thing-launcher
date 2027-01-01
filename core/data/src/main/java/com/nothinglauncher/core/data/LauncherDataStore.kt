@@ -45,7 +45,7 @@ private val Context.internalLauncherDataStore: DataStore<Preferences> by prefere
 object LauncherDataStore {
 
     object Keys {
-        // V0 appearance & Pixel Lab controls (mirrored to BootPrefs where needed on frame 1)
+        // V1 appearance & Pixel Lab controls (mirrored to BootPrefs where needed on frame 1)
         val LOOK_PRESET = stringPreferencesKey("v0_look_preset")
         val THEME_MODE = stringPreferencesKey("v0_theme_mode")
         val FROST_PCT = intPreferencesKey("v0_frost_pct")
@@ -53,18 +53,7 @@ object LauncherDataStore {
         val ACCENT_HUE_DEG = floatPreferencesKey("v0_accent_hue_deg")
         val ACCENT_INTENSITY_PCT = intPreferencesKey("v0_accent_intensity_pct")
         val WALLPAPER_TINT_ICONS = booleanPreferencesKey("v0_wallpaper_tint_icons")
-        val LUCENT_RIM_ALPHA_PCT = intPreferencesKey("v0_lucent_rim_alpha_pct")
-        val SHADOW_RANGE_DP = intPreferencesKey("v0_shadow_range_dp")
-        val SHADOW_OPACITY_PCT = intPreferencesKey("v0_shadow_opacity_pct")
         val FOLDER_LAYOUT = stringPreferencesKey("v0_folder_layout")
-        val FOLDER_BLUR_PCT = intPreferencesKey("v0_folder_blur_pct")
-        val NOW_BRIEF_ENABLED = booleanPreferencesKey("v0_now_brief_enabled")
-        val AWAY_TIME_ENABLED = booleanPreferencesKey("v0_away_time_enabled")
-        val SHOW_DEBLOAT_BADGE = booleanPreferencesKey("v0_show_debloat_badge")
-        val UAD_CATALOG_FETCHED_AT = stringPreferencesKey("v0_uad_catalog_fetched_at")
-        val UAD_CATALOG_JSON_SHA = stringPreferencesKey("v0_uad_catalog_sha256")
-        val DEBLOAT_PREFER_UNINSTALL = booleanPreferencesKey("v0_debloat_prefer_uninstall")
-        val ONBOARDING_V0_DONE = booleanPreferencesKey("v0_onboarding_done")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

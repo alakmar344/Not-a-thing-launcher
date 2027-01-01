@@ -1,4 +1,4 @@
-# Contributing to Not a Thing Launcher (V0)
+# Contributing to Not a Thing Launcher (v1.0)
 
 ## Toolchain
 

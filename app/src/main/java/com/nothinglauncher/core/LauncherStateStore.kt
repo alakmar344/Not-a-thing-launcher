@@ -24,8 +24,6 @@ object LauncherStateStore {
         ICONS,
         LABELS,
         DRAWER,
-        RECENTS,
-        PIP,
         HABITS,
         HIDDEN_APPS,
         TIMER,
@@ -69,25 +67,21 @@ object LauncherStateStore {
                 out.add(Topic.ECO)
                 out.add(Topic.QUALITY)
                 out.add(Topic.THEME)
-                out.add(Topic.PIP)
                 out.add(Topic.MINDFUL)
             }
             NothingPrefs.K_ACCENT_PALETTE -> {
                 out.add(Topic.ACCENT)
                 out.add(Topic.THEME)
-                out.add(Topic.PIP)
             }
             NothingPrefs.K_NIGHT_DIM -> {
                 out.add(Topic.BACKDROP)
                 out.add(Topic.THEME)
-                out.add(Topic.PIP)
             }
             NothingPrefs.K_FOCUS_MODE -> {
                 out.add(Topic.MODE)
                 out.add(Topic.ACCENT)
                 out.add(Topic.THEME)
                 out.add(Topic.BACKDROP)
-                out.add(Topic.PIP)
             }
             NothingPrefs.K_HOME_MODE,
             NothingPrefs.K_AUTO_SCHEDULE_MODES -> {
@@ -96,7 +90,6 @@ object LauncherStateStore {
                 out.add(Topic.THEME)
                 out.add(Topic.BACKDROP)
                 out.add(Topic.LABELS)
-                out.add(Topic.PIP)
                 out.add(Topic.MINDFUL)
             }
             NothingPrefs.K_WIDGET_SURFACES -> {
@@ -108,13 +101,10 @@ object LauncherStateStore {
             NothingPrefs.K_CUSTOM_ICONS -> {
                 out.add(Topic.ICONS)
                 out.add(Topic.DRAWER)
-                out.add(Topic.RECENTS)
             }
             NothingPrefs.K_ICON_SHAPE -> {
                 out.add(Topic.ICONS)
-                out.add(Topic.PIP)
                 out.add(Topic.DRAWER)
-                out.add(Topic.RECENTS)
             }
             NothingPrefs.K_HIDE_HOME_LABELS -> {
                 out.add(Topic.LABELS)
@@ -122,39 +112,19 @@ object LauncherStateStore {
             NothingPrefs.K_CUSTOM_LABELS -> {
                 out.add(Topic.LABELS)
                 out.add(Topic.DRAWER)
-                out.add(Topic.RECENTS)
             }
             NothingPrefs.K_DRAWER_MODE -> {
                 out.add(Topic.DRAWER)
             }
-            NothingPrefs.K_DRAWER_RECENTS,
             NothingPrefs.K_RECENT_APPS -> {
-                out.add(Topic.RECENTS)
+                out.add(Topic.DRAWER)
             }
             NothingPrefs.K_HIDDEN_PACKAGES -> {
                 out.add(Topic.HIDDEN_APPS)
                 out.add(Topic.DRAWER)
-                out.add(Topic.RECENTS)
             }
             NothingPrefs.K_SHOW_SEARCH_PILL -> {
                 out.add(Topic.BACKDROP)
-                out.add(Topic.PIP)
-            }
-            NothingPrefs.K_SHOW_MASCOT,
-            NothingPrefs.K_PIP_PRESENCE,
-            NothingPrefs.K_PIP_WHISPERS,
-            NothingPrefs.K_PIP_AMBIENT,
-            NothingPrefs.K_PIP_CHIRPS,
-            NothingPrefs.K_PIP_ANCHOR,
-            NothingPrefs.K_PIP_ANCHOR_X,
-            NothingPrefs.K_PIP_ANCHOR_Y,
-            NothingPrefs.K_PIP_FINISH,
-            NothingPrefs.K_PIP_FLAIR,
-            NothingPrefs.K_PIP_SIZE,
-            NothingPrefs.K_PIP_TAP_ACTION,
-            NothingPrefs.K_PIP_PINNED_MOOD,
-            NothingPrefs.K_PIP_NAME -> {
-                out.add(Topic.PIP)
             }
             NothingPrefs.K_HABIT_DATES,
             NothingPrefs.K_HABIT_TITLE,

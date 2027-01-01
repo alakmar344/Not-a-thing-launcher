@@ -118,17 +118,17 @@ class V18AtelierAndIconsTest {
 
     @Test
     fun liquidGlassDrawableClipsSheenAndDrawsSheetAndSelectionCleanly() {
-        val pill = LiquidGlassDrawable.forPill(context, darkMode = true)
+        val pill = LucentSurfaces.forPill(context, darkMode = true)
         pill.setBounds(0, 0, 320, 96)
         pill.draw(Canvas(Bitmap.createBitmap(320, 96, Bitmap.Config.ARGB_8888)))
         assertEquals(320, pill.bounds.width())
         assertEquals(96, pill.bounds.height())
 
-        val selCard = LiquidGlassDrawable.forCard(context, darkMode = false, accentStrokeColor = 0xFFD71921.toInt())
+        val selCard = LucentSurfaces.forCard(context, darkMode = false, accentStrokeColor = 0xFFD71921.toInt())
         selCard.setBounds(0, 0, 120, 120)
         selCard.draw(Canvas(Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)))
 
-        val sheet = LiquidGlassDrawable.forSheet(context, darkMode = true)
+        val sheet = LucentSurfaces.forSheet(context, darkMode = true)
         sheet.setBounds(0, 0, 300, 200)
         sheet.draw(Canvas(Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888)))
 
@@ -164,9 +164,16 @@ class V18AtelierAndIconsTest {
     @Test
     fun entryActivityRendersRealIconsAndWidgetsBindEditorialCleanly() {
         val entry = Robolectric.buildActivity(LauncherEntryActivity::class.java).setup().get()
-        val iconsRow = entry.findViewById<LinearLayout>(R.id.entryPreviewIcons)
-        assertEquals(4, iconsRow.childCount)
-        assertTrue((0 until 4).all { iconsRow.getChildAt(it) is ImageView })
+        val texts = mutableListOf<String>()
+        fun collect(v: View) {
+            if (v is android.widget.TextView) texts += v.text.toString()
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) collect(v.getChildAt(i))
+            }
+        }
+        collect(entry.findViewById(android.R.id.content))
+        assertTrue(texts.any { it.contains("10:09") })
+        assertTrue(texts.any { it.contains("SIGNAL RED", ignoreCase = true) })
 
         val host = AppWidgetHostView(context)
         val prefs = NothingPrefs.get(context)

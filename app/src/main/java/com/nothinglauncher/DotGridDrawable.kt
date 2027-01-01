@@ -1,8 +1,5 @@
 package com.nothinglauncher
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
@@ -19,7 +16,8 @@ import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Build
-import android.view.animation.DecelerateInterpolator
+import androidx.dynamicanimation.animation.SpringAnimation
+import com.nothinglauncher.core.design.SpringMotion
 import com.nothinglauncher.perf.VisualTier
 import java.util.Calendar
 import kotlin.math.max
@@ -42,7 +40,7 @@ class DotGridDrawable(
     private val vignette: Boolean = true,
     lightDotColor: Int = 0,
     private val rippleEnabled: Boolean = false,
-    private val rippleColor: Int = 0xFF4A5E82.toInt(),
+    private val rippleColor: Int = 0xFFC41926.toInt(),
     private val dimDots: Boolean = false,
     private val silkGradient: Boolean = false,
     private val silkBottomColor: Int = backgroundColor,
@@ -67,7 +65,7 @@ class DotGridDrawable(
     private var rippleY = 0f
     private var rippleProgress = 0f
     private var rippleActive = false
-    private var rippleAnimator: ValueAnimator? = null
+    private var rippleAnimator: SpringAnimation? = null
 
     private var drawableAlpha = 255
 
@@ -130,29 +128,30 @@ class DotGridDrawable(
         rippleAnimator?.cancel()
         rippleActive = true
         lastRippleStep = -1
-        rippleAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 420L
-            interpolator = DecelerateInterpolator(1.6f)
-            addUpdateListener {
-                rippleProgress = it.animatedValue as Float
+        rippleAnimator = SpringMotion.springFloat(
+            context = null,
+            start = 0f,
+            target = 1f,
+            stiffness = SpringMotion.CALM_STIFFNESS,
+            dampingRatio = SpringMotion.CALM_DAMPING,
+            minVisibleChange = 0.004f,
+            onUpdate = { v ->
+                rippleProgress = v.coerceIn(0f, 1f)
                 val step = (rippleProgress * 24f).roundToInt()
                 if (step != lastRippleStep) {
                     lastRippleStep = step
                     updateRippleShader()
                     invalidateSelf()
                 }
+            },
+            onEnd = {
+                rippleActive = false
+                rippleProgress = 0f
+                lastRippleStep = -1
+                ripplePaint.shader = null
+                invalidateSelf()
             }
-            addListener(object : AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: Animator) {
-                    rippleActive = false
-                    rippleProgress = 0f
-                    lastRippleStep = -1
-                    ripplePaint.shader = null
-                    invalidateSelf()
-                }
-            })
-            start()
-        }
+        )
     }
 
     private fun updateRippleShader() {
@@ -276,7 +275,7 @@ class DotGridDrawable(
             val prefs = NothingPrefs.get(context)
             val fx = VisualTier.effects(context)
             val tier = VisualTier.current(context)
-            val night = LiquidGlassDrawable.isNight(context)
+            val night = LucentSurfaces.isNight(context)
             val isSilk = prefs.background == NothingPrefs.Background.SILK
             val accent = AccentTheme.accentColor(context)
             val baseBg = context.getColor(R.color.nothing_bg)

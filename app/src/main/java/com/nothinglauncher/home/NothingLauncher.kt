@@ -39,11 +39,10 @@ import com.android.systemui.plugins.shared.LauncherOverlayManager
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DotMatrixClockView
 import com.nothinglauncher.Intents
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.MediaSessionRepository
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipCompanionSheet
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.WeatherRepository
@@ -59,7 +58,6 @@ import com.nothinglauncher.mindful.FocusModes
 import com.nothinglauncher.mindful.MindfulPauseManager
 import com.nothinglauncher.perf.HomeSurfaceVisibility
 import com.nothinglauncher.perf.VisualTier
-import com.nothinglauncher.pip.PipStageOverlay
 import com.nothinglauncher.share.ShareSetupSheet
 import com.nothinglauncher.space.EssentialSpaceOverlay
 import com.nothinglauncher.widgets.HabitMatrixWidget
@@ -92,7 +90,6 @@ class NothingLauncher : Launcher() {
     private var lastWorkspaceScrollX = 0
     private var isResumedState = false
     private var pausedAt = 0L
-    private var pipStage: PipStageOverlay? = null
     private var activeDragObj: com.android.launcher3.DropTarget.DragObject? = null
     private val dragScreenLoc = IntArray(2)
     private var postureUnsub: (() -> Unit)? = null
@@ -132,7 +129,6 @@ class NothingLauncher : Launcher() {
 
     private val settlePageVisibility = Runnable {
         HomeSurfaceVisibility.setActivePage(window?.decorView, workspace?.currentPage ?: -1)
-        pipStage?.onWorkspacePageSettled()
     }
 
     private val pendingRecreate = Runnable {
@@ -156,7 +152,6 @@ class NothingLauncher : Launcher() {
                 appearance.applyHomeLabelsVisibility()
                 barInsets.refreshDrawerHeader()
                 barInsets.refreshSearchPillVisibility()
-                pipStage?.refreshFromPrefs(reposition = false)
                 AccentTheme.notifyThemeChanged()
             }
             NothingPrefs.K_SHOW_SEARCH_PILL -> barInsets.refreshSearchPillVisibility()
@@ -168,22 +163,9 @@ class NothingLauncher : Launcher() {
                 barInsets.refreshDrawerHeader()
                 (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
             }
-            NothingPrefs.K_SHOW_MASCOT,
-            NothingPrefs.K_PIP_PRESENCE,
-            NothingPrefs.K_PIP_WHISPERS,
-            NothingPrefs.K_PIP_AMBIENT -> {
-                barInsets.refreshDrawerHeader()
-                barInsets.refreshSearchPillVisibility()
-                pipStage?.refreshFromPrefs(reposition = true)
-                AccentTheme.notifyThemeChanged()
-            }
-            NothingPrefs.K_PIP_ANCHOR,
-            NothingPrefs.K_PIP_ANCHOR_X,
-            NothingPrefs.K_PIP_ANCHOR_Y -> pipStage?.reposition(animate = true)
             NothingPrefs.K_ICON_SHAPE -> {
                 barInsets.refreshDrawerHeader()
                 barInsets.refreshSearchPillVisibility()
-                pipStage?.refreshFromPrefs(reposition = false)
                 invalidateFolderIcons()
             }
             NothingPrefs.K_DRAWER_MODE -> {
@@ -245,7 +227,6 @@ class NothingLauncher : Launcher() {
                 appearance.applyBackdrop()
                 appearance.applyCaffeineFlag()
                 refreshHiddenApps()
-                PipInteractions.notifyNod()
             }
         ).also { essentialOverlay = it }
     }
@@ -336,15 +317,8 @@ class NothingLauncher : Launcher() {
     internal fun debugOpticalBlurPx(): Pair<Float, Float> = appearance.debugOpticalBlurPx()
 
     @VisibleForTesting
-    internal fun pipStageForTests(): PipStageOverlay? = pipStage
 
-    internal fun notifyPipOpticalDepth(drawer: Float, space: Float, customize: Float, folder: Float) {
-        pipStage?.setOpticalDepth(drawer, space, customize, folder)
-    }
 
-    internal fun notifyPipAppLaunching(centerX: Float, centerY: Float) {
-        pipStage?.onAppLaunching(centerX, centerY)
-    }
 
     internal fun onEssentialSpaceTransition(progress: Float) {
         appearance.spaceProgress = progress.coerceIn(0f, 1f)
@@ -378,7 +352,6 @@ class NothingLauncher : Launcher() {
         appearance.applyBackdrop()
         appearance.applyCaffeineFlag()
         wireWorkspaceInteractions()
-        mountPipStageOverlay()
         window?.decorView?.let { HomeSurfaceVisibility.registerHost(it, workspace) }
         lastBootSnap = com.nothinglauncher.core.data.BootPrefs.snapshot
         prefs.addListener(prefListener)
@@ -399,12 +372,10 @@ class NothingLauncher : Launcher() {
             HomeSurfaceVisibility.setStarted(decor, true)
             HomeSurfaceVisibility.setActivePage(decor, workspace?.currentPage ?: -1)
         }
-        pipStage?.setHostStarted(true)
         LauncherBridge.attachMediaHost("home", this)
         postureUnsub?.invoke()
         postureUnsub = DevicePostureManager.observe(this) { snap ->
             essentialOverlay?.onPostureChanged(snap)
-            pipStage?.reposition(animate = true)
         }
     }
 
@@ -418,7 +389,6 @@ class NothingLauncher : Launcher() {
             appearance.dotGrid?.let { appearance.updateBackdropParallax(workspace?.scrollX ?: 0) }
             appearance.applyDockGlass()
             barInsets.refreshSearchPillVisibility()
-            pipStage?.refreshFromPrefs(reposition = true)
             (appsView as? NothingAllAppsContainerView)?.refreshDrawerLayoutMode()
             essentialOverlay?.onPostureChanged(DevicePostureManager.snapshot(this))
         }
@@ -445,7 +415,6 @@ class NothingLauncher : Launcher() {
         appearance.applyCaffeineFlag()
         barInsets.refreshSearchPillVisibility()
         appearance.applyHomeLabelsVisibility()
-        pipStage?.refreshFromPrefs(reposition = false)
         val effectiveMode = FocusModes.resolveEffectiveMode(prefs)
         if (appearance.appliedHomeMode != null && appearance.appliedHomeMode != effectiveMode) {
             appearance.applyBackdrop()
@@ -464,7 +433,6 @@ class NothingLauncher : Launcher() {
         if (pausedAt == 0L || now - pausedAt >= POWER_ON_AFTER_MS) {
             if (VisualTier.motionAllowed(this)) workspace?.post { DotMatrixClockView.playPowerOn() }
         }
-        if (pausedAt > 0L) pipStage?.onHomeReturnGreeting(now - pausedAt)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -499,7 +467,6 @@ class NothingLauncher : Launcher() {
         postureUnsub?.invoke()
         postureUnsub = null
         window?.decorView?.let { HomeSurfaceVisibility.setStarted(it, false) }
-        pipStage?.setHostStarted(false)
         LauncherBridge.detachMediaHost("home")
         super.onStop()
     }
@@ -528,7 +495,6 @@ class NothingLauncher : Launcher() {
         prefs.removeListener(prefListener)
         com.nothinglauncher.core.data.BootPrefs.removeListener(bootPrefListener)
         CustomizeSheet.dismissActive()
-        PipCompanionSheet.dismissActive()
         DrawerMenuSheet.dismissActive()
         SmartClusterSheet.dismissActive()
         HiddenVaultSheet.dismissActive()
@@ -555,11 +521,6 @@ class NothingLauncher : Launcher() {
 
     override fun onAllAppsTransition(progress: Float) {
         appearance.drawerProgress = progress.coerceIn(0f, 1f)
-        if (appearance.drawerProgress in 0.03f..0.92f) {
-            PipInteractions.notifyGaze(PipInteractions.Scope.HOME, 0f, -appearance.drawerProgress)
-        } else if (appearance.drawerProgress <= 0.01f) {
-            PipInteractions.notifyGaze(PipInteractions.Scope.HOME, 0f, 0f)
-        }
         appearance.syncSystemBarAppearance()
         window?.decorView?.let { decor ->
             decor.removeCallbacks(appearance.postSyncSystemBars)
@@ -569,22 +530,6 @@ class NothingLauncher : Launcher() {
         appearance.updateOpticalDepth()
     }
 
-    private fun mountPipStageOverlay() {
-        val dl = dragLayer ?: return
-        if (pipStage != null && pipStage?.parent === dl) return
-        val stage = layoutInflater.inflate(R.layout.pip_stage_overlay, dl, false) as? PipStageOverlay ?: return
-        val scrimView = dl.findViewById<View?>(com.android.launcher3.R.id.scrim_view)
-        val insertIdx = if (scrimView != null) dl.indexOfChild(scrimView).coerceAtLeast(0) else dl.childCount
-        dl.addView(
-            stage,
-            insertIdx,
-            com.android.launcher3.views.BaseDragLayer.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            ).apply { ignoreInsets = true }
-        )
-        pipStage = stage
-    }
 
     private fun wireWorkspaceInteractions() {
         hotseat?.let { hs ->
@@ -624,8 +569,6 @@ class NothingLauncher : Launcher() {
                 if (dx != 0) {
                     val pages = (ws.childCount - 1).coerceAtLeast(1)
                     val atEdge = scrollX <= 0 || scrollX >= ws.width * pages
-                    pipStage?.onWorkspaceScroll(dx.toFloat(), atEdge)
-                    PipInteractions.notifyScroll(PipInteractions.Scope.HOME, dx.toFloat(), 0f, abs(dx) > 70)
                 }
                 HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
                 ws.removeCallbacks(settlePageVisibility)
@@ -636,18 +579,35 @@ class NothingLauncher : Launcher() {
         hierarchyChainUnsub = dragLayer?.let { dl ->
             LauncherBridge.addHierarchyListener(dl, object : ViewGroup.OnHierarchyChangeListener {
                 override fun onChildViewAdded(parent: View?, child: View?) {
-                    val isNight = LiquidGlassDrawable.isNight(this@NothingLauncher)
+                    val isNight = LucentSurfaces.isNight(this@NothingLauncher)
                     val d = resources.displayMetrics.density
                     when (child) {
                         is Folder -> {
-                            child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 30f * d)
+                            val layout = FolderArchitect.Layout.fromName(prefs.folderLayoutName)
+                            val bStyle = FolderArchitect.backdropStyleFor(layout)
+                            val radius = resources.getDimension(R.dimen.card_radius)
+                            val alphaByte = ((bStyle.opacityPct / 100f) * 255f).toInt().coerceIn(180, 248)
+                            child.background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
+                                cornerRadiusPx = radius,
+                                darkMode = isNight,
+                                density = d,
+                                tintColor = LucentSurfaces.adaptiveTintColor(this@NothingLauncher),
+                                style = com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD,
+                                frostOverrideAlpha = alphaByte,
+                                dynamicRuntime = true
+                            )
+                            child.elevation = (bStyle.shadowAlphaPct * 0.45f) * d
+                            child.findViewById<android.widget.TextView?>(com.android.launcher3.R.id.folder_name)?.let {
+                                com.nothinglauncher.core.FontHelper.applySelected(it, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
+                            }
+                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.94f)
                             appearance.animateFolderBlur(true, fromHotseat = child.info?.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT)
-                            notifyPipFolder(child)
                         }
                         is PopupContainerWithArrow<*> -> {
-                            child.background = LiquidGlassDrawable.forCard(this@NothingLauncher, isNight, 24f * d)
+                            val radius = resources.getDimension(R.dimen.card_radius)
+                            child.background = LucentSurfaces.forCard(this@NothingLauncher, isNight, radius)
+                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.95f)
                             appearance.animateFolderBlur(true, fromHotseat = false)
-                            notifyPipFolder(child)
                         }
                     }
                 }
@@ -660,7 +620,6 @@ class NothingLauncher : Launcher() {
                         }
                         if (!stillOpen) {
                             appearance.animateFolderBlur(false, fromHotseat = false)
-                            pipStage?.onFolderOverlayChanged(open = false, targetX = 0f, targetY = 0f)
                         }
                     }
                 }
@@ -688,62 +647,20 @@ class NothingLauncher : Launcher() {
         })
     }
 
-    private fun notifyPipFolder(child: View) {
-        child.post {
-            if (!child.isAttachedToWindow) return@post
-            child.getLocationOnScreen(dragScreenLoc)
-            pipStage?.onFolderOverlayChanged(
-                open = true,
-                targetX = dragScreenLoc[0] + child.width * 0.5f,
-                targetY = dragScreenLoc[1] + child.height * 0.5f
-            )
-        }
-    }
 
     override fun createTouchControllers(): Array<TouchController> {
-        val guardedBase = super.createTouchControllers().map { PipGuardedTouchController(it) }
-        if (guardedBase.isEmpty()) return arrayOf(HomeGestureController())
-        return Array(guardedBase.size + 1) { i ->
+        val base = super.createTouchControllers()
+        if (base.isEmpty()) return arrayOf(HomeGestureController())
+        return Array(base.size + 1) { i ->
             when (i) {
-                0 -> guardedBase[0]
+                0 -> base[0]
                 1 -> HomeGestureController()
-                else -> guardedBase[i - 1]
+                else -> base[i - 1]
             }
         }
     }
 
-    private fun isPointOverPipStage(ev: MotionEvent): Boolean =
-        isInState(LauncherState.NORMAL) &&
-            AbstractFloatingView.getTopOpenView(this) == null &&
-            essentialOverlay?.isShown != true &&
-            !dragController.isDragging &&
-            pipStage?.isTouchTargetHit(ev.rawX, ev.rawY) == true
 
-    private inner class PipGuardedTouchController(
-        private val delegate: TouchController
-    ) : TouchController {
-        private var ignoringForPip = false
-
-        override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
-            val action = ev.actionMasked
-            if (action == MotionEvent.ACTION_DOWN) ignoringForPip = isPointOverPipStage(ev)
-            if (ignoringForPip) {
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) ignoringForPip = false
-                return false
-            }
-            val handled = delegate.onControllerInterceptTouchEvent(ev)
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) ignoringForPip = false
-            return handled
-        }
-
-        override fun onControllerTouchEvent(ev: MotionEvent): Boolean {
-            if (ignoringForPip) {
-                if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) ignoringForPip = false
-                return false
-            }
-            return delegate.onControllerTouchEvent(ev)
-        }
-    }
 
     override fun initDragController() {
         mDragController = object : com.android.launcher3.dragndrop.LauncherDragController(this@NothingLauncher) {
@@ -761,7 +678,7 @@ class NothingLauncher : Launcher() {
                 options: com.android.launcher3.dragndrop.DragOptions?
             ): com.android.launcher3.dragndrop.DragView<Launcher>? {
                 if (prefs.lockHomeLayout && (source === workspace || source === hotseat || source is Folder)) {
-                    Tactile.tick(dragLayer)
+                    Tactile.softReject(dragLayer)
                     Toast.makeText(this@NothingLauncher, R.string.nt_lock_home_blocked, Toast.LENGTH_SHORT).show()
                     return null
                 }
@@ -786,7 +703,6 @@ class NothingLauncher : Launcher() {
                 }
                 val overDanger = dropBar != null && dropBar.isShown &&
                     x in dropBar.left..dropBar.right && y in dropBar.top..dropBar.bottom
-                pipStage?.onDragMove(dragScreenLoc[0] + x.toFloat(), dragScreenLoc[1] + y.toFloat(), overDanger)
             }
         }
         mDragController.addDragListener(object : com.android.launcher3.dragndrop.DragController.DragListener {
@@ -795,13 +711,11 @@ class NothingLauncher : Launcher() {
                 options: com.android.launcher3.dragndrop.DragOptions
             ) {
                 activeDragObj = dragObject
-                pipStage?.onDragSessionStart()
             }
 
             override fun onDragEnd() {
                 val dropped = activeDragObj?.let { !it.cancelled } == true
                 activeDragObj = null
-                pipStage?.onDragSessionEnd(dropped)
             }
         })
     }
@@ -1034,7 +948,6 @@ class NothingLauncher : Launcher() {
         private var downY = 0f
         private var sawDownWhileReady = false
         private var intercepted = false
-        private var ignoringPip = false
         private var activeAction: NothingPrefs.GestureAction? = null
         private var doubleTapArmed = false
         private val tmpLoc = IntArray(2)
@@ -1046,9 +959,6 @@ class NothingLauncher : Launcher() {
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                     if (sawDownWhileReady && isHomeReady() && isEmptyWorkspacePoint(e.rawX.toInt(), e.rawY.toInt())) {
                         appearance.dotGrid?.triggerRipple(e.rawX, e.rawY)
-                        pipStage?.onEmptyCanvasTap(e.rawX, e.rawY)
-                        PipInteractions.notifyLookAtScreen(PipInteractions.Scope.HOME, e.rawX, e.rawY, true)
-                        PipInteractions.notifyNod(PipInteractions.Scope.HOME)
                     }
                     return false
                 }
@@ -1099,15 +1009,7 @@ class NothingLauncher : Launcher() {
             }
             val action = ev.actionMasked
             if (action == MotionEvent.ACTION_DOWN) {
-                ignoringPip = isPointOverPipStage(ev)
-                sawDownWhileReady = !ignoringPip
-            }
-            if (ignoringPip) {
-                intercepted = false; activeAction = null
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    ignoringPip = false; sawDownWhileReady = false
-                }
-                return false
+                sawDownWhileReady = true
             }
             if (gestureDetector.onTouchEvent(ev)) {
                 intercepted = true; activeAction = null
@@ -1165,7 +1067,7 @@ class NothingLauncher : Launcher() {
 
         private fun reset() {
             sawDownWhileReady = false; doubleTapArmed = false; intercepted = false
-            ignoringPip = false; activeAction = null
+            activeAction = null
         }
 
         private fun isHomeReady(): Boolean =
@@ -1174,7 +1076,6 @@ class NothingLauncher : Launcher() {
                 essentialOverlay?.isShown != true && !dragController.isDragging
 
         private fun isEmptyWorkspacePoint(rawX: Int, rawY: Int): Boolean {
-            if (pipStage?.isTouchTargetHit(rawX.toFloat(), rawY.toFloat()) == true) return false
             if (hotseat?.let { hitContains(it, rawX, rawY) } == true) return false
             val ws = workspace ?: return false
             for (pageIndex in ws.visiblePageIndices) {
@@ -1216,5 +1117,13 @@ class NothingLauncher : Launcher() {
             tmpRect.set(tmpLoc[0], tmpLoc[1], tmpLoc[0] + v.width, tmpLoc[1] + v.height)
             return tmpRect.contains(rawX, rawY)
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (com.nothinglauncher.space.CollectorSheet.handleActivityResult(this, requestCode, resultCode, data)) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 }

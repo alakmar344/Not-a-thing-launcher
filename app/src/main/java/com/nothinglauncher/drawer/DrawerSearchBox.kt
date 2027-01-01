@@ -9,8 +9,8 @@ import android.view.ViewGroup
 import com.android.launcher3.allapps.ActivityAllAppsContainerView
 import com.android.launcher3.allapps.search.AppsSearchContainerLayout
 import com.nothinglauncher.AccentTheme
-import com.nothinglauncher.LiquidGlassDrawable
-import com.nothinglauncher.PipInteractions
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.R
 import com.nothinglauncher.core.LauncherBridge
 
@@ -26,6 +26,7 @@ class DrawerSearchBox @JvmOverloads constructor(
 ) : AppsSearchContainerLayout(context, attrs, defStyleAttr) {
 
     var onQueryChanged: ((String) -> Unit)? = null
+    var onFocusStateChanged: ((Boolean) -> Unit)? = null
 
     private var watcherAttached = false
     private var lastDark: Boolean? = null
@@ -49,7 +50,6 @@ class DrawerSearchBox @JvmOverloads constructor(
                 override fun afterTextChanged(s: Editable?) {
                     val raw = s?.toString().orEmpty()
                     onQueryChanged?.invoke(raw)
-                    PipInteractions.notifySearch(raw.trim().length, hasSmartMatch = false, emptyResults = false)
                 }
             })
         }
@@ -117,16 +117,17 @@ class DrawerSearchBox @JvmOverloads constructor(
     override fun onFocusChanged(focused: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(focused, direction, previouslyFocusedRect)
         updateCapsuleSurface(focused)
+        onFocusStateChanged?.invoke(focused)
     }
 
     fun updateCapsuleSurface(focused: Boolean = hasFocus()) {
-        val dark = LiquidGlassDrawable.isNight(context)
+        val dark = LucentSurfaces.isNight(context)
         if (lastDark == dark && lastFocused == focused) return
         lastDark = dark
         lastFocused = focused
         val radius = 26f * resources.displayMetrics.density
         val stroke = if (focused) AccentTheme.accentColor(context) else 0
-        background = LiquidGlassDrawable.forPill(context, darkMode = dark, radiusPx = radius, accentStrokeColor = stroke)
+        background = LucentSurfaces.forPill(context, darkMode = dark, radiusPx = radius, accentStrokeColor = stroke)
     }
 
     fun refreshTheme() {
@@ -154,7 +155,6 @@ class DrawerSearchBox @JvmOverloads constructor(
     override fun clearSearchResult() {
         super.clearSearchResult()
         onQueryChanged?.invoke("")
-        PipInteractions.notifySearch(0, hasSmartMatch = false, emptyResults = false)
     }
 
     override fun setInsets(insets: Rect) {

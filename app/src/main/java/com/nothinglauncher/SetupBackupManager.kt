@@ -98,8 +98,7 @@ object SetupBackupManager {
                     hideHomeLabels = false
                     showSearchPill = true
                     drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
-                    showDrawerRecents = true
-                    tactileSound = true
+                    tactileSound = false
                     nightDimDots = false
                     focusMode = false
                     iconShape = NothingPrefs.IconShape.SQUIRCLE
@@ -113,7 +112,6 @@ object SetupBackupManager {
                     hideHomeLabels = true
                     showSearchPill = false
                     drawerLayoutMode = NothingPrefs.DrawerLayoutMode.LIST
-                    showDrawerRecents = false
                     tactileSound = false
                     nightDimDots = true
                     focusMode = true
@@ -128,8 +126,7 @@ object SetupBackupManager {
                     hideHomeLabels = false
                     showSearchPill = true
                     drawerLayoutMode = NothingPrefs.DrawerLayoutMode.LIST
-                    showDrawerRecents = true
-                    tactileSound = true
+                    tactileSound = false
                     nightDimDots = false
                     focusMode = false
                     iconShape = NothingPrefs.IconShape.SQUIRCLE
@@ -143,8 +140,7 @@ object SetupBackupManager {
                     hideHomeLabels = false
                     showSearchPill = true
                     drawerLayoutMode = NothingPrefs.DrawerLayoutMode.GRID
-                    showDrawerRecents = true
-                    tactileSound = true
+                    tactileSound = false
                     nightDimDots = false
                     focusMode = false
                     iconShape = NothingPrefs.IconShape.SQUIRCLE
@@ -821,7 +817,6 @@ object SetupBackupManager {
             if (payload.lockHomeLayout) flags += "Locks layout"
             if (payload.hideHomeLabels) flags += "Hides labels"
             if (payload.focusAutoSound) flags += "Auto focus sound"
-            if (!payload.showMascot) flags += "Hides Pip"
             if (flags.isNotEmpty()) {
                 append("\nChanges: ").append(flags.joinToString(" · "))
             }

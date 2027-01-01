@@ -1,15 +1,15 @@
 A calm, zero-telemetry Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4).
 
-Not a Thing Launcher V0 reboots the codebase into 6 modular Gradle projects powered by Apache-2.0 / MIT FOSS libraries — bringing Geist Sans & Mono, Lucent Paper & Obsidian translucent surfaces with a Frost/Readability slider, custom HCT Hue & Intensity accents, 20 native widgets, Pixel Lab, and a safe, reversible Debloater to Android 12–17 devices (~5.92 MB, 0 fps at rest).
+Not a Thing Launcher v1.0 streamlines the codebase into 5 modular product layers powered by Apache-2.0 / MIT FOSS libraries — bringing Signal Red, Geist Sans & Mono, unified Lucent Paper & Obsidian surfaces with a Frost/Readability slider, custom HCT Hue & Intensity accents, smart app-first search, 13 curated widgets (+ 7 silent legacy IDs), inline -1 Space Collector, Pixel Lab, and a safe, reversible Debloater to Android 12–17 devices (~6.10 MiB, 0 fps at rest).
 
 Key features:
-* Lucent Paper & Obsidian aesthetic with Geist Sans (default), Frost/Readability slider (0-100%, 70% default), and live Android 12+ Window.setBackgroundBlurRadius() on overlay sheets with clean satin fallback
-* 20 built-in native widgets including Hero Clock, Weather sparkline, Battery dot dial, Focus Timer, 28-day Habit Matrix, Essential Note, Smart Folder, StandBy Briefing, Media halftone art, Kinetic Matrix, Away Time, Collector Shelf, and 1x1 Quick Tile
-* Offline Now Brief deck, Home Screen Batch Editing, and One UI 9.5 Folder Architect (6 layouts: Grid, Max XL, Arc, Radial, Hero, Stack)
-* Progressive-disclosure UX: calm 5-group Settings with instant search, plus Pixel Lab tucked under Advanced for fonts, HCT Hue/Intensity, wallpaper-tinted v3 icons, folder layouts, and optional Pip companion
+* Signal Red + Lucent Paper & Obsidian aesthetic with Geist Sans (default), unified LucentSurfaceDrawable, Frost/Readability slider (0-100%, 70% default), and live Android 12+ Window.setBackgroundBlurRadius() on overlay sheets with clean satin fallback
+* 13 curated widgets in Essentials & Extras (Clock, Weather sparkline, Media halftone art, Quick Toggles, Focus Timer, Essential Note, Habit Matrix, Smart Folder, Bento Stack, Battery & Calendar, Vitals, Year Dots, Kinetic Matrix), while 7 legacy widgets remain registered silently so upgrades keep persisted IDs 0-19
+* Inline -1 Space Collector sheet (capture, rename, reorder, delete), offline Now Brief deck, Home Screen Batch Editing, and One UI 9.5 Folder Architect (6 layouts)
+* Calm 1-screen onboarding and strict 5-group Settings with instant search, plus Pixel Lab tucked under Advanced for fonts, HCT Hue/Intensity, wallpaper-tinted v3 icons, StandBy HUD, Mindful Pause, and opt-in tactile audio (OFF by default)
 * Mode 1 Instant Declutter (no root, no Shizuku) to hide OEM/carrier clutter, duplicate utilities, unused 30+ day apps, and Android 15+ archived apps
 * Mode 2 Deep Debloat (optional Shizuku --user 0) with immutable AOSP + OEM bootloop denylist (Xiaomi/HyperOS, Samsung One UI, Vivo/OriginOS, ColorOS/OxygenOS/Realme UI), offline system-app batch lock, pre-action Room rollback journal, and restore-bloat.txt ADB export
-* Mindful Pause breathing gate (zero AccessibilityService), biometric Hidden Vault, passphrase-encrypted backups (210k PBKDF2), and offline QR setup sharing
+* Biometric Hidden Vault, passphrase-encrypted backups (210k PBKDF2), and offline QR setup sharing
 
 Network & permissions note:
 * Zero analytics, ads, crash reporters, accounts, or Google Play Services.

@@ -1,4 +1,4 @@
-# ART Baseline Profile for Not a Thing Launcher v28.0
+# ART Baseline Profile for Not a Thing Launcher v1.0
 # Targets hot cold-start, adaptive posture, state store, tactile engine, workspace/drawer scroll, and dot-matrix draw paths.
 
 Lcom/nothinglauncher/NothingApplication;
@@ -14,7 +14,7 @@ Lcom/nothinglauncher/core/DevicePostureManager;
 HSPLcom/nothinglauncher/core/DevicePostureManager;->snapshot(Landroid/content/Context;)Lcom/nothinglauncher/core/DevicePostureManager$PostureSnapshot;
 HSPLcom/nothinglauncher/core/DevicePostureManager;->policy(Lcom/nothinglauncher/core/DevicePostureManager$PostureSnapshot;)Lcom/nothinglauncher/core/DevicePostureManager$AdaptivePolicy;
 Lcom/nothinglauncher/core/TactileEngine;
-HSPLcom/nothinglauncher/core/TactileEngine;->shouldPlayAudio(Lcom/nothinglauncher/core/TactileEngine$Cue;ZZZZZIZ)Z
+HSPLcom/nothinglauncher/core/TactileEngine;->shouldPlayAudio(Lcom/nothinglauncher/core/TactileEngine$Cue;ZZZZI)Z
 Lcom/nothinglauncher/BigScreenUi;
 Lcom/nothinglauncher/DayRolloverWatcher;
 Lcom/nothinglauncher/NothingPrefs;
@@ -35,9 +35,12 @@ HSPLcom/nothinglauncher/AccentTheme;->applyWidgetSurface(Landroid/view/View;Land
 Lcom/nothinglauncher/DotFont;
 Lcom/nothinglauncher/DotGridDrawable;
 HSPLcom/nothinglauncher/DotGridDrawable;->draw(Landroid/graphics/Canvas;)V
-Lcom/nothinglauncher/LiquidGlassDrawable;
-HSPLcom/nothinglauncher/LiquidGlassDrawable;->onBoundsChange(Landroid/graphics/Rect;)V
-HSPLcom/nothinglauncher/LiquidGlassDrawable;->draw(Landroid/graphics/Canvas;)V
+Lcom/nothinglauncher/core/design/LucentSurfaceDrawable;
+HSPLcom/nothinglauncher/core/design/LucentSurfaceDrawable;->onBoundsChange(Landroid/graphics/Rect;)V
+HSPLcom/nothinglauncher/core/design/LucentSurfaceDrawable;->draw(Landroid/graphics/Canvas;)V
+Lcom/nothinglauncher/core/design/SpringMotion;
+HSPLcom/nothinglauncher/core/design/SpringMotion;->springTo(Landroid/view/View;Landroidx/dynamicanimation/animation/DynamicAnimation$ViewProperty;FFFF)Landroidx/dynamicanimation/animation/SpringAnimation;
+HSPLcom/nothinglauncher/core/design/SpringMotion;->springFloat(Landroid/content/Context;FFFFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Landroidx/dynamicanimation/animation/SpringAnimation;
 Lcom/nothinglauncher/EditorialClockView;
 HSPLcom/nothinglauncher/EditorialClockView;->tick()V
 HSPLcom/nothinglauncher/EditorialClockView;->onDraw(Landroid/graphics/Canvas;)V
@@ -56,15 +59,6 @@ Lcom/nothinglauncher/BatteryDotsView;
 HSPLcom/nothinglauncher/BatteryDotsView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/DotBarView;
 HSPLcom/nothinglauncher/DotBarView;->onDraw(Landroid/graphics/Canvas;)V
-Lcom/nothinglauncher/MascotView;
-HSPLcom/nothinglauncher/MascotView;->onDraw(Landroid/graphics/Canvas;)V
-HSPLcom/nothinglauncher/MascotView;->ensurePaths(FF)V
-HSPLcom/nothinglauncher/MascotView;->syncFromPrefs(Landroid/content/Context;)V
-Lcom/nothinglauncher/PipInteractions;
-Lcom/nothinglauncher/PipCompanionSheet;
-Lcom/nothinglauncher/pip/PipStageOverlay;
-HSPLcom/nothinglauncher/pip/PipStageOverlay;->reposition(Z)V
-Lcom/nothinglauncher/PipChirpEngine;
 Lcom/nothinglauncher/widgets/HabitPegboardView;
 HSPLcom/nothinglauncher/widgets/HabitPegboardView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/NothingSwitch;
@@ -87,12 +81,12 @@ HSPLcom/nothinglauncher/IconFactory;->computeDuotoneStencilPixels([IZ[I[F)V
 HSPLcom/nothinglauncher/IconFactory;->computeDotTiersFromPixels([IZ[I[I[I[I[I)V
 HSPLcom/nothinglauncher/FocusSoundEngine;->fillBuffer(Lcom/nothinglauncher/FocusSoundEngine$Profile;Lcom/nothinglauncher/FocusSoundEngine$SynthState;[SIFLcom/nothinglauncher/FocusSoundEngine$StreamFrameResult;)V
 Lcom/nothinglauncher/Tactile;
-Lcom/nothinglauncher/TactileAudio;
 Lcom/nothinglauncher/home/NothingLauncher;
 HSPLcom/nothinglauncher/home/NothingLauncher;->onCreate(Landroid/os/Bundle;)V
 HSPLcom/nothinglauncher/home/NothingLauncher;->onResume()V
-HSPLcom/nothinglauncher/home/NothingLauncher;->applyDockGlass()V
-HSPLcom/nothinglauncher/home/NothingLauncher;->updateOpticalDepth()V
+Lcom/nothinglauncher/home/HomeAppearanceController;
+HSPLcom/nothinglauncher/home/HomeAppearanceController;->applyDockGlass(Z)V
+HSPLcom/nothinglauncher/home/HomeAppearanceController;->updateOpticalDepth()V
 Lcom/nothinglauncher/home/CustomizeSheet;
 Lcom/nothinglauncher/home/HotseatSearchPill;
 HSPLcom/nothinglauncher/home/HotseatSearchPill;->onMeasure(II)V
@@ -105,14 +99,13 @@ Lcom/nothinglauncher/Sheets;
 Lcom/nothinglauncher/DeskHudActivity;
 Lcom/nothinglauncher/NothingDreamService;
 Lcom/nothinglauncher/drawer/NothingAllAppsContainerView;
-HSPLcom/nothinglauncher/drawer/NothingAllAppsContainerView;->applyCategoriesIfNeeded(Z)V
+HSPLcom/nothinglauncher/drawer/NothingAllAppsContainerView;->applyModeItemsIfNeeded(Z)V
 Lcom/nothinglauncher/drawer/NothingSearchAdapterProvider;
 HSPLcom/nothinglauncher/drawer/NothingSearchAdapterProvider;->bindListApp(Landroid/view/View;I)V
 Lcom/nothinglauncher/drawer/NothingSearchAlgorithm;
 Lcom/nothinglauncher/drawer/DotWaveIndexView;
 HSPLcom/nothinglauncher/drawer/DotWaveIndexView;->onDraw(Landroid/graphics/Canvas;)V
 Lcom/nothinglauncher/drawer/DrawerHeader;
-HSPLcom/nothinglauncher/drawer/DrawerHeader;->bindRecents()V
 Lcom/nothinglauncher/drawer/DrawerSearchBox;
 Lcom/nothinglauncher/drawer/AppCategorizer;
 HSPLcom/nothinglauncher/drawer/AppCategorizer;->bucketFor(Landroid/content/Context;Lcom/android/launcher3/model/data/AppInfo;)Lcom/nothinglauncher/drawer/AppCategorizer$Bucket;
@@ -129,7 +122,6 @@ Lcom/nothinglauncher/widgets/DeskBriefingWidget;
 Lcom/nothinglauncher/widgets/YearDotsWidget;
 Lcom/nothinglauncher/widgets/IntentionWidget;
 Lcom/nothinglauncher/widgets/BentoStackWidget;
-Lcom/nothinglauncher/widgets/CompanionWidget;
 Lcom/nothinglauncher/WeatherRepository;
 Lcom/nothinglauncher/MediaSessionRepository;
 Lcom/nothinglauncher/NotificationDigestRepository;

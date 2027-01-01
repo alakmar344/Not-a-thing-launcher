@@ -137,28 +137,6 @@
     btn.addEventListener('click', () => setAccent(btn.getAttribute('data-accent-pick')));
   });
 
-  // --- Opt-in Pip Companion Mood Cycle ---
-  const pipMoods = [
-    { id: 'calm', label: 'Calm', whisper: 'Quiet & steady at 0 fps' },
-    { id: 'happy', label: 'Happy', whisper: 'Ready to log Focus today' },
-    { id: 'focus', label: 'Focus', whisper: 'Deep work mode engaged' },
-    { id: 'sleepy', label: 'Sleepy', whisper: 'Winding down for night' },
-  ];
-  let pipIdx = 0;
-  const pipBtn = document.getElementById('pipDemoBtn');
-  const pipFace = document.getElementById('pipFace');
-  const pipWhisper = document.getElementById('pipWhisper');
-  const pipMoodPill = document.getElementById('pipMoodPill');
-  if (pipBtn && pipFace && pipWhisper && pipMoodPill) {
-    pipBtn.addEventListener('click', () => {
-      pipIdx = (pipIdx + 1) % pipMoods.length;
-      const m = pipMoods[pipIdx];
-      pipFace.setAttribute('data-mood', m.id);
-      pipWhisper.textContent = m.whisper;
-      pipMoodPill.textContent = m.label;
-    });
-  }
-
   // --- Accessible Tabs (focusgroup + hidden="until-found" + beforematch + arrow fallback) ---
   const tablist = document.querySelector('.tablist');
   const tabs = Array.from(document.querySelectorAll('.tab-btn'));
@@ -281,7 +259,7 @@
     });
   }
 
-  // --- Command Search Sandbox (mirrors V0 exp4j CommandEngine) ---
+  // --- Command Search Sandbox (mirrors v1.0 exp4j CommandEngine) ---
   const cmdInput = document.getElementById('cmdInput');
   const cmdResult = document.getElementById('cmdResult');
   const cmdBadge = document.getElementById('cmdBadge');

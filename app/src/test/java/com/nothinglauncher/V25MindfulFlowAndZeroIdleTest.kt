@@ -239,7 +239,7 @@ class V25MindfulFlowAndZeroIdleTest {
     }
 
     @Test
-    fun mediaWidgetNeverNestsLayerDrawablesAndMascotStopsAtZeroFpsWhenResting() {
+    fun mediaWidgetNeverNestsLayerDrawables() {
         val mRoot = MediaWidget(themed).createView(AppWidgetHostView(themed))
         val container = FrameLayout(themed)
         container.addView(mRoot)
@@ -248,17 +248,5 @@ class V25MindfulFlowAndZeroIdleTest {
         }
         val bg = mRoot.background
         assertFalse("MediaWidget must not nest LayerDrawables recursively", bg is LayerDrawable && bg.getDrawable(0) is LayerDrawable)
-
-        val mascot = MascotView(themed).apply {
-            mood = MascotView.Mood.SLEEPY
-            measure(
-                View.MeasureSpec.makeMeasureSpec(120, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(120, View.MeasureSpec.EXACTLY)
-            )
-            layout(0, 0, 120, 120)
-        }
-        assertEquals(0, mascot.activeParticleCount())
-        mascot.draw(Canvas(Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)))
-        assertTrue(Rect(0, 0, 120, 120).contains(60, 60))
     }
 }

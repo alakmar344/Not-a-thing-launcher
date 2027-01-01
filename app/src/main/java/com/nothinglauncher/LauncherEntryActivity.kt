@@ -1,98 +1,200 @@
 package com.nothinglauncher
 
-import android.Manifest
-import android.app.AppOpsManager
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.Bundle
-import android.os.Process
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
-import com.nothinglauncher.icons.NothingIconLogic
-import com.nothinglauncher.settings.NothingSettingsActivity
+import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.core.data.BootPrefs
+import com.nothinglauncher.core.data.LauncherDataStore
+import com.nothinglauncher.core.design.DesignTokens
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
+import com.nothinglauncher.core.design.SpringMotion
 
 /**
- * Clean "Choose your look" onboarding hub & quick setup screen exposed as `CATEGORY_LAUNCHER`
- * and `nothing://setup` deep link target.
+ * Calm 1-screen first-run experience for Not a Thing v1.0:
+ * Choose **Obsidian** / **Paper** / **Adaptive**, set default home, and enter Home.
+ * Permissions live calmly inside Settings -> System -> Permissions & Capabilities.
  */
 class LauncherEntryActivity : AppCompatActivity() {
 
-    private var appliedPresetIndex = -1
-    private var skipNextResumeRefresh = false
+    private lateinit var rootFrame: FrameLayout
+    private lateinit var previewCard: LinearLayout
+    private lateinit var previewTime: TextView
+    private lateinit var previewDot: View
+    private lateinit var setHomeBtn: TextView
+    private lateinit var enterHomeBtn: TextView
+    private val lookCards = mutableListOf<Pair<String, LinearLayout>>()
+    private var selectedChoice = "obsidian"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(R.layout.activity_entry)
-        val lightBars = NothingIconLogic.isNight(this) != 1
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightBars
-            isAppearanceLightNavigationBars = lightBars
-        }
-        appliedPresetIndex = detectActivePresetIndex()
-        applyEntryBackdrop()
-        skipNextResumeRefresh = true
+        selectedChoice = detectCurrentChoice()
 
-        val column = findViewById<View>(R.id.entryColumn)
-        BigScreenUi.applyMaxWidth(column, 780)
-        val baseTop = column.paddingTop
-        val baseBottom = column.paddingBottom
-        val baseLeft = column.paddingLeft
-        val baseRight = column.paddingRight
-        val scrimColor = (getColor(R.color.nothing_bg) and 0x00FFFFFF) or 0xF0000000.toInt()
-        val topScrim = findViewById<View?>(R.id.entryTopScrim)?.apply { setBackgroundColor(scrimColor) }
-        val bottomScrim = findViewById<View?>(R.id.entryBottomScrim)?.apply { setBackgroundColor(scrimColor) }
-        ViewCompat.setOnApplyWindowInsetsListener(column) { _, insets ->
+        rootFrame = FrameLayout(this)
+        val d = resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(24), dp(36), dp(24), dp(28))
+        }
+        BigScreenUi.applyMaxWidth(col, 520)
+        ViewCompat.setOnApplyWindowInsetsListener(col) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            column.updatePadding(
-                left = baseLeft + bars.left,
-                top = baseTop + bars.top,
-                right = baseRight + bars.right,
-                bottom = baseBottom + bars.bottom
+            v.updatePadding(
+                left = dp(24) + bars.left,
+                top = dp(32) + bars.top,
+                right = dp(24) + bars.right,
+                bottom = dp(28) + bars.bottom
             )
-            topScrim?.layoutParams = topScrim?.layoutParams?.apply { height = bars.top }
-            bottomScrim?.layoutParams = bottomScrim?.layoutParams?.apply { height = bars.bottom }
             insets
         }
 
-        findViewById<View>(R.id.entrySetHomeBtn).apply {
-            Tactile.press(this)
-            setOnClickListener { promptDefaultHome() }
+        val eyebrow = TextView(this).apply {
+            text = "NOT A THING · V1.0"
+            textSize = 11f
+            letterSpacing = 0.14f
+            gravity = Gravity.CENTER
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
         }
-        findViewById<View>(R.id.entryOpenSettingsBtn).apply {
-            Tactile.press(this)
-            setOnClickListener {
-                startActivity(Intent(this@LauncherEntryActivity, NothingSettingsActivity::class.java))
+        val title = TextView(this).apply {
+            text = "Feels like home."
+            textSize = 32f
+            gravity = Gravity.CENTER
+            FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
+            setPadding(0, dp(8), 0, dp(6))
+        }
+        val subtitle = TextView(this).apply {
+            text = "Calm, instant, zero telemetry. Pick a look to start."
+            textSize = 14f
+            gravity = Gravity.CENTER
+            FontHelper.applySelected(this)
+            setPadding(0, 0, 0, dp(24))
+        }
+
+        // Live minimalist hero clock preview
+        previewCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(30), dp(24), dp(30))
+        }
+        previewDot = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply { bottomMargin = dp(10) }
+        }
+        previewTime = TextView(this).apply {
+            text = "10:09"
+            textSize = 54f
+            letterSpacing = -0.04f
+            FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
+        }
+        val previewMeta = TextView(this).apply {
+            text = "LUCENT · GEIST · SIGNAL RED"
+            textSize = 10f
+            letterSpacing = 0.12f
+            alpha = 0.65f
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+            setPadding(0, dp(8), 0, 0)
+        }
+        previewCard.addView(previewDot)
+        previewCard.addView(previewTime)
+        previewCard.addView(previewMeta)
+
+        // 3 crisp Look choices (Obsidian / Paper / Adaptive)
+        val lookRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(20)
+                bottomMargin = dp(24)
             }
         }
-        findViewById<View>(R.id.entryBackupBtn).apply {
-            Tactile.press(this)
-            setOnClickListener { SetupBackupManager.launchExport(this@LauncherEntryActivity) }
+        val choices = listOf(
+            Triple("obsidian", "Obsidian", "Matte dark"),
+            Triple("paper", "Paper", "Warm light"),
+            Triple("adaptive", "Adaptive", "Wallpaper tint")
+        )
+        lookCards.clear()
+        choices.forEachIndexed { idx, (id, label, sub) ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(14), dp(10), dp(14))
+                isClickable = true
+                isFocusable = true
+                addView(TextView(this@LauncherEntryActivity).apply {
+                    text = label
+                    textSize = 13.5f
+                    gravity = Gravity.CENTER
+                    FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
+                })
+                addView(TextView(this@LauncherEntryActivity).apply {
+                    text = sub
+                    textSize = 11f
+                    alpha = 0.65f
+                    gravity = Gravity.CENTER
+                    FontHelper.applySelected(this)
+                    setPadding(0, dp(2), 0, 0)
+                })
+                Tactile.press(this, 0.96f)
+                setOnClickListener {
+                    selectedChoice = id
+                    applyChoice(id)
+                    SpringMotion.pulseScale(this, 0.95f)
+                    renderLookState(eyebrow, title, subtitle, previewMeta)
+                }
+            }
+            lookCards += id to card
+            lookRow.addView(
+                card,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    if (idx > 0) marginStart = dp(10)
+                }
+            )
         }
-        findViewById<View>(R.id.entryImportBtn)?.apply {
-            Tactile.press(this)
-            setOnClickListener { SetupBackupManager.launchImport(this@LauncherEntryActivity) }
+
+        val spacer = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
         }
-        findViewById<View>(R.id.entryDeskBtn)?.apply {
-            Tactile.press(this)
-            setOnClickListener { DeskHudActivity.launch(this@LauncherEntryActivity) }
+
+        setHomeBtn = TextView(this).apply {
+            textSize = 14.5f
+            gravity = Gravity.CENTER
+            minHeight = dp(52)
+            FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
+            isClickable = true
+            isFocusable = true
+            Tactile.press(this, 0.97f, tickOnUp = false)
+            setOnClickListener {
+                Tactile.confirm(it)
+                promptDefaultHome()
+            }
         }
-        findViewById<View>(R.id.entryGoHomeBtn).apply {
-            Tactile.press(this)
+        enterHomeBtn = TextView(this).apply {
+            text = "Enter Home"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            minHeight = dp(48)
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+            isClickable = true
+            isFocusable = true
+            Tactile.press(this, 0.97f)
             setOnClickListener {
                 NothingPrefs.get(this@LauncherEntryActivity).onboardingDone = true
                 startActivity(
@@ -104,37 +206,25 @@ class LauncherEntryActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<MascotView?>(R.id.entryMascot)?.let { m ->
-            PipInteractions.register(m, PipInteractions.Scope.ENTRY)
-            m.onMascotTap = { PipCompanionSheet.show(this) }
-            m.onMascotLongPress = { PipCompanionSheet.show(this) }
-        }
-        findViewById<android.widget.ScrollView?>(R.id.entryScroll)
-            ?.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                val dy = scrollY - oldScrollY
-                if (dy != 0) {
-                    PipInteractions.notifyScroll(
-                        PipInteractions.Scope.ENTRY,
-                        dx = 0f,
-                        dy = dy.toFloat(),
-                        fast = kotlin.math.abs(dy) > 90
-                    )
-                }
-            }
+        col.addView(eyebrow)
+        col.addView(title)
+        col.addView(subtitle)
+        col.addView(previewCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        col.addView(lookRow)
+        col.addView(spacer)
+        col.addView(setHomeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(10)
+        })
+        col.addView(enterHomeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        buildPresets()
-        bindAccentStrip()
-        addV0CalmOnboardingStrip()
-        refreshStatus()
-        refreshMiniPreview()
+        rootFrame.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
+        setContentView(rootFrame)
+        renderLookState(eyebrow, title, subtitle, previewMeta)
+
         if (savedInstanceState == null && intent?.action == Intent.ACTION_VIEW) {
             if (SetupBackupManager.handleIncomingSetupUri(this, intent.data) {
-                    appliedPresetIndex = detectActivePresetIndex()
-                    applyEntryBackdrop()
-                    buildPresets()
-                    bindAccentStrip()
-                    refreshStatus()
-                    refreshMiniPreview()
+                    selectedChoice = detectCurrentChoice()
+                    renderLookState(eyebrow, title, subtitle, previewMeta)
                 }
             ) {
                 intent.data = null
@@ -146,470 +236,140 @@ class LauncherEntryActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == Intent.ACTION_VIEW) {
-            if (SetupBackupManager.handleIncomingSetupUri(this, intent.data) {
-                    appliedPresetIndex = detectActivePresetIndex()
-                    applyEntryBackdrop()
-                    buildPresets()
-                    bindAccentStrip()
-                    refreshStatus()
-                    refreshMiniPreview()
-                }
-            ) {
-                intent.data = null
+            SetupBackupManager.handleIncomingSetupUri(this, intent.data) {
+                recreate()
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (skipNextResumeRefresh) {
-            skipNextResumeRefresh = false
-            return
-        }
-        appliedPresetIndex = detectActivePresetIndex()
-        applyEntryBackdrop()
-        buildPresets()
-        bindAccentStrip()
-        addV0CalmOnboardingStrip()
-        refreshStatus()
-        refreshMiniPreview()
+        updateHomeButton()
     }
 
-    override fun onDestroy() {
-        PipCompanionSheet.dismissActive()
-        findViewById<MascotView?>(R.id.entryMascot)?.let { PipInteractions.unregister(it) }
-        super.onDestroy()
+    private fun detectCurrentChoice(): String = when {
+        BootPrefs.snapshot.lookPreset == BootPrefs.LookPreset.ADAPTIVE -> "adaptive"
+        BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.LIGHT -> "paper"
+        else -> "obsidian"
     }
 
-    private fun bindAccentStrip() {
-        val dots = findViewById<LinearLayout?>(R.id.entryAccentDots) ?: return
-        val label = findViewById<TextView?>(R.id.entryAccentLabel)
-        AccentTheme.populateSwatchStrip(this, dots, label, sizeDp = 24, gapDp = 18) {
-            appliedPresetIndex = detectActivePresetIndex()
-            applyEntryBackdrop()
-            buildPresets()
-            refreshStatus()
-            refreshMiniPreview()
-            findViewById<MascotView?>(R.id.entryMascot)?.reactBeaconFlare()
-        }
-    }
-
-    private fun addV0CalmOnboardingStrip() {
-        val column = findViewById<LinearLayout?>(R.id.entryColumn) ?: return
-        column.findViewWithTag<View>("v0_onboarding_strip")?.let { column.removeView(it) }
-        val d = resources.displayMetrics.density
-        val isHome = com.nothinglauncher.core.LauncherBridge.isDefaultHome(this)
-        val activeIdx = if (isHome) 2 else 0
-        val row = LinearLayout(this).apply {
-            tag = "v0_onboarding_strip"
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (4 * d).toInt(), 0, (12 * d).toInt())
-        }
-        val steps = listOf(
-            R.string.nt_onboarding_step_look to {
-                findViewById<android.widget.ScrollView?>(R.id.entryScroll)?.smoothScrollTo(0, 0)
-            },
-            R.string.nt_onboarding_step_tune to {
-                startActivity(Intent(this, com.nothinglauncher.settings.PixelLabActivity::class.java))
-            },
-            R.string.nt_onboarding_step_home to {
-                promptDefaultHome()
-            },
-        )
-        steps.forEachIndexed { idx, (labelRes, action) ->
-            row.addView(TextView(this).apply {
-                setText(labelRes)
-                textSize = 11.5f
-                gravity = Gravity.CENTER
-                isClickable = true
-                isFocusable = true
-                setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
-                setBackgroundResource(if (idx == activeIdx) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
-                setTextColor(getColor(if (idx == activeIdx) R.color.pill_active_text else R.color.text_secondary))
-                com.nothinglauncher.core.FontHelper.applySelected(this)
-                Tactile.press(this)
-                setOnClickListener {
-                    Tactile.tick(it)
-                    action()
-                }
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (idx > 0) marginStart = (6 * d).toInt()
-                }
-            })
-        }
-        column.addView(row, 0)
-    }
-
-    private fun applyEntryBackdrop() {
-        val scroll = findViewById<View>(R.id.entryScroll) ?: return
-        val bg = NothingPrefs.get(this).background
-        if (bg == NothingPrefs.Background.BLACK) {
-            scroll.setBackgroundColor(android.graphics.Color.BLACK)
-        } else {
-            scroll.background = DotGridDrawable.forTier(this)
-        }
-        val lightBars = !LiquidGlassDrawable.isNight(this) && bg != NothingPrefs.Background.BLACK
-        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = lightBars
-            isAppearanceLightNavigationBars = lightBars
-        }
-    }
-
-    private fun refreshMiniPreview() {
-        val card = findViewById<View?>(R.id.entryPreviewCard) ?: return
-        val d = resources.displayMetrics.density
+    private fun applyChoice(id: String) {
         val prefs = NothingPrefs.get(this)
-        val sc = AccentTheme.surfaceColors(this, "clock", defaultLight = false)
-        val accent = AccentTheme.accentColor(this)
-
-        when (prefs.widgetSurface("clock")) {
-            AccentTheme.WidgetSurface.PAPER -> card.setBackgroundResource(R.drawable.bg_tile_light)
-            else -> card.background = LiquidGlassDrawable.forCard(this)
-        }
-
-        findViewById<DotMatrixClockView?>(R.id.entryPreviewClock)?.apply {
-            previewTime = 10 to 9
-            dotColor = sc.onDot
-            offColor = sc.offDot
-        }
-        findViewById<View?>(R.id.entryBrandDot)?.let { AccentTheme.tintDot(it, this) }
-        findViewById<View?>(R.id.entryPreviewAccentDot)?.let { AccentTheme.tintDot(it, this) }
-        findViewById<TextView?>(R.id.entryPreviewSummary)?.setTextColor(sc.textPrimary)
-        findViewById<View?>(R.id.entryPreviewPill)?.background = LiquidGlassDrawable.forPill(this)
-
-        val iconsRow = findViewById<LinearLayout?>(R.id.entryPreviewIcons) ?: return
-        iconsRow.removeAllViews()
-        val style = NothingIconLogic.currentStyle(this)
-        val shape = NothingIconLogic.currentShape(this)
-        val sizePx = (40 * d).toInt()
-        val sampleIcons = listOf(
-            R.drawable.ic_wallpaper to 0xFF3E6CE8.toInt(),
-            R.drawable.ic_globe to 0xFF2FA168.toInt(),
-            R.drawable.ic_play to 0xFFD74238.toInt(),
-            R.drawable.ic_tune to 0xFF363842.toInt()
-        )
-        sampleIcons.forEachIndexed { idx, (glyphRes, bgCol) ->
-            val fgRaw = ContextCompat.getDrawable(this, glyphRes)?.mutate()?.apply {
-                setTint(android.graphics.Color.WHITE)
+        when (id) {
+            "paper" -> {
+                LauncherDataStore.setThemeMode(this, BootPrefs.ThemeMode.LIGHT)
+                LauncherDataStore.setLookPreset(this, BootPrefs.LookPreset.LUCENT)
+                prefs.background = NothingPrefs.Background.DOTS
+                AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.PAPER)
             }
-            val layers = IconFactory.Layers(
-                android.graphics.drawable.ColorDrawable(bgCol),
-                if (fgRaw != null) android.graphics.drawable.InsetDrawable(fgRaw, 0.34f) else null,
-                null
-            )
-            val iv = android.widget.ImageView(this).apply {
-                setImageDrawable(IconFactory.renderLayers(resources, layers, style, sizePx, shape = shape))
+            "adaptive" -> {
+                LauncherDataStore.setThemeMode(this, BootPrefs.ThemeMode.SYSTEM)
+                LauncherDataStore.setLookPreset(this, BootPrefs.LookPreset.ADAPTIVE)
+                prefs.background = NothingPrefs.Background.WALLPAPER
+                AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.DEFAULT)
             }
-            val lp = LinearLayout.LayoutParams(sizePx, sizePx).apply {
-                if (idx > 0) marginStart = (16 * d).toInt()
+            else -> {
+                LauncherDataStore.setThemeMode(this, BootPrefs.ThemeMode.DARK)
+                LauncherDataStore.setLookPreset(this, BootPrefs.LookPreset.LUCENT)
+                prefs.background = NothingPrefs.Background.DOTS
+                AccentTheme.applySurfacePreset(this, AccentTheme.SurfacePreset.DARK)
             }
-            iconsRow.addView(iv, lp)
         }
+        prefs.setWidgetSurface("clock", AccentTheme.WidgetSurface.DEFAULT)
+        prefs.accentPalette = AccentTheme.Palette.RED
+        AccentTheme.notifyThemeChanged()
     }
 
-    private fun detectActivePresetIndex(): Int {
-        val p = NothingPrefs.get(this)
-        return when {
-            p.background == NothingPrefs.Background.DOTS &&
-                p.accentPalette == AccentTheme.Palette.RED &&
-                p.iconStyle == NothingPrefs.IconStyle.COLOR &&
-                !p.focusMode &&
-                !p.hideHomeLabels -> SetupBackupManager.Preset.TELEMETRY.ordinal
-            p.background == NothingPrefs.Background.BLACK &&
-                p.accentPalette == AccentTheme.Palette.MONO &&
-                p.iconStyle == NothingPrefs.IconStyle.DOTS &&
-                p.focusMode &&
-                p.hideHomeLabels -> SetupBackupManager.Preset.MONOLITH.ordinal
-            p.background == NothingPrefs.Background.DOTS &&
-                p.accentPalette == AccentTheme.Palette.PHOSPHOR &&
-                p.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.LIST &&
-                !p.focusMode -> SetupBackupManager.Preset.COMMAND.ordinal
-            p.background == NothingPrefs.Background.WALLPAPER &&
-                p.accentPalette == AccentTheme.Palette.DYNAMIC &&
-                p.iconStyle == NothingPrefs.IconStyle.GLASS &&
-                !p.focusMode -> SetupBackupManager.Preset.STUDIO.ordinal
-            else -> -1
+    private fun renderLookState(eyebrow: TextView, title: TextView, subtitle: TextView, previewMeta: TextView) {
+        val isPaper = selectedChoice == "paper"
+        val isDark = !isPaper
+        val d = resources.displayMetrics.density
+        val bg = if (isPaper) DesignTokens.PAPER_SURFACE else DesignTokens.OBSIDIAN_SURFACE
+        val ink = if (isPaper) DesignTokens.PAPER_INK else DesignTokens.OBSIDIAN_INK
+        val sec = if (isPaper) 0xFF545A68.toInt() else 0xFF9EA4B2.toInt()
+        val accent = if (isDark) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
+
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = isPaper
+            isAppearanceLightNavigationBars = isPaper
+        }
+        rootFrame.setBackgroundColor(bg)
+        eyebrow.setTextColor(accent)
+        title.setTextColor(ink)
+        subtitle.setTextColor(sec)
+        previewTime.setTextColor(ink)
+        previewMeta.setTextColor(sec)
+        previewDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(accent)
+        }
+        previewCard.background = LucentSurfaceDrawable(
+            cornerRadiusPx = 26f * d,
+            darkMode = isDark,
+            density = d,
+            tintColor = if (selectedChoice == "adaptive") AccentTheme.resolveDynamicAccent(this) else Color.TRANSPARENT,
+            look = if (selectedChoice == "adaptive") LucentSurfaceDrawable.Look.ADAPTIVE else LucentSurfaceDrawable.Look.LUCENT
+        )
+        lookCards.forEach { (id, card) ->
+            val selected = id == selectedChoice
+            card.background = LucentSurfaceDrawable(
+                cornerRadiusPx = 18f * d,
+                darkMode = isDark,
+                density = d,
+                accentStrokeColor = if (selected) accent else 0,
+                look = LucentSurfaceDrawable.Look.LUCENT
+            )
+            for (i in 0 until card.childCount) {
+                (card.getChildAt(i) as? TextView)?.setTextColor(if (i == 0) ink else sec)
+            }
+        }
+        setHomeBtn.background = GradientDrawable().apply {
+            cornerRadius = 999f * d
+            setColor(ink)
+        }
+        setHomeBtn.setTextColor(bg)
+        enterHomeBtn.setTextColor(sec)
+        updateHomeButton()
+    }
+
+    private fun updateHomeButton() {
+        val isDef = isDefaultHome()
+        setHomeBtn.text = if (isDef) "Default Home Active" else "Set as Default Home"
+    }
+
+    private fun isDefaultHome(): Boolean {
+        val rm = getSystemService(RoleManager::class.java)
+        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) {
+            return rm.isRoleHeld(RoleManager.ROLE_HOME)
+        }
+        val resolve = packageManager.resolveActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            PackageManager.MATCH_DEFAULT_ONLY
+        )
+        return resolve?.activityInfo?.packageName == packageName
+    }
+
+    private fun promptDefaultHome() {
+        val rm = getSystemService(RoleManager::class.java)
+        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
+        } else {
+            runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
         }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (SetupBackupManager.handleActivityResult(this, requestCode, resultCode, data)) return
+        if (requestCode == REQUEST_HOME) {
+            updateHomeButton()
+            return
+        }
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        refreshStatus()
+    companion object {
+        private const val REQUEST_HOME = 402
     }
-
-    private fun refreshStatus() {
-        findViewById<DotMatrixView?>(R.id.entryHero)?.dotColor = AccentTheme.accentColor(this)
-        findViewById<MascotView?>(R.id.entryMascot)?.let { mascot ->
-            val prefs = NothingPrefs.get(this)
-            val show = prefs.showMascot
-            mascot.isVisible = show
-            if (show) {
-                mascot.syncFromPrefs(this)
-                mascot.mood = if (prefs.focusMode) MascotView.Mood.FOCUS else MascotView.Mood.HAPPY
-                mascot.lookX = when (appliedPresetIndex) {
-                    0 -> -0.5f
-                    1 -> -0.15f
-                    2 -> 0.15f
-                    3 -> 0.5f
-                    else -> 0f
-                }
-            }
-        }
-
-        val isDefault = isDefaultHome()
-        findViewById<TextView>(R.id.entryHomeStatus).apply {
-            setText(if (isDefault) R.string.nt_entry_home_active else R.string.nt_entry_home_inactive)
-            setTextColor(
-                if (isDefault) AccentTheme.accentColor(this@LauncherEntryActivity)
-                else getColor(R.color.text_secondary)
-            )
-        }
-        findViewById<View>(R.id.entrySetHomeBtn).visibility =
-            if (isDefault) View.GONE else View.VISIBLE
-
-        rebuildCapabilities()
-    }
-
-    private fun isDefaultHome(): Boolean =
-        com.nothinglauncher.core.LauncherBridge.isDefaultHome(this)
-
-    private fun promptDefaultHome() {
-        com.nothinglauncher.core.LauncherBridge.promptDefaultHome(this, 1310)
-    }
-
-    private fun buildPresets() {
-        val d = resources.displayMetrics.density
-        val container = findViewById<LinearLayout>(R.id.entryPresetsContainer)
-        container.removeAllViews()
-        val presets = SetupBackupManager.Preset.entries
-
-        fun makePresetCard(idx: Int, preset: SetupBackupManager.Preset): LinearLayout {
-            val isApplied = idx == appliedPresetIndex
-            val signatureColor = when (preset) {
-                SetupBackupManager.Preset.TELEMETRY -> AccentTheme.Palette.RED.colorHex
-                SetupBackupManager.Preset.MONOLITH -> getColor(R.color.dot_on)
-                SetupBackupManager.Preset.COMMAND -> AccentTheme.Palette.PHOSPHOR.colorHex
-                SetupBackupManager.Preset.STUDIO -> AccentTheme.Palette.AMBER.colorHex
-            }
-            return LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setBackgroundResource(if (isApplied) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
-                val p = (14 * d).toInt()
-                setPadding(p, p, p, p)
-                val header = LinearLayout(this@LauncherEntryActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(View(this@LauncherEntryActivity).apply {
-                        layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), (8 * d).toInt()).apply {
-                            marginEnd = (8 * d).toInt()
-                        }
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(signatureColor)
-                        }
-                    })
-                    addView(TextView(this@LauncherEntryActivity).apply {
-                        setText(preset.titleRes)
-                        textSize = 14f
-                        setTextColor(getColor(if (isApplied) R.color.pill_active_text else R.color.text_primary))
-                    })
-                }
-                addView(header)
-                addView(TextView(this@LauncherEntryActivity).apply {
-                    setText(preset.subtitleRes)
-                    textSize = 11.5f
-                    setTextColor(getColor(if (isApplied) R.color.pill_active_text else R.color.text_secondary))
-                    if (isApplied) alpha = 0.78f
-                })
-                Tactile.press(this)
-                setOnClickListener {
-                    Tactile.confirm(this)
-                    appliedPresetIndex = idx
-                    SetupBackupManager.applyPreset(this@LauncherEntryActivity, preset)
-                    applyEntryBackdrop()
-                    Toast.makeText(
-                        this@LauncherEntryActivity,
-                        getString(preset.titleRes) + " applied",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    buildPresets()
-                    bindAccentStrip()
-                    refreshStatus()
-                    refreshMiniPreview()
-                    findViewById<MascotView?>(R.id.entryMascot)?.reactCelebrate()
-                }
-            }
-        }
-
-        // Clean 2-column grid for mobile & large screens alike
-        for (rowStart in presets.indices step 2) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = if (rowStart == 0) 0 else (8 * d).toInt() }
-            }
-            val first = makePresetCard(rowStart, presets[rowStart]).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            row.addView(first)
-            if (rowStart + 1 < presets.size) {
-                row.addView(android.widget.Space(this).apply {
-                    layoutParams = LinearLayout.LayoutParams((8 * d).toInt(), 1)
-                })
-                val second = makePresetCard(rowStart + 1, presets[rowStart + 1]).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                row.addView(second)
-            }
-            container.addView(row)
-        }
-    }
-
-    private fun rebuildCapabilities() {
-        val d = resources.displayMetrics.density
-        val container = findViewById<LinearLayout>(R.id.entryCapsContainer)
-        container.removeAllViews()
-
-        data class Cap(val titleRes: Int, val subRes: Int, val granted: Boolean, val onGrant: () -> Unit)
-
-        val caps = listOf(
-            Cap(
-                R.string.nt_cap_weather,
-                R.string.nt_cap_weather_sub,
-                hasPerm(Manifest.permission.ACCESS_COARSE_LOCATION)
-            ) { requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 1320) },
-            Cap(
-                R.string.nt_cap_media,
-                R.string.nt_cap_media_sub,
-                MediaSessionRepository.hasNotificationAccess(this)
-            ) { Intents.openNotificationAccess(this) },
-            Cap(
-                R.string.nt_cap_calendar,
-                R.string.nt_cap_calendar_sub,
-                hasPerm(Manifest.permission.READ_CALENDAR)
-            ) { requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), 1321) },
-            Cap(
-                R.string.nt_cap_voice,
-                R.string.nt_cap_voice_sub,
-                hasPerm(Manifest.permission.RECORD_AUDIO)
-            ) { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1322) },
-            Cap(
-                R.string.nt_cap_contacts,
-                R.string.nt_cap_contacts_sub,
-                hasPerm(Manifest.permission.READ_CONTACTS)
-            ) { requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 1323) },
-            Cap(
-                R.string.nt_cap_usage,
-                R.string.nt_cap_usage_sub,
-                hasUsageStats()
-            ) { Intents.openUsageAccess(this) },
-            Cap(
-                R.string.nt_cap_lock,
-                R.string.nt_cap_lock_sub,
-                NothingLockAccessibilityService.isEnabled(this)
-            ) { Intents.openAccessibilitySettings(this) },
-            Cap(
-                R.string.nt_cap_steps,
-                R.string.nt_cap_steps_sub,
-                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ||
-                    hasPerm(Manifest.permission.ACTIVITY_RECOGNITION)
-            ) {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    requestPermissions(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION), 1324)
-                }
-            }
-        )
-
-        val grantedCount = caps.count { it.granted }
-        findViewById<TextView?>(R.id.entryReadinessLabel)?.apply {
-            text = getString(R.string.nt_readiness_fmt, grantedCount, caps.size)
-            setTextColor(
-                if (grantedCount == caps.size) AccentTheme.accentColor(this@LauncherEntryActivity)
-                else getColor(R.color.text_secondary)
-            )
-        }
-        findViewById<DotBarView?>(R.id.entryReadinessBar)?.apply {
-            dotCount = caps.size
-            warningThreshold01 = 0.99f
-            accentColor = AccentTheme.accentColor(this@LauncherEntryActivity)
-            progress01 = grantedCount.toFloat() / caps.size.coerceAtLeast(1)
-        }
-
-        caps.forEachIndexed { idx, cap ->
-            if (idx > 0) {
-                container.addView(View(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        (1 * d).toInt().coerceAtLeast(1)
-                    )
-                    setBackgroundColor(getColor(R.color.hairline))
-                })
-            }
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                val pv = (12 * d).toInt()
-                setPadding(0, pv, 0, pv)
-                addView(LinearLayout(this@LauncherEntryActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    addView(TextView(this@LauncherEntryActivity).apply {
-                        setText(cap.titleRes)
-                        textSize = 13.5f
-                        setTextColor(getColor(R.color.text_primary))
-                    })
-                    addView(TextView(this@LauncherEntryActivity).apply {
-                        setText(cap.subRes)
-                        textSize = 11f
-                        setTextColor(getColor(R.color.text_secondary))
-                    })
-                })
-                addView(TextView(this@LauncherEntryActivity).apply {
-                    setText(if (cap.granted) R.string.nt_status_active else R.string.nt_status_enable)
-                    textSize = 11f
-                    setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
-                    setBackgroundResource(if (cap.granted) R.drawable.bg_tile_active else R.drawable.bg_pill)
-                    // Always crisp active contrast (dark ink over light active badge) regardless of accent color
-                    setTextColor(
-                        getColor(if (cap.granted) R.color.pill_active_text else R.color.text_primary)
-                    )
-                })
-                setBackgroundResource(R.drawable.fg_ripple_card)
-                if (!cap.granted) {
-                    isClickable = true
-                    isFocusable = true
-                    Tactile.press(this, 0.985f)
-                    setOnClickListener {
-                        Tactile.tick(it)
-                        cap.onGrant()
-                    }
-                } else {
-                    setOnClickListener(null)
-                    isClickable = false
-                    isFocusable = false
-                }
-            }
-            container.addView(row)
-        }
-    }
-
-    private fun hasPerm(p: String): Boolean =
-        ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
-
-    private fun hasUsageStats(): Boolean =
-        com.nothinglauncher.core.LauncherBridge.hasUsageAccess(this)
 }

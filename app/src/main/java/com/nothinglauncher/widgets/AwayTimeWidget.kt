@@ -35,6 +35,7 @@ class AwayTimeWidget(context: Context) : NothingWidget(context) {
     override val spanY = 1
     override val minSpanX = 2
     override val minSpanY = 1
+    override val hiddenFromPicker = true
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context

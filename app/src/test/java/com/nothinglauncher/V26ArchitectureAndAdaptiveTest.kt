@@ -246,25 +246,22 @@ class V26ArchitectureAndAdaptiveTest {
     @Test
     fun tactileEngine_enforcesCalmAudioEtiquetteMatrix() {
         // Normal mode allows ticks, focus bell, and Pip chirps
-        assertTrue(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = false))
-        assertTrue(TactileEngine.shouldPlayAudio(Cue.PIP_HAPPY, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = false))
+        assertTrue(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL))
 
         // Vibrate & Silent mute everything
-        assertFalse(TactileEngine.shouldPlayAudio(Cue.FOCUS_BELL, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_VIBRATE, musicActive = false))
-        assertFalse(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_SILENT, musicActive = false))
+        assertFalse(TactileEngine.shouldPlayAudio(Cue.FOCUS_BELL, tactileSound = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_VIBRATE))
+        assertFalse(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_SILENT))
 
         // Ultra Eco mutes everything
-        assertFalse(TactileEngine.shouldPlayAudio(Cue.FOCUS_BELL, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = true, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = false))
+        assertFalse(TactileEngine.shouldPlayAudio(Cue.FOCUS_BELL, tactileSound = true, focusMode = false, ultraEco = true, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL))
 
         // Focus/Zen mutes ticks & Pip chirps, but keeps exempt cues (FOCUS_BELL, HABIT_DONE, MODE_SHIFT)
-        assertFalse(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, pipChirps = true, focusMode = true, ultraEco = false, muteWhispersInMode = true, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = false))
-        assertFalse(TactileEngine.shouldPlayAudio(Cue.PIP_LOVE, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = false, muteWhispersInMode = true, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = false))
-        assertTrue(TactileEngine.shouldPlayAudio(Cue.FOCUS_BELL, tactileSound = true, pipChirps = true, focusMode = true, ultraEco = false, muteWhispersInMode = true, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = false))
-        assertTrue(TactileEngine.shouldPlayAudio(Cue.MODE_SHIFT, tactileSound = true, pipChirps = true, focusMode = true, ultraEco = false, muteWhispersInMode = true, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = false))
+        assertFalse(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, focusMode = true, ultraEco = false, muteWhispersInMode = true, ringerMode = AudioManager.RINGER_MODE_NORMAL))
+        assertTrue(TactileEngine.shouldPlayAudio(Cue.FOCUS_BELL, tactileSound = true, focusMode = true, ultraEco = false, muteWhispersInMode = true, ringerMode = AudioManager.RINGER_MODE_NORMAL))
+        assertTrue(TactileEngine.shouldPlayAudio(Cue.MODE_SHIFT, tactileSound = true, focusMode = true, ultraEco = false, muteWhispersInMode = true, ringerMode = AudioManager.RINGER_MODE_NORMAL))
 
         // Active music suppresses Pip chirps without blocking deliberate ticks
-        assertFalse(TactileEngine.shouldPlayAudio(Cue.PIP_PING, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = true))
-        assertTrue(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, pipChirps = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL, musicActive = true))
+        assertTrue(TactileEngine.shouldPlayAudio(Cue.TICK, tactileSound = true, focusMode = false, ultraEco = false, muteWhispersInMode = false, ringerMode = AudioManager.RINGER_MODE_NORMAL))
     }
 
     @Test

@@ -145,6 +145,22 @@ object CollectorStore {
             draft.copy(id = id)
         }
 
+    suspend fun listItems(context: Context): List<CollectorItemEntity> = withContext(Dispatchers.IO) {
+        runCatching { NothingDatabase.get(context).collectorDao().getAll() }.getOrDefault(emptyList())
+    }
+
+    suspend fun renameItem(context: Context, id: Long, label: String) = withContext(Dispatchers.IO) {
+        val clean = label.trim().take(40).ifBlank { "Collectible" }
+        runCatching { NothingDatabase.get(context).collectorDao().rename(id, clean) }
+    }
+
+    suspend fun reorderItems(context: Context, orderedIds: List<Long>) = withContext(Dispatchers.IO) {
+        val dao = runCatching { NothingDatabase.get(context).collectorDao() }.getOrNull() ?: return@withContext
+        orderedIds.forEachIndexed { idx, id ->
+            runCatching { dao.updateOrder(id, idx) }
+        }
+    }
+
     suspend fun removeItem(context: Context, item: CollectorItemEntity) = withContext(Dispatchers.IO) {
         resolveSafeFile(collectorDir(context), item.fileName)?.delete()
         runCatching { NothingDatabase.get(context) }.getOrNull()?.collectorDao()?.delete(item.id)

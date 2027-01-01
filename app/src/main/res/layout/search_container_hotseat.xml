@@ -21,15 +21,6 @@
         app:tint="@color/text_secondary"
         android:visibility="visible" />
 
-    <com.nothinglauncher.MascotView
-        android:id="@+id/pillMascot"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
-        android:contentDescription="@string/element_companion"
-        android:visibility="gone"
-        app:mascotInteractive="true"
-        app:mascotMood="calm" />
-
     <TextView
         android:id="@+id/pillLabel"
         android:layout_width="wrap_content"

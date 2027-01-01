@@ -10,7 +10,8 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.folder.PreviewBackground
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.views.ActivityContext
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.core.data.BootPrefs
 import com.nothinglauncher.icons.NothingIconLogic
@@ -83,7 +84,7 @@ class NothingFolderIcon @JvmOverloads constructor(
         private var boxSize = 0
         private var boxLeft = 0
         private var boxTop = 0
-        private var glass: LiquidGlassDrawable? = null
+        private var glass: LucentSurfaceDrawable? = null
         private var lastNight: Boolean? = null
         private var lastShape: NothingPrefs.IconShape? = null
         private var lastFrostPct = -1
@@ -134,7 +135,7 @@ class NothingFolderIcon @JvmOverloads constructor(
                 super.drawBackground(canvas)
                 return
             }
-            val night = LiquidGlassDrawable.isNight(ctx)
+            val night = LucentSurfaces.isNight(ctx)
             val shape = NothingIconLogic.currentShape(ctx)
             val snap = BootPrefs.snapshot
             if (glass == null ||
@@ -151,7 +152,7 @@ class NothingFolderIcon @JvmOverloads constructor(
                 lastLook = snap.lookPreset
                 val isSquircle = shape != NothingPrefs.IconShape.CIRCLE
                 val radius = if (isSquircle) boxSize * 0.24f else boxSize * 0.5f
-                glass = LiquidGlassDrawable.forIconDisc(
+                glass = LucentSurfaces.forIconDisc(
                     ctx,
                     darkMode = night,
                     radiusPx = radius,
@@ -163,7 +164,7 @@ class NothingFolderIcon @JvmOverloads constructor(
         }
 
         override fun drawBackgroundStroke(canvas: Canvas) {
-            // Hairline rim is already cleanly rendered by LiquidGlassDrawable inside drawBackground.
+            // Hairline rim is already cleanly rendered by LucentSurfaceDrawable inside drawBackground.
         }
     }
 }

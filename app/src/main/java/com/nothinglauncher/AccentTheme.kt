@@ -14,19 +14,18 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 
 /**
- * Warm Executive Stationery accent palette and widget surface resolver.
- * Default is muted Slate Indigo (#4A5E82 light / #7E96C2 dark); users can switch accents
- * in Appearance -> Customize, and every dot-matrix widget/surface resolves dynamically from here.
+ * Lucent Paper & Obsidian v1.0 accent palette and widget surface resolver.
+ * Default is canonical Signal Red (#C41926 light / #FF525C dark).
  */
 object AccentTheme {
 
     enum class Palette(val colorHex: Int, val labelRes: Int) {
-        RED(0xFFB8534E.toInt(), R.string.accent_red),
+        RED(0xFFC41926.toInt(), R.string.accent_red),
         AMBER(0xFFC2874A.toInt(), R.string.accent_amber),
         PHOSPHOR(0xFF4B8E6C.toInt(), R.string.accent_phosphor),
         COBALT(0xFF4A5E82.toInt(), R.string.accent_cobalt),
         MONO(0xFF7D828E.toInt(), R.string.accent_mono),
-        DYNAMIC(0xFF4A5E82.toInt(), R.string.accent_dynamic)
+        DYNAMIC(0xFFC41926.toInt(), R.string.accent_dynamic)
     }
 
     enum class WidgetSurface(val labelRes: Int) {
@@ -62,7 +61,6 @@ object AccentTheme {
         "toggles" to R.string.element_toggles,
         "bento_stack" to R.string.nt_bento_widget_label,
         "year_dots" to R.string.nt_year_widget_label,
-        "companion" to R.string.element_companion,
         "intention" to R.string.nt_element_intention
     )
 
@@ -83,7 +81,6 @@ object AccentTheme {
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
         "year_dots" to WidgetSurface.PAPER,
-        "companion" to WidgetSurface.GLASS,
         "intention" to WidgetSurface.GLASS
     )
 
@@ -104,7 +101,6 @@ object AccentTheme {
         "toggles" to WidgetSurface.GLASS,
         "bento_stack" to WidgetSurface.GLASS,
         "year_dots" to WidgetSurface.GLASS,
-        "companion" to WidgetSurface.GLASS,
         "intention" to WidgetSurface.GLASS
     )
 
@@ -238,7 +234,7 @@ object AccentTheme {
             } catch (_: Throwable) {
             }
         }
-        return Palette.COBALT.colorHex.also {
+        return Palette.RED.colorHex.also {
             cachedDynamicAccent = it
             cachedDynamicAtMs = now
         }
@@ -257,7 +253,7 @@ object AccentTheme {
 
     fun rawAccentColor(context: Context): Int {
         val boot = com.nothinglauncher.core.data.BootPrefs.snapshot
-        val isNight = LiquidGlassDrawable.isNight(context)
+        val isNight = LucentSurfaces.isNight(context)
         if (boot.accentHueDeg >= 0f) {
             val scheme = com.nothinglauncher.core.design.HctColorEngine.derive(
                 boot.accentHueDeg,
@@ -269,8 +265,8 @@ object AccentTheme {
         return when {
             palette == Palette.DYNAMIC -> resolveDynamicAccent(context)
             palette == Palette.COBALT && isNight -> 0xFF7E96C2.toInt()
-            palette == Palette.RED && isNight -> 0xFFC96864.toInt()
-            palette == Palette.RED && !isNight -> 0xFFA84742.toInt()
+            palette == Palette.RED && isNight -> 0xFFFF525C.toInt()
+            palette == Palette.RED && !isNight -> 0xFFC41926.toInt()
             palette == Palette.AMBER && !isNight -> 0xFF945E21.toInt()
             palette == Palette.PHOSPHOR && !isNight -> 0xFF336F50.toInt()
             palette == Palette.MONO && !isNight -> 0xFF5A606E.toInt()
@@ -298,7 +294,7 @@ object AccentTheme {
     fun createSwatchDrawable(context: Context, palette: Palette, selected: Boolean): GradientDrawable {
         val d = context.resources.displayMetrics.density
         val strokePx = if (selected) (1.6f * d).toInt().coerceAtLeast(2) else (0.75f * d).toInt().coerceAtLeast(1)
-        val isNight = LiquidGlassDrawable.isNight(context)
+        val isNight = LucentSurfaces.isNight(context)
         val strokeColor = ContextCompat.getColor(
             context,
             if (selected) R.color.text_primary else R.color.hairline_strong
@@ -394,6 +390,7 @@ object AccentTheme {
                 })
                 setOnClickListener {
                     prefs.accentPalette = palette
+                    com.nothinglauncher.core.data.LauncherDataStore.setAccentHue(context, -1f, com.nothinglauncher.core.data.BootPrefs.snapshot.accentIntensityPct)
                     updateSelectionUi(palette)
                     onSelected(palette)
                 }
@@ -425,11 +422,11 @@ object AccentTheme {
         val radius = context.resources.getDimension(R.dimen.tile_radius)
         when (surface) {
             WidgetSurface.DEFAULT -> {
-                val isDark = LiquidGlassDrawable.isNight(context)
+                val isDark = LucentSurfaces.isNight(context)
                 val useDarkSurface = isDark && !defaultLight
-                val cur = view.background as? LiquidGlassDrawable
-                if (cur != null && cur.matchesConfig(radius, useDarkSurface, LiquidGlassDrawable.Style.CARD)) return
-                view.background = LiquidGlassDrawable.forCard(context, useDarkSurface, radius)
+                val cur = view.background as? com.nothinglauncher.core.design.LucentSurfaceDrawable
+                if (cur != null && cur.matchesConfig(radius, useDarkSurface, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD)) return
+                view.background = LucentSurfaces.forCard(context, useDarkSurface, radius)
             }
             WidgetSurface.DARK -> view.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
@@ -441,15 +438,15 @@ object AccentTheme {
             WidgetSurface.PAPER -> view.background = GradientDrawable().apply {
                 cornerRadius = radius
                 setColor(ContextCompat.getColor(context, R.color.paper))
-                if (LiquidGlassDrawable.isNight(context)) {
+                if (LucentSurfaces.isNight(context)) {
                     setStroke((0.45f * density).toInt().coerceAtLeast(1), ContextCompat.getColor(context, R.color.tile_light_stroke))
                 }
             }
             WidgetSurface.GLASS -> {
-                val isDark = LiquidGlassDrawable.isNight(context)
-                val cur = view.background as? LiquidGlassDrawable
-                if (cur != null && cur.matchesConfig(radius, isDark, LiquidGlassDrawable.Style.CARD)) return
-                view.background = LiquidGlassDrawable.forCard(context, isDark, radius)
+                val isDark = LucentSurfaces.isNight(context)
+                val cur = view.background as? com.nothinglauncher.core.design.LucentSurfaceDrawable
+                if (cur != null && cur.matchesConfig(radius, isDark, com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD)) return
+                view.background = LucentSurfaces.forCard(context, isDark, radius)
             }
         }
     }

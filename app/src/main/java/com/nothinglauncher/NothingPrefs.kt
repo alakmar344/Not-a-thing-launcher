@@ -1,7 +1,5 @@
 package com.nothinglauncher
 
-import com.nothinglauncher.core.design.PipFinish
-import com.nothinglauncher.core.design.PipFlair
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -216,8 +214,13 @@ class NothingPrefs private constructor(context: Context) {
     // --- v13 personalization, physics, Essential Space & tools ---
 
     var accentPalette: AccentTheme.Palette
-        get() = AccentTheme.Palette.entries.getOrElse(getInt(K_ACCENT_PALETTE, AccentTheme.Palette.COBALT.ordinal)) { AccentTheme.Palette.COBALT }
-        set(value) = putInt(K_ACCENT_PALETTE, value.ordinal)
+        get() = AccentTheme.Palette.entries.getOrElse(getInt(K_ACCENT_PALETTE, AccentTheme.Palette.RED.ordinal)) { AccentTheme.Palette.RED }
+        set(value) {
+            putInt(K_ACCENT_PALETTE, value.ordinal)
+            com.nothinglauncher.core.data.BootPrefs.update {
+                if (it.accentHueDeg >= 0f) it.copy(accentHueDeg = -1f) else it
+            }
+        }
 
     var iconStyle: IconStyle
         get() = IconStyle.entries.getOrElse(getInt(K_ICON_STYLE, IconStyle.COLOR.ordinal)) { IconStyle.COLOR }
@@ -239,110 +242,13 @@ class NothingPrefs private constructor(context: Context) {
         get() = getBool(K_SHOW_SEARCH_PILL, true)
         set(value) = putBool(K_SHOW_SEARCH_PILL, value)
 
-    var showMascot: Boolean
-        get() = getBool(K_SHOW_MASCOT, false)
-        set(value) = putBool(K_SHOW_MASCOT, value)
-
-    var pipPresenceMode: PipPresenceMode
-        get() = PipPresenceMode.entries.getOrElse(getInt(K_PIP_PRESENCE, PipPresenceMode.WIDGET_ONLY.ordinal)) {
-            PipPresenceMode.WIDGET_ONLY
-        }
-        set(value) = putInt(K_PIP_PRESENCE, value.ordinal)
-
-    var pipWhispersEnabled: Boolean
-        get() = getBool(K_PIP_WHISPERS, true)
-        set(value) = putBool(K_PIP_WHISPERS, value)
-
-    var pipAmbientEnabled: Boolean
-        get() = getBool(K_PIP_AMBIENT, true)
-        set(value) = putBool(K_PIP_AMBIENT, value)
-
-    var pipSoundChirps: Boolean
-        get() = getBool(K_PIP_CHIRPS, false)
-        set(value) = putBool(K_PIP_CHIRPS, value)
-
-    var pipAnchor: PipAnchor
-        get() = PipAnchor.entries.getOrElse(getInt(K_PIP_ANCHOR, PipAnchor.DOCK_RIGHT.ordinal)) {
-            PipAnchor.DOCK_RIGHT
-        }
-        set(value) = putInt(K_PIP_ANCHOR, value.ordinal)
-
-    var pipAnchorX01: Float
-        get() = (getInt(K_PIP_ANCHOR_X, 860).coerceIn(0, 1000)) / 1000f
-        set(value) = putInt(K_PIP_ANCHOR_X, (value.coerceIn(0f, 1f) * 1000f).toInt())
-
-    var pipAnchorY01: Float
-        get() = (getInt(K_PIP_ANCHOR_Y, 800).coerceIn(0, 1000)) / 1000f
-        set(value) = putInt(K_PIP_ANCHOR_Y, (value.coerceIn(0f, 1f) * 1000f).toInt())
-
-    var pipFinish: PipFinish
-        get() = PipFinish.entries.getOrElse(getInt(K_PIP_FINISH, PipFinish.STEEL.ordinal)) {
-            PipFinish.STEEL
-        }
-        set(value) = putInt(K_PIP_FINISH, value.ordinal)
-
-    var pipFlair: PipFlair
-        get() = PipFlair.entries.getOrElse(getInt(K_PIP_FLAIR, PipFlair.BEACON.ordinal)) {
-            PipFlair.BEACON
-        }
-        set(value) = putInt(K_PIP_FLAIR, value.ordinal)
-
     var folderLayoutName: String
         get() = getStr("folder_layout_v0", "GRID")
         set(value) = putStr("folder_layout_v0", value)
 
-    var pipStageSize: PipStageSize
-        get() = PipStageSize.entries.getOrElse(getInt(K_PIP_SIZE, PipStageSize.STANDARD.ordinal)) {
-            PipStageSize.STANDARD
-        }
-        set(value) = putInt(K_PIP_SIZE, value.ordinal)
-
-    var pipTapAction: PipTapAction
-        get() = PipTapAction.entries.getOrElse(getInt(K_PIP_TAP_ACTION, PipTapAction.WHISPER.ordinal)) {
-            PipTapAction.WHISPER
-        }
-        set(value) = putInt(K_PIP_TAP_ACTION, value.ordinal)
-
-    var pipPinnedMood: String
-        get() = getStr(K_PIP_PINNED_MOOD)
-        set(value) = putStr(K_PIP_PINNED_MOOD, value.trim())
-
-    var pipName: String
-        get() = getStr(K_PIP_NAME, "Pip").ifBlank { "Pip" }
-        set(value) = putStr(K_PIP_NAME, value.trim().take(16).ifBlank { "Pip" })
-
-    var pipInteractionCount: Int
-        get() = getInt(K_PIP_INTERACTIONS, 0).coerceIn(0, 999_999)
-        set(value) = putInt(K_PIP_INTERACTIONS, value.coerceIn(0, 999_999))
-
-    var pipLastGreetDate: String
-        get() = getStr(K_PIP_LAST_GREET_DATE)
-        set(value) = putStr(K_PIP_LAST_GREET_DATE, value.trim())
-
-    fun recordPipInteraction(weight: Int = 1) {
-        if (weight <= 0) return
-        pipInteractionCount = (pipInteractionCount + weight).coerceAtMost(999_999)
-    }
-
-    fun resolvePinnedMood(): MascotView.Mood? {
-        val raw = pipPinnedMood
-        if (raw.isBlank()) return null
-        return MascotView.Mood.entries.firstOrNull { it.name == raw }
-    }
-
-    fun resetPipPerch() {
-        pipAnchor = PipAnchor.DOCK_RIGHT
-        pipAnchorX01 = 0.86f
-        pipAnchorY01 = 0.80f
-    }
-
     var drawerLayoutMode: DrawerLayoutMode
         get() = DrawerLayoutMode.entries.getOrElse(getInt(K_DRAWER_MODE, 0)) { DrawerLayoutMode.GRID }
         set(value) = putInt(K_DRAWER_MODE, value.ordinal)
-
-    var showDrawerRecents: Boolean
-        get() = getBool(K_DRAWER_RECENTS, false)
-        set(value) = putBool(K_DRAWER_RECENTS, value)
 
     var tactileSound: Boolean
         get() = getBool(K_TACTILE_SOUND, false)
@@ -584,6 +490,23 @@ class NothingPrefs private constructor(context: Context) {
         get() = getStr(K_FOLDER_TITLE, "ESSENTIALS").ifBlank { "ESSENTIALS" }
         set(value) = putStr(K_FOLDER_TITLE, value.trim().ifBlank { "ESSENTIALS" })
 
+    fun quickFolderTitleFor(widgetId: Int): String {
+        if (widgetId > 0) {
+            val perId = getStr("v1_folder_title_$widgetId")
+            if (perId.isNotBlank()) return perId
+        }
+        return quickFolderTitle
+    }
+
+    fun setQuickFolderTitleFor(widgetId: Int, value: String) {
+        val clean = value.trim().ifBlank { "ESSENTIALS" }
+        if (widgetId > 0) {
+            putStr("v1_folder_title_$widgetId", clean)
+        } else {
+            quickFolderTitle = clean
+        }
+    }
+
     var quickFolderApps: List<String>
         get() {
             val raw = getStr(K_FOLDER_APPS)
@@ -599,6 +522,38 @@ class NothingPrefs private constructor(context: Context) {
             cacheFolderApps = ParsedCache(encoded, snapshot)
             putStr(K_FOLDER_APPS, encoded)
         }
+
+    fun quickFolderAppsFor(widgetId: Int): List<String> {
+        if (widgetId > 0) {
+            val key = "v1_folder_apps_$widgetId"
+            val raw = getStr(key, "\u0000")
+            if (raw != "\u0000") {
+                return parseStringList(raw)
+            }
+        }
+        return quickFolderApps
+    }
+
+    fun setQuickFolderAppsFor(widgetId: Int, apps: List<String>) {
+        val snapshot = apps.take(4)
+        if (widgetId > 0) {
+            putStr("v1_folder_apps_$widgetId", JSONArray(snapshot).toString())
+        } else {
+            quickFolderApps = snapshot
+        }
+    }
+
+    var weatherDetailMode: Int
+        get() = getInt("v1_weather_detail_mode", 0).coerceIn(0, 2)
+        set(value) = putInt("v1_weather_detail_mode", value.coerceIn(0, 2))
+
+    var vitalsMode: Int
+        get() = getInt("v1_vitals_mode", 0).coerceIn(0, 3)
+        set(value) = putInt("v1_vitals_mode", value.coerceIn(0, 3))
+
+    var yearDotsShowRemaining: Boolean
+        get() = getBool("v1_year_show_remaining", false)
+        set(value) = putBool("v1_year_show_remaining", value)
 
     fun widgetSurface(widgetKey: String): AccentTheme.WidgetSurface {
         val name = allWidgetSurfaces()[widgetKey] ?: return AccentTheme.WidgetSurface.DEFAULT
@@ -790,23 +745,7 @@ class NothingPrefs private constructor(context: Context) {
         put("showSeconds", showSeconds)
         put("hideHomeLabels", hideHomeLabels)
         put("showSearchPill", showSearchPill)
-        put("showMascot", showMascot)
-        put("pipPresenceMode", pipPresenceMode.name)
-        put("pipWhispersEnabled", pipWhispersEnabled)
-        put("pipAmbientEnabled", pipAmbientEnabled)
-        put("pipSoundChirps", pipSoundChirps)
-        put("pipAnchor", pipAnchor.name)
-        put("pipAnchorX01", (pipAnchorX01 * 1000f).toInt())
-        put("pipAnchorY01", (pipAnchorY01 * 1000f).toInt())
-        put("pipFinish", pipFinish.name)
-        put("pipFlair", pipFlair.name)
-        put("pipStageSize", pipStageSize.name)
-        put("pipTapAction", pipTapAction.name)
-        put("pipPinnedMood", pipPinnedMood)
-        put("pipName", pipName)
-        put("pipInteractionCount", pipInteractionCount)
         put("drawerLayoutMode", drawerLayoutMode.name)
-        put("showDrawerRecents", showDrawerRecents)
         put("tactileSound", tactileSound)
         put("nightDimDots", nightDimDots)
         put("focusMode", focusMode)
@@ -926,52 +865,9 @@ class NothingPrefs private constructor(context: Context) {
                 if (o.has("showSeconds")) showSeconds = o.optBoolean("showSeconds", showSeconds)
                 if (o.has("hideHomeLabels")) hideHomeLabels = o.optBoolean("hideHomeLabels", hideHomeLabels)
                 if (o.has("showSearchPill")) showSearchPill = o.optBoolean("showSearchPill", showSearchPill)
-                if (o.has("showMascot")) showMascot = o.optBoolean("showMascot", showMascot)
-                o.optString("pipPresenceMode").takeIf { it.isNotEmpty() }?.let { n ->
-                    PipPresenceMode.entries.firstOrNull { it.name == n }?.let { pipPresenceMode = it }
-                }
-                if (o.has("pipWhispersEnabled")) pipWhispersEnabled = o.optBoolean("pipWhispersEnabled", pipWhispersEnabled)
-                if (o.has("pipAmbientEnabled")) pipAmbientEnabled = o.optBoolean("pipAmbientEnabled", pipAmbientEnabled)
-                if (o.has("pipSoundChirps")) pipSoundChirps = o.optBoolean("pipSoundChirps", pipSoundChirps)
-                o.optString("pipAnchor").takeIf { it.isNotEmpty() }?.let { n ->
-                    PipAnchor.entries.firstOrNull { it.name == n }?.let { pipAnchor = it }
-                }
-                if (o.has("pipAnchorX01")) {
-                    pipAnchorX01 = o.optInt("pipAnchorX01", 860).coerceIn(0, 1000) / 1000f
-                }
-                if (o.has("pipAnchorY01")) {
-                    pipAnchorY01 = o.optInt("pipAnchorY01", 800).coerceIn(0, 1000) / 1000f
-                }
-                o.optString("pipFinish").takeIf { it.isNotEmpty() }?.let { n ->
-                    PipFinish.entries.firstOrNull { it.name == n }?.let { pipFinish = it }
-                }
-                o.optString("pipFlair").takeIf { it.isNotEmpty() }?.let { n ->
-                    PipFlair.entries.firstOrNull { it.name == n }?.let { pipFlair = it }
-                }
-                o.optString("pipStageSize").takeIf { it.isNotEmpty() }?.let { n ->
-                    PipStageSize.entries.firstOrNull { it.name == n }?.let { pipStageSize = it }
-                }
-                o.optString("pipTapAction").takeIf { it.isNotEmpty() }?.let { n ->
-                    PipTapAction.entries.firstOrNull { it.name == n }?.let { pipTapAction = it }
-                }
-                if (o.has("pipPinnedMood")) {
-                    val rawMood = o.optString("pipPinnedMood", "").trim()
-                    pipPinnedMood = if (rawMood.isEmpty() || MascotView.Mood.entries.any { it.name == rawMood }) {
-                        rawMood
-                    } else {
-                        ""
-                    }
-                }
-                if (o.has("pipName")) {
-                    pipName = o.optString("pipName", "Pip").trim().take(16).ifBlank { "Pip" }
-                }
-                if (o.has("pipInteractionCount")) {
-                    pipInteractionCount = o.optInt("pipInteractionCount", pipInteractionCount).coerceIn(0, 999_999)
-                }
                 o.optString("drawerLayoutMode").takeIf { it.isNotEmpty() }?.let { n ->
                     DrawerLayoutMode.entries.firstOrNull { it.name == n }?.let { drawerLayoutMode = it }
                 }
-                if (o.has("showDrawerRecents")) showDrawerRecents = o.optBoolean("showDrawerRecents", showDrawerRecents)
                 if (o.has("tactileSound")) tactileSound = o.optBoolean("tactileSound", tactileSound)
                 if (o.has("nightDimDots")) nightDimDots = o.optBoolean("nightDimDots", nightDimDots)
                 if (o.has("focusMode")) focusMode = o.optBoolean("focusMode", focusMode)
@@ -1177,13 +1073,9 @@ class NothingPrefs private constructor(context: Context) {
 
     enum class DrawerLayoutMode { GRID, LIST, CATEGORIES }
 
-    enum class PipPresenceMode { STAGE, PILL, WIDGET_ONLY }
 
-    enum class PipAnchor { DOCK_RIGHT, DOCK_CENTER, DOCK_LEFT, EDGE_PEEK_LEFT, EDGE_PEEK_RIGHT, CUSTOM }
 
-    enum class PipStageSize(val dp: Int) { COMPACT(56), STANDARD(68), HERO(80) }
 
-    enum class PipTapAction { WHISPER, HUB, FOCUS, CHECKLIST, HABIT }
 
     enum class GestureAction { NONE, NOTIFICATIONS, SEARCH, ESSENTIAL_SPACE, DESK_HUD, LOCK_SCREEN, CUSTOMIZE, VAULT }
 
@@ -1238,24 +1130,7 @@ class NothingPrefs private constructor(context: Context) {
         internal const val K_ICON_PACK = "v13_icon_pack"
         internal const val K_HIDE_HOME_LABELS = "v13_hide_home_labels"
         internal const val K_SHOW_SEARCH_PILL = "v13_show_search_pill"
-        internal const val K_SHOW_MASCOT = "v22_show_mascot"
-        internal const val K_PIP_PRESENCE = "v23_5_pip_presence"
-        internal const val K_PIP_WHISPERS = "v23_5_pip_whispers"
-        internal const val K_PIP_AMBIENT = "v23_5_pip_ambient"
-        internal const val K_PIP_CHIRPS = "v23_5_pip_chirps"
-        internal const val K_PIP_ANCHOR = "v23_5_pip_anchor"
-        internal const val K_PIP_ANCHOR_X = "v23_5_pip_anchor_x"
-        internal const val K_PIP_ANCHOR_Y = "v23_5_pip_anchor_y"
-        internal const val K_PIP_FINISH = "v23_7_pip_finish"
-        internal const val K_PIP_FLAIR = "v23_7_pip_flair"
-        internal const val K_PIP_SIZE = "v23_7_pip_size"
-        internal const val K_PIP_TAP_ACTION = "v23_7_pip_tap_action"
-        internal const val K_PIP_PINNED_MOOD = "v23_7_pip_pinned_mood"
-        internal const val K_PIP_NAME = "v23_7_pip_name"
-        internal const val K_PIP_INTERACTIONS = "v23_7_pip_interactions"
-        internal const val K_PIP_LAST_GREET_DATE = "v23_7_pip_last_greet_date"
         internal const val K_DRAWER_MODE = "v13_drawer_mode"
-        internal const val K_DRAWER_RECENTS = "v13_drawer_recents"
         internal const val K_TACTILE_SOUND = "v13_tactile_sound"
         internal const val K_NIGHT_DIM = "v13_night_dim"
         internal const val K_FOCUS_MODE = "v13_focus_mode"

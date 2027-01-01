@@ -149,7 +149,7 @@ class V13FeaturesTest {
         val p = NothingPrefs.get(context)
         p.accentPalette = AccentTheme.Palette.PHOSPHOR
         p.focusMode = false
-        val expectedPhosphor = if (LiquidGlassDrawable.isNight(context)) {
+        val expectedPhosphor = if (LucentSurfaces.isNight(context)) {
             AccentTheme.Palette.PHOSPHOR.colorHex
         } else {
             0xFF336F50.toInt()
@@ -281,6 +281,7 @@ class V13FeaturesTest {
         assertNotNull(settings.findViewById(R.id.settingsList))
 
         val entry = Robolectric.buildActivity(LauncherEntryActivity::class.java).setup().get()
-        assertNotNull(entry.findViewById(R.id.entryHero))
+        val entryContent = entry.findViewById<android.view.ViewGroup>(android.R.id.content)
+        assertTrue(entryContent != null && entryContent.childCount > 0)
     }
 }

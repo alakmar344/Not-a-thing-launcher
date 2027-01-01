@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- v28.0 compact centered iOS-style Search pill hovering above the grounded dock. -->
+    <!-- Compact centered Search pill hovering above the grounded dock. -->
     <dimen name="qsb_widget_height">38dp</dimen>
     <!-- Gap (dp, unitless as in Launcher3) between the dock icons and the compact search pill. -->
     <dimen name="hotseat_qsb_space_default">12</dimen>
+    <!-- Lucent v1.0 expanded folder spacing overrides (no edits to third_party/aosp). -->
+    <dimen name="folder_footer_height_default">52dp</dimen>
+    <dimen name="folder_content_padding_top">18dp</dimen>
+    <dimen name="folder_content_padding_left_right">12dp</dimen>
+    <dimen name="folder_cell_x_padding">10dp</dimen>
+    <dimen name="folder_cell_y_padding">8dp</dimen>
+    <dimen name="folder_footer_horiz_padding">20dp</dimen>
 </resources>

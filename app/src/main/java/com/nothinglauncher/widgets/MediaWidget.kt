@@ -10,7 +10,6 @@ import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewOutlineProvider
@@ -68,7 +67,7 @@ class MediaWidget(context: Context) : NothingWidget(context) {
         var lastAuraDrawable: GradientDrawable? = null
 
         fun apply(state: MediaSessionRepository.State) {
-            // Unwrap any prior aura LayerDrawable so AccentTheme can reuse the underlying LiquidGlassDrawable cleanly.
+            // Unwrap any prior aura LayerDrawable so AccentTheme can reuse the underlying LucentSurfaceDrawable cleanly.
             (root.background as? LayerDrawable)?.getDrawable(0)?.let { root.background = it }
             AccentTheme.applyWidgetSurface(root, ctx, "media", defaultLight = false)
             val baseSurfaceBg = root.background

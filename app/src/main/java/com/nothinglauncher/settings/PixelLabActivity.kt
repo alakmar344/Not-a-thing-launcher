@@ -1,85 +1,79 @@
 package com.nothinglauncher.settings
 
+import android.app.Dialog
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import androidx.lifecycle.lifecycleScope
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
-import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.slider.Slider
 import com.nothinglauncher.AccentTheme
+import com.nothinglauncher.DeskHudActivity
+import com.nothinglauncher.Intents
+import com.nothinglauncher.LucentSurfaces
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
-import com.nothinglauncher.SetupBackupManager
+import com.nothinglauncher.SettingsUi
+import com.nothinglauncher.Sheets
+import com.nothinglauncher.Tactile
 import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.core.TactileEngine
 import com.nothinglauncher.core.data.BootPrefs
 import com.nothinglauncher.core.data.LauncherDataStore
-import com.nothinglauncher.core.data.NothingDatabase
 import com.nothinglauncher.core.design.DesignTokens
 import com.nothinglauncher.core.design.HctColorEngine
-import com.nothinglauncher.core.design.LucentSurfaceDrawable
-import com.nothinglauncher.core.design.SpringMotion
-import com.nothinglauncher.feature.debloat.DeclutterActivity
-import com.nothinglauncher.feature.space.CollectorStore
+import com.nothinglauncher.home.CustomizeSheet
+import com.nothinglauncher.home.FolderArchitect
 import com.nothinglauncher.icons.NothingIconLogic
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.nothinglauncher.mindful.FocusModes
+import com.nothinglauncher.mindful.MindfulPauseManager
+import com.nothinglauncher.perf.VisualTier
+import java.util.TimeZone
 
 /**
- * Tier-3 **Pixel Lab** ("every single pixel at the last" — progressive disclosure).
+ * Opt-in **Pixel Lab** (`Lab / Advanced`) using the same `SettingsUi` + `LucentSurfaces` +
+ * `FontHelper` system as main Settings — zero visual clash and zero duplicated controls.
  *
- * Writes reactively through [LauncherDataStore] (which mirrors frame-1 flags to [BootPrefs]),
- * manages offline **Collector** stickers via `PickVisualMedia`, updates typography across the
- * full view tree live, and notifies Home/Widgets/Folders immediately.
+ * Exclusively hosts power-user tuning, typography, HCT hue/intensity, Folder Architect,
+ * Desk HUD / Dream, Mindful Pause / Focus, Render Tier / Ultra Eco, and optional Tactile Sound.
  */
 class PixelLabActivity : AppCompatActivity() {
 
     private val prefs by lazy { NothingPrefs.get(this) }
     private var rootCol: LinearLayout? = null
-    private var collectorStatusView: TextView? = null
+    private var dialog: Dialog? = null
+    private val refreshers = mutableListOf<() -> Unit>()
 
-    private val pickCollectorMedia = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        lifecycleScope.launch {
-            val saved = CollectorStore.importFromUri(this@PixelLabActivity, uri, label = "Sticker")
-            if (isFinishing || isDestroyed) return@launch
-            if (saved != null) {
-                com.nothinglauncher.widgets.CollectorWidget.invalidateCache()
-                Toast.makeText(this@PixelLabActivity, R.string.nt_pixel_lab_sticker_added, Toast.LENGTH_SHORT).show()
-                AccentTheme.notifyThemeChanged()
-                refreshCollectorStatus()
-            } else {
-                Toast.makeText(this@PixelLabActivity, R.string.nt_pixel_lab_sticker_failed, Toast.LENGTH_SHORT).show()
-            }
-        }
+    private fun track(d: Dialog): Dialog {
+        runCatching { if (dialog?.isShowing == true) dialog?.dismiss() }
+        dialog = d
+        return d
     }
 
-    private val isDark: Boolean
-        get() = when (BootPrefs.snapshot.themeMode) {
-            BootPrefs.ThemeMode.DARK, BootPrefs.ThemeMode.BLACK -> true
-            BootPrefs.ThemeMode.LIGHT -> false
-            BootPrefs.ThemeMode.SYSTEM ->
-                (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-                    android.content.res.Configuration.UI_MODE_NIGHT_YES
-        }
+    private fun accentColor(): Int = AccentTheme.accentColor(this)
+
+    private fun refreshAll() {
+        refreshers.forEach { it() }
+    }
+
+    private fun pickChoice(title: String, labels: List<String>, selected: Int, onPick: (Int) -> Unit) {
+        track(Sheets.showChoice(this, title, labels, selected) { which ->
+            onPick(which)
+            refreshAll()
+        })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         delegate.localNightMode = when (BootPrefs.snapshot.themeMode) {
@@ -89,10 +83,11 @@ class PixelLabActivity : AppCompatActivity() {
         }
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val dark = isDark
-        val bg = if (dark) DesignTokens.OBSIDIAN_SURFACE else DesignTokens.PAPER_SURFACE
-        val ink = if (dark) DesignTokens.OBSIDIAN_INK else DesignTokens.PAPER_INK
-        val secondary = if (dark) 0xFF9EA4B2.toInt() else 0xFF545A68.toInt()
+        val dark = LucentSurfaces.isNight(this)
+        val bg = when (BootPrefs.snapshot.themeMode) {
+            BootPrefs.ThemeMode.BLACK -> DesignTokens.AMOLED_BLACK
+            else -> if (dark) DesignTokens.OBSIDIAN_SURFACE else DesignTokens.PAPER_SURFACE
+        }
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
 
@@ -103,352 +98,380 @@ class PixelLabActivity : AppCompatActivity() {
 
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(14), dp(20), dp(32))
+            setPadding(dp(18), dp(14), dp(18), dp(36))
         }
         rootCol = col
         ViewCompat.setOnApplyWindowInsetsListener(col) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.updatePadding(top = dp(14) + bars.top, bottom = dp(32) + bars.bottom)
+            v.updatePadding(top = dp(14) + bars.top, bottom = dp(36) + bars.bottom)
             insets
         }
 
-        fun makeCard(): LinearLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = LucentSurfaceDrawable(
-                cornerRadiusPx = 20f * d,
-                darkMode = dark,
-                density = d,
-                frostPct = BootPrefs.snapshot.frostLevelPct,
-                look = LucentSurfaceDrawable.Look.LUCENT,
-            )
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(12)
-            }
-        }
-
-        fun sectionHeader(text: String): TextView = TextView(this).apply {
-            this.text = text.uppercase()
-            textSize = 11f
-            letterSpacing = 0.08f
-            setTextColor(secondary)
-            FontHelper.applySelected(this)
-            setPadding(dp(4), dp(10), dp(4), dp(6))
-        }
-
-        fun rowLabel(title: String, sub: String? = null): TextView = TextView(this).apply {
-            text = if (sub != null) "$title\n$sub" else title
+        // Minimal header row
+        val back = TextView(this).apply {
+            text = "← ${getString(R.string.nt_pixel_lab_back)}"
             textSize = 14f
-            setTextColor(ink)
-            FontHelper.applySelected(this)
-        }
-
-        // Top nav
-        val nav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        nav.addView(MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
-            setText(R.string.nt_pixel_lab_back)
-            setTextColor(ink)
-            FontHelper.applySelected(this)
+            setTextColor(getColor(R.color.text_secondary))
+            setPadding(dp(4), dp(8), dp(12), dp(8))
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+            isClickable = true
+            isFocusable = true
+            Tactile.press(this)
             setOnClickListener { finish() }
-        })
-        col.addView(nav)
-
+        }
+        col.addView(back)
         col.addView(TextView(this).apply {
             setText(R.string.nt_pixel_lab_title)
             textSize = 28f
-            setTextColor(ink)
-            FontHelper.applySelected(this)
-            setPadding(dp(4), dp(4), dp(4), dp(2))
+            setTextColor(getColor(R.color.text_primary))
+            FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
+            setPadding(dp(4), dp(2), dp(4), dp(2))
         })
         col.addView(TextView(this).apply {
             setText(R.string.nt_pixel_lab_intro)
             textSize = 13f
-            setTextColor(secondary)
+            setTextColor(getColor(R.color.text_secondary))
             FontHelper.applySelected(this)
-            setPadding(dp(4), 0, dp(4), dp(12))
+            setPadding(dp(4), 0, dp(4), dp(8))
         })
 
-        // 1. Surface & Lucent Frost
-        col.addView(sectionHeader("Lucent Surface & Frost"))
-        val frostCard = makeCard()
-        val lookGroup = ChipGroup(this).apply {
-            isSingleSelection = true
-            isSelectionRequired = true
-        }
-        val currentLook = BootPrefs.snapshot.lookPreset
-        BootPrefs.LookPreset.entries.forEach { preset ->
-            lookGroup.addView(Chip(this).apply {
-                text = preset.id.replaceFirstChar { it.uppercase() }
-                isCheckable = true
-                isChecked = preset == currentLook
-                FontHelper.applySelected(this)
-                setOnClickListener {
-                    LauncherDataStore.setLookPreset(this@PixelLabActivity, preset)
-                    SpringMotion.pulseScale(it, 0.94f)
-                    AccentTheme.notifyThemeChanged()
-                }
-            })
-        }
-        frostCard.addView(rowLabel("Look Preset", "Translucent satin over wallpaper — zero fake icon blur"))
-        frostCard.addView(lookGroup)
-
-        val frostLabel = rowLabel(getString(R.string.nt_customize_frost_fmt, BootPrefs.snapshot.frostLevelPct))
-        frostLabel.setPadding(0, dp(10), 0, 0)
-        frostCard.addView(frostLabel)
-        frostCard.addView(Slider(this).apply {
-            valueFrom = 0f
-            valueTo = 100f
-            stepSize = 5f
-            value = BootPrefs.snapshot.frostLevelPct.toFloat()
-            addOnChangeListener { _, value, fromUser ->
-                val pct = value.toInt()
-                frostLabel.text = getString(R.string.nt_customize_frost_fmt, pct)
-                if (fromUser) {
-                    LauncherDataStore.setFrostPct(this@PixelLabActivity, pct)
-                    AccentTheme.notifyThemeChanged()
-                }
-            }
-        })
-        col.addView(frostCard)
-
-        // 2. Typography
-        col.addView(sectionHeader("Typography"))
-        val fontCard = makeCard()
-        val fontGroup = ChipGroup(this).apply {
-            isSingleSelection = true
-            isSelectionRequired = true
-        }
-        val curFont = BootPrefs.snapshot.fontFamily
-        listOf(
-            BootPrefs.FontFamily.GEIST to "Geist (Default)",
-            BootPrefs.FontFamily.PLUS_JAKARTA to "Plus Jakarta",
-            BootPrefs.FontFamily.SPACE_GROTESK to "Space Grotesk",
-        ).forEach { (fam, label) ->
-            fontGroup.addView(Chip(this).apply {
-                text = label
-                isCheckable = true
-                isChecked = fam == curFont
-                FontHelper.applySelected(this)
-                setOnClickListener {
-                    LauncherDataStore.setFontFamily(this@PixelLabActivity, fam)
-                    rootCol?.let { applyFontRecursive(it) }
-                    AccentTheme.notifyThemeChanged()
-                    Toast.makeText(this@PixelLabActivity, getString(R.string.nt_pixel_lab_font_selected_fmt, label), Toast.LENGTH_SHORT).show()
-                }
-            })
-        }
-        fontCard.addView(fontGroup)
-        col.addView(fontCard)
-
-        // 3. Hue & Intensity (WCAG AA)
-        col.addView(sectionHeader("Color Hue & Intensity (WCAG AA)"))
-        val hueCard = makeCard()
-        val swatchPreview = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(24)).apply {
-                bottomMargin = dp(8)
-            }
-        }
-        val curHue = if (BootPrefs.snapshot.accentHueDeg >= 0f) BootPrefs.snapshot.accentHueDeg else 218f
-        val curInt = BootPrefs.snapshot.accentIntensityPct
-        val hueReadout = rowLabel(
-            if (BootPrefs.snapshot.accentHueDeg >= 0f) {
-                "Custom Hue: ${HctColorEngine.describeHue(curHue)} · Intensity $curInt%"
-            } else {
-                "Using preset palette (move slider to customize)"
-            }
-        )
-        fun updateSwatch(h: Float, intensity: Int) {
-            val scheme = HctColorEngine.derive(h, intensity)
-            val color = if (dark) scheme.accentDark else scheme.accentLight
-            val surface = if (dark) DesignTokens.OBSIDIAN_SURFACE else DesignTokens.PAPER_SURFACE
-            val ratio = DesignTokens.contrastRatio(color, surface)
-            swatchPreview.background = GradientDrawable().apply {
-                cornerRadius = 12f * d
-                setColor(color)
-            }
-            hueReadout.text = getString(R.string.nt_pixel_lab_hue_readout_fmt, HctColorEngine.describeHue(h), intensity, ratio)
-        }
-        updateSwatch(curHue, curInt)
-        hueCard.addView(swatchPreview)
-        hueCard.addView(hueReadout)
-        hueCard.addView(Slider(this).apply {
-            valueFrom = 0f
-            valueTo = 359f
-            stepSize = 1f
-            value = curHue.coerceIn(0f, 359f)
-            addOnChangeListener { _, v, fromUser ->
-                if (fromUser) {
-                    val i = BootPrefs.snapshot.accentIntensityPct
-                    LauncherDataStore.setAccentHue(this@PixelLabActivity, v, i)
-                    updateSwatch(v, i)
-                    AccentTheme.notifyThemeChanged()
-                }
-            }
-        })
-        hueCard.addView(Slider(this).apply {
-            valueFrom = 0f
-            valueTo = 100f
-            stepSize = 5f
-            value = curInt.toFloat()
-            addOnChangeListener { _, v, fromUser ->
-                val pct = v.toInt()
-                if (fromUser) {
-                    val h = if (BootPrefs.snapshot.accentHueDeg >= 0f) BootPrefs.snapshot.accentHueDeg else curHue
-                    LauncherDataStore.setAccentHue(this@PixelLabActivity, h, pct)
-                    updateSwatch(h, pct)
-                    AccentTheme.notifyThemeChanged()
-                }
-            }
-        })
-        hueCard.addView(MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
-            setText(R.string.nt_pixel_lab_hue_reset)
-            setTextColor(secondary)
-            FontHelper.applySelected(this)
-            setOnClickListener {
-                LauncherDataStore.setAccentHue(this@PixelLabActivity, -1f, BootPrefs.DEFAULT_INTENSITY_PCT)
-                hueReadout.setText(R.string.nt_pixel_lab_hue_preset)
+        // 1. Typography
+        SettingsUi.section(col, "Typography", accentColor())
+        SettingsUi.card(col).also { card ->
+            val families = listOf(
+                BootPrefs.FontFamily.GEIST,
+                BootPrefs.FontFamily.PLUS_JAKARTA,
+                BootPrefs.FontFamily.SPACE_GROTESK
+            )
+            val labels = listOf("Geist", "Jakarta", "Space")
+            val fontRow = SettingsUi.choiceRow(
+                card,
+                "Font family",
+                "Applied across Home, Drawer, Widgets, and Sheets",
+                labels,
+                families.indexOf(BootPrefs.snapshot.fontFamily).coerceAtLeast(0)
+            ) { idx ->
+                val fam = families[idx]
+                LauncherDataStore.setFontFamily(this, fam)
+                rootCol?.let { applyFontRecursive(it) }
                 AccentTheme.notifyThemeChanged()
+                Toast.makeText(this, getString(R.string.nt_pixel_lab_font_selected_fmt, labels[idx]), Toast.LENGTH_SHORT).show()
             }
-        })
-        col.addView(hueCard)
-
-        // 4. Icons, Folders & Optional Pip
-        col.addView(sectionHeader("Icons, Folders & Companion"))
-        val extraCard = makeCard()
-        extraCard.addView(MaterialSwitch(this).apply {
-            setText(R.string.nt_pixel_lab_wallpaper_tint)
-            textOn = ""
-            textOff = ""
-            showText = false
-            textSize = 14f
-            setTextColor(ink)
-            FontHelper.applySelected(this)
-            isChecked = BootPrefs.snapshot.wallpaperTintIcons
-            setOnCheckedChangeListener { _, checked ->
-                LauncherDataStore.setWallpaperTintIcons(this@PixelLabActivity, checked)
-                NothingIconLogic.refreshAll(this@PixelLabActivity)
+            refreshers += {
+                @Suppress("UNCHECKED_CAST")
+                (fontRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(
+                    families.indexOf(BootPrefs.snapshot.fontFamily).coerceAtLeast(0)
+                )
             }
-        })
-        extraCard.addView(MaterialSwitch(this).apply {
-            setText(R.string.nt_pixel_lab_show_pip)
-            textOn = ""
-            textOff = ""
-            showText = false
-            textSize = 14f
-            setTextColor(ink)
-            FontHelper.applySelected(this)
-            isChecked = prefs.showMascot
-            setOnCheckedChangeListener { _, checked ->
-                prefs.showMascot = checked
-                AccentTheme.notifyThemeChanged()
-            }
-        })
-        val folderLabel = rowLabel("Folder Architect Layout (One UI 9.5)")
-        folderLabel.setPadding(0, dp(10), 0, dp(4))
-        extraCard.addView(folderLabel)
-        val folderLayouts = listOf("GRID" to "Grid", "MAX_XL" to "Max XL", "ARC" to "Arc", "RADIAL" to "Radial", "HERO" to "Hero", "STACK" to "Stack")
-        val curLayout = prefs.folderLayoutName
-        val folderGroup = ChipGroup(this).apply {
-            isSingleSelection = true
-            isSelectionRequired = true
         }
-        folderLayouts.forEach { (id, title) ->
-            folderGroup.addView(Chip(this).apply {
-                text = title
-                isCheckable = true
-                isChecked = id.equals(curLayout, ignoreCase = true)
-                FontHelper.applySelected(this)
-                setOnClickListener {
-                    prefs.folderLayoutName = id
-                    LauncherDataStore.editAsync(this@PixelLabActivity) { it[LauncherDataStore.Keys.FOLDER_LAYOUT] = id }
-                    AccentTheme.notifyThemeChanged()
-                    Toast.makeText(this@PixelLabActivity, getString(R.string.nt_pixel_lab_folder_fmt, title), Toast.LENGTH_SHORT).show()
+
+        // 2. Custom Accent (HCT Hue & Intensity)
+        SettingsUi.section(col, "Custom Accent (WCAG AA)", accentColor())
+        SettingsUi.card(col).also { card ->
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(14), dp(20), dp(12))
+            }
+            val swatch = View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(18)).apply {
+                    bottomMargin = dp(8)
                 }
-            })
-        }
-        extraCard.addView(folderGroup)
-        col.addView(extraCard)
-
-        // 5. Collector Sticker Shelf (offline PickVisualMedia, zero storage permission)
-        col.addView(sectionHeader("Collector Shelf (Offline)"))
-        val collectorCard = makeCard()
-        collectorStatusView = rowLabel("Loading Collector shelf…").also { collectorCard.addView(it) }
-        collectorCard.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(R.string.nt_collector_add)
-            FontHelper.applySelected(this)
-            setOnClickListener {
-                pickCollectorMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
-        })
-        collectorCard.addView(MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
-            setText(R.string.nt_collector_clear)
-            setTextColor(secondary)
-            FontHelper.applySelected(this)
-            setOnClickListener {
-                lifecycleScope.launch {
-                    withContext(Dispatchers.IO) {
-                        val dao = NothingDatabase.get(this@PixelLabActivity).collectorDao()
-                        dao.getAll().forEach { CollectorStore.removeItem(this@PixelLabActivity, it) }
+            val curHue = if (BootPrefs.snapshot.accentHueDeg >= 0f) BootPrefs.snapshot.accentHueDeg else 355f
+            val readout = TextView(this).apply {
+                textSize = 12.5f
+                setTextColor(getColor(R.color.text_secondary))
+                FontHelper.applySelected(this)
+            }
+            fun updatePreview(h: Float, intensity: Int, isCustom: Boolean) {
+                val scheme = HctColorEngine.derive(h, intensity)
+                val color = if (isCustom) {
+                    if (dark) scheme.accentDark else scheme.accentLight
+                } else {
+                    AccentTheme.accentColor(this@PixelLabActivity)
+                }
+                val surface = if (dark) DesignTokens.OBSIDIAN_SURFACE else DesignTokens.PAPER_SURFACE
+                val ratio = DesignTokens.contrastRatio(color, surface)
+                swatch.background = GradientDrawable().apply {
+                    cornerRadius = 9f * d
+                    setColor(color)
+                }
+                readout.text = if (isCustom) {
+                    getString(R.string.nt_pixel_lab_hue_readout_fmt, HctColorEngine.describeHue(h), intensity, ratio)
+                } else {
+                    "Using preset palette (${String.format("%.1f", ratio)}:1 contrast)"
+                }
+            }
+            updatePreview(curHue, BootPrefs.snapshot.accentIntensityPct, BootPrefs.snapshot.accentHueDeg >= 0f)
+
+            val hueBar = SeekBar(this).apply {
+                max = 359
+                progress = curHue.toInt().coerceIn(0, 359)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                        if (!fromUser) return
+                        val intensity = BootPrefs.snapshot.accentIntensityPct
+                        LauncherDataStore.setAccentHue(this@PixelLabActivity, p.toFloat(), intensity)
+                        updatePreview(p.toFloat(), intensity, isCustom = true)
+                        AccentTheme.notifyThemeChanged()
                     }
-                    com.nothinglauncher.widgets.CollectorWidget.invalidateCache()
-                    AccentTheme.notifyThemeChanged()
-                    refreshCollectorStatus()
-                }
+                    override fun onStartTrackingTouch(sb: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(sb: SeekBar?) { sb?.let { Tactile.detent(it) } }
+                })
             }
-        })
-        col.addView(collectorCard)
+            val intLabel = TextView(this).apply {
+                text = "Intensity · ${BootPrefs.snapshot.accentIntensityPct}%"
+                textSize = 12f
+                setTextColor(getColor(R.color.text_tertiary))
+                setPadding(0, dp(8), 0, 0)
+                FontHelper.applySelected(this)
+            }
+            val intBar = SeekBar(this).apply {
+                max = 100
+                progress = BootPrefs.snapshot.accentIntensityPct.coerceIn(0, 100)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                        intLabel.text = "Intensity · $p%"
+                        if (!fromUser) return
+                        val h = if (BootPrefs.snapshot.accentHueDeg >= 0f) BootPrefs.snapshot.accentHueDeg else curHue
+                        LauncherDataStore.setAccentHue(this@PixelLabActivity, h, p)
+                        updatePreview(h, p, isCustom = true)
+                        AccentTheme.notifyThemeChanged()
+                    }
+                    override fun onStartTrackingTouch(sb: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(sb: SeekBar?) { sb?.let { Tactile.detent(it) } }
+                })
+            }
+            box.addView(swatch)
+            box.addView(readout)
+            box.addView(TextView(this).apply {
+                text = "Hue"
+                textSize = 12f
+                setTextColor(getColor(R.color.text_tertiary))
+                setPadding(0, dp(8), 0, 0)
+                FontHelper.applySelected(this)
+            })
+            box.addView(hueBar)
+            box.addView(intLabel)
+            box.addView(intBar)
+            card.addView(box)
+            SettingsUi.actionRow(card, getString(R.string.nt_pixel_lab_hue_reset), "Revert to Signal Red or selected preset swatch") {
+                LauncherDataStore.setAccentHue(this, -1f, BootPrefs.DEFAULT_INTENSITY_PCT)
+                intBar.progress = BootPrefs.DEFAULT_INTENSITY_PCT
+                updatePreview(355f, BootPrefs.DEFAULT_INTENSITY_PCT, isCustom = false)
+                AccentTheme.notifyThemeChanged()
+            }
+        }
 
-        // 6. Tools & Diagnostics
-        col.addView(sectionHeader("Tools & Diagnostics"))
-        val toolsCard = makeCard()
-        toolsCard.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(R.string.nt_pixel_lab_declutter)
-            FontHelper.applySelected(this)
-            setOnClickListener { startActivity(Intent(this@PixelLabActivity, DeclutterActivity::class.java)) }
-        })
-        toolsCard.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(R.string.nt_pixel_lab_export_backup)
-            FontHelper.applySelected(this)
-            setOnClickListener { SetupBackupManager.launchExport(this@PixelLabActivity) }
-        })
-        toolsCard.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            setText(R.string.nt_pixel_lab_import_backup)
-            FontHelper.applySelected(this)
-            setOnClickListener { SetupBackupManager.launchImport(this@PixelLabActivity) }
-        })
-        toolsCard.addView(MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
-            setText(R.string.nt_pixel_lab_stock_settings)
-            setTextColor(secondary)
-            FontHelper.applySelected(this)
-            setOnClickListener {
-                runCatching {
-                    startActivity(Intent(this@PixelLabActivity, com.android.launcher3.settings.SettingsActivity::class.java))
+        // 3. Surfaces & Folders
+        SettingsUi.section(col, "Surfaces & Folders", accentColor())
+        SettingsUi.card(col).also { card ->
+            val frostBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), dp(12), dp(20), dp(10))
+            }
+            val frostLbl = TextView(this).apply {
+                text = getString(R.string.nt_customize_frost_fmt, BootPrefs.snapshot.frostLevelPct)
+                textSize = 14f
+                setTextColor(getColor(R.color.text_primary))
+                FontHelper.applySelected(this)
+            }
+            val frostBar = SeekBar(this).apply {
+                max = 100
+                progress = BootPrefs.snapshot.frostLevelPct
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                        frostLbl.text = getString(R.string.nt_customize_frost_fmt, p)
+                        if (fromUser) {
+                            LauncherDataStore.setFrostPct(this@PixelLabActivity, p)
+                            AccentTheme.notifyThemeChanged()
+                        }
+                    }
+                    override fun onStartTrackingTouch(sb: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(sb: SeekBar?) { sb?.let { Tactile.detent(it) } }
+                })
+            }
+            frostBox.addView(frostLbl)
+            frostBox.addView(frostBar)
+            card.addView(frostBox)
+
+            SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_pixel_lab_wallpaper_tint),
+                "Subtle wallpaper hue harmonization for themed icons",
+                BootPrefs.snapshot.wallpaperTintIcons
+            ) { checked ->
+                LauncherDataStore.setWallpaperTintIcons(this, checked)
+                NothingIconLogic.refreshAll(this)
+            }
+
+            SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_widget_surfaces),
+                "Override Paper, Dark, or Lucent per widget"
+            ) {
+                CustomizeSheet.showWidgetSurfacesSheet(this) { AccentTheme.notifyThemeChanged() }
+            }
+
+            val layouts = FolderArchitect.Layout.entries
+            val folderRow = SettingsUi.actionRow(
+                card,
+                "Folder Architect",
+                FolderArchitect.Layout.fromName(prefs.folderLayoutName).label
+            ) {
+                val cur = layouts.indexOf(FolderArchitect.Layout.fromName(prefs.folderLayoutName)).coerceAtLeast(0)
+                pickChoice("Folder Architect layout", layouts.map { it.label }, cur) { idx ->
+                    val picked = layouts[idx]
+                    prefs.folderLayoutName = picked.name
+                    LauncherDataStore.editAsync(this) { it[LauncherDataStore.Keys.FOLDER_LAYOUT] = picked.name }
+                    AccentTheme.notifyThemeChanged()
+                    Toast.makeText(this, getString(R.string.nt_pixel_lab_folder_fmt, picked.label), Toast.LENGTH_SHORT).show()
                 }
             }
-        })
-        col.addView(toolsCard)
+            refreshers += { folderRow.rowSubtitle.text = FolderArchitect.Layout.fromName(prefs.folderLayoutName).label }
+        }
+
+        // 4. Standby, Mindful & Focus (tucked cleanly out of main Settings)
+        SettingsUi.section(col, "Standby & Focus", accentColor())
+        SettingsUi.card(col).also { card ->
+            SettingsUi.actionRow(card, getString(R.string.nt_standby_hud_pill), "Full-screen ambient desk clock & media stage") {
+                DeskHudActivity.launch(this)
+            }
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_dream), "Configure Android screen saver / StandBy") {
+                Intents.openDreamSettings(this)
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_desk_keep_awake), null, prefs.deskKeepAwake) {
+                prefs.deskKeepAwake = it
+            }
+            SettingsUi.switchRow(card, getString(R.string.setting_seconds), null, prefs.showSeconds) {
+                prefs.showSeconds = it
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_mode), "Calm monochrome home state", prefs.focusMode) {
+                prefs.focusMode = it
+                AccentTheme.notifyThemeChanged()
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_focus_auto_sound), null, prefs.focusAutoSound) {
+                prefs.focusAutoSound = it
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_mindful_pause), "Pause prompt before distracting apps", prefs.mindfulPauseEnabled) {
+                prefs.mindfulPauseEnabled = it
+            }
+            val durations = listOf(3, 5, 8)
+            val durRow = SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_mindful_seconds),
+                null,
+                durations.map { "${it}s" },
+                durations.indexOf(prefs.mindfulPauseSeconds).coerceAtLeast(0)
+            ) { prefs.mindfulPauseSeconds = durations[it] }
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_mindful_apps), "Choose apps that show a pause prompt") {
+                track(MindfulPauseManager.showAppsPickerSheet(this) { refreshAll() })
+            }
+            val intentRow = SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_daily_intention),
+                prefs.dailyIntention.ifBlank { getString(R.string.nt_intention_empty) }
+            ) {
+                track(Sheets.showTextInput(this, getString(R.string.nt_setting_daily_intention), "Today's focus line", prefs.dailyIntention) { v ->
+                    prefs.dailyIntention = v.trim()
+                    refreshAll()
+                })
+            }
+            val modeRow = SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_home_mode),
+                FocusModes.effectiveLabel(this, prefs)
+            ) {
+                track(MindfulPauseManager.showModeSheet(this) { refreshAll() })
+            }
+            val zoneIds = listOf(
+                "America/New_York", "America/Los_Angeles", "Europe/London",
+                "Europe/Paris", "Asia/Kolkata", "Asia/Tokyo", "Asia/Singapore",
+                "Australia/Sydney", "UTC"
+            )
+            val zoneRow = SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_world_zone),
+                prefs.worldClockZoneId.substringAfterLast('/').replace('_', ' ')
+            ) {
+                val cur = zoneIds.indexOf(prefs.worldClockZoneId).coerceAtLeast(0)
+                pickChoice(getString(R.string.nt_setting_world_zone), zoneIds.map { id ->
+                    val tz = TimeZone.getTimeZone(id)
+                    id.substringAfterLast('/').replace('_', ' ') + " (" + tz.id + ")"
+                }, cur) { prefs.worldClockZoneId = zoneIds[it] }
+            }
+            val habitRow = SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_setting_habit_title),
+                prefs.habitTitle.ifBlank { "Daily habit" }
+            ) {
+                track(Sheets.showTextInput(this, getString(R.string.nt_setting_habit_title), "Habit label", prefs.habitTitle) { v ->
+                    prefs.habitTitle = v.trim()
+                    refreshAll()
+                })
+            }
+            refreshers += {
+                @Suppress("UNCHECKED_CAST")
+                (durRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(durations.indexOf(prefs.mindfulPauseSeconds).coerceAtLeast(0))
+                intentRow.rowSubtitle.text = prefs.dailyIntention.ifBlank { getString(R.string.nt_intention_empty) }
+                modeRow.rowSubtitle.text = FocusModes.effectiveLabel(this, prefs)
+                zoneRow.rowSubtitle.text = prefs.worldClockZoneId.substringAfterLast('/').replace('_', ' ')
+                habitRow.rowSubtitle.text = prefs.habitTitle.ifBlank { "Daily habit" }
+            }
+        }
+
+        // 5. Performance & Tactile Audio
+        SettingsUi.section(col, "Performance & Sound", accentColor())
+        SettingsUi.card(col).also { card ->
+            val tiers = listOf(
+                NothingPrefs.VisualQuality.AUTO,
+                NothingPrefs.VisualQuality.LITE,
+                NothingPrefs.VisualQuality.FULL
+            )
+            val tierRow = SettingsUi.choiceRow(
+                card,
+                getString(R.string.setting_quality),
+                "Active tier: ${VisualTier.current(this).name}",
+                listOf("Auto", "Lite", "Full"),
+                tiers.indexOf(prefs.visualQuality).coerceAtLeast(0)
+            ) {
+                prefs.visualQuality = tiers[it]
+                VisualTier.invalidate()
+                AccentTheme.notifyThemeChanged()
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_ultra_eco), "Pause ambient motion & audio cues", prefs.ultraEcoMode) {
+                prefs.ultraEcoMode = it
+                VisualTier.invalidate()
+                AccentTheme.notifyThemeChanged()
+            }
+            SettingsUi.switchRow(card, getString(R.string.nt_setting_night_dim), "Subtly dim dots overnight", prefs.nightDimDots) {
+                prefs.nightDimDots = it
+            }
+            SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_tactile_sound),
+                "Optional subtle mechanical clicks (off by default)",
+                prefs.tactileSound
+            ) { prefs.tactileSound = it }
+            SettingsUi.actionRow(card, getString(R.string.nt_setting_sound_preview), "Play soft acoustic preview") {
+                TactileEngine.play(this, TactileEngine.Cue.FOCUS_BELL, previewForce = true)
+            }
+            refreshers += {
+                @Suppress("UNCHECKED_CAST")
+                (tierRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(tiers.indexOf(prefs.visualQuality).coerceAtLeast(0))
+            }
+        }
 
         setContentView(ScrollView(this).apply {
             setBackgroundColor(bg)
             addView(col)
         })
-        refreshCollectorStatus()
     }
 
-    private fun refreshCollectorStatus() {
-        lifecycleScope.launch {
-            val count = withContext(Dispatchers.IO) {
-                runCatching { NothingDatabase.get(this@PixelLabActivity).collectorDao().getAll().size }.getOrDefault(0)
-            }
-            collectorStatusView?.text = if (count == 0) {
-                getString(R.string.nt_widget_collector_empty)
-            } else {
-                getString(R.string.nt_widget_collector_count_fmt, count)
-            }
-        }
+    override fun onDestroy() {
+        runCatching { if (dialog?.isShowing == true) dialog?.dismiss() }
+        dialog = null
+        super.onDestroy()
     }
 
     private fun applyFontRecursive(view: View) {
@@ -456,12 +479,5 @@ class PixelLabActivity : AppCompatActivity() {
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) applyFontRecursive(view.getChildAt(i))
         }
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (SetupBackupManager.handleActivityResult(this, requestCode, resultCode, data) { recreate() }) return
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
     }
 }

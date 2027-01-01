@@ -21,13 +21,12 @@ import kotlin.math.sin
 /**
  * Unified zero-asset Studio Audio & Haptics Engine for Not a Thing v26.
  *
- * Consolidates `TactileAudio` and `PipChirpEngine` onto ONE single lightweight daemon thread
+ * Consolidates studio tactile audio and haptics onto ONE single lightweight daemon thread
  * with pooled static [AudioTrack] buffers, proper `onTrimMemory()` release, and calm etiquette
  * gating:
  * - Respects `RINGER_MODE_SILENT` and `RINGER_MODE_VIBRATE`
  * - Respects `ultraEcoMode` (zero audio wakeups)
- * - Softens/mutes decorative chirps and clicks inside `ZEN` / `NIGHT` / `DEEP_WORK` / `focusMode`
- * - Eliminates per-chirp `AudioTrack` allocation + `Thread.sleep()` churn
+ * - Softens/mutes decorative clicks inside `ZEN` / `NIGHT` / `DEEP_WORK` / `focusMode`
  */
 object TactileEngine {
 
@@ -37,13 +36,7 @@ object TactileEngine {
         MODE_SHIFT(70L, 0.48f, exemptFromFocusMute = true),
         HABIT_DONE(120L, 0.42f, exemptFromFocusMute = true),
         SHEET_OPEN(80L, 0.30f),
-        FOCUS_BELL(600L, 0.55f, exemptFromFocusMute = true),
-        PIP_HAPPY(450L, 0.24f),
-        PIP_LOVE(450L, 0.24f),
-        PIP_PING(450L, 0.22f),
-        PIP_CELEBRATE(450L, 0.26f),
-        PIP_STARTLED(450L, 0.22f),
-        PIP_DIZZY(450L, 0.22f)
+        FOCUS_BELL(600L, 0.55f, exemptFromFocusMute = true)
     }
 
     private const val SAMPLE_RATE = 22_050
@@ -72,21 +65,13 @@ object TactileEngine {
     fun shouldPlayAudio(
         cue: Cue,
         tactileSound: Boolean,
-        pipChirps: Boolean,
         focusMode: Boolean,
         ultraEco: Boolean,
         muteWhispersInMode: Boolean,
-        ringerMode: Int = AudioManager.RINGER_MODE_NORMAL,
-        musicActive: Boolean = false
+        ringerMode: Int = AudioManager.RINGER_MODE_NORMAL
     ): Boolean {
         if (ultraEco) return false
         if (ringerMode != AudioManager.RINGER_MODE_NORMAL) return false
-        val isPip = cue.name.startsWith("PIP_")
-        if (isPip) {
-            if (!pipChirps || musicActive) return false
-            if (focusMode || muteWhispersInMode) return false
-            return true
-        }
         if (!tactileSound) return false
         if (!cue.exemptFromFocusMute && (focusMode || muteWhispersInMode)) return false
         return true
@@ -95,11 +80,9 @@ object TactileEngine {
     fun play(context: Context?, cue: Cue, previewForce: Boolean = false) {
         val ctx = context?.applicationContext ?: return
         val prefs = NothingPrefs.get(ctx)
-        val isPip = cue.name.startsWith("PIP_")
         if (!previewForce) {
             if (prefs.ultraEcoMode) return
-            if (isPip && (!prefs.showMascot || !prefs.pipSoundChirps || prefs.focusMode || FocusModes.shouldMuteWhispers(prefs))) return
-            if (!isPip && (!prefs.tactileSound || (!cue.exemptFromFocusMute && (prefs.focusMode || FocusModes.shouldMuteWhispers(prefs))))) return
+            if (!prefs.tactileSound || (!cue.exemptFromFocusMute && (prefs.focusMode || FocusModes.shouldMuteWhispers(prefs)))) return
         }
         val am = try {
             ctx.getSystemService(AudioManager::class.java)
@@ -107,27 +90,16 @@ object TactileEngine {
             null
         }
         val ringer = am?.ringerMode ?: AudioManager.RINGER_MODE_NORMAL
-        val music = if (isPip && !previewForce) {
-            try {
-                am?.isMusicActive == true || com.nothinglauncher.MediaSessionRepository.state.isPlaying
-            } catch (_: Throwable) {
-                false
-            }
-        } else {
-            false
-        }
         val allowed = if (previewForce) {
             ringer == AudioManager.RINGER_MODE_NORMAL
         } else {
             shouldPlayAudio(
                 cue = cue,
                 tactileSound = prefs.tactileSound,
-                pipChirps = prefs.pipSoundChirps,
                 focusMode = prefs.focusMode,
                 ultraEco = prefs.ultraEcoMode,
                 muteWhispersInMode = FocusModes.shouldMuteWhispers(prefs),
-                ringerMode = ringer,
-                musicActive = music
+                ringerMode = ringer
             )
         }
         if (!allowed) return
@@ -149,6 +121,17 @@ object TactileEngine {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
         play(view.context, Cue.TICK)
+    }
+
+    fun hapticDetent(view: View) {
+        if (!NothingPrefs.get(view.context).ultraEcoMode) {
+            val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+            } else {
+                HapticFeedbackConstants.CLOCK_TICK
+            }
+            view.performHapticFeedback(flag)
+        }
     }
 
     fun hapticConfirm(view: View, cue: Cue = Cue.CONFIRM) {
@@ -273,16 +256,6 @@ object TactileEngine {
             )
             Cue.SHEET_OPEN -> buildRelay(minFrames, 420, 260.0, 520.0, 140.0, 6500.0)
             Cue.FOCUS_BELL -> buildBell(minFrames)
-            Cue.PIP_HAPPY -> buildMultiTone(minFrames, listOf(Triple(660f, 880f, 0.055f)), amp = 6800.0)
-            Cue.PIP_LOVE -> buildMultiTone(minFrames, listOf(Triple(740f, 988f, 0.045f), Triple(988f, 1175f, 0.055f)), amp = 6800.0)
-            Cue.PIP_PING -> buildMultiTone(minFrames, listOf(Triple(1046f, 1046f, 0.048f)), amp = 6200.0)
-            Cue.PIP_CELEBRATE -> buildMultiTone(
-                minFrames,
-                listOf(Triple(587f, 740f, 0.040f), Triple(740f, 880f, 0.040f), Triple(880f, 1175f, 0.060f)),
-                amp = 7200.0
-            )
-            Cue.PIP_STARTLED -> buildMultiTone(minFrames, listOf(Triple(520f, 340f, 0.050f)), amp = 6400.0)
-            Cue.PIP_DIZZY -> buildMultiTone(minFrames, listOf(Triple(680f, 440f, 0.045f), Triple(440f, 620f, 0.045f)), amp = 6400.0)
         }
     }
 

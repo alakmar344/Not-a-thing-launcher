@@ -435,15 +435,19 @@ class V16DeepStudioTest {
     }
 
     @Test
-    fun entryHubDisplaysReadinessDotBarAndAccentStrip() {
+    fun entryHubDisplaysCalmLookOptionsWithoutPermissionChecklist() {
         val activity = launchActivity(LauncherEntryActivity::class.java)
-        val bar = activity.findViewById<DotBarView>(R.id.entryReadinessBar)
-        val label = activity.findViewById<TextView>(R.id.entryReadinessLabel)
-        val dots = activity.findViewById<LinearLayout>(R.id.entryAccentDots)
-
-        assertEquals(8, bar.dotCount)
-        assertTrue(label.text.toString().contains("8"))
-        assertEquals(AccentTheme.Palette.entries.size, dots.childCount)
-        assertTrue(activity.findViewById<ViewGroup>(R.id.entryPresetsContainer).childCount >= 1)
+        val texts = mutableListOf<String>()
+        fun collect(v: View) {
+            if (v is TextView) texts += v.text.toString()
+            if (v is ViewGroup) {
+                for (i in 0 until v.childCount) collect(v.getChildAt(i))
+            }
+        }
+        collect(activity.findViewById(android.R.id.content))
+        assertTrue(texts.any { it.contains("Obsidian", ignoreCase = true) })
+        assertTrue(texts.any { it.contains("Paper", ignoreCase = true) })
+        assertTrue(texts.any { it.contains("Adaptive", ignoreCase = true) })
+        assertNull(activity.findViewById<View?>(R.id.entryReadinessBar))
     }
 }

@@ -32,7 +32,7 @@ class V28_6AuditFixesTest {
     @Test
     fun liquidGlassDrawable_handlesTinyBoundsWithoutCrashing() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        val drawable = LiquidGlassDrawable.forPill(ctx, darkMode = true, radiusPx = 12f)
+        val drawable = LucentSurfaces.forPill(ctx, darkMode = true, radiusPx = 12f)
         drawable.setBounds(0, 0, 10, 10)
         drawable.setBounds(0, 0, 100, 12)
         drawable.setBounds(0, 0, 1, 1)
@@ -151,7 +151,6 @@ class V28_6AuditFixesTest {
     fun dismissActiveHelpers_areSafeWhenIdle() {
         HiddenVaultSheet.dismissActive()
         ShareSetupSheet.dismissActive()
-        PipCompanionSheet.dismissActive()
     }
 
     @Test
@@ -177,7 +176,6 @@ class V28_6AuditFixesTest {
             "src/main/java/com/nothinglauncher/perf/HomeSurfaceVisibility.kt",
             "src/main/java/com/nothinglauncher/BatteryDotsView.kt",
             "src/main/java/com/nothinglauncher/NothingDreamService.kt",
-            "src/main/java/com/nothinglauncher/pip/PipStageOverlay.kt",
             "src/main/java/com/nothinglauncher/widgets/ClockWidget.kt",
             "src/main/java/com/nothinglauncher/widgets/VitalsWidget.kt",
             "src/main/java/com/nothinglauncher/widgets/CompanionWidget.kt",

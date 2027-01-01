@@ -12,9 +12,7 @@ import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DeskHudActivity
 import com.nothinglauncher.FocusTimerRepository
 import com.nothinglauncher.HardwareControlRepository
-import com.nothinglauncher.MascotView
 import com.nothinglauncher.NothingPrefs
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
 import com.nothinglauncher.WeatherRepository
@@ -32,6 +30,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
     override val spanX = 4
     override val spanY = 2
     override val minSpanX = 2
+    override val hiddenFromPicker = true
     override val minSpanY = 2
 
     override fun createView(host: AppWidgetHostView): View {
@@ -40,7 +39,6 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
         val root = LayoutInflater.from(ctx).inflate(R.layout.widget_desk_briefing, host, false)
         val dot = root.findViewById<View>(R.id.deskWidgetDot)
         val label = root.findViewById<TextView>(R.id.deskWidgetLabel)
-        val mascot = root.findViewById<MascotView?>(R.id.deskWidgetMascot)
         val weatherTv = root.findViewById<TextView>(R.id.deskWidgetWeather)
         val headline = root.findViewById<TextView>(R.id.deskWidgetHeadline)
         val sub = root.findViewById<TextView>(R.id.deskWidgetSub)
@@ -108,20 +106,6 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
 
             val cal = Calendar.getInstance()
             val h = cal.get(Calendar.HOUR_OF_DAY)
-            mascot?.let { m ->
-                val show = prefs.showMascot
-                m.isVisible = show
-                if (show) {
-                    m.syncFromPrefs(ctx)
-                    m.applySurfaceColors(sc.textPrimary)
-                    m.mood = when {
-                        prefs.focusMode -> MascotView.Mood.FOCUS
-                        h >= 22 || h < 6 -> MascotView.Mood.SLEEPY
-                        h < 12 -> MascotView.Mood.HAPPY
-                        else -> MascotView.Mood.CALM
-                    }
-                }
-            }
             headline.setText(
                 when {
                     h < 12 -> R.string.greeting_morning
@@ -166,14 +150,12 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
             addView(root)
             addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
-                    mascot?.let { PipInteractions.register(it, PipInteractions.Scope.WIDGET) }
                     WeatherRepository.addListener(prefs, weatherListener)
                     FocusTimerRepository.addListener(timerListener)
                     stateSub?.unsubscribe()
                     stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
                         com.nothinglauncher.core.LauncherStateStore.Topic.WEATHER,
                         com.nothinglauncher.core.LauncherStateStore.Topic.TIMER,
-                        com.nothinglauncher.core.LauncherStateStore.Topic.PIP,
                         com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
                         com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
                         com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
@@ -188,7 +170,6 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
                     calendarQueryGen++
                     timerTicking = false
                     handler.removeCallbacks(timerTicker)
-                    mascot?.let { PipInteractions.unregister(it) }
                     WeatherRepository.removeListener(weatherListener)
                     FocusTimerRepository.removeListener(timerListener)
                     stateSub?.unsubscribe()

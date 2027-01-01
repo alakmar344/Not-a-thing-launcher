@@ -16,7 +16,8 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.views.ActivityContext
 import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.IconFactory
-import com.nothinglauncher.LiquidGlassDrawable
+import com.nothinglauncher.LucentSurfaces
+import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.Tactile
@@ -127,7 +128,8 @@ class NothingSearchAdapterProvider(
         val badge: TextView,
         val title: TextView,
         val subtitle: TextView,
-        val swatch: View?
+        val swatch: View?,
+        val chevron: ImageView?
     )
 
     private class ListAppHolder(
@@ -220,11 +222,11 @@ class NothingSearchAdapterProvider(
         }
         side.container.visibility = View.VISIBLE
         val d = ctx.resources.displayMetrics.density
-        val isNight = LiquidGlassDrawable.isNight(ctx)
+        val isNight = LucentSurfaces.isNight(ctx)
         val radiusPx = 24f * d
-        val curBg = side.card.background as? LiquidGlassDrawable
-        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LiquidGlassDrawable.Style.CARD)) {
-            side.card.background = LiquidGlassDrawable.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
+        val curBg = side.card.background as? LucentSurfaceDrawable
+        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LucentSurfaceDrawable.Style.CARD)) {
+            side.card.background = LucentSurfaces.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
         }
         side.title.text = cluster.title
         val openSheet = View.OnClickListener {
@@ -317,7 +319,10 @@ class NothingSearchAdapterProvider(
                 view.findViewById(R.id.searchAppDivider)
             )
             view.setTag(R.id.nt_view_holder_tag, holder)
-            view.setOnClickListener(mLauncher.itemOnClickListener)
+            view.setOnClickListener { clicked ->
+                (clicked.tag as? AppInfo)?.componentName?.let { prefs.recordAppLaunch(it.flattenToString()) }
+                mLauncher.itemOnClickListener.onClick(clicked)
+            }
             view.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
         }
         val cn = info.componentName
@@ -371,14 +376,22 @@ class NothingSearchAdapterProvider(
                 view.findViewById(R.id.cmdBadge),
                 view.findViewById(R.id.cmdTitle),
                 view.findViewById(R.id.cmdSubtitle),
-                view.findViewById(R.id.cmdColorSwatch)
+                view.findViewById(R.id.cmdColorSwatch),
+                view.findViewById(R.id.cmdChevron)
             )
             view.setTag(R.id.nt_view_holder_tag, holder)
             view.setOnClickListener { clicked ->
                 val active = clicked.tag as? com.nothinglauncher.search.CommandEngine.CommandResult ?: return@setOnClickListener
+                if (active.kind == com.nothinglauncher.search.CommandEngine.Kind.INFO) return@setOnClickListener
                 Tactile.confirm(clicked)
                 active.action(clicked.context)
             }
+        }
+        val isNight = LucentSurfaces.isNight(ctx)
+        val radiusPx = ctx.resources.getDimension(R.dimen.card_radius)
+        val curBg = view.background as? LucentSurfaceDrawable
+        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LucentSurfaceDrawable.Style.CARD)) {
+            view.background = LucentSurfaces.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
         }
         holder.badge.text = com.nothinglauncher.search.CommandEngine.displayBadge(cmd.badge)
         val isAccent = cmd.kind == com.nothinglauncher.search.CommandEngine.Kind.ANSWER
@@ -393,6 +406,7 @@ class NothingSearchAdapterProvider(
         )
         view.isClickable = !isInfo
         view.isFocusable = !isInfo
+        holder.chevron?.isVisible = !isInfo
         holder.title.text = cmd.title
         holder.subtitle.text = cmd.subtitle
         val swatchView = holder.swatch
@@ -428,7 +442,10 @@ class NothingSearchAdapterProvider(
                 view.findViewById(R.id.listAppDivider)
             )
             view.setTag(R.id.nt_view_holder_tag, holder)
-            view.setOnClickListener(mLauncher.itemOnClickListener)
+            view.setOnClickListener { clicked ->
+                (clicked.tag as? AppInfo)?.componentName?.let { prefs.recordAppLaunch(it.flattenToString()) }
+                mLauncher.itemOnClickListener.onClick(clicked)
+            }
             view.setOnLongClickListener(mLauncher.allAppsItemLongClickListener)
         }
 
@@ -507,12 +524,22 @@ class NothingSearchAdapterProvider(
         val v = highlighted ?: return false
         val tag = v.tag
         if (tag is com.nothinglauncher.search.CommandEngine.CommandResult) {
-            if (tag.kind == com.nothinglauncher.search.CommandEngine.Kind.INFO) return false
+            if (tag.kind == com.nothinglauncher.search.CommandEngine.Kind.INFO) {
+                val webFallback = (0 until 4).firstNotNullOfOrNull { idx ->
+                    (lookupAdapterItem(v, idx, true) as? NothingSearchAlgorithm.CommandAdapterItem)
+                        ?.command
+                        ?.takeIf { it.kind == com.nothinglauncher.search.CommandEngine.Kind.WEB }
+                } ?: return false
+                Tactile.confirm(v)
+                webFallback.action(v.context)
+                return true
+            }
             Tactile.confirm(v)
             tag.action(v.context)
             return true
         }
         if (tag is ItemInfo) {
+            tag.targetComponent?.let { prefs.recordAppLaunch(it.flattenToString()) }
             Tactile.confirm(v)
             return mLauncher.startActivitySafely(v, tag.intent, tag) != null
         }

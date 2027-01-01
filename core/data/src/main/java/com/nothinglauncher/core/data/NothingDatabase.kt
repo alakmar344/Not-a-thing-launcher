@@ -161,6 +161,12 @@ interface CollectorDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: CollectorItemEntity): Long
 
+    @Query("UPDATE collector_items SET label = :label WHERE id = :id")
+    suspend fun rename(id: Long, label: String)
+
+    @Query("UPDATE collector_items SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun updateOrder(id: Long, sortOrder: Int)
+
     @Query("DELETE FROM collector_items WHERE id = :id")
     suspend fun delete(id: Long)
 }

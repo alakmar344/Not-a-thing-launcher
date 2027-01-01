@@ -23,7 +23,6 @@ import com.nothinglauncher.AccentTheme
 import com.nothinglauncher.DayRolloverWatcher
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.NothingSwitch
-import com.nothinglauncher.PipInteractions
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
 import com.nothinglauncher.Sheets
@@ -287,7 +286,6 @@ object MindfulPauseManager {
         stayBtn.setOnClickListener {
             Tactile.confirm(it)
             val savedToday = recordImpulseSaved(prefs)
-            PipInteractions.notifyCelebrate()
             Toast.makeText(
                 context,
                 context.getString(R.string.nt_mindful_saved_toast, savedToday),
@@ -331,7 +329,7 @@ object MindfulPauseManager {
         root.addView(TextView(context).apply {
             setText(R.string.nt_mode_sheet_title)
             textSize = 18f
-            typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+            typeface = com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
             setTextColor(context.getColor(R.color.text_primary))
         })
         root.addView(TextView(context).apply {
@@ -399,7 +397,6 @@ object MindfulPauseManager {
             maxLength = 72
         ) { updated ->
             setDailyIntention(prefs, updated)
-            PipInteractions.notifyNod()
             AccentTheme.notifyThemeChanged()
             onChanged()
         }
@@ -424,7 +421,7 @@ object MindfulPauseManager {
             addView(TextView(context).apply {
                 setText(R.string.nt_setting_mindful_apps)
                 textSize = 18f
-                typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+                typeface = com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
                 setTextColor(context.getColor(R.color.text_primary))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })

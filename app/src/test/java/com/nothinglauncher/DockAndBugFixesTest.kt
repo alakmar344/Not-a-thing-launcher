@@ -60,7 +60,7 @@ class DockAndBugFixesTest {
         val initialBg = pill.background
         assertNotNull(initialBg)
         pill.refreshAccent()
-        assertSame("refreshAccent must reuse cached LiquidGlassDrawable", initialBg, pill.background)
+        assertSame("refreshAccent must reuse cached com.nothinglauncher.core.design.LucentSurfaceDrawable", initialBg, pill.background)
 
         prefs.showSearchPill = false
         pill.refreshVisibility()

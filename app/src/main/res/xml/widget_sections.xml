@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget-sections xmlns:launcher="http://schemas.android.com/apk/res-auto">
+    <!-- Preserve stock Launcher3 system categories -->
+    <section
+        launcher:category="0"
+        launcher:sectionDrawable="@drawable/ic_conversations_widget_category"
+        launcher:sectionTitle="@string/widget_category_conversations">
+        <widget launcher:provider="com.android.systemui/.people.widget.PeopleSpaceWidgetProvider" />
+    </section>
+    <section
+        launcher:category="1"
+        launcher:sectionDrawable="@drawable/ic_note_taking_widget_category"
+        launcher:sectionTitle="@string/widget_category_note_taking">
+        <widget launcher:provider="com.android.systemui/.notetask.shortcut.CreateNoteTaskShortcutActivity" />
+    </section>
+
+    <!-- Not a Thing v1.0 flagship widgets: 9 Essentials -->
+    <section
+        launcher:category="10"
+        launcher:sectionDrawable="@drawable/nt_ic_apps"
+        launcher:sectionTitle="@string/nt_widget_section_essentials">
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.ClockWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.WeatherWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.MediaWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.QuickTogglesWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.FocusTimerWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.EssentialNoteWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.HabitMatrixWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.SmartFolderWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.BentoStackWidget" />
+    </section>
+
+    <!-- Not a Thing v1.0 flagship widgets: 4 Extras -->
+    <section
+        launcher:category="11"
+        launcher:sectionDrawable="@drawable/ic_tune"
+        launcher:sectionTitle="@string/nt_widget_section_extras">
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.BatteryCalendarWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.VitalsWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.YearDotsWidget" />
+        <widget launcher:provider="com.nothinglauncher/#custom-widget-com.nothinglauncher.widgets.KineticMatrixWidget" />
+    </section>
+</widget-sections>

@@ -42,7 +42,7 @@ class WeatherDotsView @JvmOverloads constructor(
     }
     private val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.dot_on)
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
         fontFeatureSettings = "tnum"
         letterSpacing = -0.045f
     }
@@ -50,13 +50,13 @@ class WeatherDotsView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.text_secondary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics)
         letterSpacing = 0.01f
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta) } catch (_: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.REGULAR) } catch (_: Exception) { null }
     }
     private val sparkAxisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
         letterSpacing = 0.01f
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { textPaint.typeface }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { textPaint.typeface }
         textAlign = Paint.Align.RIGHT
         alpha = 0xC8
     }
@@ -64,7 +64,7 @@ class WeatherDotsView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.text_primary)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13.5f, resources.displayMetrics)
         letterSpacing = -0.005f
-        typeface = try { ResourcesCompat.getFont(context, R.font.plus_jakarta_medium) } catch (_: Exception) { null }
+        typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
     }
 
     var accentColor: Int

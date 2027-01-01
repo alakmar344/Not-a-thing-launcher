@@ -8,25 +8,47 @@ import com.nothinglauncher.R
 import com.nothinglauncher.core.data.BootPrefs
 
 /**
- * Resolves the active V0 font family (`Geist` default, `Plus Jakarta Sans`, or `Space Grotesk`
- * selectable inside Pixel Lab).
+ * Resolves the active v1.0 font family (`Geist` default, `Plus Jakarta Sans`, or `Space Grotesk`
+ * selectable inside Pixel Lab) across regular, medium, and semibold optical weights.
  */
 object FontHelper {
 
-    fun resolveTypeface(context: Context, family: BootPrefs.FontFamily = BootPrefs.snapshot.fontFamily): Typeface? {
+    enum class Weight { REGULAR, MEDIUM, SEMIBOLD }
+
+    fun resolveTypeface(
+        context: Context,
+        weight: Weight = Weight.REGULAR,
+        family: BootPrefs.FontFamily = BootPrefs.snapshot.fontFamily
+    ): Typeface? {
         val resId = when (family) {
-            BootPrefs.FontFamily.GEIST -> R.font.geist
-            BootPrefs.FontFamily.PLUS_JAKARTA -> R.font.plus_jakarta
-            BootPrefs.FontFamily.SPACE_GROTESK -> R.font.space_grotesk
+            BootPrefs.FontFamily.GEIST -> when (weight) {
+                Weight.REGULAR -> R.font.geist
+                Weight.MEDIUM -> R.font.geist_medium
+                Weight.SEMIBOLD -> R.font.geist_semibold
+            }
+            BootPrefs.FontFamily.PLUS_JAKARTA -> when (weight) {
+                Weight.REGULAR -> R.font.plus_jakarta
+                Weight.MEDIUM -> R.font.plus_jakarta_medium
+                Weight.SEMIBOLD -> R.font.plus_jakarta_semibold
+            }
+            BootPrefs.FontFamily.SPACE_GROTESK -> when (weight) {
+                Weight.REGULAR -> R.font.space_grotesk
+                Weight.MEDIUM -> R.font.space_grotesk_medium
+                Weight.SEMIBOLD -> R.font.space_grotesk_bold
+            }
         }
         return try {
             ResourcesCompat.getFont(context, resId)
         } catch (_: Throwable) {
-            null
+            try {
+                ResourcesCompat.getFont(context, R.font.geist)
+            } catch (_: Throwable) {
+                null
+            }
         }
     }
 
-    fun applySelected(view: TextView) {
-        resolveTypeface(view.context)?.let { view.typeface = it }
+    fun applySelected(view: TextView, weight: Weight = Weight.REGULAR) {
+        resolveTypeface(view.context, weight)?.let { view.typeface = it }
     }
 }

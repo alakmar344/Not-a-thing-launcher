@@ -1,6 +1,5 @@
 package com.nothinglauncher
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -17,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import com.nothinglauncher.core.design.SpringMotion
 import com.nothinglauncher.perf.VisualTier
 
 /**
@@ -40,10 +40,10 @@ class NothingSwitch @JvmOverloads constructor(
     private var offColor = ContextCompat.getColor(context, R.color.hairline_strong)
     private var onColor = AccentTheme.accentColor(context)
 
-    private var isNight = LiquidGlassDrawable.isNight(context)
+    private var isNight = LucentSurfaces.isNight(context)
 
     fun refreshAccent() {
-        isNight = LiquidGlassDrawable.isNight(context)
+        isNight = LucentSurfaces.isNight(context)
         onColor = AccentTheme.accentColor(context)
         offColor = ContextCompat.getColor(context, R.color.hairline_strong)
         thumbPaint.color = 0xFFFFFFFF.toInt()
@@ -97,8 +97,8 @@ class NothingSwitch @JvmOverloads constructor(
             val anim = springAnim ?: SpringAnimation(this, ProgressProperty, target).also {
                 it.minimumVisibleChange = 0.01f
                 it.spring = SpringForce(target).apply {
-                    stiffness = 480f
-                    dampingRatio = 0.78f
+                    stiffness = SpringMotion.SHEET_STIFFNESS
+                    dampingRatio = SpringMotion.SHEET_DAMPING
                 }
                 springAnim = it
             }

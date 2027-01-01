@@ -35,7 +35,7 @@ object Sheets {
                 context = context,
                 blurRadiusDp = BLUR_DP
             ) { blurActive ->
-                content.background = LiquidGlassDrawable.forSheet(context, blurActive = blurActive)
+                content.background = LucentSurfaces.forSheet(context, blurActive = blurActive)
             }
         }
         // Release via window detach instead of setOnDismissListener so callers setting their own
@@ -98,7 +98,7 @@ object Sheets {
     }
 
     fun applySheetSurface(context: Context, content: View, blurActive: Boolean = false) {
-        content.background = LiquidGlassDrawable.forSheet(context, blurActive = blurActive)
+        content.background = LucentSurfaces.forSheet(context, blurActive = blurActive)
     }
 
     private const val BLUR_DP = 40f
@@ -224,7 +224,7 @@ object Sheets {
             textSize = 18f
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
             typeface = try {
-                androidx.core.content.res.ResourcesCompat.getFont(context, R.font.plus_jakarta_medium)
+                com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
             } catch (_: Exception) {
                 null
             }

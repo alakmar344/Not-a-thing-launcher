@@ -144,8 +144,8 @@ object SettingsUi {
                 ).apply {
                     minimumVisibleChange = 0.01f
                     spring = androidx.dynamicanimation.animation.SpringForce(target).apply {
-                        stiffness = 460f
-                        dampingRatio = 0.82f
+                        stiffness = com.nothinglauncher.core.design.SpringMotion.SHEET_STIFFNESS
+                        dampingRatio = com.nothinglauncher.core.design.SpringMotion.SHEET_DAMPING
                     }
                     springAnim = this
                 }
@@ -186,7 +186,7 @@ object SettingsUi {
         val ctx = card.context
         val d = ctx.resources.displayMetrics.density
         val padPx = (3 * d).toInt()
-        val grotesk = try { ResourcesCompat.getFont(ctx, R.font.plus_jakarta) } catch (e: Exception) { null }
+        val grotesk = try { com.nothinglauncher.core.FontHelper.resolveTypeface(ctx, com.nothinglauncher.core.FontHelper.Weight.REGULAR) } catch (e: Exception) { null }
 
         val container = SegmentedCapsuleView(ctx, options.size, padPx)
         val labelRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -256,7 +256,7 @@ object SettingsUi {
         }
         val labelPill = TextView(ctx).apply {
             textSize = 12f
-            typeface = try { ResourcesCompat.getFont(ctx, R.font.plus_jakarta_medium) } catch (e: Exception) { null }
+            typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(ctx, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (e: Exception) { null }
             setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
         }
         val dotsHolder = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -287,14 +287,31 @@ object SettingsUi {
      */
     fun playEntrance(list: ViewGroup) {
         val d = list.resources.displayMetrics.density
+        if (!com.nothinglauncher.perf.VisualTier.motionAllowed(list.context)) {
+            for (i in 0 until list.childCount) {
+                val v = list.getChildAt(i)
+                v.alpha = 1f
+                v.translationY = 0f
+            }
+            return
+        }
         for (i in 0 until list.childCount) {
             val v = list.getChildAt(i)
-            v.alpha = 0f
-            v.translationY = 18 * d
-            v.animate().alpha(1f).translationY(0f)
-                .setStartDelay(40L + i * 32L).setDuration(340L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator(2f))
-                .start()
+            val delay = 28L + i * 26L
+            if (i == 0) {
+                com.nothinglauncher.core.design.SpringMotion.slideInY(v, 16f * d)
+            } else {
+                v.alpha = 0f
+                v.translationY = 16f * d
+                v.postDelayed({
+                    if (v.isAttachedToWindow) {
+                        com.nothinglauncher.core.design.SpringMotion.slideInY(v, 16f * d)
+                    } else {
+                        v.alpha = 1f
+                        v.translationY = 0f
+                    }
+                }, delay)
+            }
         }
     }
 
