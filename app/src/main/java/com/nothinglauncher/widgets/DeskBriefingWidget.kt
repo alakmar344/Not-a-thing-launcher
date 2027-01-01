@@ -30,6 +30,7 @@ class DeskBriefingWidget(context: Context) : NothingWidget(context) {
     override val spanX = 4
     override val spanY = 2
     override val minSpanX = 2
+    override val hiddenFromPicker = true
     override val minSpanY = 2
 
     override fun createView(host: AppWidgetHostView): View {

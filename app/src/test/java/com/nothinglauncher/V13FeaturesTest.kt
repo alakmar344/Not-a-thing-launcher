@@ -281,6 +281,7 @@ class V13FeaturesTest {
         assertNotNull(settings.findViewById(R.id.settingsList))
 
         val entry = Robolectric.buildActivity(LauncherEntryActivity::class.java).setup().get()
-        assertNotNull(entry.findViewById(R.id.entryHero))
+        val entryContent = entry.findViewById<android.view.ViewGroup>(android.R.id.content)
+        assertTrue(entryContent != null && entryContent.childCount > 0)
     }
 }

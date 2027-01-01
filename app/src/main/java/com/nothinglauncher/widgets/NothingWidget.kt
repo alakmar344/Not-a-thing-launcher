@@ -32,10 +32,12 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
     open val minSpanY: Int = 1
     /** Whether [onViewCreated] attaches parent press-scale touch feedback; disable for swipe/multi-button widgets. */
     open val autoPressTiles: Boolean = true
+    /** Legacy compatibility widgets stay registered in `R.array.custom_widget_providers` but hidden from the picker. */
+    open val hiddenFromPicker: Boolean = false
     open val resizeMode: Int =
         AppWidgetProviderInfo.RESIZE_HORIZONTAL or AppWidgetProviderInfo.RESIZE_VERTICAL
 
-    internal class LifecycleFrameLayout(
+    internal open class LifecycleFrameLayout(
         context: Context,
         private val onVisibilityChangedCallback: (visible: Boolean) -> Unit
     ) : FrameLayout(context) {
@@ -113,7 +115,13 @@ abstract class NothingWidget(protected val appContext: Context) : CustomWidgetPl
         info.initialLayout = 0
         info.configure = null
         // Field added in Android 9; touching it on 8.0/8.1 throws NoSuchFieldError.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.widgetFeatures = 0
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.widgetFeatures = if (hiddenFromPicker) {
+                AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER
+            } else {
+                0
+            }
+        }
         info.minWidth = 0
         info.minHeight = 0
         info.minResizeWidth = 0

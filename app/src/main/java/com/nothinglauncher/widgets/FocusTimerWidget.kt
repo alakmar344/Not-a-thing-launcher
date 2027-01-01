@@ -147,13 +147,6 @@ class FocusTimerWidget(context: Context) : NothingWidget(context) {
             bind()
             updateTicker()
         }
-        ring.setOnLongClickListener {
-            Tactile.tick(it)
-            FocusTimerRepository.toggleMode(ctx)
-            bind()
-            updateTicker()
-            true
-        }
         modeLabel.setOnClickListener {
             Tactile.tick(it)
             FocusTimerRepository.toggleMode(ctx)

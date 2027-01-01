@@ -26,11 +26,13 @@ class WeatherWidget(context: Context) : NothingWidget(context) {
         val prefs = NothingPrefs.get(ctx)
         val root = LayoutInflater.from(ctx).inflate(R.layout.widget_weather, host, false)
         val weatherView = root.findViewById<WeatherDotsView>(R.id.weatherView)
+        weatherView.detailMode = prefs.weatherDetailMode
         fun bindWeather(w: WeatherRepository.Weather?) {
             AccentTheme.applyWidgetSurface(root, ctx, "weather", defaultLight = false)
             val sc = AccentTheme.surfaceColors(ctx, "weather", defaultLight = false)
             weatherView.accentColor = AccentTheme.accentColorFor(ctx, sc)
             weatherView.applySurfaceColors(sc)
+            weatherView.detailMode = prefs.weatherDetailMode
             weatherView.bind(w)
         }
         val listener: (WeatherRepository.Weather?) -> Unit = { weather ->
@@ -63,6 +65,7 @@ class WeatherWidget(context: Context) : NothingWidget(context) {
         root.setOnClickListener {
             com.nothinglauncher.Tactile.tick(it)
             val mode = weatherView.cycleDetailMode()
+            prefs.weatherDetailMode = mode
             if (mode == 0 || WeatherRepository.cached(prefs) == null) {
                 WeatherRepository.refresh(ctx, prefs, force = true) { }
             }

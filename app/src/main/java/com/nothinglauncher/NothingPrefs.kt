@@ -490,6 +490,23 @@ class NothingPrefs private constructor(context: Context) {
         get() = getStr(K_FOLDER_TITLE, "ESSENTIALS").ifBlank { "ESSENTIALS" }
         set(value) = putStr(K_FOLDER_TITLE, value.trim().ifBlank { "ESSENTIALS" })
 
+    fun quickFolderTitleFor(widgetId: Int): String {
+        if (widgetId > 0) {
+            val perId = getStr("v1_folder_title_$widgetId")
+            if (perId.isNotBlank()) return perId
+        }
+        return quickFolderTitle
+    }
+
+    fun setQuickFolderTitleFor(widgetId: Int, value: String) {
+        val clean = value.trim().ifBlank { "ESSENTIALS" }
+        if (widgetId > 0) {
+            putStr("v1_folder_title_$widgetId", clean)
+        } else {
+            quickFolderTitle = clean
+        }
+    }
+
     var quickFolderApps: List<String>
         get() {
             val raw = getStr(K_FOLDER_APPS)
@@ -505,6 +522,38 @@ class NothingPrefs private constructor(context: Context) {
             cacheFolderApps = ParsedCache(encoded, snapshot)
             putStr(K_FOLDER_APPS, encoded)
         }
+
+    fun quickFolderAppsFor(widgetId: Int): List<String> {
+        if (widgetId > 0) {
+            val key = "v1_folder_apps_$widgetId"
+            val raw = getStr(key, "\u0000")
+            if (raw != "\u0000") {
+                return parseStringList(raw)
+            }
+        }
+        return quickFolderApps
+    }
+
+    fun setQuickFolderAppsFor(widgetId: Int, apps: List<String>) {
+        val snapshot = apps.take(4)
+        if (widgetId > 0) {
+            putStr("v1_folder_apps_$widgetId", JSONArray(snapshot).toString())
+        } else {
+            quickFolderApps = snapshot
+        }
+    }
+
+    var weatherDetailMode: Int
+        get() = getInt("v1_weather_detail_mode", 0).coerceIn(0, 2)
+        set(value) = putInt("v1_weather_detail_mode", value.coerceIn(0, 2))
+
+    var vitalsMode: Int
+        get() = getInt("v1_vitals_mode", 0).coerceIn(0, 3)
+        set(value) = putInt("v1_vitals_mode", value.coerceIn(0, 3))
+
+    var yearDotsShowRemaining: Boolean
+        get() = getBool("v1_year_show_remaining", false)
+        set(value) = putBool("v1_year_show_remaining", value)
 
     fun widgetSurface(widgetKey: String): AccentTheme.WidgetSurface {
         val name = allWidgetSurfaces()[widgetKey] ?: return AccentTheme.WidgetSurface.DEFAULT

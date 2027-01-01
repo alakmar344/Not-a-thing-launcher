@@ -41,7 +41,7 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
         val headerTitle = root.findViewById<TextView>(R.id.yearTitle)
         val headerSub = root.findViewById<TextView>(R.id.yearSub)
         val dots = root.findViewById<YearDotsCanvasView>(R.id.yearMatrix)
-        var showRemaining = false
+        var showRemaining = prefs.yearDotsShowRemaining
 
         fun bind() {
             AccentTheme.applyWidgetSurface(root, ctx, "year_dots", defaultLight = false)
@@ -85,6 +85,7 @@ class YearDotsWidget(context: Context) : NothingWidget(context) {
         root.setOnClickListener {
             Tactile.tick(it)
             showRemaining = !showRemaining
+            prefs.yearDotsShowRemaining = showRemaining
             bind()
         }
         bind()

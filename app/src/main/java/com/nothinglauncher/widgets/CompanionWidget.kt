@@ -24,6 +24,7 @@ class CompanionWidget(context: Context) : NothingWidget(context) {
     override val minSpanX = 2
     override val minSpanY = 1
     override val autoPressTiles = false
+    override val hiddenFromPicker = true
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context

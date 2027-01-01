@@ -188,17 +188,23 @@ class V15FeaturesTest {
     }
 
     @Test
-    fun entryActivityHasDayNightHeroImportButtonAndAutoHighlightsActivePreset() {
+    fun entryActivityRendersCalmOneScreenOnboardingForV1() {
         SetupBackupManager.applyPreset(context, SetupBackupManager.Preset.COMMAND)
         val activity = launchActivity(LauncherEntryActivity::class.java)
-        val hero = activity.findViewById<DotMatrixView>(R.id.entryHero)
-        assertEquals(context.getString(R.string.nt_entry_title_v14), hero.text)
-        assertNotNull(activity.findViewById<View>(R.id.entryImportBtn))
-        assertNotNull(activity.findViewById<View>(R.id.entryBackupBtn))
-        assertNotNull(activity.findViewById<View>(R.id.entryDeskBtn))
-
-        val presetsContainer = activity.findViewById<LinearLayout>(R.id.entryPresetsContainer)
-        assertTrue(presetsContainer.childCount >= 1)
+        val content = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+        val texts = mutableListOf<String>()
+        fun walk(v: View) {
+            if (v is android.widget.TextView) texts += v.text.toString()
+            if (v is android.view.ViewGroup) {
+                for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+        }
+        walk(content)
+        assertTrue(texts.any { it.contains("Feels like home", ignoreCase = true) })
+        assertTrue(texts.any { it.contains("Enter Home", ignoreCase = true) })
+        assertTrue(texts.any { it.contains("Default Home", ignoreCase = true) })
+        org.junit.Assert.assertNull(activity.findViewById<View?>(R.id.entryDeskBtn))
+        org.junit.Assert.assertNull(activity.findViewById<View?>(R.id.entryImportBtn))
     }
 
     @Test
@@ -237,7 +243,9 @@ class V15FeaturesTest {
         }
         val texts = mutableListOf<String>()
         collectTitles(rightCol, texts)
-        assertTrue("Expected StandBy hero header", texts.any { it == context.getString(R.string.nt_desk_title) })
+        assertTrue("Expected Tools & Privacy group on tablet right column", texts.any { it.equals("Tools & Privacy", ignoreCase = true) })
+        assertTrue("Expected System group on tablet right column", texts.any { it.equals("System", ignoreCase = true) })
+        assertFalse("Desk HUD must live in Pixel Lab, not main Settings", texts.any { it == context.getString(R.string.nt_desk_title) })
         assertEquals(NothingPrefs.IconStyle.DOTS, NothingIconLogic.currentStyle(activity))
     }
 

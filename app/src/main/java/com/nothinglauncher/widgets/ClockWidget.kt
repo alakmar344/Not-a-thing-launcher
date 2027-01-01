@@ -67,6 +67,7 @@ class ClockWidget(context: Context) : NothingWidget(context) {
 
         fun mount() {
             val useHero = wantsHero()
+            val isSwitch = currentModeIsHero != null && currentModeIsHero != useHero
             if (currentModeIsHero == useHero && container.childCount > 0) return
             currentModeIsHero = useHero
             container.removeAllViews()
@@ -82,6 +83,10 @@ class ClockWidget(context: Context) : NothingWidget(context) {
                     FrameLayout.LayoutParams.MATCH_PARENT
                 )
             )
+            if (isSwitch) {
+                val offset = 10f * ctx.resources.displayMetrics.density
+                com.nothinglauncher.core.design.SpringMotion.slideInY(child, offset)
+            }
         }
 
         val switcherListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -548,16 +553,87 @@ class ClockWidget(context: Context) : NothingWidget(context) {
 
         meridiem.setOnClickListener {
             Tactile.tick(it)
-            prefs.clockFaceMode = when (prefs.clockFaceMode) {
-                0 -> 4
-                4 -> 1
-                1 -> 2
-                2 -> 3
-                else -> 0
-            }
-            bindDate(Calendar.getInstance())
+            showFacePickerSheet(ctx) { bindDate(Calendar.getInstance()) }
         }
-        root.setOnClickListener { Intents.openAlarms(it.context, it) }
+        Tactile.press(meridiem, 0.94f)
+        Tactile.press(root, 0.985f)
+        root.setOnClickListener {
+            Tactile.tick(it)
+            Intents.openAlarms(it.context, it)
+        }
         return root
+    }
+
+    companion object {
+        /** Discoverable Lucent sheet listing all 5 clock faces plus the Frameless Hero toggle. */
+        fun showFacePickerSheet(ctx: Context, onChanged: (() -> Unit)? = null) {
+            val prefs = NothingPrefs.get(ctx)
+            val d = ctx.resources.displayMetrics.density
+            fun dp(v: Int) = (v * d).toInt()
+            val isNight = com.nothinglauncher.LucentSurfaces.isNight(ctx)
+            val sheet = android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(dp(18), dp(14), dp(18), dp(18))
+                background = com.nothinglauncher.LucentSurfaces.forSheet(ctx, darkMode = isNight, radiusPx = 28f * d)
+            }
+            sheet.addView(TextView(ctx).apply {
+                setText(R.string.nt_clock_pick_face)
+                textSize = 18f
+                setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+                com.nothinglauncher.core.FontHelper.applySelected(this)
+                setPadding(0, 0, 0, dp(10))
+            })
+            val dlg = com.nothinglauncher.Sheets.create(ctx, sheet)
+            val faces = listOf(
+                0 to R.string.clock_mode_editorial,
+                4 to R.string.clock_mode_matrix,
+                1 to R.string.clock_mode_analog,
+                2 to R.string.clock_mode_word,
+                3 to R.string.clock_mode_world_short
+            )
+            val current = prefs.clockFaceMode
+            faces.forEach { (mode, labelRes) ->
+                val active = mode == current
+                val row = TextView(ctx).apply {
+                    setText(labelRes)
+                    textSize = 14.5f
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                    setTextColor(
+                        ContextCompat.getColor(
+                            ctx,
+                            if (active) R.color.pill_active_text else R.color.text_primary
+                        )
+                    )
+                    setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_tile_dark)
+                    com.nothinglauncher.core.FontHelper.applySelected(this)
+                    isClickable = true
+                    isFocusable = true
+                    Tactile.press(this, 0.97f)
+                    setOnClickListener { v ->
+                        Tactile.confirm(v)
+                        prefs.clockFaceMode = mode
+                        onChanged?.invoke()
+                        dlg.dismiss()
+                    }
+                }
+                sheet.addView(
+                    row,
+                    android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = dp(8) }
+                )
+            }
+            com.nothinglauncher.SettingsUi.switchRow(
+                com.nothinglauncher.SettingsUi.card(sheet),
+                ctx.getString(R.string.nt_clock_frameless_toggle),
+                ctx.getString(R.string.nt_setting_clock_frameless_sub),
+                prefs.clockFrameless
+            ) { checked ->
+                prefs.clockFrameless = checked
+                onChanged?.invoke()
+            }
+            com.nothinglauncher.Sheets.showSafely(ctx, dlg)
+        }
     }
 }

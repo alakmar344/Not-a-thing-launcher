@@ -43,6 +43,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context
+        val widgetId = host.appWidgetId
         val prefs = NothingPrefs.get(ctx)
         val root = LayoutInflater.from(ctx).inflate(R.layout.widget_smart_folder, host, false)
         val dot = root.findViewById<View>(R.id.sfDot)
@@ -110,9 +111,9 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
             val sc = AccentTheme.surfaceColors(ctx, "folder", defaultLight = false)
             AccentTheme.tintDot(dot, ctx)
             title.setTextColor(sc.textPrimary)
-            title.text = prefs.quickFolderTitle
+            title.text = prefs.quickFolderTitleFor(widgetId)
             val hidden = prefs.hiddenPackages
-            val configured = prefs.quickFolderApps
+            val configured = prefs.quickFolderAppsFor(widgetId)
                 .mapNotNull { ComponentName.unflattenFromString(it) }
                 .filter { !hidden.contains(it.packageName) }
             val style = NothingIconLogic.currentStyle(ctx)
@@ -222,7 +223,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
         fun showAppPicker() {
             val hidden = prefs.hiddenPackages
             val la = try { ctx.getSystemService(LauncherApps::class.java) } catch (_: Throwable) { null } ?: return
-            val selected = prefs.quickFolderApps.toMutableList()
+            val selected = prefs.quickFolderAppsFor(widgetId).toMutableList()
             val d = ctx.resources.displayMetrics.density
             val pad = (16 * d).toInt()
             val sheet = LinearLayout(ctx).apply {
@@ -399,7 +400,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                                 selected.removeAt(0)
                                 selected.add(flat)
                             }
-                            prefs.quickFolderApps = selected
+                            prefs.setQuickFolderAppsFor(widgetId, selected)
                             updateSelectionUi()
                             bind()
                         }
@@ -426,10 +427,10 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
                 ctx,
                 ctx.getString(R.string.folder_rename_title),
                 ctx.getString(R.string.folder_rename_hint),
-                prefs.quickFolderTitle,
+                prefs.quickFolderTitleFor(widgetId),
                 maxLength = 16
             ) { name ->
-                if (name.isNotBlank()) prefs.quickFolderTitle = name.uppercase()
+                if (name.isNotBlank()) prefs.setQuickFolderTitleFor(widgetId, name.uppercase())
                 bind()
             }
         }

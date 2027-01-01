@@ -1118,4 +1118,12 @@ class NothingLauncher : Launcher() {
             return tmpRect.contains(rawX, rawY)
         }
     }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (com.nothinglauncher.space.CollectorSheet.handleActivityResult(this, requestCode, resultCode, data)) {
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
 }

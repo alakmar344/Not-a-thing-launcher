@@ -103,12 +103,6 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             showHistorySheet(ctx)
         }
 
-        root.setOnLongClickListener {
-            Tactile.tick(it)
-            showHistorySheet(ctx)
-            true
-        }
-
         val logTodayClick = View.OnClickListener {
             Tactile.confirm(it)
             val added = toggleToday(prefs)

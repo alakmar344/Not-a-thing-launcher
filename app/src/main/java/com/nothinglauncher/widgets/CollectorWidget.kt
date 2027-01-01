@@ -16,7 +16,7 @@ import com.nothinglauncher.R
 import com.nothinglauncher.core.FontHelper
 import com.nothinglauncher.core.data.NothingDatabase
 import com.nothinglauncher.feature.space.CollectorStore
-import com.nothinglauncher.settings.PixelLabActivity
+import com.nothinglauncher.space.CollectorSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -36,6 +36,7 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
     override val spanY = 1
     override val minSpanX = 2
     override val minSpanY = 1
+    override val hiddenFromPicker = true
 
     override fun createView(host: AppWidgetHostView): View {
         val ctx = host.context
@@ -128,9 +129,7 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
         }
 
         root.setOnClickListener {
-            runCatching {
-                ctx.startActivity(Intent(ctx, PixelLabActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
+            CollectorSheet.show(ctx)
         }
 
         val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }

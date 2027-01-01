@@ -732,6 +732,129 @@ class EssentialSpaceOverlay(
         bindVitals()
         bindHabit()
         bindMedia(MediaSessionRepository.state)
+        ensureAndBindCollectorCard(view)
+    }
+
+    private var collectorCardRef: View? = null
+
+    private fun ensureAndBindCollectorCard(root: View) {
+        val anchor = root.findViewById<View?>(R.id.spaceHabitCard) ?: return
+        val parent = anchor.parent as? LinearLayout ?: return
+        val d = launcher.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val card = collectorCardRef?.takeIf { it.parent === parent } ?: LinearLayout(launcher).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+            val idx = parent.indexOfChild(anchor) + 1
+            parent.addView(this, idx, lp)
+            collectorCardRef = this
+        }
+        AccentTheme.applyWidgetSurface(card, launcher, "desk", defaultLight = false)
+        val sc = AccentTheme.surfaceColors(launcher, "desk", defaultLight = false)
+        (card as LinearLayout).removeAllViews()
+
+        val header = LinearLayout(launcher).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val titleTv = TextView(launcher).apply {
+            setText(R.string.nt_element_collector)
+            textSize = 14f
+            setTextColor(sc.textPrimary)
+            com.nothinglauncher.core.FontHelper.applySelected(this)
+        }
+        val manageBtn = TextView(launcher).apply {
+            setText(R.string.nt_collector_manage)
+            textSize = 11.5f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(sc.textSecondary)
+            setBackgroundResource(R.drawable.bg_pill_outline)
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            isClickable = true
+            isFocusable = true
+            com.nothinglauncher.core.FontHelper.applySelected(this)
+            Tactile.press(this, 0.94f)
+            setOnClickListener { v ->
+                Tactile.tick(v)
+                CollectorSheet.show(launcher) { ensureAndBindCollectorCard(root) }
+            }
+        }
+        header.addView(titleTv, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(manageBtn)
+        card.addView(header)
+
+        val statusTv = TextView(launcher).apply {
+            setText(R.string.nt_collector_empty_space)
+            textSize = 12f
+            setTextColor(sc.textSecondary)
+            com.nothinglauncher.core.FontHelper.applySelected(this)
+            setPadding(0, dp(6), 0, 0)
+        }
+        card.addView(statusTv)
+        val strip = LinearLayout(launcher).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(8) }
+        }
+        card.addView(strip)
+        card.isClickable = true
+        card.isFocusable = true
+        Tactile.press(card, 0.985f)
+        card.setOnClickListener { v ->
+            Tactile.tick(v)
+            CollectorSheet.show(launcher) { ensureAndBindCollectorCard(root) }
+        }
+
+        val appCtx = launcher.applicationContext ?: launcher
+        val reqGen = ++collectorBindGen
+        collectorExecutor.execute {
+            val loaded = runCatching {
+                kotlinx.coroutines.runBlocking {
+                    val items = com.nothinglauncher.feature.space.CollectorStore.listItems(appCtx)
+                    val thumbs = items.take(4).mapNotNull {
+                        com.nothinglauncher.feature.space.CollectorStore.loadBitmap(appCtx, it)
+                    }
+                    items.size to thumbs
+                }
+            }.getOrNull() ?: (0 to emptyList())
+            card.post {
+                if (!card.isAttachedToWindow || reqGen != collectorBindGen) return@post
+                val (count, thumbs) = loaded
+                strip.removeAllViews()
+                if (count == 0 || thumbs.isEmpty()) {
+                    statusTv.setText(R.string.nt_collector_empty_space)
+                    strip.visibility = View.GONE
+                } else {
+                    statusTv.text = launcher.getString(R.string.nt_widget_collector_count_fmt, count)
+                    strip.visibility = View.VISIBLE
+                    thumbs.forEachIndexed { i, bmp ->
+                        val iv = ImageView(launcher).apply {
+                            setImageBitmap(bmp)
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            contentDescription = launcher.getString(R.string.nt_element_collector)
+                        }
+                        strip.addView(
+                            iv,
+                            LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                                if (i > 0) marginStart = dp(8)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private var collectorBindGen = 0
+    private val collectorExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "nt-space-collector").apply { isDaemon = true }
     }
 
 
