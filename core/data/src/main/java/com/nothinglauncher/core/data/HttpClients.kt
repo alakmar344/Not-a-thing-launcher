@@ -1,6 +1,7 @@
 package com.nothinglauncher.core.data
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -10,40 +11,46 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Shared OkHttp 4.12 LTS client (Apache-2.0) replacing raw `HttpURLConnection` loops across the
- * launcher (Open-Meteo weather now, opt-in community debloat catalog in Phase 6).
+ * launcher (Open-Meteo weather, opt-in community debloat catalog).
  *
  * Security & privacy contract:
  * - HTTPS only (rejects non-HTTPS URLs before opening any socket).
- * - Redirects disabled by default (`followRedirects = false`) to block SSRF / downgrade hops.
- * - Strict bounded response reads (`maxBytes`) to prevent unbounded memory consumption.
+ * - Redirects disabled by default (`followRedirects = false`) and `followSslRedirects(false)` always.
+ * - Strict bounded response reads (`maxBytes`) with early `Content-Length` rejection.
+ * - Rethrows coroutine `CancellationException` and JVM `VirtualMachineError`.
  * - Zero telemetry headers; generic versioned User-Agent only.
  */
 object HttpClients {
 
     const val DEFAULT_MAX_BYTES = 1024 * 1024L // 1 MB
-    @Volatile var appVersion: String = "0"
+    @Volatile var appVersion: String = "1.5"
     val USER_AGENT: String get() = "NotAThingLauncher/$appVersion (Android)"
 
     @Volatile private var shared: OkHttpClient? = null
+    @Volatile private var hasDiskCache: Boolean = false
 
     fun client(context: Context? = null): OkHttpClient {
-        shared?.let { return it }
+        val existing = shared
+        val cacheDir = context?.applicationContext?.cacheDir
+        if (existing != null && (hasDiskCache || cacheDir == null)) return existing
         return synchronized(this) {
-            shared ?: OkHttpClient.Builder()
-                .connectTimeout(8, TimeUnit.SECONDS)
-                .readTimeout(10, TimeUnit.SECONDS)
-                .writeTimeout(8, TimeUnit.SECONDS)
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .apply {
-                    val cacheDir = context?.applicationContext?.cacheDir
-                    if (cacheDir != null) {
-                        val httpDir = File(cacheDir, "nt_http_cache")
-                        cache(Cache(httpDir, 4L * 1024L * 1024L))
-                    }
+            val current = shared
+            if (current != null && (hasDiskCache || cacheDir == null)) {
+                current
+            } else {
+                val baseBuilder = current?.newBuilder() ?: OkHttpClient.Builder()
+                    .connectTimeout(8, TimeUnit.SECONDS)
+                    .readTimeout(10, TimeUnit.SECONDS)
+                    .writeTimeout(8, TimeUnit.SECONDS)
+                    .followRedirects(false)
+                    .followSslRedirects(false)
+                if (cacheDir != null && !hasDiskCache) {
+                    val httpDir = File(cacheDir, "nt_http_cache")
+                    baseBuilder.cache(Cache(httpDir, 4L * 1024L * 1024L))
+                    hasDiskCache = true
                 }
-                .build()
-                .also { shared = it }
+                baseBuilder.build().also { shared = it }
+            }
         }
     }
 
@@ -73,6 +80,8 @@ object HttpClients {
                 if (!resp.isSuccessful) return null
                 if (followHttpsRedirects && !resp.request.url.isHttps) return null
                 val body = resp.body ?: return null
+                val declaredLen = body.contentLength()
+                if (declaredLen > maxBytes) return null
                 val source = body.source()
                 val buf = Buffer()
                 var total = 0L
@@ -84,7 +93,10 @@ object HttpClients {
                 }
                 buf.readUtf8()
             }
-        } catch (_: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            if (t is VirtualMachineError) throw t
             null
         }
     }

@@ -72,15 +72,20 @@ object FocusModes {
         return m == HomeMode.DEEP_WORK || m == HomeMode.ZEN || m == HomeMode.NIGHT
     }
 
-    /** Optional gentle accent adjustment in active Living Modes without altering saved user palette. */
+    /** Polarity-safe accent adjustment in active Living Modes without altering saved user palette. */
     fun modeAccentOverride(
         prefs: NothingPrefs,
-        hourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        hourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+        isDark: Boolean = true,
     ): Int? {
-        if (prefs.accentPalette == AccentTheme.Palette.MONO) return null
+        if (prefs.accentPalette == AccentTheme.Palette.MONO &&
+            com.nothinglauncher.core.data.BootPrefs.snapshot.accentHueDeg < 0f
+        ) {
+            return null
+        }
         return when (resolveEffectiveMode(prefs, hourOfDay)) {
-            HomeMode.NIGHT -> AccentTheme.Palette.AMBER.colorHex
-            HomeMode.ZEN -> AccentTheme.Palette.PHOSPHOR.colorHex
+            HomeMode.NIGHT -> if (isDark) com.nothinglauncher.core.design.DesignTokens.AMBER_DARK else com.nothinglauncher.core.design.DesignTokens.AMBER_LIGHT
+            HomeMode.ZEN -> if (isDark) com.nothinglauncher.core.design.DesignTokens.PHOSPHOR_DARK else com.nothinglauncher.core.design.DesignTokens.PHOSPHOR_LIGHT
             else -> null
         }
     }

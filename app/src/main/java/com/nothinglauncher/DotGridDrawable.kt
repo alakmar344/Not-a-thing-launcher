@@ -275,30 +275,36 @@ class DotGridDrawable(
             val prefs = NothingPrefs.get(context)
             val fx = VisualTier.effects(context)
             val tier = VisualTier.current(context)
-            val night = LucentSurfaces.isNight(context)
+            val snap = LucentSurfaces.snapshot(context)
+            val night = snap.isDark
             val isSilk = prefs.background == NothingPrefs.Background.SILK
-            val accent = AccentTheme.accentColor(context)
-            val baseBg = context.getColor(R.color.nothing_bg)
-            val silkBot = if (night) 0xFF0A0C10.toInt() else 0xFFECEBE5.toInt()
+            val accent = snap.accent
+            val baseBg = snap.surface
+            val silkBot = when {
+                snap.isAmoled -> com.nothinglauncher.core.design.DesignTokens.AMOLED_BLACK
+                night -> 0xFF0A0C10.toInt()
+                else -> com.nothinglauncher.core.design.DesignTokens.PAPER_DOCK_BOT
+            }
             val warmGlow = when {
-                !fx.vignette -> 0
+                !fx.vignette || snap.isAmoled -> 0
                 isSilk && night -> 0x101C222D
                 isSilk -> 0x56FFFFFF
                 night -> 0x14181C24
                 else -> 0x3EFFFFFF
             }
+            val ambientDot = if (night) 0xFF4A505F.toInt() else 0xFFB8B6AE.toInt()
             return DotGridDrawable(
                 density = context.resources.displayMetrics.density,
                 backgroundColor = baseBg,
-                dotColor = context.getColor(R.color.dot_off),
+                dotColor = snap.dotOff,
                 pitchDp = 19f,
                 dotRadiusDp = 0.62f,
-                vignette = fx.vignette && !isSilk,
-                lightDotColor = if (fx.backdropLight && !isSilk) context.getColor(R.color.dot_lit_ambient) else 0,
+                vignette = fx.vignette && !isSilk && !snap.isAmoled,
+                lightDotColor = if (fx.backdropLight && !isSilk) ambientDot else 0,
                 rippleEnabled = !isSilk && tier != VisualTier.Tier.LITE && VisualTier.motionAllowed(context),
                 rippleColor = accent,
                 dimDots = isNightDimActive(context),
-                silkGradient = isSilk,
+                silkGradient = isSilk && !snap.isAmoled,
                 silkBottomColor = silkBot,
                 ambientWarmTint = warmGlow
             )

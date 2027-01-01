@@ -72,8 +72,11 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             val calColors = AccentTheme.surfaceColors(ctx, "calendar", defaultLight = false)
             val batColors = AccentTheme.surfaceColors(ctx, "battery", defaultLight = false)
             battery.findViewById<TextView?>(R.id.batteryLabel)?.setTextColor(batColors.textSecondary)
-            batteryView.accentColor = AccentTheme.accentColorFor(ctx, batColors)
+            val batAccent = AccentTheme.accentColorFor(ctx, batColors)
+            batteryView.accentColor = batAccent
             batteryView.applySurfaceColors(batColors)
+            (chargingBolt as? android.widget.ImageView)?.imageTintList =
+                android.content.res.ColorStateList.valueOf(batAccent)
             AccentTheme.tintDot(calDot, ctx)
             val now = Calendar.getInstance()
             val monthTv = calendar.findViewById<TextView>(R.id.calMonth)
@@ -91,6 +94,8 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             val alarm = (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock
             val alarmRow = calendar.findViewById<View>(R.id.calAlarmRow)
             val alarmText = calendar.findViewById<TextView>(R.id.calAlarm)
+            calendar.findViewById<android.widget.ImageView?>(R.id.calAlarmIcon)?.imageTintList =
+                android.content.res.ColorStateList.valueOf(calColors.textSecondary)
             alarmText.setTextColor(calColors.textSecondary)
             alarmRow.isVisible = alarm != null
             if (alarm != null) {

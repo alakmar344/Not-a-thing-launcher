@@ -176,5 +176,123 @@
         <item name="android:windowNoTitle">true</item>
         <item name="preferenceTheme">@style/HomeSettings.PreferenceTheme</item>
         <item name="android:fontFamily">@font/geist</item>
+        <item name="android:colorEdgeEffect">@color/hairline_strong</item>
+    </style>
+
+    <!-- v1.5 AOSP Widget Picker, Pin Dialog, Private Space & Work Mode Geist/Lucent overrides -->
+    <style name="WidgetContainerTheme" parent="@android:style/Theme.DeviceDefault.Settings">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:colorAccent">@color/accent_brand</item>
+        <item name="android:colorEdgeEffect">@color/hairline_strong</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+    </style>
+
+    <style name="WidgetPickerActivityTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:colorAccent">@color/accent_brand</item>
+        <item name="android:windowBackground">@color/nothing_bg</item>
+    </style>
+
+    <style name="AddItemActivityTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:colorAccent">@color/accent_brand</item>
+    </style>
+
+    <style name="WidgetsTitle" parent="">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+        <item name="android:textSize">@dimen/widget_picker_title_font_size</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="WidgetPickerDescription" parent="">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:textSize">@dimen/widget_picker_description_font_size</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="WidgetSuggestionsTitle" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="WidgetListHeader.Title" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textSize">@dimen/widget_picker_header_app_title_font_size</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="WidgetListHeader.Title.Selected" parent="WidgetListHeader.Title">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+    </style>
+
+    <style name="WidgetListHeader.SubTitle" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:textSize">@dimen/widget_picker_header_app_subtitle_font_size</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="WidgetListHeader.SubTitle.Selected" parent="WidgetListHeader.SubTitle">
+        <item name="android:fontFamily">@font/geist_medium</item>
+    </style>
+
+    <style name="WidgetLabel" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textSize">@dimen/widget_cell_title_font_size</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="WidgetDims" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist_mono_regular</item>
+        <item name="android:textSize">@dimen/widget_cell_dims_font_size</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="WidgetDescription" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:textSize">@dimen/widget_cell_description_font_size</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+
+    <style name="WidgetAddButton" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textSize">@dimen/widget_cell_add_button_font_size</item>
+    </style>
+
+    <style name="WidgetToolbarTabLabel" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textSize">@dimen/widget_picker_toolbar_tab_label_font_size</item>
+    </style>
+
+    <style name="WidgetToolbarTabLabel.Selected" parent="@style/WidgetToolbarTabLabel">
+        <item name="android:fontFamily">@font/geist_semibold</item>
+    </style>
+
+    <style name="WidgetSearchBarText" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:textSize">@dimen/widget_picker_search_bar_font_size</item>
+    </style>
+
+    <style name="WidgetErrorText" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:textSize">@dimen/widget_picker_error_text_font_size</item>
+    </style>
+
+    <style name="PrivateSpaceHeaderTextStyle">
+        <item name="android:fontFamily">@font/geist_medium</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="PrivateSpaceLockTextStyle" parent="TextHeadline">
+        <item name="android:fontFamily">@font/geist_medium</item>
+    </style>
+
+    <style name="WorkModeFabTextStyle" parent="TextHeadline">
+        <item name="android:fontFamily">@font/geist_medium</item>
+    </style>
+
+    <style name="WorkPausedBodyTextStyle">
+        <item name="android:fontFamily">@font/geist</item>
+        <item name="android:textColor">@color/text_secondary</item>
     </style>
 </resources>

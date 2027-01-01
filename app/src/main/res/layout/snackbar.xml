@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <TextView
+        android:id="@+id/label"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/snackbar_content_height"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="@font/geist"
+        android:gravity="center_vertical"
+        android:lines="1"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/snackbar_max_text_size" />
+
+    <TextView
+        android:id="@+id/action"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/snackbar_content_height"
+        android:layout_weight="0"
+        android:background="@drawable/fg_ripple_pill"
+        android:fontFamily="@font/geist_semibold"
+        android:gravity="center"
+        android:longClickable="false"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textColor="@color/accent_brand"
+        android:textSize="@dimen/snackbar_max_text_size" />
+</merge>

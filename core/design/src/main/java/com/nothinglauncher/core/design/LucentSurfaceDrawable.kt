@@ -17,18 +17,18 @@ import android.graphics.drawable.Drawable
 import kotlin.math.abs
 
 /**
- * Unified Not a Thing v1.0 "Lucent Paper & Obsidian" surface drawable.
+ * Unified Not a Thing v1.5 "Lucent Paper, Obsidian & AMOLED" surface drawable.
  *
- * Absorbs legacy `LiquidGlassDrawable` so dock, search pill, widgets, folders, smart clusters,
- * and sheets all share one allocation-free engine with:
+ * Single allocation-free engine driving dock, search pill, widgets, folders, smart clusters,
+ * popups, and sheets with:
  * - Zero `RenderEffect` on surfaces directly over live/static wallpapers
- * - Honest translucent satin opacity driven by `(look, frostPct)` (`0–100%`, default `70%`)
- * - True `Look.ADAPTIVE` wallpaper tinting (`16%` dark / `10%` light)
- * - Tactile pressed radial hotspot and optional G2 squircle geometry
- * - Quiet `0.55–0.6dp` optical rim and optional accent focus stroke
+ * - True `AMOLED_BLACK` (`#000000`) stops when `amoled = true`
+ * - Live runtime refresh of `frostPct`, `look`, `tintColor`, and optional `amoled`
+ * - Concentric corner radius updates via [updateCornerRadiusPx]
+ * - Tactile pressed radial hotspot, optional G2 squircle geometry, and optical hairline rim
  */
 class LucentSurfaceDrawable(
-    private val cornerRadiusPx: Float,
+    private var cornerRadiusPx: Float,
     private val darkMode: Boolean,
     private val density: Float,
     private val frostPct: Int = -1,
@@ -41,6 +41,9 @@ class LucentSurfaceDrawable(
     private val squircle: Boolean = false,
     private val frostOverrideAlpha: Int = -1,
     private val dynamicRuntime: Boolean = (look == null || frostPct < 0),
+    private val amoled: Boolean = false,
+    private val tintProvider: (() -> Int)? = null,
+    private val amoledProvider: (() -> Boolean)? = null,
     private val squirclePathBuilder: ((Path, Float, Float, Float, Float, RectF) -> Unit)? = null,
 ) : Drawable() {
 
@@ -83,7 +86,8 @@ class LucentSurfaceDrawable(
     private var lastH = -1
     private var appliedFrostPct = resolveFrostPct()
     private var appliedLook = resolveLook()
-    private var appliedTint = tintColor
+    private var appliedTint = resolveTint()
+    private var appliedAmoled = resolveAmoled()
 
     private val effectiveTopOnly: Boolean
         get() = topOnlyCorners || style == Style.SHEET
@@ -94,6 +98,12 @@ class LucentSurfaceDrawable(
     private fun resolveFrostPct(): Int =
         if (frostPct >= 0) frostPct.coerceIn(0, 100) else SurfaceRuntime.frostPct()
 
+    private fun resolveTint(): Int =
+        if (dynamicRuntime && tintProvider != null) tintProvider.invoke() else tintColor
+
+    private fun resolveAmoled(): Boolean =
+        darkMode && (if (dynamicRuntime && amoledProvider != null) amoledProvider.invoke() else amoled)
+
     /** Effective surface fill alpha (`0..255`) derived from look preset and Frost slider. */
     val resolvedAlpha: Int
         get() = if (frostOverrideAlpha in 0..255) {
@@ -102,9 +112,23 @@ class LucentSurfaceDrawable(
             computeSurfaceAlpha(resolveLook(), resolveFrostPct(), darkMode)
         }
 
-    /** Effective opaque base surface RGB after optional `Look.ADAPTIVE` wallpaper tint blending. */
-    fun resolveBaseColor(): Int =
-        tintBase(if (darkMode) DesignTokens.OBSIDIAN_SURFACE else DesignTokens.PAPER_SURFACE, resolveLook())
+    /** Effective opaque base surface RGB after optional `AMOLED` and `Look.ADAPTIVE` wallpaper tinting. */
+    fun resolveBaseColor(): Int {
+        val raw = when {
+            resolveAmoled() -> DesignTokens.AMOLED_BLACK
+            darkMode -> DesignTokens.OBSIDIAN_SURFACE
+            else -> DesignTokens.PAPER_SURFACE
+        }
+        return tintBase(raw, resolveLook(), resolveTint(), resolveAmoled())
+    }
+
+    /** Updates corner radius dynamically (e.g. when CornerLanguage changes) and rebuilds paths. */
+    fun updateCornerRadiusPx(nextRadiusPx: Float) {
+        if (abs(nextRadiusPx - cornerRadiusPx) < 0.5f) return
+        cornerRadiusPx = nextRadiusPx
+        rebuildPaths(bounds)
+        invalidateSelf()
+    }
 
     fun matchesConfig(
         radiusPx: Float,
@@ -112,11 +136,14 @@ class LucentSurfaceDrawable(
         style: Style,
         accentStrokeColor: Int = 0,
         squircle: Boolean = false,
-        tintColor: Int = this.tintColor,
+        tintColor: Int = resolveTint(),
+        amoled: Boolean = resolveAmoled(),
     ): Boolean {
         val curFrost = resolveFrostPct()
         val curLook = resolveLook()
+        val curAmoled = darkMode && amoled
         return this.darkMode == darkMode &&
+            this.appliedAmoled == curAmoled &&
             this.style == style &&
             this.accentStrokeColor == accentStrokeColor &&
             this.squircle == squircle &&
@@ -128,15 +155,13 @@ class LucentSurfaceDrawable(
 
     companion object {
         private fun defaultRimWidthPx(style: Style, density: Float): Float = when (style) {
-            Style.ICON -> (0.45f * density).coerceAtLeast(1f)
-            Style.SHEET -> (0.60f * density).coerceAtLeast(1f)
-            else -> (0.55f * density).coerceAtLeast(1f)
+            Style.ICON -> (DesignTokens.STROKE_ICON_DP * density).coerceAtLeast(1f)
+            Style.SHEET -> (DesignTokens.STROKE_SHEET_DP * density).coerceAtLeast(1f)
+            else -> (DesignTokens.STROKE_HAIRLINE_DP * density).coerceAtLeast(1f)
         }
 
         /**
          * Pure formula mapping `(look, frostPct, darkMode)` → surface alpha (`0..255`).
-         * `CLASSIC` stays solidly crisp; `LUCENT` smoothly varies across translucent satin to
-         * near-solid porcelain/obsidian; `ADAPTIVE` shifts slightly richer for wallpaper tinting.
          */
         fun computeSurfaceAlpha(look: Look, frostPct: Int, darkMode: Boolean): Int {
             val f = frostPct.coerceIn(0, 100) / 100f
@@ -159,6 +184,27 @@ class LucentSurfaceDrawable(
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
+        rebuildPaths(bounds)
+        val w = bounds.width()
+        val h = bounds.height()
+        if (w <= 0 || h <= 0) return
+        val curFrost = resolveFrostPct()
+        val curLook = resolveLook()
+        val curTint = resolveTint()
+        val curAmoled = resolveAmoled()
+        if (bounds.left != lastL || bounds.top != lastT || w != lastW || h != lastH ||
+            appliedFrostPct != curFrost || appliedLook != curLook ||
+            appliedTint != curTint || appliedAmoled != curAmoled
+        ) {
+            lastL = bounds.left
+            lastT = bounds.top
+            lastW = w
+            lastH = h
+            rebuildShaders(rect.left, rect.top, rect.right, rect.bottom, sheenRect.bottom, curLook, curFrost, curTint, curAmoled)
+        }
+    }
+
+    private fun rebuildPaths(bounds: Rect) {
         val w = bounds.width()
         val h = bounds.height()
         if (w <= 0 || h <= 0) {
@@ -211,29 +257,14 @@ class LucentSurfaceDrawable(
         val maxSheen = maxOf(effectiveRadius * 1.1f, h * sheenFraction).coerceAtMost(h.toFloat())
         val sheenH = (h * sheenFraction).coerceIn(minOf(8f, maxSheen), maxSheen)
         sheenRect.set(l, t, r, (t + sheenH).coerceAtMost(b))
-
-        val curFrost = resolveFrostPct()
-        val curLook = resolveLook()
-        if (bounds.left != lastL || bounds.top != lastT || w != lastW || h != lastH ||
-            appliedFrostPct != curFrost || appliedLook != curLook || appliedTint != tintColor
-        ) {
-            lastL = bounds.left
-            lastT = bounds.top
-            lastW = w
-            lastH = h
-            rebuildShaders(l, t, r, b, sheenRect.bottom, curLook, curFrost)
-        }
     }
 
     private fun withAlpha(rgb: Int, a: Int): Int = (rgb and 0x00FFFFFF) or (a.coerceIn(0, 255) shl 24)
 
-    private fun tintBase(rawBase: Int, curLook: Look): Int =
-        if (curLook == Look.ADAPTIVE && Color.alpha(tintColor) > 0) {
-            DesignTokens.blendArgb(
-                rawBase,
-                (tintColor and 0x00FFFFFF) or 0xFF000000.toInt(),
-                if (darkMode) 0.16f else 0.10f
-            )
+    private fun tintBase(rawBase: Int, curLook: Look, curTint: Int, curAmoled: Boolean): Int =
+        if (curLook == Look.ADAPTIVE && Color.alpha(curTint) > 0) {
+            val weight = if (curAmoled) 0.08f else if (darkMode) 0.16f else 0.10f
+            DesignTokens.blendArgb(rawBase, (curTint and 0x00FFFFFF) or 0xFF000000.toInt(), weight)
         } else {
             rawBase
         }
@@ -246,24 +277,42 @@ class LucentSurfaceDrawable(
         sheenBottom: Float,
         curLook: Look,
         curFrost: Int,
+        curTint: Int,
+        curAmoled: Boolean,
     ) {
         appliedFrostPct = curFrost
         appliedLook = curLook
-        appliedTint = tintColor
+        appliedTint = curTint
+        appliedAmoled = curAmoled
 
         val alpha = if (frostOverrideAlpha in 0..255) {
             frostOverrideAlpha
         } else {
             computeSurfaceAlpha(curLook, curFrost, darkMode)
         }
-        val baseDark = tintBase(DesignTokens.OBSIDIAN_SURFACE, curLook)
-        val baseLight = tintBase(DesignTokens.PAPER_SURFACE, curLook)
+        val baseDark = tintBase(
+            if (curAmoled) DesignTokens.AMOLED_RAISED else DesignTokens.OBSIDIAN_SURFACE,
+            curLook, curTint, curAmoled
+        )
+        val baseLight = tintBase(DesignTokens.PAPER_SURFACE, curLook, curTint, curAmoled)
         val baseColor = if (darkMode) baseDark else baseLight
 
         val bodyColors = when (style) {
             Style.SHEET -> {
-                val top = tintBase(if (darkMode) 0xFF15181E.toInt() else 0xFFFFFFFF.toInt(), curLook)
-                val bot = tintBase(if (darkMode) 0xFF0D0F14.toInt() else 0xFFF4F3EE.toInt(), curLook)
+                val top = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_RAISED
+                        darkMode -> DesignTokens.OBSIDIAN_TOP
+                        else -> Color.WHITE
+                    }, curLook, curTint, curAmoled
+                )
+                val bot = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_BLACK
+                        darkMode -> DesignTokens.OBSIDIAN_BOT
+                        else -> DesignTokens.PAPER_SURFACE
+                    }, curLook, curTint, curAmoled
+                )
                 intArrayOf(
                     withAlpha(top, alpha),
                     withAlpha(baseColor, alpha),
@@ -271,8 +320,20 @@ class LucentSurfaceDrawable(
                 )
             }
             Style.DOCK -> {
-                val top = tintBase(if (darkMode) 0xFF181B22.toInt() else 0xFFFFFFFF.toInt(), curLook)
-                val bot = tintBase(if (darkMode) 0xFF0E1015.toInt() else 0xFFECEAE3.toInt(), curLook)
+                val top = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_RAISED
+                        darkMode -> DesignTokens.OBSIDIAN_TOP
+                        else -> Color.WHITE
+                    }, curLook, curTint, curAmoled
+                )
+                val bot = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_BLACK
+                        darkMode -> DesignTokens.OBSIDIAN_BOT
+                        else -> DesignTokens.PAPER_DOCK_BOT
+                    }, curLook, curTint, curAmoled
+                )
                 intArrayOf(
                     withAlpha(top, (alpha + 10).coerceAtMost(255)),
                     withAlpha(baseColor, alpha),
@@ -280,8 +341,20 @@ class LucentSurfaceDrawable(
                 )
             }
             Style.PILL -> {
-                val top = tintBase(if (darkMode) 0xFF1B1E25.toInt() else 0xFFFFFFFF.toInt(), curLook)
-                val bot = tintBase(if (darkMode) 0xFF111318.toInt() else 0xFFF4F3EE.toInt(), curLook)
+                val top = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_RAISED
+                        darkMode -> DesignTokens.OBSIDIAN_RAISED
+                        else -> Color.WHITE
+                    }, curLook, curTint, curAmoled
+                )
+                val bot = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_SHEET
+                        darkMode -> DesignTokens.OBSIDIAN_SHEET
+                        else -> DesignTokens.PAPER_SURFACE
+                    }, curLook, curTint, curAmoled
+                )
                 intArrayOf(
                     withAlpha(top, (alpha + 14).coerceAtMost(255)),
                     withAlpha(baseColor, (alpha + 6).coerceAtMost(255)),
@@ -290,8 +363,20 @@ class LucentSurfaceDrawable(
             }
             Style.ICON -> {
                 val iconAlpha = (alpha + 36).coerceIn(170, 250)
-                val top = tintBase(if (darkMode) 0xFF1D2028.toInt() else 0xFFFFFFFF.toInt(), curLook)
-                val bot = tintBase(if (darkMode) 0xFF13151A.toInt() else 0xFFECEAE4.toInt(), curLook)
+                val top = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_RAISED
+                        darkMode -> DesignTokens.OBSIDIAN_RAISED
+                        else -> Color.WHITE
+                    }, curLook, curTint, curAmoled
+                )
+                val bot = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_BLACK
+                        darkMode -> DesignTokens.OBSIDIAN_SHEET
+                        else -> DesignTokens.PAPER_RAISED
+                    }, curLook, curTint, curAmoled
+                )
                 intArrayOf(
                     withAlpha(top, (iconAlpha + 6).coerceAtMost(255)),
                     withAlpha(baseColor, iconAlpha),
@@ -303,8 +388,20 @@ class LucentSurfaceDrawable(
                 val topA = (alpha + if (curLook == Look.LUCENT) 12 else 6).coerceAtMost(255)
                 val midA = (alpha + 6).coerceAtMost(255)
                 val botA = (alpha - if (curLook == Look.LUCENT) 6 else 2).coerceAtLeast(0)
-                val top = tintBase(if (darkMode) 0xFF161920.toInt() else 0xFFFFFFFF.toInt(), curLook)
-                val bot = tintBase(if (darkMode) 0xFF101217.toInt() else 0xFFF4F3EE.toInt(), curLook)
+                val top = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_RAISED
+                        darkMode -> DesignTokens.OBSIDIAN_TOP
+                        else -> Color.WHITE
+                    }, curLook, curTint, curAmoled
+                )
+                val bot = tintBase(
+                    when {
+                        curAmoled -> DesignTokens.AMOLED_BLACK
+                        darkMode -> DesignTokens.OBSIDIAN_BOT
+                        else -> DesignTokens.PAPER_SURFACE
+                    }, curLook, curTint, curAmoled
+                )
                 intArrayOf(
                     withAlpha(top, topA),
                     withAlpha(baseColor, midA),
@@ -321,6 +418,7 @@ class LucentSurfaceDrawable(
         val sheenAlpha = when {
             style == Style.TILE_FLAT -> 0x00
             curLook == Look.CLASSIC -> 0x08
+            curAmoled -> 0x0C
             darkMode -> 0x10
             else -> 0x26
         }
@@ -331,10 +429,10 @@ class LucentSurfaceDrawable(
             Shader.TileMode.CLAMP
         )
 
-        val rimColors = if (darkMode) {
-            intArrayOf(0x26FFFFFF, 0x12FFFFFF, 0x0AFFFFFF)
-        } else {
-            intArrayOf(0x48FFFFFF, 0x18141517, 0x1A141517)
+        val rimColors = when {
+            curAmoled -> intArrayOf(0x2EFFFFFF, 0x18FFFFFF, 0x10FFFFFF)
+            darkMode -> intArrayOf(0x26FFFFFF, 0x12FFFFFF, 0x0AFFFFFF)
+            else -> intArrayOf(0x48FFFFFF, 0x18141517, 0x1A141517)
         }
         rimPaint.shader = LinearGradient(l, t, l, b, rimColors, floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
     }
@@ -344,8 +442,12 @@ class LucentSurfaceDrawable(
         if (dynamicRuntime) {
             val curFrost = resolveFrostPct()
             val curLook = resolveLook()
-            if (appliedFrostPct != curFrost || appliedLook != curLook) {
-                rebuildShaders(rect.left, rect.top, rect.right, rect.bottom, sheenRect.bottom, curLook, curFrost)
+            val curTint = resolveTint()
+            val curAmoled = resolveAmoled()
+            if (appliedFrostPct != curFrost || appliedLook != curLook ||
+                appliedTint != curTint || appliedAmoled != curAmoled
+            ) {
+                rebuildShaders(rect.left, rect.top, rect.right, rect.bottom, sheenRect.bottom, curLook, curFrost, curTint, curAmoled)
             }
         }
         canvas.drawPath(path, bodyPaint)
@@ -353,46 +455,12 @@ class LucentSurfaceDrawable(
             val save = canvas.save()
             canvas.clipPath(path)
             canvas.drawRect(sheenRect, sheenPaint)
-            if (pressed) {
-                val cx = if (hotspotX >= 0f) hotspotX else rect.centerX()
-                val cy = if (hotspotY >= 0f) hotspotY else rect.centerY()
-                val rad = (maxOf(rect.width(), rect.height()) * 0.62f).coerceAtLeast(1f)
-                val shader = hotspotShader?.takeIf { abs(hotspotShaderRadius - rad) < 1f }
-                    ?: RadialGradient(
-                        0f, 0f, rad,
-                        if (darkMode) 0x1AFFFFFF else 0x14141517,
-                        0x00FFFFFF,
-                        Shader.TileMode.CLAMP
-                    ).also {
-                        hotspotShader = it
-                        hotspotShaderRadius = rad
-                    }
-                hotspotMatrix.setTranslate(cx, cy)
-                shader.setLocalMatrix(hotspotMatrix)
-                hotspotPaint.shader = shader
-                canvas.drawRect(rect, hotspotPaint)
-            }
+            if (pressed) drawHotspot(canvas, 0x1AFFFFFF, 0x14141517)
             canvas.restoreToCount(save)
         } else if (pressed) {
             val save = canvas.save()
             canvas.clipPath(path)
-            val cx = if (hotspotX >= 0f) hotspotX else rect.centerX()
-            val cy = if (hotspotY >= 0f) hotspotY else rect.centerY()
-            val rad = (maxOf(rect.width(), rect.height()) * 0.62f).coerceAtLeast(1f)
-            val shader = hotspotShader?.takeIf { abs(hotspotShaderRadius - rad) < 1f }
-                ?: RadialGradient(
-                    0f, 0f, rad,
-                    if (darkMode) 0x18FFFFFF else 0x12141517,
-                    0x00FFFFFF,
-                    Shader.TileMode.CLAMP
-                ).also {
-                    hotspotShader = it
-                    hotspotShaderRadius = rad
-                }
-            hotspotMatrix.setTranslate(cx, cy)
-            shader.setLocalMatrix(hotspotMatrix)
-            hotspotPaint.shader = shader
-            canvas.drawRect(rect, hotspotPaint)
+            drawHotspot(canvas, 0x18FFFFFF, 0x12141517)
             canvas.restoreToCount(save)
         }
 
@@ -426,6 +494,26 @@ class LucentSurfaceDrawable(
                 canvas.drawRoundRect(arcRect, selR, selR, selectionPaint)
             }
         }
+    }
+
+    private fun drawHotspot(canvas: Canvas, darkAlphaColor: Int, lightAlphaColor: Int) {
+        val cx = if (hotspotX >= 0f) hotspotX else rect.centerX()
+        val cy = if (hotspotY >= 0f) hotspotY else rect.centerY()
+        val rad = (maxOf(rect.width(), rect.height()) * 0.62f).coerceAtLeast(1f)
+        val shader = hotspotShader?.takeIf { abs(hotspotShaderRadius - rad) < 1f }
+            ?: RadialGradient(
+                0f, 0f, rad,
+                if (darkMode) darkAlphaColor else lightAlphaColor,
+                0x00FFFFFF,
+                Shader.TileMode.CLAMP
+            ).also {
+                hotspotShader = it
+                hotspotShaderRadius = rad
+            }
+        hotspotMatrix.setTranslate(cx, cy)
+        shader.setLocalMatrix(hotspotMatrix)
+        hotspotPaint.shader = shader
+        canvas.drawRect(rect, hotspotPaint)
     }
 
     override fun isStateful(): Boolean = style == Style.PILL || style == Style.CARD || style == Style.DOCK

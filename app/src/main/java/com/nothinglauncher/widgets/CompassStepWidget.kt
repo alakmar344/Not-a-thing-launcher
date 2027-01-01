@@ -205,16 +205,37 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
                 }
             }
         }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         wrapper = LifecycleFrameLayout(ctx) { visible ->
             updateSensorRegistration(visible)
         }.apply {
             addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
                     prefs.addListener(prefListener)
+                    stateSub?.unsubscribe()
+                    stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                        com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.ECO,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.DESK,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.FONT,
+                        com.nothinglauncher.core.LauncherStateStore.Topic.CORNER,
+                    ) {
+                        if (wrapper.isAttachedToWindow) wrapper.post {
+                            if (wrapper.isAttachedToWindow) {
+                                updateSensorRegistration(lastVisible)
+                                bind()
+                            }
+                        }
+                    }
                     bind()
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
+                    stateSub?.unsubscribe()
+                    stateSub = null
                     prefs.removeListener(prefListener)
                     if (registeredSensorType != -1) {
                         sm?.unregisterListener(sensorListener)

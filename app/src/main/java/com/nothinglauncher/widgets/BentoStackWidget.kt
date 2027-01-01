@@ -237,7 +237,7 @@ class BentoStackWidget(context: Context) : NothingWidget(context) {
                     val snap = FocusTimerRepository.snapshot(ctx)
                     kicker.setText(if (snap.running) R.string.timer_running else R.string.timer_label)
                     headline.text = snap.display
-                    sub.text = if (snap.running) "Tap to pause" else "Tap to start focus"
+                    sub.text = ctx.getString(if (snap.running) R.string.nt_bento_tap_pause else R.string.nt_bento_tap_start)
                 }
                 else -> {
                     val yp = YearDotsWidget.yearProgress(Calendar.getInstance())

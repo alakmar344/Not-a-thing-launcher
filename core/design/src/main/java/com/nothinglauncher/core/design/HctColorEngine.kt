@@ -1,7 +1,6 @@
 package com.nothinglauncher.core.design
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
 import kotlin.math.cos
@@ -9,12 +8,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Custom **Hue (`0°–360°`) + Intensity (`0%–100%`)** color engine inspired by Android 17 QPR2,
- * powered by `androidx.palette:palette-ktx:1.1.0` + `ColorUtils` HSL tone calibration (rather than
- * full CAM16/HCT).
- *
- * Mathematically guarantees WCAG AA (`>= 4.5:1`) contrast for derived light/dark accents against
- * Paper (`#F4F3EF`) and Obsidian (`#111214`) surfaces regardless of the chosen hue.
+ * Custom **Hue (`0°–360°`) + Intensity (`0%–100%`)** color engine calibrated with `ColorUtils` HSL
+ * + WCAG 2.1 AA contrast solving against Paper (`#F4F3EF`), raised Paper (`#ECEAE4`),
+ * Obsidian (`#111214`), raised Obsidian (`#1A1D23`), and AMOLED (`#000000`).
  */
 object HctColorEngine {
 
@@ -29,8 +25,9 @@ object HctColorEngine {
         val iconTintDark: Int,
     )
 
-    /** Normalizes hue into `[0f, 360f)`. */
+    /** Normalizes hue into `[0f, 360f)`, safely mapping non-finite input to `3f` (Signal Red). */
     fun normalizeHue(hueDeg: Float): Float {
+        if (!hueDeg.isFinite()) return 3f
         var h = hueDeg % 360f
         if (h < 0f) h += 360f
         return h
@@ -42,11 +39,15 @@ object HctColorEngine {
         val intensity = intensityPct.coerceIn(0, 100)
         val sat = (intensity / 100f) * 0.72f
 
-        val rawLight = ColorUtils.HSLToColor(floatArrayOf(h, sat.coerceAtLeast(0.06f), 0.36f))
+        val rawLight = ColorUtils.HSLToColor(floatArrayOf(h, sat.coerceAtLeast(0.06f), 0.35f))
         val rawDark = ColorUtils.HSLToColor(floatArrayOf(h, (sat * 0.92f).coerceAtLeast(0.06f), 0.74f))
 
-        val accentLight = DesignTokens.ensureReadableText(rawLight, DesignTokens.PAPER_SURFACE, DesignTokens.MIN_CONTRAST_AA)
-        val accentDark = DesignTokens.ensureReadableText(rawDark, DesignTokens.OBSIDIAN_SURFACE, DesignTokens.MIN_CONTRAST_AA)
+        // Calibrate against raised surfaces too so chips/cards/widgets always clear 4.5:1.
+        val lightOnPaper = DesignTokens.ensureReadableText(rawLight, DesignTokens.PAPER_SURFACE, DesignTokens.MIN_CONTRAST_AA)
+        val accentLight = DesignTokens.ensureReadableText(lightOnPaper, DesignTokens.PAPER_RAISED, DesignTokens.MIN_CONTRAST_AA)
+
+        val darkOnObsidian = DesignTokens.ensureReadableText(rawDark, DesignTokens.OBSIDIAN_SURFACE, DesignTokens.MIN_CONTRAST_AA)
+        val accentDark = DesignTokens.ensureReadableText(darkOnObsidian, DesignTokens.OBSIDIAN_RAISED, DesignTokens.MIN_CONTRAST_AA)
 
         val containerLight = ColorUtils.HSLToColor(floatArrayOf(h, (sat * 0.48f), 0.91f))
         val containerDark = ColorUtils.HSLToColor(floatArrayOf(h, (sat * 0.42f), 0.21f))
@@ -72,7 +73,7 @@ object HctColorEngine {
         val swatch = palette.vibrantSwatch
             ?: palette.mutedSwatch
             ?: palette.dominantSwatch
-            ?: return 218f // Slate Indigo fallback
+            ?: return 218f
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(swatch.rgb, hsl)
         return normalizeHue(hsl[0])
@@ -101,7 +102,7 @@ object HctColorEngine {
         return "$name ($h°)"
     }
 
-    /** Small helper ensuring no NaN values reach HSL math in tests or sliders. */
+    /** Circular hue interpolation guaranteed free of NaN. */
     fun circularHueBlend(aDeg: Float, bDeg: Float, t: Float): Float {
         val aRad = Math.toRadians(normalizeHue(aDeg).toDouble())
         val bRad = Math.toRadians(normalizeHue(bDeg).toDouble())

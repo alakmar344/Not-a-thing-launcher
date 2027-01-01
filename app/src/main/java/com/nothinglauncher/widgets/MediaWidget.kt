@@ -151,6 +151,15 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 it.isEnabled = canControl
                 it.alpha = if (canControl) 1f else 0.4f
             }
+            next.imageTintList = android.content.res.ColorStateList.valueOf(sc.textPrimary)
+            prev.imageTintList = android.content.res.ColorStateList.valueOf(sc.textPrimary)
+            playPause.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(sc.textPrimary)
+            }
+            playPause.imageTintList = android.content.res.ColorStateList.valueOf(
+                com.nothinglauncher.core.design.DesignTokens.ensureReadableText(sc.surfaceBg, sc.textPrimary)
+            )
         }
 
         val prefs = com.nothinglauncher.NothingPrefs.get(ctx)
@@ -168,20 +177,37 @@ class MediaWidget(context: Context) : NothingWidget(context) {
                 "v13_icon_style" -> if (root.isAttachedToWindow) apply(MediaSessionRepository.state)
             }
         }
+        var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 prefs.addListener(prefListener)
+                stateSub?.unsubscribe()
+                stateSub = com.nothinglauncher.core.LauncherStateStore.subscribeSimple(
+                    com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ICONS,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.FONT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.CORNER,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.ECO,
+                ) {
+                    if (root.isAttachedToWindow) root.post { if (root.isAttachedToWindow) apply(MediaSessionRepository.state) }
+                }
                 MediaSessionRepository.start(ctx.applicationContext)
                 apply(MediaSessionRepository.addListener(listener))
             }
 
             override fun onViewDetachedFromWindow(v: View) {
+                stateSub?.unsubscribe()
+                stateSub = null
                 prefs.removeListener(prefListener)
                 MediaSessionRepository.removeListener(listener)
             }
         })
         apply(MediaSessionRepository.state)
 
+        com.nothinglauncher.Tactile.press(root, 0.985f)
         root.setOnClickListener {
             val state = MediaSessionRepository.state
             when {

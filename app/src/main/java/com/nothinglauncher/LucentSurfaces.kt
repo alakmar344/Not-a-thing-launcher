@@ -5,15 +5,17 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import com.nothinglauncher.core.data.BootPrefs
+import com.nothinglauncher.core.design.DesignTokens
 import com.nothinglauncher.core.design.LucentSurfaceDrawable
+import com.nothinglauncher.core.design.ThemeSnapshot
 import com.nothinglauncher.core.design.WindowBlurHelper
 import com.nothinglauncher.perf.VisualTier
 
 /**
- * Single `:app` factory for [LucentSurfaceDrawable] and unified overlay blur gating.
- * Replaces legacy `LiquidGlassDrawable` so every surface responds synchronously to
- * Surface (`Paper` / `Obsidian` / `AMOLED` / `System`), Look (`Classic` / `Lucent` / `Adaptive`),
- * Frost (`0–100%`), and dynamic wallpaper tinting.
+ * Single `:app` factory for [LucentSurfaceDrawable], [ThemeSnapshot], and unified overlay blur gating.
+ * Every surface responds synchronously to Surface (`System` / `Paper` / `Obsidian` / `AMOLED`),
+ * Look (`Classic` / `Lucent` / `Adaptive`), Frost (`0–100%`), Corner Language, Density, and live
+ * wallpaper tinting.
  */
 object LucentSurfaces {
 
@@ -30,6 +32,9 @@ object LucentSurfaces {
         }
     }
 
+    fun isAmoled(context: Context): Boolean =
+        BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK && isNight(context)
+
     fun currentLook(): LucentSurfaceDrawable.Look = when (BootPrefs.snapshot.lookPreset) {
         BootPrefs.LookPreset.CLASSIC -> LucentSurfaceDrawable.Look.CLASSIC
         BootPrefs.LookPreset.LUCENT -> LucentSurfaceDrawable.Look.LUCENT
@@ -42,6 +47,40 @@ object LucentSurfaces {
         } else {
             Color.TRANSPARENT
         }
+
+    /** Resolves the single authoritative [ThemeSnapshot] for [context]. */
+    fun snapshot(
+        context: Context,
+        darkMode: Boolean = isNight(context),
+        amoled: Boolean = darkMode && BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK,
+    ): ThemeSnapshot {
+        val boot = BootPrefs.snapshot
+        val prefs = NothingPrefs.get(context)
+        val look = currentLook()
+        val rawAccent = AccentTheme.rawAccentColor(context, darkMode)
+        val modeOverride = if (!prefs.focusMode) {
+            com.nothinglauncher.mindful.FocusModes.modeAccentOverride(prefs, isDark = darkMode)
+        } else {
+            null
+        }
+        return ThemeSnapshot.resolve(
+            isDark = darkMode,
+            isAmoled = amoled,
+            look = look,
+            frostPct = boot.frostLevelPct,
+            adaptiveTint = if (look == LucentSurfaceDrawable.Look.ADAPTIVE) adaptiveTintColor(context) else Color.TRANSPARENT,
+            rawAccent = modeOverride ?: rawAccent,
+            focusMuted = prefs.focusMode,
+            cornerScale = boot.cornerLanguage.scale,
+            densityScale = boot.densityMode.scale,
+            density = context.resources.displayMetrics.density,
+        )
+    }
+
+    /** Scales a base corner radius (px) by the user's global CornerLanguage setting. */
+    fun scaledCornerPx(context: Context, baseDp: Float): Float =
+        (baseDp * BootPrefs.snapshot.cornerLanguage.scale * context.resources.displayMetrics.density)
+            .coerceAtLeast(4f * context.resources.displayMetrics.density)
 
     /** In-window sibling blur gate (`View.setRenderEffect` under Drawer/Space/Folder, never on Home dock/widgets). */
     fun canBlurSibling(context: Context): Boolean =
@@ -56,57 +95,82 @@ object LucentSurfaces {
     fun forCard(
         context: Context,
         darkMode: Boolean = isNight(context),
-        radiusPx: Float = context.resources.getDimension(R.dimen.tile_radius),
-        accentStrokeColor: Int = 0
-    ): LucentSurfaceDrawable = LucentSurfaceDrawable(
-        cornerRadiusPx = radiusPx,
-        darkMode = darkMode,
-        density = context.resources.displayMetrics.density,
-        tintColor = adaptiveTintColor(context),
-        style = LucentSurfaceDrawable.Style.CARD,
-        accentStrokeColor = accentStrokeColor,
-        dynamicRuntime = true
-    )
+        radiusPx: Float = scaledCornerPx(context, DesignTokens.CORNER_TILE_DP),
+        accentStrokeColor: Int = 0,
+        amoled: Boolean = darkMode && isAmoled(context),
+    ): LucentSurfaceDrawable {
+        val appCtx = context.applicationContext ?: context
+        return LucentSurfaceDrawable(
+            cornerRadiusPx = radiusPx,
+            darkMode = darkMode,
+            density = context.resources.displayMetrics.density,
+            tintColor = adaptiveTintColor(context),
+            style = LucentSurfaceDrawable.Style.CARD,
+            accentStrokeColor = accentStrokeColor,
+            dynamicRuntime = true,
+            amoled = amoled,
+            tintProvider = { adaptiveTintColor(appCtx) },
+            amoledProvider = { BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK },
+        )
+    }
 
     fun forDock(
         context: Context,
         darkMode: Boolean = isNight(context),
-        radiusPx: Float = context.resources.getDimension(R.dimen.dock_radius)
-    ): LucentSurfaceDrawable = LucentSurfaceDrawable(
-        cornerRadiusPx = radiusPx,
-        darkMode = darkMode,
-        density = context.resources.displayMetrics.density,
-        tintColor = adaptiveTintColor(context),
-        style = LucentSurfaceDrawable.Style.DOCK,
-        dynamicRuntime = true
-    )
+        radiusPx: Float = scaledCornerPx(context, DesignTokens.CORNER_DOCK_DP),
+    ): LucentSurfaceDrawable {
+        val appCtx = context.applicationContext ?: context
+        return LucentSurfaceDrawable(
+            cornerRadiusPx = radiusPx,
+            darkMode = darkMode,
+            density = context.resources.displayMetrics.density,
+            tintColor = adaptiveTintColor(context),
+            style = LucentSurfaceDrawable.Style.DOCK,
+            dynamicRuntime = true,
+            amoled = darkMode && isAmoled(context),
+            tintProvider = { adaptiveTintColor(appCtx) },
+            amoledProvider = { BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK },
+        )
+    }
 
     fun forPill(
         context: Context,
         darkMode: Boolean = isNight(context),
-        radiusPx: Float = context.resources.getDimension(R.dimen.pill_radius),
-        accentStrokeColor: Int = 0
-    ): LucentSurfaceDrawable = LucentSurfaceDrawable(
-        cornerRadiusPx = radiusPx,
-        darkMode = darkMode,
-        density = context.resources.displayMetrics.density,
-        tintColor = adaptiveTintColor(context),
-        style = LucentSurfaceDrawable.Style.PILL,
-        accentStrokeColor = accentStrokeColor,
-        dynamicRuntime = true
-    )
+        radiusPx: Float = scaledCornerPx(context, DesignTokens.CORNER_PILL_DP),
+        accentStrokeColor: Int = 0,
+    ): LucentSurfaceDrawable {
+        val appCtx = context.applicationContext ?: context
+        return LucentSurfaceDrawable(
+            cornerRadiusPx = radiusPx,
+            darkMode = darkMode,
+            density = context.resources.displayMetrics.density,
+            tintColor = adaptiveTintColor(context),
+            style = LucentSurfaceDrawable.Style.PILL,
+            accentStrokeColor = accentStrokeColor,
+            dynamicRuntime = true,
+            amoled = darkMode && isAmoled(context),
+            tintProvider = { adaptiveTintColor(appCtx) },
+            amoledProvider = { BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK },
+        )
+    }
 
+    /**
+     * Sheet surface that honors the user's Frost slider proportionally around a readable sheet
+     * opacity floor (so moving Frost visibly changes sheets instead of being silently ignored).
+     */
     fun forSheet(
         context: Context,
         darkMode: Boolean = isNight(context),
-        radiusPx: Float = context.resources.getDimension(R.dimen.card_radius),
-        blurActive: Boolean = false
+        radiusPx: Float = scaledCornerPx(context, DesignTokens.CORNER_SHEET_DP),
+        blurActive: Boolean = false,
     ): LucentSurfaceDrawable {
+        val appCtx = context.applicationContext ?: context
+        val f = BootPrefs.snapshot.frostLevelPct.coerceIn(0, 100) / 100f
         val sheetAlpha = if (blurActive) {
-            if (darkMode) 0xCC else 0xD8
+            if (darkMode) (178 + (60 * f)).toInt() else (196 + (48 * f)).toInt()
         } else {
-            if (darkMode) 0xF6 else 0xFC
-        }
+            if (darkMode) (228 + (24 * f)).toInt() else (238 + (16 * f)).toInt()
+        }.coerceIn(0, 255)
         return LucentSurfaceDrawable(
             cornerRadiusPx = radiusPx,
             darkMode = darkMode,
@@ -115,7 +179,10 @@ object LucentSurfaces {
             topOnlyCorners = true,
             style = LucentSurfaceDrawable.Style.SHEET,
             frostOverrideAlpha = sheetAlpha,
-            dynamicRuntime = true
+            dynamicRuntime = true,
+            amoled = darkMode && isAmoled(context),
+            tintProvider = { adaptiveTintColor(appCtx) },
+            amoledProvider = { BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK },
         )
     }
 
@@ -123,17 +190,23 @@ object LucentSurfaces {
         context: Context,
         darkMode: Boolean = isNight(context),
         radiusPx: Float,
-        squircle: Boolean = false
-    ): LucentSurfaceDrawable = LucentSurfaceDrawable(
-        cornerRadiusPx = radiusPx,
-        darkMode = darkMode,
-        density = context.resources.displayMetrics.density,
-        tintColor = adaptiveTintColor(context),
-        style = LucentSurfaceDrawable.Style.ICON,
-        squircle = squircle,
-        dynamicRuntime = true,
-        squirclePathBuilder = { path, l, t, r, b, scratch ->
-            OpticalShapes.buildSquirclePath(path, l, t, r, b, arcScratch = scratch)
-        }
-    )
+        squircle: Boolean = false,
+    ): LucentSurfaceDrawable {
+        val appCtx = context.applicationContext ?: context
+        return LucentSurfaceDrawable(
+            cornerRadiusPx = radiusPx,
+            darkMode = darkMode,
+            density = context.resources.displayMetrics.density,
+            tintColor = adaptiveTintColor(context),
+            style = LucentSurfaceDrawable.Style.ICON,
+            squircle = squircle,
+            dynamicRuntime = true,
+            amoled = darkMode && isAmoled(context),
+            tintProvider = { adaptiveTintColor(appCtx) },
+            amoledProvider = { BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK },
+            squirclePathBuilder = { path, l, t, r, b, scratch ->
+                OpticalShapes.buildSquirclePath(path, l, t, r, b, arcScratch = scratch)
+            },
+        )
+    }
 }
