@@ -12,7 +12,7 @@ import com.android.launcher3.widget.PendingAddWidgetInfo
 import com.android.launcher3.widget.custom.CustomWidgetManager
 import com.nothinglauncher.R
 import com.nothinglauncher.widgets.ClockWidget
-import com.nothinglauncher.widgets.DeskBriefingWidget
+import com.nothinglauncher.widgets.MediaWidget
 import com.nothinglauncher.widgets.WeatherWidget
 
 /**
@@ -99,7 +99,7 @@ internal class HomeWidgetRecoveryController(
         if (cols >= 6 && rows >= 4) {
             placeAt(ClockWidget::class.java, 0, 0, 4, 2)
             placeAt(WeatherWidget::class.java, 4, 0, cols - 4, 2)
-            placeAt(DeskBriefingWidget::class.java, 4, 2, cols - 4, 2)
+            placeAt(MediaWidget::class.java, 4, 2, cols - 4, 2)
         } else {
             placeAt(ClockWidget::class.java, 0, 0, cols, 2)
         }

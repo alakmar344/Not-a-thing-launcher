@@ -583,11 +583,30 @@ class NothingLauncher : Launcher() {
                     val d = resources.displayMetrics.density
                     when (child) {
                         is Folder -> {
-                            child.background = LucentSurfaces.forCard(this@NothingLauncher, isNight, 30f * d)
+                            val layout = FolderArchitect.Layout.fromName(prefs.folderLayoutName)
+                            val bStyle = FolderArchitect.backdropStyleFor(layout)
+                            val radius = resources.getDimension(R.dimen.card_radius)
+                            val alphaByte = ((bStyle.opacityPct / 100f) * 255f).toInt().coerceIn(180, 248)
+                            child.background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
+                                cornerRadiusPx = radius,
+                                darkMode = isNight,
+                                density = d,
+                                tintColor = LucentSurfaces.adaptiveTintColor(this@NothingLauncher),
+                                style = com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD,
+                                frostOverrideAlpha = alphaByte,
+                                dynamicRuntime = true
+                            )
+                            child.elevation = (bStyle.shadowAlphaPct * 0.45f) * d
+                            child.findViewById<android.widget.TextView?>(com.android.launcher3.R.id.folder_name)?.let {
+                                com.nothinglauncher.core.FontHelper.applySelected(it, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
+                            }
+                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.94f)
                             appearance.animateFolderBlur(true, fromHotseat = child.info?.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT)
                         }
                         is PopupContainerWithArrow<*> -> {
-                            child.background = LucentSurfaces.forCard(this@NothingLauncher, isNight, 24f * d)
+                            val radius = resources.getDimension(R.dimen.card_radius)
+                            child.background = LucentSurfaces.forCard(this@NothingLauncher, isNight, radius)
+                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.95f)
                             appearance.animateFolderBlur(true, fromHotseat = false)
                         }
                     }
@@ -659,7 +678,7 @@ class NothingLauncher : Launcher() {
                 options: com.android.launcher3.dragndrop.DragOptions?
             ): com.android.launcher3.dragndrop.DragView<Launcher>? {
                 if (prefs.lockHomeLayout && (source === workspace || source === hotseat || source is Folder)) {
-                    Tactile.tick(dragLayer)
+                    Tactile.softReject(dragLayer)
                     Toast.makeText(this@NothingLauncher, R.string.nt_lock_home_blocked, Toast.LENGTH_SHORT).show()
                     return null
                 }
