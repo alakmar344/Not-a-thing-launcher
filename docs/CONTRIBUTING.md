@@ -1,4 +1,4 @@
-# Contributing to Not a Thing Launcher (v1.0)
+# Contributing to Not a Thing Launcher (v1.5)
 
 ## Toolchain
 
@@ -9,15 +9,16 @@
 
 1. **Never edit `third_party/aosp/**`.** Override via `app/src/main/java/com/nothinglauncher/**`, `launcher3/src/overrides/**`, or `iconloader/src/overrides/**`.
 2. **Append-only `R.array.custom_widget_providers`** (`app/src/main/res/values/nt_config.xml`). Indices `0–19` are permanent; never reorder or remove entries.
-3. **Fix #1 (Honest Blur):** Never apply `View.setRenderEffect()` to Home dock or widgets over the live wallpaper. Use `LucentSurfaceDrawable` over wallpaper and `WindowBlurHelper` strictly on overlay windows/sheets.
-4. **Fix #3 (Debloater Safety):** Never commit GPL/AGPL lists (`uad_lists.json`, `android-debloat-list`) into this Apache-2.0 repo. Never weaken `HardBlocklist.kt` or bypass the offline system-app batch lock.
-5. **Fix #4 (Storage Isolation):** Keep `BootPrefs` tiny & synchronous (`Application.onCreate()`); keep `LauncherDataStore` and `NothingDatabase` main-process-only; keep `DebloatUserService` completely stateless.
-6. **Zero telemetry, zero ads, zero Play Services, no JitPack.**
+3. **One Live Environment (`NothingEnv`):** Derive colors, radii, strokes, spacing, and typography from `DesignTokens` / `ThemeSnapshot` / `NothingThemeHost` / `FontHelper` rather than hardcoded hexes or dp constants.
+4. **Honest Blur:** Never apply `View.setRenderEffect()` to Home dock or widgets over the live wallpaper. Use `LucentSurfaceDrawable` over wallpaper and `WindowBlurHelper` strictly on overlay windows/sheets.
+5. **Debloater Safety:** Never commit GPL/AGPL lists into this Apache-2.0 repo. Never weaken `HardBlocklist.kt` or bypass the offline system-app batch lock.
+6. **Storage Isolation:** Keep `BootPrefs` tiny & synchronous (`Application.onCreate()`); keep `LauncherDataStore` and `NothingDatabase` main-process-only (`exportSchema = true`, never destructive fallback); keep `DebloatUserService` completely stateless.
+7. **Zero telemetry, zero ads, zero Play Services, no JitPack.**
 
 ## Verification Before PR
 
 ```bash
-./gradlew recordPaparazziDebug   # if UI/font/color/layout changed
-./gradlew testDebugUnitTest      # full unit, Robolectric & Paparazzi suite
-./gradlew assembleRelease        # R8 APK + automatic verifyReleaseReflection
+./gradlew recordPaparazziDebug                      # when UI/font/color/layout changes
+./gradlew testDebugUnitTest verifyPaparazziDebug  # unit, Robolectric & strict golden diff checks
+./gradlew assembleRelease                         # R8 APK + automatic verifyReleaseReflection
 ```

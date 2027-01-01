@@ -6,6 +6,38 @@ dates.
 
 ## [Unreleased]
 
+## [1.5] — One System. Everywhere. (2027-01-01)
+
+### Added
+- **Unified `NothingEnv` Pipeline (`:core:design`, `:core:data`, `:app`):** Added immutable WCAG 2.1 AA `ThemeSnapshot`, `NothingThemeHost`, `StateFlow<BootSnapshot>` in `BootPrefs`, bidirectional `LauncherDataStore` hydration (`hydrateBootPrefs`, `clearAccentHue`), and live `FontHelper.FontAware.onFontFamilyChanged(family)` propagation across widgets, clocks, gauges, `DotWaveIndexView`, posters, and activities with zero restarts.
+- **Corner Language, Density Mode & 6 Theme Presets (`BootPrefs.kt`, `ThemePresets.kt`, `CustomizeSheet.kt`):** Added global `CornerLanguage` (`CRISP` / `BALANCED` / `SOFT`) and `DensityMode` (`COMPACT` / `STANDARD` / `AIRY`) wired into concentric tokens and dynamic `ViewOutlineProvider` widget chrome (`NothingWidget.kt` opting out of hardcoded 16dp rounding), plus 6 one-tap full-system presets (`Obsidian Signal`, `Paper Studio`, `AMOLED Stealth`, `Adaptive Glass`, `Mono Ink`, `Amber Warm`) and inline Wallpaper Picker inside `CustomizeSheet`.
+- **Shared `NothingControls` (`core/NothingControls.kt`):** Unified `attachSheetDragToDismiss`, `dragHandle`, `headerBar`, `48dp` `circularIconButton`, `SegmentedCapsuleView`, and `LucentSlider` across `CustomizeSheet`, `DrawerMenuSheet`, `PixelLabActivity`, `LauncherEntryActivity`, and sheets.
+- **Full-System `NT3:` Setup Sharing (`SetupCodec.kt`, `SetupPosterRenderer.kt`, `ShareSetupSheet.kt`):** Added bit-packed 6-byte v1.5 trailer encoding all `NothingEnv` axes under the 213-byte QR ceiling while retaining 100% backward `NT2:` decoding; added AMOLED/HCT/`FontHelper` poster parity, spinner state, and `48dp` paste button.
+- **Universal Spotlight 2.0 (`CommandEngine.kt`):** Added instant routes for `amoled`, `paper`, `obsidian`, `adaptive`, `frost`, `corner`, `density`, `font`, `hue`, `pixel lab`, `debloat`, `declutter`, `backup`, `vault`, `widgets`, and `theme`, plus safe append/replace `note` choice and destructive confirmation for `clear note`.
+- **v1.5 Regression Suites:** Added `BootPrefsV15Test`, `SpaceEnginesTest`, `DebloatSafetyTest`, and `V15CohesiveSystemTest`.
+
+### Changed
+- **True `#000000` AMOLED & Android 14+ Token Parity (`DesignTokens.kt`, `tools/gen_nothing_theme.py`, `nt_themes.xml`):** Consolidated canonical Paper (`#F4F3EF`), Obsidian (`#111214`), AMOLED (`#000000`), Signal Red, Cobalt (`#445A82`/`#89A4D4`), Amber, Phosphor, and Mono tokens; regenerated 319 Android resource colors incl. 132 `values-v34` / `values-night-v34` tokens; refreshed all 15 `preview_widget_*.xml` drawables to Signal Red `#FF525C`.
+- **Cohesive Feature Screens (`LauncherEntryActivity.kt`, `PixelLabActivity.kt`, `DeclutterActivity.kt`, `DebloatActivity.kt`, `DeskHudActivity.kt`, `NothingDreamService.kt`):** Rebuilt onboarding onto a scrollable 2×2 `Obsidian`/`Paper`/`AMOLED`/`Adaptive` picker with `hub` close button; rebuilt Pixel Lab on `NothingThemeHost`/`LucentSlider`/live subscriptions with `highlight_section` scrolling; aligned `DeclutterActivity` and `DebloatActivity` with `ThemeSnapshot`, AMOLED, font fallback, and full `L/T/R/B` edge insets.
+- **Strict CI & Verification (`.github/workflows/build.yml`, `tools/verify_release_reflection.py`):** Switched CI from `recordPaparazziDebug` overwrite to strict `testDebugUnitTest verifyPaparazziDebug` and expanded reflection checks to cover `AllAppsSearchBarController.mSearchAlgorithm`, `DebloatUserService`, `IDebloatService$Stub`, and `WeatherRefreshWorker.<init>`.
+- **Archive, Website & Metadata:** Archived `v1.0` docs and website untouched in `docs/archive/v1.0/`; bumped `versionName` to `"1.5"` (`versionCode 4500`); synced `docs/`, `README.md`, `AGENTS.md`, `fdroid/com.nothinglauncher.yml`, `obtainium/com.nothinglauncher.json`, and `fastlane/metadata/android/en-US/changelogs/4500.txt`.
+
+### Fixed
+- **Storage, Migration & Network Safety (`:core:data`):** Fixed inverted `IconStyle` and scrambled `Background` ordinals in `BootPrefs`, added `sanitize*` guards and `updateLock`, enabled Room `exportSchema = true` (exported `1.json`), removed destructive fallback, wrapped `CollectorDao.updateOrders` in `@Transaction`, fixed `HttpClients.hasDiskCache` and `Content-Length` short-circuit, and rethrew `CancellationException` / `VirtualMachineError`.
+- **Collector, `-1 Space`, Widgets & Hotseat Hygiene:** Added EXIF orientation rotation, orphan PNG cleanup on DB insert failure, `inSampleSize` decoding, and `cacheGeneration` in `CollectorStore`/`CollectorWidget`; replaced `EssentialSpaceOverlay` `runBlocking` executor with lifecycle-cancelled `collectorScope` and fixed `600dp` posture re-inflation; fixed `NowBriefEngine(maxItems = 6)` and bare `[x]`/`[ ]` checklist parsing; replaced 32ms `HotseatSearchPill` polling with `StateManager.StateListener`; migrated `BatteryCalendarWidget` rollover receiver to `SystemEventHub`; composed `Sheets.addOnDismissListener` without overwriting existing listeners; gated `DotMatrixView` and Dream burn-in shift on `!ultraEcoMode && motionAllowed`.
+- **Debloater Deadlock & Restore Fidelity (`:feature:debloat`):** Added concurrent bounded stdout drain thread in `DebloatUserService` (preventing 64KB pipe deadlock before 15s timeout), protected the active Quickstep/Recents provider in `HardBlocklist`, honored `previousState == "DISABLED"` in `DebloatEngine.restoreEntries()` and ADB scripts, fixed UTF-8 byte-length check and `.tmp` cleanup in `CommunityCatalogRepository`, and handled `RemoteException` safely in `DebloatActivity`.
+- **UI & Test Fixes:** Fixed `NothingSwitch.setChecked()` calls in `PixelLabActivity`, `V0Phase1LibraryMigrationTest` assertions for corrected ordinals, `NothingFolderIcon` preview clipping, `DrawerMenuSheet` listener overwrite, `DotWaveIndexView` `48dp` accessibility strip, and `SmartClusterSheet` hide/pause/info long-press menu.
+
+### Removed
+- Deleted orphaned `app/src/main/res/layout/activity_entry.xml` and empty test files `V16UpscaleTest.kt` / `V29_0CraftSecurityTest.kt`.
+
+### Verification
+- `recordPaparazziDebug`, `testDebugUnitTest` & `verifyPaparazziDebug`: **280/280 tests passed across 44 suites** (0 failures, 0 errors, 0 skipped; 33 byte-identical Paparazzi goldens).
+- `assembleDebug`, `assembleRelease` & `verifyReleaseReflection`: **PASSED**; **`verifyReleaseReflection`: 28 reflective targets checked, 0 problem(s)** (including `WeatherRepository$WeatherRefreshWorker`, `DebloatUserService`, `IDebloatService$Stub`, and `AllAppsSearchBarController.mSearchAlgorithm`).
+- Local unsigned `app-release-unsigned.apk`: `6,445,406` bytes (`6.15 MiB` / `6.45 MB`; `classes.dex`: `4,453,128` bytes; `classes2.dex`: `1,364` bytes; `resources.arsc`: `677,824` bytes); `DEPENDENCY_INFO_BLOCK` absent.
+- `third_party/aosp/**`: **0 lines modified**; `docs/archive/v1.0/**`: untouched snapshot; `nt_config.xml`: **20 entries unchanged**.
+- Note: `/dev/kvm` is unavailable here, so runtime UI checks used Robolectric `4.18.1` and visually inspected Paparazzi goldens; live Shizuku `--user 0` execution and signed APK output are verified in CI / on-device.
+
 ## [1.0] — Minimize & Amplify (2027-01-01)
 
 ### Added

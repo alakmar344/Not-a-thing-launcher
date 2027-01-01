@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Read this before m
 
 ## What this is
 
-Not a Thing Launcher (`com.nothinglauncher`) is a calm, zero-telemetry Android home screen. Since **v11.0** it is **stock AOSP Launcher3 (`android-16.0.0_r4`) with a design and product layer on top** — it is not written from scratch. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), and [`docs/FEATURES.md`](docs/FEATURES.md); they reflect the current **V0 (`versionCode 3000`, 6-module)** codebase. Everything under [`docs/archive/`](docs/archive/README.md) is **historical only** (spanning the retired pre-v11.0 bespoke launcher and prior documentation snapshots through `v29.1`) — never use archived files to justify or "restore" old architecture unless a human explicitly asks.
+Not a Thing Launcher (`com.nothinglauncher`) is a calm, zero-telemetry Android home screen. Since **v11.0** it is **stock AOSP Launcher3 (`android-16.0.0_r4`) with a design and product layer on top** — it is not written from scratch. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), and [`docs/FEATURES.md`](docs/FEATURES.md); they reflect the current **v1.5 (`versionCode 4500`, 5-module `NothingEnv`)** codebase. Everything under [`docs/archive/`](docs/archive/README.md) is **historical only** (spanning the retired pre-v11.0 bespoke launcher and prior documentation snapshots through `v1.0`) — never use archived files to justify or "restore" old architecture unless a human explicitly asks.
 
 ## Hard rule: don't touch vendored AOSP code
 
@@ -22,13 +22,13 @@ Product code lives in `app/src/main/java/com/nothinglauncher/**`.
 **JDK 21+** + **Android SDK** (`platforms;android-37.0`, `build-tools;37.0.0`, `minSdk 31`, `compileSdk 37`, `targetSdk 37`) + **Python 3** are required. Current build stack: Gradle `9.9.4`, AGP `9.4.1`, Paparazzi `2.0.0-alpha05.1`.
 
 ```bash
-./gradlew recordPaparazziDebug   # (re)generate screenshot goldens in app/src/test/snapshots/images/
-./gradlew testDebugUnitTest      # 251 unit, Robolectric 4.18.1 & Paparazzi golden diff tests
-./gradlew assembleDebug          # debug APK
-./gradlew assembleRelease        # R8-minified APK + automatic verifyReleaseReflection
+./gradlew recordPaparazziDebug                      # (re)generate screenshot goldens in app/src/test/snapshots/images/
+./gradlew testDebugUnitTest verifyPaparazziDebug  # unit, Robolectric 4.18.1 & strict Paparazzi golden diff tests
+./gradlew assembleDebug                             # debug APK
+./gradlew assembleRelease                           # R8-minified APK + automatic verifyReleaseReflection
 ```
 
-CI ([`.github/workflows/build.yml`](.github/workflows/build.yml)) runs `recordPaparazziDebug` *before* `testDebugUnitTest` and assembling. Whenever you change any layout, string, color, font, or drawable affecting a rendered screen, re-run `recordPaparazziDebug`, visually inspect the updated PNGs, commit them in `app/src/test/snapshots/images/`, and copy the corresponding site renders into `docs/site-assets/`.
+CI ([`.github/workflows/build.yml`](.github/workflows/build.yml)) runs `testDebugUnitTest verifyPaparazziDebug` (never silently overwriting goldens). Whenever you change any layout, string, color, font, or drawable affecting a rendered screen, re-run `recordPaparazziDebug`, visually inspect the updated PNGs, commit them in `app/src/test/snapshots/images/`, and copy the corresponding site renders into `docs/site-assets/`.
 
 **Always run the relevant Gradle task and read its output before claiming a change works.** Never assume a build or test passes by reading code alone.
 
@@ -40,7 +40,7 @@ If your sandbox has a tight memory cgroup (`cat /sys/fs/cgroup/memory.max`), lin
   -Pkotlin.compiler.execution.strategy=in-process
 ```
 
-(Pass `-P`, not `-D`, for `kotlin.compiler.execution.strategy`.) For `testDebugUnitTest`, give the Gradle daemon less heap (e.g. `-Xmx1200m -XX:MaxMetaspaceSize=450m -XX:+UseSerialGC`) so the forked Robolectric/Paparazzi JVM has room.
+(Pass `-P`, not `-D`, for `kotlin.compiler.execution.strategy`.) For `testDebugUnitTest`, give the Gradle daemon less heap (e.g. `-Xmx1400m -XX:MaxMetaspaceSize=450m -XX:+UseSerialGC`) so the forked Robolectric/Paparazzi JVM has room.
 
 ## Release builds must be checked, not assumed
 
@@ -52,7 +52,7 @@ python3 tools/verify_release_reflection.py --apk app/build/outputs/apk/release/a
   --sources third_party/aosp/launcher3/src launcher3/src app/src/main/java
 ```
 
-Keep rules live in `app/proguard-rules.pro` and `launcher3/consumer-rules.pro`; resource keep rules live in `app/src/main/res/raw/keep.xml`. Never reorder or delete items in `R.array.custom_widget_providers` (`app/src/main/res/values/nt_config.xml`) — **append only**, because persisted widget IDs derive from list index.
+Keep rules live in `app/proguard-rules.pro`, `core/data/consumer-rules.pro`, `feature/debloat/consumer-rules.pro`, and `launcher3/consumer-rules.pro`; resource keep rules live in `app/src/main/res/raw/keep.xml`. Never reorder or delete items in `R.array.custom_widget_providers` (`app/src/main/res/values/nt_config.xml`) — **append only**, because persisted widget IDs derive from list index.
 
 When claiming a size or performance improvement, measure it on the release artifact (`APK`, `classes.dex`, `resources.arsc`) and note what could *not* be measured (e.g., if `/dev/kvm` is unavailable for an emulator).
 
@@ -64,7 +64,7 @@ Agents **may** edit `.github/workflows/` directly when CI changes are needed. Re
 
 ## Docs & website policy
 
-- **Product website (`docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/site-assets/`):** Keep the version, features, WCAG AA design tokens, 17-widget list, test count, interactive preview, and `docs/site-assets/*.png` screenshots synced with the current codebase in the same change. Follow Modern Web Guidance (`<dialog closedby="any">`, `<meta name="color-scheme">`, accessible `tabs`/`responsive-table`/`copy-button`, `prefers-reduced-motion`).
+- **Product website (`docs/index.html`, `docs/styles.css`, `docs/app.js`, `docs/site-assets/`):** Keep the version, features, WCAG AA design tokens, 13-widget curated list (+ 7 silent legacy IDs), test count, interactive preview, and `docs/site-assets/*.png` screenshots synced with the current codebase in the same change. Follow Modern Web Guidance (`<dialog closedby="any">`, `<meta name="color-scheme">`, accessible `tabs`/`responsive-table`/`copy-button`, `prefers-reduced-motion`).
 - **`README.md`:** Short, current project overview, build/install summary, and links to `docs/`.
 - **`docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/FEATURES.md`, `docs/SCREENSHOTS.md`, `docs/CONTRIBUTING.md`, `docs/ROADMAP.md`:** Must describe the **current** codebase only. Update them alongside behavior changes.
 - **`CHANGELOG.md`:** Add entries under `[Unreleased]` for any user-visible change using Keep-a-Changelog sections (`Added` / `Changed` / `Fixed` / `Removed`).
@@ -73,4 +73,4 @@ Agents **may** edit `.github/workflows/` directly when CI changes are needed. Re
 ## Commit hygiene
 
 - One logical change per commit, with messages explaining *why*, not just *what*.
-- Run the narrowest Gradle task that proves your change before committing (`compileDebugKotlin` for quick checks, `recordPaparazziDebug` + `testDebugUnitTest` for UI changes, `assembleDebug` + `assembleRelease` for release/keep-rule/manifest changes).
+- Run the narrowest Gradle task that proves your change before committing (`compileDebugKotlin` for quick checks, `recordPaparazziDebug` + `testDebugUnitTest` + `verifyPaparazziDebug` for UI changes, `assembleDebug` + `assembleRelease` for release/keep-rule/manifest changes).

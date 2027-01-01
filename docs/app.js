@@ -20,7 +20,7 @@
   function renderTheme(theme, metaContent) {
     root.setAttribute('data-theme', theme);
     if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', metaContent);
-    if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#07080A' : '#F4F3EE');
+    if (themeMeta) themeMeta.setAttribute('content', theme === 'dark' ? '#111214' : '#F4F3EF');
     const icon = document.getElementById('themeIcon');
     if (icon) {
       const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -104,6 +104,8 @@
   const heroButtons = wireGroup('[data-hero]', 'data-hero', phoneScreen);
   wireGroup('[data-icon-style]', 'data-icon-style', phoneScreen);
   wireGroup('[data-shape]', 'data-shape', phoneScreen);
+  wireGroup('[data-corner]', 'data-corner', phoneScreen);
+  wireGroup('[data-density]', 'data-density', phoneScreen);
   wireGroup('[data-canvas]', 'data-canvas', phoneScreen);
 
   function activateScreen(name) {
@@ -259,7 +261,7 @@
     });
   }
 
-  // --- Command Search Sandbox (mirrors v1.0 exp4j CommandEngine) ---
+  // --- Command Search Sandbox (mirrors v1.5 exp4j CommandEngine) ---
   const cmdInput = document.getElementById('cmdInput');
   const cmdResult = document.getElementById('cmdResult');
   const cmdBadge = document.getElementById('cmdBadge');

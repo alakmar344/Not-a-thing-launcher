@@ -33,5 +33,5 @@ AllowedAPKSigningKeys: 9f5342fe6b3ac59618d7df13ac3e141f037a24dd9f5b4af3a29719a75
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: ^v([0-9]+(?:\.[0-9]+){0,2})$
-CurrentVersion: '1.0'
-CurrentVersionCode: 4000
+CurrentVersion: '1.5'
+CurrentVersionCode: 4500
