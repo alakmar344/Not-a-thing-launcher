@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-accent="red">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Not a Thing Launcher v1.0 — Calm, Zero-Telemetry Android Home Screen</title>
+  <meta name="description" content="A calm, zero-telemetry Android 12–17 home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4). Signal Red, Geist Sans, Lucent Paper &amp; Obsidian, smart drawer search, 13 curated widgets, inline -1 Space Collector, Instant Declutter, Safe Debloater, and QR setup sharing.">
+  <link rel="canonical" href="https://not-a-thing-launcher-docs.vercel.app/">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <script src="theme-init.js"></script>
+  <meta name="theme-color" content="#F4F3EE">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2307080A'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23F4F3EF'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="site-assets/apple-touch-icon.png">
+  <!-- Open Graph / Social Sharing Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Not a Thing Launcher">
+  <meta property="og:title" content="Not a Thing Launcher v1.0 — Calm, Zero-Telemetry Android Home Screen">
+  <meta property="og:description" content="v1.0 on unmodified AOSP Launcher3. Signal Red, Geist Sans &amp; Lucent Paper/Obsidian, smart app-first search, 13 curated widgets, inline Collector sheet, Instant Declutter, and Safe Debloater.">
+  <meta property="og:url" content="https://not-a-thing-launcher-docs.vercel.app/">
+  <meta property="og:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Not a Thing Launcher v1.0 showing Lucent Paper with Geist Sans, Signal Red accents, and native dot-matrix widgets">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Not a Thing Launcher v1.0 — Calm Android Home Screen">
+  <meta name="twitter:description" content="Zero telemetry, Signal Red, Geist Sans, smart app-first search, 13 curated widgets, inline Collector, Pixel Lab &amp; Shizuku Debloater, Hidden Vault, and QR setup cards.">
+  <meta name="twitter:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Not a Thing Launcher",
+    "operatingSystem": "Android 12–17",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "1.0",
+    "fileSize": "6.39 MB",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "url": "https://not-a-thing-launcher-docs.vercel.app/",
+    "downloadUrl": "https://github.com/alakmar344/Not-a-thing-launcher/releases/latest",
+    "codeRepository": "https://github.com/alakmar344/Not-a-thing-launcher",
+    "image": "https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "description": "A calm, zero-telemetry open-source Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4) with Lucent Paper and Obsidian themes, Signal Red accent, Geist Sans, smart app-first search, 13 curated widgets, inline -1 Space Collector, Instant Declutter, Safe Debloater, Hidden Vault, and offline QR setup sharing."
+  }
+  </script>
+  <link rel="preload" href="site-assets/fonts/geist_regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="site-assets/fonts/geist_medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Minimal vector icon definitions for the live preview & controls -->
+  <svg width="0" height="0" class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-photos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-4.5-4.5L6 20"/></symbol>
+      <symbol id="i-browser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M4 12h16"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="8 6 19 12 8 18 8 6" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></symbol>
+      <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-notes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM9 12h6M9 16h6M9 8h3"/></symbol>
+      <symbol id="i-focus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4zM16 9a4 4 0 0 1 0 6"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#top" aria-label="Not a Thing Launcher home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Not a Thing</span>
+        <span class="brand-ver">v1.0</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#whats-new">What's New</a>
+        <a href="#lab">Interactive</a>
+        <a href="#widgets">Widgets</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#setups">Setups</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="nav-actions">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch light or dark theme" title="Toggle Lucent Paper / Obsidian">
+          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <a class="btn btn-primary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v1.0" target="_blank" rel="noopener noreferrer">Get v1.0</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="container hero-layout">
+        <div>
+          <p class="hero-index">Version 1.0 &nbsp;/&nbsp; Android 12–17 &nbsp;/&nbsp; Open Source</p>
+          <h1 class="hero-title">Minimize.<br>Amplify.</h1>
+          <p class="hero-lead">A calm Android home screen built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>). Lucent Paper and Obsidian surfaces, Signal Red accents, Geist Sans typography, smart app-first drawer search, a calm single-screen setup, 13 curated widgets, inline -1 Space Collector, Instant Declutter, reversible Deep Debloater, and Hidden Vault protection—with zero trackers and zero external requests.</p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v1.0" target="_blank" rel="noopener noreferrer">Download v1.0 APK</a>
+            <a class="btn btn-secondary" href="https://github.com/alakmar344/Not-a-thing-launcher" target="_blank" rel="noopener noreferrer">Browse Source</a>
+          </div>
+
+          <ul class="hero-facts" aria-label="Release highlights">
+            <li>Zero-eval strict CSP site</li>
+            <li>Unified Lucent surface engine</li>
+            <li>Silent tactile defaults · 0 idle wakeups</li>
+            <li>Upgrades in place since v14.1</li>
+          </ul>
+
+          <div class="studio-tray" aria-label="Interactive phone preview controls">
+            <div class="tray-row">
+              <span class="tray-label">View</span>
+              <div class="seg-group" role="group" aria-label="Preview screen">
+                <button class="seg-btn" type="button" aria-pressed="true" data-screen="home">Home</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-screen="drawer">Drawer</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-screen="search">Search</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-screen="smart">Smart</button>
+              </div>
+            </div>
+            <div class="tray-row">
+              <span class="tray-label">Icons</span>
+              <div class="seg-group" role="group" aria-label="Icon style">
+                <button class="seg-btn" type="button" aria-pressed="true" data-icon-style="pure">Pure</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-icon-style="ink">Ink</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-icon-style="glass">Glass</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-icon-style="matrix">Matrix</button>
+              </div>
+            </div>
+            <div class="tray-row">
+              <span class="tray-label">Shape</span>
+              <div class="seg-group" role="group" aria-label="Icon shape">
+                <button class="seg-btn" type="button" aria-pressed="true" data-shape="squircle">Squircle</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-shape="circle">Circle</button>
+              </div>
+              <span class="tray-label">Hero</span>
+              <div class="seg-group" role="group" aria-label="Hero style">
+                <button class="seg-btn" type="button" aria-pressed="true" data-hero="frameless">Frameless</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-hero="boxed">Boxed</button>
+              </div>
+            </div>
+            <div class="tray-row">
+              <span class="tray-label">Canvas</span>
+              <div class="seg-group" role="group" aria-label="Backdrop canvas">
+                <button class="seg-btn" type="button" aria-pressed="true" data-canvas="silk">Silk</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-canvas="grid">Grid</button>
+                <button class="seg-btn" type="button" aria-pressed="false" data-canvas="black">Black</button>
+              </div>
+              <span class="tray-label">Accent</span>
+              <div class="swatch-row" role="group" aria-label="Accent color">
+                <button class="swatch-btn sw-red" type="button" aria-pressed="true" data-accent-pick="red" aria-label="Signal Red"></button>
+                <button class="swatch-btn sw-indigo" type="button" aria-pressed="false" data-accent-pick="indigo" aria-label="Slate Indigo"></button>
+                <button class="swatch-btn sw-amber" type="button" aria-pressed="false" data-accent-pick="amber" aria-label="Warm Amber"></button>
+                <button class="swatch-btn sw-phosphor" type="button" aria-pressed="false" data-accent-pick="phosphor" aria-label="Phosphor Green"></button>
+                <button class="swatch-btn sw-mono" type="button" aria-pressed="false" data-accent-pick="mono" aria-label="Pure Monochrome"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="phone-stage">
+          <div class="phone-shell" aria-label="Interactive Not a Thing Launcher v1.0 preview">
+            <div id="phoneScreen" class="phone-screen" data-screen="home" data-hero="frameless" data-icon-style="pure" data-shape="squircle" data-canvas="silk">
+              <div class="phone-statusbar">
+                <span>10:09</span>
+                <span>5G · 78%</span>
+              </div>
+
+              <!-- View: Home -->
+              <div class="mock-view mock-view-home">
+                <div class="mock-hero-frameless">
+                  <div class="mock-hero-date">Sat, Dec 26 · W52</div>
+                  <div class="mock-hero-time">10:09</div>
+                  <div class="mock-hero-meta"><span class="mock-meta-dot" aria-hidden="true"></span><span>78% · 21° Clear</span></div>
+                </div>
+
+                <div class="mock-hero-boxed">
+                  <div class="mock-card">
+                    <div class="mock-clock-top"><span>Sat, Dec 26 · W52</span><span>24h</span></div>
+                    <div class="mock-clock-digits">10:09</div>
+                  </div>
+                  <div class="mock-mini-grid">
+                    <div class="mock-card">
+                      <div class="mock-clock-top"><span>London</span><span>Clear</span></div>
+                      <div class="mock-mini-val">21°</div>
+                      <div class="mock-mini-sub">Feels 18° · 24°/14°</div>
+                    </div>
+                    <div class="mock-card">
+                      <div class="mock-clock-top"><span>Battery</span><span>W52</span></div>
+                      <div class="mock-mini-val">78%</div>
+                      <div class="mock-mini-sub">Ready</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mock-spacer"></div>
+
+                <div class="mock-apps">
+                  <div class="mock-app"><div class="mock-icon c-blue"><svg><use href="#i-photos"/></svg></div><span>Photos</span></div>
+                  <div class="mock-app"><div class="mock-icon c-green"><svg><use href="#i-browser"/></svg></div><span>Browser</span></div>
+                  <div class="mock-app"><div class="mock-icon c-slate"><svg><use href="#i-clock"/></svg></div><span>Clock</span></div>
+                  <div class="mock-app"><div class="mock-icon c-blue"><svg><use href="#i-settings"/></svg></div><span>Settings</span></div>
+                  <div class="mock-app"><div class="mock-icon c-red"><svg><use href="#i-music"/></svg></div><span>Music</span></div>
+                  <div class="mock-app"><div class="mock-icon c-amber"><svg><use href="#i-search"/></svg></div><span>Search</span></div>
+                  <div class="mock-app"><div class="mock-icon c-teal"><svg><use href="#i-home"/></svg></div><span>Home</span></div>
+                  <div class="mock-app"><div class="mock-icon c-violet"><svg><use href="#i-info"/></svg></div><span>Info</span></div>
+                </div>
+
+                <div class="mock-search-wrap">
+                  <button class="mock-search-pill" type="button" data-jump-screen="search">
+                    <svg aria-hidden="true"><use href="#i-search"/></svg>
+                    <span>Search</span>
+                  </button>
+                </div>
+
+                <div class="mock-dock" aria-label="Dock">
+                  <div class="mock-icon c-red"><svg><use href="#i-music"/></svg></div>
+                  <div class="mock-icon c-amber"><svg><use href="#i-search"/></svg></div>
+                  <div class="mock-icon c-teal"><svg><use href="#i-home"/></svg></div>
+                  <div class="mock-icon c-violet"><svg><use href="#i-info"/></svg></div>
+                </div>
+              </div>
+
+              <!-- View: Bottom-Anchored Drawer (clean A–Z grid, no recents row) -->
+              <div class="mock-view mock-view-drawer">
+                <div class="mock-grabber" aria-hidden="true"></div>
+                <div class="mock-apps">
+                  <div class="mock-app"><div class="mock-icon c-slate"><svg><use href="#i-clock"/></svg></div><span>Alarms</span></div>
+                  <div class="mock-app"><div class="mock-icon c-blue"><svg><use href="#i-photos"/></svg></div><span>Camera</span></div>
+                  <div class="mock-app"><div class="mock-icon c-slate"><svg><use href="#i-clock"/></svg></div><span>Clock</span></div>
+                  <div class="mock-app"><div class="mock-icon c-indigo"><svg><use href="#i-focus"/></svg></div><span>Focus</span></div>
+                  <div class="mock-app"><div class="mock-icon c-teal"><svg><use href="#i-home"/></svg></div><span>Home</span></div>
+                  <div class="mock-app"><div class="mock-icon c-red"><svg><use href="#i-photos"/></svg></div><span>Instagram</span></div>
+                  <div class="mock-app"><div class="mock-icon c-amber"><svg><use href="#i-notes"/></svg></div><span>Notes</span></div>
+                  <div class="mock-app"><div class="mock-icon c-blue"><svg><use href="#i-photos"/></svg></div><span>Photos</span></div>
+                  <div class="mock-app"><div class="mock-icon c-blue"><svg><use href="#i-settings"/></svg></div><span>Settings</span></div>
+                  <div class="mock-app"><div class="mock-icon c-slate"><svg><use href="#i-sound"/></svg></div><span>Sound</span></div>
+                  <div class="mock-app"><div class="mock-icon c-green"><svg><use href="#i-music"/></svg></div><span>Spotify</span></div>
+                  <div class="mock-app"><div class="mock-icon c-teal"><svg><use href="#i-timer"/></svg></div><span>Timer</span></div>
+                </div>
+                <div class="mock-spacer"></div>
+                <div class="mock-capsule">
+                  <button class="mock-capsule-main" type="button" data-jump-screen="search">
+                    <svg aria-hidden="true"><use href="#i-search"/></svg>
+                    <span>Search apps</span>
+                  </button>
+                  <button class="mock-capsule-more" type="button" data-jump-screen="smart" aria-label="Preview Smart Clusters">
+                    <svg aria-hidden="true"><use href="#i-more"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- View: Bottom-Up Fuzzy Search -->
+              <div class="mock-view mock-view-search">
+                <div class="mock-apps mock-dim" aria-hidden="true">
+                  <div class="mock-app"><div class="mock-icon c-slate"><svg><use href="#i-clock"/></svg></div><span>Alarms</span></div>
+                  <div class="mock-app"><div class="mock-icon c-amber"><svg><use href="#i-notes"/></svg></div><span>Notes</span></div>
+                  <div class="mock-app"><div class="mock-icon c-indigo"><svg><use href="#i-focus"/></svg></div><span>Focus</span></div>
+                  <div class="mock-app"><div class="mock-icon c-teal"><svg><use href="#i-timer"/></svg></div><span>Timer</span></div>
+                </div>
+                <div class="mock-spacer"></div>
+                <div class="mock-results">
+                  <div class="mock-result-card">
+                    <div class="mock-icon c-amber"><svg><use href="#i-search"/></svg></div>
+                    <span>Search web for “isnt”</span>
+                    <span class="mock-open-tag">Web</span>
+                  </div>
+                  <div class="mock-result-card">
+                    <div class="mock-icon c-red"><svg><use href="#i-photos"/></svg></div>
+                    <strong>Instagram</strong>
+                    <span class="mock-open-tag">Open</span>
+                  </div>
+                </div>
+                <div class="mock-capsule is-focused">
+                  <div class="mock-capsule-main">
+                    <svg aria-hidden="true"><use href="#i-search"/></svg>
+                    <span>isnt</span>
+                  </div>
+                  <button class="mock-capsule-more" type="button" data-jump-screen="drawer" aria-label="Clear search">
+                    <svg aria-hidden="true"><use href="#i-close"/></svg>
+                  </button>
+                </div>
+                <div class="mock-kbd" aria-hidden="true">Keyboard · IME lifted</div>
+              </div>
+
+              <!-- View: Smart Clusters -->
+              <div class="mock-view mock-view-smart">
+                <div class="mock-grabber" aria-hidden="true"></div>
+                <div class="mock-clusters">
+                  <div class="mock-cluster-box">
+                    <div class="mock-cluster-well">
+                      <div class="mock-icon c-blue"><svg><use href="#i-photos"/></svg></div>
+                      <div class="mock-icon c-green"><svg><use href="#i-browser"/></svg></div>
+                      <div class="mock-icon c-red"><svg><use href="#i-music"/></svg></div>
+                      <div class="mock-quad" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                    </div>
+                    <span>Media</span>
+                  </div>
+                  <div class="mock-cluster-box">
+                    <div class="mock-cluster-well">
+                      <div class="mock-icon c-teal"><svg><use href="#i-home"/></svg></div>
+                      <div class="mock-icon c-amber"><svg><use href="#i-search"/></svg></div>
+                      <div class="mock-icon c-violet"><svg><use href="#i-info"/></svg></div>
+                      <div class="mock-quad" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                    </div>
+                    <span>Social</span>
+                  </div>
+                  <div class="mock-cluster-box">
+                    <div class="mock-cluster-well">
+                      <div class="mock-icon c-amber"><svg><use href="#i-notes"/></svg></div>
+                      <div class="mock-icon c-indigo"><svg><use href="#i-focus"/></svg></div>
+                      <div class="mock-icon c-teal"><svg><use href="#i-timer"/></svg></div>
+                      <div class="mock-icon c-slate"><svg><use href="#i-clock"/></svg></div>
+                    </div>
+                    <span>Focus</span>
+                  </div>
+                  <div class="mock-cluster-box">
+                    <div class="mock-cluster-well">
+                      <div class="mock-icon c-blue"><svg><use href="#i-settings"/></svg></div>
+                      <div class="mock-icon c-slate"><svg><use href="#i-sound"/></svg></div>
+                      <div class="mock-icon c-green"><svg><use href="#i-info"/></svg></div>
+                      <div class="mock-quad" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                    </div>
+                    <span>Utilities</span>
+                  </div>
+                </div>
+                <div class="mock-spacer"></div>
+                <div class="mock-capsule">
+                  <button class="mock-capsule-main" type="button" data-jump-screen="search">
+                    <svg aria-hidden="true"><use href="#i-search"/></svg>
+                    <span>Search apps</span>
+                  </button>
+                  <button class="mock-capsule-more" type="button" data-jump-screen="drawer" aria-label="Switch back to Grid">
+                    <svg aria-hidden="true"><use href="#i-more"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <span class="phone-caption">Live mockup · Try switching views, icons, canvas, and accents above</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="spec-ribbon" aria-label="Key specifications">
+      <div class="container spec-grid">
+        <div class="spec-cell">
+          <strong>13</strong>
+          <span>Curated flagship widgets (+ 7 silent legacy IDs)</span>
+        </div>
+        <div class="spec-cell">
+          <strong>0 fps</strong>
+          <span>Resting idle engine at home</span>
+        </div>
+        <div class="spec-cell">
+          <strong>210,000</strong>
+          <span>PBKDF2 rounds guarding Vault backups</span>
+        </div>
+        <div class="spec-cell">
+          <strong>266</strong>
+          <span>Automated unit, Robolectric &amp; golden checks</span>
+        </div>
+        <div class="spec-cell">
+          <strong>0</strong>
+          <span>Trackers, ads, or accounts required</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Accessible Tabbed Release Highlights -->
+    <section id="whats-new" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">v1.0 Release</p>
+          <h2>Minimize noise. Amplify what feels like home.</h2>
+          <p>Built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>) across 5 modular Android modules with full-mode R8 shrinking and automatic reflection safety checks.</p>
+        </div>
+
+        <div class="tabs-wrapper">
+          <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="v1.0 architecture and highlights">
+            <button type="button" class="tab-btn" id="tab-privacy" role="tab" aria-selected="true" focusgroupstart>Search &amp; Drawer</button>
+            <button type="button" class="tab-btn" id="tab-design" role="tab" aria-selected="false">Design System</button>
+            <button type="button" class="tab-btn" id="tab-perf" role="tab" aria-selected="false">Widgets &amp; Collector</button>
+            <button type="button" class="tab-btn" id="tab-verify" role="tab" aria-selected="false">Security &amp; Verification</button>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tab-privacy" tabindex="0">
+            <div class="tab-panel-inner">
+              <div class="change-item">
+                <h3>Smart app-first search promotion</h3>
+                <p>Strong app matches (score <code>&ge; 75</code>) stay above commands, exact answers and actions beat fuzzy guesses, and a capped recency tie-breaker keeps your everyday launches right above the thumb.</p>
+              </div>
+              <div class="change-item">
+                <h3>Translucent Lucent backdrop &amp; hint chips</h3>
+                <p>Drawer search floats on a translucent Lucent surface (staying pure black in AMOLED mode) with dismissible empty-state hint chips like <code>2+2</code>, <code>timer 10</code>, <code>note</code>, <code>10km in mi</code>, and <code>#ff525c</code>.</p>
+              </div>
+              <div class="change-item">
+                <h3>Quiet drawer cues &amp; Lucent folders</h3>
+                <p>The resting <code>DotWaveIndexView</code> provides a subtle dot-rhythm cue, while closed and expanded folders share <code>LucentSurfaceDrawable</code>, spacing tokens, and <code>FolderArchitect</code> styling.</p>
+              </div>
+              <div class="change-item">
+                <h3>Unified SpringMotion &amp; silent tactile defaults</h3>
+                <p>Core surfaces share <code>SpringMotion</code> physics and <code>TactileEngine</code> haptics (<code>tick</code>, <code>detent</code>, <code>confirm</code>, <code>softReject</code>). Synthesized click audio stays <strong>OFF</strong> by default and across every preset.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tab-design" hidden="until-found">
+            <div class="tab-panel-inner">
+              <div class="change-item">
+                <h3>Signal Red + Geist Sans identity</h3>
+                <p>Signal Red leads by default (<code>#C41926</code> on Paper / <code>#FF525C</code> on Obsidian), paired with self-hosted Geist Sans &amp; Geist Mono routed cleanly through <code>FontHelper</code> across all views and posters.</p>
+              </div>
+              <div class="change-item">
+                <h3>One unified LucentSurfaceDrawable</h3>
+                <p>Merged <code>LiquidGlassDrawable</code> into a single <code>LucentSurfaceDrawable</code> driven by Surface (System / Paper / Obsidian / AMOLED), Backdrop (Wallpaper / Solid / Dots), Look (Classic / Lucent / Adaptive), and Frost.</p>
+              </div>
+              <div class="change-item">
+                <h3>Calm 1-screen first run &amp; 5-group Settings</h3>
+                <p><code>LauncherEntryActivity</code> lets you pick Obsidian, Paper, or Adaptive, set default home, and enter immediately. Main Settings stays strictly 5 groups—with StandBy HUD, Mindful Pause, fonts, and audio tucked into Pixel Lab.</p>
+              </div>
+              <div class="change-item">
+                <h3>Opt-in idle discipline</h3>
+                <p>Weather stays opt-in (3-hour cadence, screen-on only), <code>SystemEventHub</code> drops OS receivers while asleep, <code>DotMatrixClockView</code> rests without 1 Hz ticks, and <code>KineticMatrixView</code> sleeps its accelerometer.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tab-perf" hidden="until-found">
+            <div class="tab-panel-inner">
+              <div class="change-item">
+                <h3>13 curated flagship widgets</h3>
+                <p>Organized natively in the widget picker via <code>widget_sections.xml</code> into <strong>Essentials</strong> (9) and <strong>Extras</strong> (4), while 7 legacy widgets remain registered silently so upgrades never break persisted IDs <code>0–19</code>.</p>
+              </div>
+              <div class="change-item">
+                <h3>Inline -1 Space Collector sheet</h3>
+                <p>Capture, rename, reorder, and delete offline stickers directly inside -1 Space via <code>CollectorSheet</code>, using Android’s photo picker with document fallback and canonical local storage backed by Room.</p>
+              </div>
+              <div class="change-item">
+                <h3>Per-instance folders &amp; persisted widget modes</h3>
+                <p><code>SmartFolderWidget</code> scopes titles and apps per widget ID, <code>EssentialNoteWidget</code> lifts notes to 2,000 characters, <code>ClockWidget</code> adds an inline face picker, and Weather, Vitals, and Year Dots persist their toggled modes.</p>
+              </div>
+              <div class="change-item">
+                <h3>Instant Declutter &amp; safe Deep Debloater</h3>
+                <p>Mode 1 tidies OEM clutter and archived apps without root or Shizuku. Mode 2 adds optional Shizuku <code>--user 0</code> removal guarded by an immutable bootloop denylist, offline batch lock, and Room rollback journal.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tab-verify" hidden="until-found">
+            <div class="tab-panel-inner">
+              <div class="change-item">
+                <h3>Hardened zero-eval, zero-tracker site</h3>
+                <p>Self-hosted SIL OFL Geist fonts, strict CSP headers via <code>vercel.json</code>, zero inline styles/scripts, zero <code>eval</code>/<code>Function</code> math parsing, DOM-safe icon rendering, and <code>content-visibility</code> deferral.</p>
+              </div>
+              <div class="change-item">
+                <h3>Slimmed 5-module Android architecture</h3>
+                <p>Retired the Pip mascot module (<code>:feature:pip</code>) and unused prefs while keeping <code>CompanionWidget</code> as a silent stub at index <code>15</code>. Zero bytes modified under <code>third_party/aosp/</code>.</p>
+              </div>
+              <div class="change-item">
+                <h3>Hidden Vault &amp; safe backup hygiene</h3>
+                <p>Hidden Vault hides its entry subtitle and scrubs hidden apps across search, folders, media, and screen-time summaries. Encrypted backups use 210,000 PBKDF2 rounds, and legacy <code>NT2:</code> QR codes decode cleanly.</p>
+              </div>
+              <div class="change-item">
+                <h3>Verified signed release APK</h3>
+                <p>Every CI run enforces full-mode R8 shrinking, automatic <code>verifyReleaseReflection</code> (24/24 targets, 0 problems), and F-Droid hygiene (no <code>DEPENDENCY_INFO_BLOCK</code>) before publishing signed <code>app-release.apk</code>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive WCAG AA Palette Showcase -->
+    <section id="palette" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Design System</p>
+          <h2>WCAG AA contrast in both light and dark.</h2>
+          <p>Click any accent below to tint this entire page live. Signal Red leads by default in v1.0, and picking any preset clears custom HCT hue so contrast stays comfortably above 4.5:1.</p>
+        </div>
+
+        <div class="palette-layout" role="group" aria-label="Interactive accent token explorer">
+          <button class="token-card" type="button" aria-pressed="true" data-accent-pick="red">
+            <span class="token-swatch tok-red"></span>
+            <div>
+              <strong>Signal Red</strong>
+              <span class="token-hex">Light #C41926 · Dark #FF525C</span>
+            </div>
+            <span class="token-ratio">5.38:1 / 6.31:1</span>
+          </button>
+          <button class="token-card" type="button" aria-pressed="false" data-accent-pick="indigo">
+            <span class="token-swatch tok-indigo"></span>
+            <div>
+              <strong>Slate Indigo</strong>
+              <span class="token-hex">Light #4A5E82 · Dark #7E96C2</span>
+            </div>
+            <span class="token-ratio">5.88:1 / 6.71:1</span>
+          </button>
+          <button class="token-card" type="button" aria-pressed="false" data-accent-pick="amber">
+            <span class="token-swatch tok-amber"></span>
+            <div>
+              <strong>Warm Amber</strong>
+              <span class="token-hex">Light #945E21 · Dark #C2874A</span>
+            </div>
+            <span class="token-ratio">5.41:1 / 5.96:1</span>
+          </button>
+          <button class="token-card" type="button" aria-pressed="false" data-accent-pick="phosphor">
+            <span class="token-swatch tok-phosphor"></span>
+            <div>
+              <strong>Phosphor Green</strong>
+              <span class="token-hex">Light #336F50 · Dark #4B8E6C</span>
+            </div>
+            <span class="token-ratio">5.95:1 / 4.68:1</span>
+          </button>
+          <button class="token-card" type="button" aria-pressed="false" data-accent-pick="mono">
+            <span class="token-swatch tok-mono"></span>
+            <div>
+              <strong>Pure Mono</strong>
+              <span class="token-hex">Light #5A606E · Dark #7D828E</span>
+            </div>
+            <span class="token-ratio">6.30:1 / 4.74:1</span>
+          </button>
+        </div>
+
+        <div class="neutral-strip" aria-label="Surface and text tokens">
+          <div class="neutral-item">
+            <span class="neutral-chip chip-paper"></span>
+            <div><strong>Lucent Paper</strong><span>#F4F3EE · 14.85:1 ink</span></div>
+          </div>
+          <div class="neutral-item">
+            <span class="neutral-chip chip-obsidian"></span>
+            <div><strong>Obsidian</strong><span>#07080A · 18.04:1 ink</span></div>
+          </div>
+          <div class="neutral-item">
+            <span class="neutral-chip chip-tertiary-light"></span>
+            <div><strong>Tertiary (Light)</strong><span>#5E6472 · 5.34:1 on paper</span></div>
+          </div>
+          <div class="neutral-item">
+            <span class="neutral-chip chip-tertiary-dark"></span>
+            <div><strong>Tertiary (Dark)</strong><span>#8991A1 · 5.15:1 on raised</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Experience Lab -->
+    <section id="lab" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Interactive Lab</p>
+          <h2>Try two signature on-device flows.</h2>
+          <p>Optional Mindful Pause inside Pixel Lab, and smart local app-first search directly from the bottom-anchored drawer capsule.</p>
+        </div>
+
+        <div class="lab-grid">
+          <div class="lab-panel">
+            <h3>Mindful App Pause (Pixel Lab)</h3>
+            <p>Wrap chosen apps in a calm breathing ring before launch—tucked cleanly inside Pixel Lab with zero accessibility hacks, zero polling, and full respect for your Hidden Vault.</p>
+            <div class="breath-demo">
+              <div id="breathRing" class="breath-ring" aria-live="polite">
+                <span id="breathCount">3s</span>
+              </div>
+              <div class="breath-copy">
+                <div id="breathPhase" class="breath-phase">Ready when you are</div>
+                <div class="hero-actions hero-actions-flush">
+                  <button id="breathStartBtn" class="btn btn-primary btn-sm" type="button">Start 3s pause</button>
+                  <button id="breathStayBtn" class="btn btn-secondary btn-sm" type="button">Stay focused</button>
+                </div>
+                <div id="breathSaved" class="breath-saved">0 impulses saved in this session</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lab-panel">
+            <h3>Instant Fuzzy &amp; Command Search</h3>
+            <p>Type app names (even typos like <code>isnt</code>), math, percentages, units, <code>rgb()</code> colors, or <code>week</code>—100% local, zero eval, zero bytes sent.</p>
+            <div class="cmd-box">
+              <label class="sr-only" for="cmdInput">Try a search command</label>
+              <input id="cmdInput" class="cmd-input" type="text" value="isnt" autocomplete="off" spellcheck="false">
+              <div class="cmd-output" aria-live="polite">
+                <code id="cmdResult">Instagram</code>
+                <span id="cmdBadge" class="cmd-badge">APP</span>
+              </div>
+              <div class="cmd-chips">
+                <button class="chip-btn" type="button" data-cmd="isnt">isnt</button>
+                <button class="chip-btn" type="button" data-cmd="50% + 20%">50% + 20%</button>
+                <button class="chip-btn" type="button" data-cmd="rgb(196, 25, 38)">rgb(196, 25, 38)</button>
+                <button class="chip-btn" type="button" data-cmd="12.5 km to mi">12.5 km to mi</button>
+                <button class="chip-btn" type="button" data-cmd="week">week</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Curated 13-Widget Directory (+ 7 Silent Legacy IDs) -->
+    <section id="widgets" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Modular Surfaces</p>
+          <h2>13 curated widgets in Essentials &amp; Extras.</h2>
+          <p>Grouped cleanly in the picker via <code>widget_sections.xml</code>. All 20 append-only slots in <code>R.array.custom_widget_providers</code> (<code>0–19</code>) stay intact so existing homes upgrade cleanly.</p>
+        </div>
+
+        <div class="widget-index">
+          <div class="widget-row"><span class="widget-num">E1</span><div><h3>Clock</h3><p>Frameless Hero default with SpringMotion hero/boxed transitions and inline face picker.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E2</span><div><h3>Weather</h3><p>Opt-in Open-Meteo 12h sparkline with persisted detail mode and plain-language footers.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E3</span><div><h3>Media</h3><p>Active playback, halftone cover art, 40dp controls, and tactile haptics.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E4</span><div><h3>Quick Toggles</h3><p>Flashlight, Focus, Awake, and Sound tiles right on Home.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E5</span><div><h3>Focus Timer</h3><p>Minute-aligned dot countdown &amp; stopwatch with TalkBack announcements.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E6</span><div><h3>Essential Note</h3><p>2,000-character scratchpad &amp; interactive checklist synced with -1 Space.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E7</span><div><h3>Habit Matrix</h3><p>28-day pegboard with SpringMotion response, <code>+ Log</code> pill &amp; History dialog.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E8</span><div><h3>Smart Folder</h3><p>Per-widget ID title &amp; app curation, off-thread sorting &amp; icon parity.</p></div></div>
+          <div class="widget-row"><span class="widget-num">E9</span><div><h3>Bento Stack</h3><p>Scroll-safe paged multi-card widget with SpringMotion transitions.</p></div></div>
+          <div class="widget-row"><span class="widget-num">X1</span><div><h3>Battery &amp; Calendar</h3><p>36-dot dial, inner ring, ISO week badge, and clean <code>--%</code> fallback.</p></div></div>
+          <div class="widget-row"><span class="widget-num">X2</span><div><h3>Vitals</h3><p>RAM, storage &amp; battery temperature with persisted display mode.</p></div></div>
+          <div class="widget-row"><span class="widget-num">X3</span><div><h3>Year Dots</h3><p>Annual dot-matrix ledger persisting elapsed vs. remaining view.</p></div></div>
+          <div class="widget-row"><span class="widget-num">X4</span><div><h3>Kinetic Matrix</h3><p>Snake &amp; motion-gated Gravity / Life with sleeping accelerometer.</p></div></div>
+        </div>
+        <p class="step-note"><strong>Upgrade compatibility:</strong> 7 legacy widgets remain registered with <code>WIDGET_FEATURE_HIDE_FROM_PICKER</code> (<code>CompassStep</code>, <code>DeskBriefing</code>, silent <code>CompanionWidget</code> stub at index <code>15</code>, <code>Intention</code>, <code>AwayTime</code>, <code>Collector</code> redirecting to the inline -1 Space sheet, and <code>QuickTile1x1</code>).</p>
+      </div>
+    </section>
+
+    <!-- Real Renders Gallery + Native <dialog> Lightbox -->
+    <section id="gallery" class="section section-deferred">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Visual Goldens</p>
+          <h2>Real Geist &amp; Lucent renders from v1.0.</h2>
+          <p>Captured directly from live Android layouts via Paparazzi screenshot tests—never staged mockups. Click any render to inspect full size with arrow-key navigation.</p>
+        </div>
+
+        <div class="gallery-filters" role="group" aria-label="Filter screenshots">
+          <button class="filter-btn" type="button" aria-pressed="true" data-filter="all">All (15)</button>
+          <button class="filter-btn" type="button" aria-pressed="false" data-filter="home">Home</button>
+          <button class="filter-btn" type="button" aria-pressed="false" data-filter="drawer">Drawer</button>
+          <button class="filter-btn" type="button" aria-pressed="false" data-filter="widgets">Widgets &amp; Sheets</button>
+          <button class="filter-btn" type="button" aria-pressed="false" data-filter="bigscreen">Tablet &amp; Fold</button>
+        </div>
+
+        <div class="gallery-grid" id="galleryGrid">
+          <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-dark.png" data-caption="Home · Obsidian (#07080A) — Frameless Hero, Signal Red accent &amp; compact Search pill">
+            <span class="shot-media"><img src="site-assets/home-dark.png" alt="Dark Home screen with frameless Hero" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Home · Obsidian</strong><span>Frameless Hero &amp; grounded Dock</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-light.png" data-caption="Home · Lucent Paper (#F4F3EE) — Crisp #1B1F28 typography &amp; Signal Red accent directly on canvas">
+            <span class="shot-media"><img src="site-assets/home-light.png" alt="Light Home screen on Lucent Paper" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Home · Lucent Paper</strong><span>Zero card box, calm negative space</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-mono.png" data-caption="Home · Ink Monochrome — Uniform G2-continuous squircle icons matching Drawer identically">
+            <span class="shot-media"><img src="site-assets/home-mono.png" alt="Monochrome Home icons on obsidian" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Home · Ink Mono</strong><span>Unified monochrome G2 squircles</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-grid-dark.png" data-caption="App Drawer · Clean A–Z Grid — Bottom-anchored app list &amp; Search + ⋮ capsule with dot-rhythm cue">
+            <span class="shot-media"><img src="site-assets/drawer-grid-dark.png" alt="Bottom-anchored clean A–Z App Drawer grid" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Drawer · Clean A–Z Grid</strong><span>Bottom-anchored thumb reach</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-search-dark.png" data-caption="App Drawer · Bottom-Up Smart Search — App-first promotion &amp; translucent Lucent backdrop">
+            <span class="shot-media"><img src="site-assets/drawer-search-dark.png" alt="Bottom-up drawer search results" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Drawer · Smart Search</strong><span>App-first matches above thumb</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-clusters-dark.png" data-caption="Smart Clusters · Dark — 2×2 tonal cluster cards with direct-launch icons &amp; expand quadrant">
+            <span class="shot-media"><img src="site-assets/drawer-clusters-dark.png" alt="Dark 2x2 Smart Clusters" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Smart Clusters · Dark</strong><span>Signature-deduped 2×2 cards</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="drawer" data-src="site-assets/drawer-clusters-light.png" data-caption="Smart Clusters · Light — Lucent Paper cluster cards &amp; uniform themed icons">
+            <span class="shot-media"><img src="site-assets/drawer-clusters-light.png" alt="Light 2x2 Smart Clusters" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Smart Clusters · Light</strong><span>Uniform theming on Lucent Paper</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="drawer widgets" data-src="site-assets/drawer-menu-dark.png" data-caption="DrawerMenuSheet (⋮) — Layout switcher (Grid · Smart · List), Hidden Vault &amp; Preferences">
+            <span class="shot-media"><img src="site-assets/drawer-menu-dark.png" alt="Drawer menu sheet" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Drawer Menu Sheet</strong><span>Grid · Smart · List &amp; Vault</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/widgets-showcase.png" data-caption="13 Curated Widgets — Weather sparkline, Media, Focus Ring, 28-day Habits, Year Dots, Vitals &amp; Essential Note">
+            <span class="shot-media"><img src="site-assets/widgets-showcase.png" alt="Flagship widgets showcase" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Widgets Showcase</strong><span>Weather, Media, Year Dots, Vitals &amp; Note</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/customize-landscape.png" data-caption="Appearance · Landscape — Surface, Backdrop, Look, Frost &amp; Signal Red accent presets">
+            <span class="shot-media"><img src="site-assets/customize-landscape.png" alt="Appearance sheet in landscape" width="1000" height="450" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Appearance · Landscape</strong><span>Unified Lucent controls</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/settings-dark.png" data-caption="Preferences · v1.0 — Strict 5-group Settings with Pixel Lab tucked neatly under Advanced">
+            <span class="shot-media"><img src="site-assets/settings-dark.png" alt="Dark 5-group Preferences screen" width="461" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Preferences · Dark</strong><span>5-group v1.0 layout</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/tablet-light.png" data-caption="Tablet Home · Light — Dual-panel w600dp Studio layout on Lucent Paper">
+            <span class="shot-media"><img src="site-assets/tablet-light.png" alt="Tablet light Home" width="1000" height="703" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Tablet Hero · Light</strong><span>Dual-panel w600dp canvas</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/tablet-dark.png" data-caption="Tablet Home · Dark — Obsidian w600dp canvas with compact Search pill">
+            <span class="shot-media"><img src="site-assets/tablet-dark.png" alt="Tablet dark Home" width="1000" height="703" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Tablet Hero · Dark</strong><span>True #07080A obsidian</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/foldable-desk.png" data-caption="Foldable StandBy Desk HUD — Optional in Pixel Lab with 91% Ready dial &amp; hinge padding">
+            <span class="shot-media"><img src="site-assets/foldable-desk.png" alt="Foldable StandBy Desk HUD" width="800" height="1000" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>StandBy HUD (Pixel Lab)</strong><span>91% Ready dial &amp; hinge padding</span></span>
+          </button>
+          <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/tablet-space.png" data-caption="Tablet Today Space (-1) — Notes, voice memos, Focus Timer, Habits, Media &amp; Notifications (scrolls to inline Collector)">
+            <span class="shot-media"><img src="site-assets/tablet-space.png" alt="Tablet Today Space" width="1000" height="703" loading="lazy" decoding="async"></span>
+            <span class="shot-meta"><strong>Tablet Today Space</strong><span>2-column daily desk</span></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scan-to-Copy Setup Gallery (Real SetupCodec v2 QR Presets) -->
+    <section id="setups" class="section section-alt section-deferred">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Scan to copy</p>
+          <h2>Share your whole phone look in one QR.</h2>
+          <p>Point your camera at any ISO 18004 card below or tap <strong>Open on phone</strong> to apply its exact canvas, icons, accent, and drawer layout via offline <code>nothing://setup</code> links. Zero hidden apps, zero personal data.</p>
+        </div>
+
+        <div class="setup-grid">
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/home-mono.png" alt="Obsidian Ink home screen with monochrome icons on matte dark" width="461" height="1000" loading="lazy" decoding="async">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-obsidian-ink.svg" alt="QR code for Obsidian Ink setup" width="246" height="246" loading="lazy" decoding="async">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch swatch-obsidian" aria-hidden="true"></span>Obsidian Ink</h3>
+              <span class="setup-badge">Default Dark</span>
+            </header>
+            <div class="setup-content">
+              <p>Obsidian · Ink squircles · Smart Clusters · Silent</p>
+              <code class="setup-code" id="setup-code-obsidian">NT2:8wthYmRmYFIRYGBgYmBgUAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmRmYFIRYGBgYmBgUAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-obsidian" aria-label="Copy Obsidian Ink setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/home-light.png" alt="Gallery Paper home screen on Lucent Paper background" width="461" height="1000" loading="lazy" decoding="async">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-gallery-paper.svg" alt="QR code for Gallery Paper setup" width="246" height="246" loading="lazy" decoding="async">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch swatch-paper" aria-hidden="true"></span>Gallery Paper</h3>
+              <span class="setup-badge">Daylight</span>
+            </header>
+            <div class="setup-content">
+              <p>Lucent Paper · Pure squircles · A–Z Grid · Silent</p>
+              <code class="setup-code" id="setup-code-paper">NT2:8wthYmZmZFARYGBgZmBgUAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmZmZFARYGBgZmBgUAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-paper" aria-label="Copy Gallery Paper setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/drawer-clusters-dark.png" alt="Monolith Focus dark monochrome clusters layout" width="461" height="1000" loading="lazy" decoding="async">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-monolith-focus.svg" alt="QR code for Monolith Focus setup" width="246" height="246" loading="lazy" decoding="async">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch swatch-black" aria-hidden="true"></span>Monolith Focus</h3>
+              <span class="setup-badge">Deep Work</span>
+            </header>
+            <div class="setup-content">
+              <p>Pure Black · Matrix circles · Labels off · List drawer</p>
+              <code class="setup-code" id="setup-code-monolith">NT2:8wthYmRhYrwnwsDAyMDAoAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmRhYrwnwsDAyMDAoAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-monolith" aria-label="Copy Monolith Focus setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+
+          <article class="setup-card">
+            <div class="setup-media">
+              <img class="setup-shot" src="site-assets/home-dark.png" alt="Crystal Glass dark home screen setup with vibrant dock" width="461" height="1000" loading="lazy" decoding="async">
+              <div class="setup-qr-wrap">
+                <img class="setup-qr" src="site-assets/setups/qr-crystal-editorial.svg" alt="QR code for Crystal Glass setup" width="246" height="246" loading="lazy" decoding="async">
+                <span class="setup-qr-caption">Scan setup</span>
+              </div>
+            </div>
+            <header class="setup-head">
+              <h3><span class="setup-swatch swatch-amber" aria-hidden="true"></span>Crystal Glass</h3>
+              <span class="setup-badge">Expressive</span>
+            </header>
+            <div class="setup-content">
+              <p>Wallpaper Lucent · Amber · Labels off · Silent</p>
+              <code class="setup-code" id="setup-code-crystal">NT2:8wthYmJkZjJjZGBgZWBgUAAA</code>
+            </div>
+            <footer class="setup-footer">
+              <a class="btn btn-primary btn-sm" href="nothing://setup?c=NT2%3A8wthYmJkZjJjZGBgZWBgUAAA">Open on phone</a>
+              <span class="copy">
+                <button type="button" class="copy-button" command="--copy" commandfor="setup-code-crystal" aria-label="Copy Crystal Glass setup code">
+                  <svg class="icon-copy" width="14" height="14" aria-hidden="true"><use href="#i-copy"/></svg>
+                  <svg class="icon-check" width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>
+                  <span>Copy code</span>
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </footer>
+          </article>
+        </div>
+
+        <div class="setup-share-bar">
+          <span><strong>Built a cleaner home screen?</strong> Export a poster from <em>Appearance → Share</em> and submit your <code>NT2:</code> code to be featured here.</span>
+          <a class="btn btn-secondary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/issues/new?template=share_setup.yml" target="_blank" rel="noopener noreferrer">Submit setup</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Accessible Responsive Comparison Table -->
+    <section id="compare" class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Comparison</p>
+          <h2>Built differently from typical launchers.</h2>
+          <p>Unmodified AOSP reliability paired with calm hardware craft—without ads, telemetry, or battery drain.</p>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper">
+          <table class="compare-table">
+            <caption id="compare-caption">Capability comparison across Not a Thing Launcher v1.0, stock OEM launchers, and ad-supported launchers</caption>
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">Not a Thing v1.0</th>
+                <th scope="col">Stock OEM</th>
+                <th scope="col">Ad-Supported</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Telemetry &amp; ads</th>
+                <td class="col-nat">None (0 trackers)</td>
+                <td>Varies by OEM</td>
+                <td>Often bundled</td>
+              </tr>
+              <tr>
+                <th scope="row">Bottom-anchored search</th>
+                <td class="col-nat">App-first thumb capsule + Lucent backdrop</td>
+                <td>Top-heavy bars</td>
+                <td>Cluttered feed</td>
+              </tr>
+              <tr>
+                <th scope="row">Icon theming parity</th>
+                <td class="col-nat">100% Home + Drawer + Clusters</td>
+                <td>Often partial</td>
+                <td>Paid upsell</td>
+              </tr>
+              <tr>
+                <th scope="row">WCAG AA &amp; RTL polish</th>
+                <td class="col-nat">Verified light/dark AA + RTL</td>
+                <td>Inconsistent</td>
+                <td>Rarely audited</td>
+              </tr>
+              <tr>
+                <th scope="row">Resting idle engine</th>
+                <td class="col-nat">0 fps static + opt-in weather + silent audio</td>
+                <td>Basic</td>
+                <td>Background loops</td>
+              </tr>
+              <tr>
+                <th scope="row">Hidden Vault backup</th>
+                <td class="col-nat">PBKDF2 210k + Biometric</td>
+                <td>Basic / locked</td>
+                <td>Plaintext hide</td>
+              </tr>
+              <tr>
+                <th scope="row">Instant Declutter &amp; Debloat</th>
+                <td class="col-nat">Mode 1 + optional Shizuku <code>--user 0</code></td>
+                <td>Manual only</td>
+                <td>None</td>
+              </tr>
+              <tr>
+                <th scope="row">Tablet &amp; foldable UI</th>
+                <td class="col-nat">Native w600dp + inline -1 Collector</td>
+                <td>Partial</td>
+                <td>Stretched phone</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install & Verify SHA-256 -->
+    <section id="install" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Install</p>
+          <h2>Upgrade straight to v1.0.</h2>
+          <p>Every GitHub Release since <code>v14.1</code> shares the same 4096-bit RSA release key, so Android updates in place while preserving your layout, widgets, habits, notes, and Hidden Vault.</p>
+        </div>
+
+        <div class="install-grid">
+          <div class="step-card">
+            <span class="step-num">01</span>
+            <h3>Download Release v1.0</h3>
+            <p>Grab the signed <code>app-release.apk</code> (<strong>6.10 MiB</strong>) from GitHub Releases on any Android 12–17 device.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">02</span>
+            <h3>Install &amp; set default</h3>
+            <p>Install right over any earlier v14.1+ release without uninstalling, then pick Not a Thing as your home app.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-num">03</span>
+            <h3>Build from source</h3>
+            <p>With JDK 21+ and Android SDK 37, run:</p>
+            <code class="step-cmd">./gradlew testDebugUnitTest assembleRelease</code>
+            <p class="step-note">Runs <code>verifyReleaseReflection</code> automatically.</p>
+          </div>
+        </div>
+
+        <div class="obtainium-bar">
+          <div class="obtainium-copy">
+            <strong>Automatic updates with Obtainium</strong>
+            <span>Skip manual APK checks—track signed GitHub Releases automatically, filtered strictly to <code>app-release.apk</code>.</span>
+          </div>
+          <div class="obtainium-actions">
+            <a class="btn btn-primary btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.nothinglauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Falakmar344%252FNot-a-thing-launcher%2522%252C%2522author%2522%253A%2522alakmar344%2522%252C%2522name%2522%253A%2522Not%2520a%2520Thing%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522dontSortReleasesList%255C%2522%253Afalse%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522app-release%255C%255C%255C%255C.apk%2524%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522Not%2520a%2520Thing%2520Launcher%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522v1.0%253A%2520Signal%2520Red%2520%252B%2520Geist%2520Sans%2520%252B%2520unified%2520Lucent%2520Paper%2520%2526%2520Obsidian%252C%2520calm%25201-screen%2520onboarding%252C%25205-group%2520Settings%252C%2520smart%2520app-first%2520search%252C%2520SpringMotion%252C%252013%2520curated%2520widgets%252C%2520inline%2520-1%2520Space%2520Collector%252C%2520Instant%2520Declutter%252C%2520and%2520Shizuku%2520Deep%2520Debloater%2520on%2520unmodified%2520AOSP%2520Launcher3%2520%2528android-16.0.0_r4%2529.%25200%2520fps%2520at%2520rest%252C%2520zero%2520telemetry.%255C%2522%257D%2522%257D" target="_blank" rel="noopener noreferrer">Add to Obtainium</a>
+            <a class="btn btn-secondary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/obtainium/com.nothinglauncher.json" target="_blank" rel="noopener noreferrer">JSON config</a>
+          </div>
+        </div>
+
+        <div class="sha-bar">
+          <div class="sha-text">
+            <span class="sha-label">Release Certificate SHA-256</span>
+            <code id="shaValue">9F:53:42:FE:6B:3A:C5:96:18:D7:DF:13:AC:3E:14:1F:03:7A:24:DD:9F:5B:4A:F3:A2:97:19:A7:53:69:5B:97</code>
+          </div>
+          <span class="copy">
+            <button type="button" class="copy-button" command="--copy" commandfor="shaValue" aria-label="Copy SHA-256 certificate fingerprint">
+              <svg class="icon-copy" width="15" height="15" aria-hidden="true"><use href="#i-copy"/></svg>
+              <svg class="icon-check" width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>Copy</span>
+            </button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section section-deferred">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker">Questions</p>
+          <h2>Straight answers.</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Will updating to v1.0 erase my layout or Hidden Vault?</summary>
+            <p>No. Every GitHub Release since v14.1 shares the same persistent signing key, so Android updates in place and keeps your widgets, folders, habits, notes, and Hidden Vault untouched. Legacy widget IDs <code>0–19</code> remain append-only.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Where did StandBy HUD, Mindful Pause, fonts, and click sounds go?</summary>
+            <p>All power-user options live neatly inside <strong>Settings → Advanced → Pixel Lab</strong>. Main Settings stays strictly 5 groups, and synthesized tactile click audio defaults to OFF everywhere.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How do I switch between Grid, Smart Clusters, and List?</summary>
+            <p>Tap <strong><code>⋮</code></strong> inside the bottom App Drawer Search capsule to open <code>DrawerMenuSheet</code>. From there you can switch layouts, open Hidden Vault, or jump straight to Preferences. Long-pressing the Home Search pill also opens Hidden Vault.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does sharing a setup poster or QR code ever include hidden apps?</summary>
+            <p>Never. Shared posters and <code>nothing://setup</code> links encode only visual preferences (canvas, icons, shape, accent, and surfaces). Hidden Vault apps stay strictly inside passphrase-encrypted JSON backups (210,000 PBKDF2 rounds).</p>
+          </details>
+          <details class="faq-item">
+            <summary>Why is the optional Accessibility Service offered?</summary>
+            <p>Only if you assign the Double-Tap or Pinch “Lock Screen” gesture, so locking preserves fingerprint and face unlock. It never reads screen content or intercepts apps.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Where are older versions of the docs and website?</summary>
+            <p>All previous docs (v8 through v29.1) and the prior website snapshot are preserved untouched under <code>docs/archive/</code> in the GitHub repository.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div><strong>Not a Thing Launcher</strong> · v1.0 · Unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>)</div>
+      <div class="footer-links">
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v1.0" target="_blank" rel="noopener noreferrer">Release v1.0</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/docs/DESIGN_SYSTEM.md" target="_blank" rel="noopener noreferrer">Design System</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/docs/FEATURES.md" target="_blank" rel="noopener noreferrer">Features</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native modal <dialog> lightbox (fixes previous <div> bug; Esc + light-dismiss + Prev/Next) -->
+  <dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lightboxCaption">
+    <div class="lightbox-stage">
+      <img id="lightboxImg" src="" alt="">
+    </div>
+    <div class="lightbox-bar">
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+      <div class="lightbox-actions">
+        <button id="lightboxPrev" class="btn btn-secondary btn-sm" type="button" aria-label="Previous screenshot">Prev</button>
+        <button id="lightboxNext" class="btn btn-secondary btn-sm" type="button" aria-label="Next screenshot">Next</button>
+        <form method="dialog">
+          <button class="btn btn-primary btn-sm" value="close" autofocus>Close</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
