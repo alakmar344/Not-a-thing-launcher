@@ -139,22 +139,31 @@ class HotseatSearchPill @JvmOverloads constructor(
         } catch (_: RuntimeException) {
             return
         }
-        launcher.stateManager.goToState(LauncherState.ALL_APPS)
         if (search) {
-            val edit = launcher.appsView.searchUiManager.editText ?: return
-            var attempts = 0
-            val focusWhenReady = object : Runnable {
-                override fun run() {
-                    if (!edit.isAttachedToWindow || launcher.isInState(LauncherState.NORMAL)) return
-                    if (edit.isShown) {
-                        edit.requestFocus()
-                        edit.showKeyboard()
-                    } else if (attempts++ < 15) {
-                        edit.postDelayed(this, 32L)
+            val sm = launcher.stateManager
+            val focusAction = {
+                val edit = launcher.appsView.searchUiManager.editText
+                if (edit != null && edit.isAttachedToWindow && !launcher.isInState(LauncherState.NORMAL)) {
+                    edit.requestFocus()
+                    edit.showKeyboard()
+                }
+            }
+            if (launcher.isInState(LauncherState.ALL_APPS)) {
+                focusAction()
+                return
+            }
+            val listener = object : com.android.launcher3.statemanager.StateManager.StateListener<LauncherState> {
+                override fun onStateTransitionComplete(finalState: LauncherState) {
+                    sm.removeStateListener(this)
+                    if (finalState == LauncherState.ALL_APPS) {
+                        post { focusAction() }
                     }
                 }
             }
-            edit.postOnAnimation(focusWhenReady)
+            sm.addStateListener(listener)
+            sm.goToState(LauncherState.ALL_APPS)
+        } else {
+            launcher.stateManager.goToState(LauncherState.ALL_APPS)
         }
     }
 }

@@ -17,6 +17,8 @@ object ChecklistLogic {
         val trimmed = line.trimStart()
         val indent = line.substring(0, line.length - trimmed.length)
         lines[index] = when {
+            trimmed.equals("[x]", ignoreCase = true) -> "$indent[ ]"
+            trimmed.equals("[ ]") -> "$indent[x]"
             trimmed.startsWith("[x] ", ignoreCase = true) -> "$indent[ ] ${trimmed.substring(4)}"
             trimmed.startsWith("[ ] ") -> "$indent[x] ${trimmed.substring(4)}"
             trimmed.startsWith("• ") -> "$indent[x] ${trimmed.substring(2)}"
@@ -34,10 +36,10 @@ object ChecklistLogic {
         for (line in raw.lineSequence()) {
             val t = line.trimStart()
             if (t.isEmpty()) continue
-            if (t.startsWith("[x] ", ignoreCase = true)) {
+            if (t.equals("[x]", ignoreCase = true) || t.startsWith("[x] ", ignoreCase = true)) {
                 checked++
                 total++
-            } else if (t.startsWith("[ ] ")) {
+            } else if (t.equals("[ ]") || t.startsWith("[ ] ")) {
                 total++
             }
         }

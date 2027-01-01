@@ -109,18 +109,18 @@ class NothingLauncher : Launcher() {
         lastBootSnap = snap
         window?.decorView?.post {
             if (isDestroyed) return@post
+            val themeFlipped = prev != null && prev.themeMode != snap.themeMode
+            if (themeFlipped) {
+                appearance.applyBackdrop()
+                appearance.syncSystemBarAppearance(force = true)
+            }
             appearance.applyDockGlass(forceRefresh = true)
             workspace?.invalidate()
             invalidateFolderIcons()
-            AccentTheme.notifyThemeChanged()
-            val iconTintChanged = prev != null && (
-                prev.wallpaperTintIcons != snap.wallpaperTintIcons ||
-                    (snap.wallpaperTintIcons &&
-                        (prev.accentHueDeg != snap.accentHueDeg || prev.accentIntensityPct != snap.accentIntensityPct))
-                )
-            if (iconTintChanged) {
-                NothingIconLogic.refreshAll(this)
+            if (prev == null || prev.fontFamily != snap.fontFamily) {
+                com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(window?.decorView, snap.fontFamily)
             }
+            AccentTheme.notifyThemeChanged()
         }
     }
 
@@ -502,6 +502,9 @@ class NothingLauncher : Launcher() {
         NothingShortcuts.dismissActive()
         MindfulPauseManager.dismissActive()
         HabitMatrixWidget.dismissActive()
+        com.nothinglauncher.space.CollectorSheet.dismissActive()
+        batchDialog?.dismiss()
+        batchDialog = null
         widgetRecovery.restoreVisibilityTrackerForDestroy {
             disabledVisibilityTracker.also { disabledVisibilityTracker = null }
         }
@@ -579,33 +582,45 @@ class NothingLauncher : Launcher() {
         hierarchyChainUnsub = dragLayer?.let { dl ->
             LauncherBridge.addHierarchyListener(dl, object : ViewGroup.OnHierarchyChangeListener {
                 override fun onChildViewAdded(parent: View?, child: View?) {
-                    val isNight = LucentSurfaces.isNight(this@NothingLauncher)
+                    val snap = LucentSurfaces.snapshot(this@NothingLauncher)
                     val d = resources.displayMetrics.density
                     when (child) {
                         is Folder -> {
                             val layout = FolderArchitect.Layout.fromName(prefs.folderLayoutName)
                             val bStyle = FolderArchitect.backdropStyleFor(layout)
-                            val radius = resources.getDimension(R.dimen.card_radius)
-                            val alphaByte = ((bStyle.opacityPct / 100f) * 255f).toInt().coerceIn(180, 248)
+                            val radius = snap.cardRadiusPx
+                            val f = snap.frostPct / 100f
+                            val alphaByte = (((bStyle.opacityPct - 14f) + 18f * f) / 100f * 255f)
+                                .toInt().coerceIn(170, 248)
                             child.background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
                                 cornerRadiusPx = radius,
-                                darkMode = isNight,
+                                darkMode = snap.isDark,
                                 density = d,
-                                tintColor = LucentSurfaces.adaptiveTintColor(this@NothingLauncher),
+                                tintColor = snap.adaptiveTint,
                                 style = com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD,
                                 frostOverrideAlpha = alphaByte,
-                                dynamicRuntime = true
+                                dynamicRuntime = true,
+                                amoled = snap.isAmoled,
+                                tintProvider = { LucentSurfaces.adaptiveTintColor(applicationContext) },
+                                amoledProvider = { com.nothinglauncher.core.data.BootPrefs.snapshot.themeMode == com.nothinglauncher.core.data.BootPrefs.ThemeMode.BLACK },
                             )
                             child.elevation = (bStyle.shadowAlphaPct * 0.45f) * d
-                            child.findViewById<android.widget.TextView?>(com.android.launcher3.R.id.folder_name)?.let {
-                                com.nothinglauncher.core.FontHelper.applySelected(it, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
+                            child.findViewById<android.widget.TextView?>(com.android.launcher3.R.id.folder_name)?.let { tv ->
+                                tv.setTextColor(snap.ink)
+                                com.nothinglauncher.core.FontHelper.applySelected(tv, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
                             }
+                            com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(child)
                             com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.94f)
                             appearance.animateFolderBlur(true, fromHotseat = child.info?.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT)
                         }
                         is PopupContainerWithArrow<*> -> {
-                            val radius = resources.getDimension(R.dimen.card_radius)
-                            child.background = LucentSurfaces.forCard(this@NothingLauncher, isNight, radius)
+                            child.background = LucentSurfaces.forCard(
+                                this@NothingLauncher,
+                                snap.isDark,
+                                snap.cardRadiusPx,
+                                amoled = snap.isAmoled
+                            )
+                            com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(child)
                             com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.95f)
                             appearance.animateFolderBlur(true, fromHotseat = false)
                         }
@@ -755,6 +770,7 @@ class NothingLauncher : Launcher() {
         val removed = super.removeItem(v, itemInfo, deleteFromDb, reason)
         if (removed && deleteFromDb && itemInfo is com.android.launcher3.model.data.LauncherAppWidgetInfo) {
             com.nothinglauncher.widgets.QuickTile1x1Widget.removeState(this, itemInfo.appWidgetId)
+            prefs.removeQuickFolderFor(itemInfo.appWidgetId)
         }
         return removed
     }
@@ -785,70 +801,127 @@ class NothingLauncher : Launcher() {
         val count = batchEdit.count
         if (count == 0) return
         batchDialog?.dismiss()
+        val snap = LucentSurfaces.snapshot(this)
         val d = resources.displayMetrics.density
-        val pad = (20 * d).toInt()
+        val pad = snap.pageMarginPx
         val col = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
+            setPadding(pad, (14 * d).toInt(), pad, pad)
         }
+        val handle = com.nothinglauncher.core.NothingControls.dragHandle(this)
+        col.addView(handle)
         val title = android.widget.TextView(this).apply {
             text = getString(R.string.nt_batch_edit_hint, count)
             textSize = 18f
-            setTextColor(getColor(R.color.text_primary))
-            com.nothinglauncher.core.FontHelper.applySelected(this)
+            setTextColor(snap.ink)
+            com.nothinglauncher.core.FontHelper.applySelected(this, com.nothinglauncher.core.FontHelper.Weight.SEMIBOLD)
         }
         col.addView(title)
         val groupPlan = batchEdit.planGroupIntoFolder()
-        fun addAction(labelRes: Int, enabled: Boolean = true, onClick: () -> Unit) {
-            val btn = com.google.android.material.button.MaterialButton(
-                this,
-                null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle
-            ).apply {
-                text = getString(labelRes)
+        val order = workspace?.screenOrder
+        val pageCount = order?.size() ?: 0
+
+        fun addPillAction(
+            label: String,
+            enabled: Boolean = true,
+            primary: Boolean = false,
+            destructive: Boolean = false,
+            onClick: () -> Unit,
+        ) {
+            val pill = android.widget.TextView(this).apply {
+                text = label
+                textSize = 14f
+                gravity = android.view.Gravity.CENTER
+                minimumHeight = (com.nothinglauncher.core.design.DesignTokens.MIN_TOUCH_TARGET_DP * d).toInt()
                 isEnabled = enabled
-                isAllCaps = false
+                alpha = if (enabled) 1f else 0.42f
+                com.nothinglauncher.core.FontHelper.applySelected(
+                    this,
+                    if (primary) com.nothinglauncher.core.FontHelper.Weight.SEMIBOLD else com.nothinglauncher.core.FontHelper.Weight.MEDIUM
+                )
+                setTextColor(
+                    when {
+                        destructive -> snap.destructive
+                        primary -> snap.activePillText
+                        else -> snap.ink
+                    }
+                )
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 999f * d
+                    setColor(if (primary) snap.activePillBg else snap.surfaceChip)
+                    if (!primary) {
+                        setStroke(
+                            (com.nothinglauncher.core.design.DesignTokens.STROKE_CONTROL_DP * d).toInt().coerceAtLeast(1),
+                            if (destructive) snap.destructive else snap.hairlineStrong
+                        )
+                    }
+                }
                 layoutParams = android.widget.LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (10 * d).toInt() }
+                Tactile.press(this, 0.96f)
                 setOnClickListener {
+                    Tactile.tick(it)
                     batchDialog?.dismiss()
                     batchDialog = null
                     onClick()
                 }
             }
-            col.addView(btn)
+            col.addView(pill)
         }
-        addAction(R.string.nt_batch_group_folder, enabled = groupPlan is BatchEditController.BatchPlan.GroupIntoFolder) {
-            executeBatchPlan(groupPlan)
-        }
-        addAction(R.string.nt_batch_move_page) {
-            val order = workspace?.screenOrder
-            if (order == null || order.size() == 0) {
-                executeBatchPlan(BatchEditController.BatchPlan.NoOp)
-            } else {
-                val curIdx = (workspace?.currentPage ?: 0).coerceIn(0, order.size() - 1)
-                val targetScreenId = if (order.size() > 1) {
-                    order.get((curIdx + 1) % order.size())
-                } else {
-                    order.get(0)
+
+        addPillAction(
+            getString(R.string.nt_batch_group_folder),
+            enabled = groupPlan is BatchEditController.BatchPlan.GroupIntoFolder,
+            primary = groupPlan is BatchEditController.BatchPlan.GroupIntoFolder
+        ) { executeBatchPlan(groupPlan) }
+
+        addPillAction(getString(R.string.nt_batch_move_choose), enabled = pageCount > 1) {
+            if (order != null && pageCount > 1) {
+                val labels = (0 until pageCount).map { idx -> getString(R.string.nt_batch_page_fmt, idx + 1) }
+                val cur = (workspace?.currentPage ?: 0).coerceIn(0, pageCount - 1)
+                com.nothinglauncher.Sheets.showChoice(this, getString(R.string.nt_batch_move_choose), labels, cur) { picked ->
+                    executeBatchPlan(batchEdit.planMoveToPage(order.get(picked)))
                 }
-                executeBatchPlan(batchEdit.planMoveToPage(targetScreenId))
             }
         }
-        addAction(R.string.nt_batch_remove) {
+
+        addPillAction(getString(R.string.nt_batch_hide_vault)) {
+            val selectedIds = batchEdit.items.map { it.id }.toSet()
+            val pkgs = LinkedHashSet<String>()
+            workspace?.mapOverItems { info, _ ->
+                if (info != null && info.id.toLong() in selectedIds) {
+                    info.targetPackage?.takeIf { it.isNotBlank() && it != packageName }?.let { pkgs.add(it) }
+                }
+                false
+            }
+            if (pkgs.isNotEmpty()) {
+                prefs.hiddenPackages = prefs.hiddenPackages + pkgs
+                android.widget.Toast.makeText(this, getString(R.string.nt_batch_done_fmt, pkgs.size), android.widget.Toast.LENGTH_SHORT).show()
+            }
+            batchEdit.clear()
+        }
+
+        addPillAction(getString(R.string.nt_batch_remove), destructive = true) {
             val plan = batchEdit.planRemoveSelected()
             if (plan is BatchEditController.BatchPlan.RemoveItems) {
-                android.app.AlertDialog.Builder(this)
-                    .setMessage(getString(R.string.nt_batch_remove_confirm, plan.itemIds.size))
-                    .setPositiveButton(android.R.string.ok) { _, _ -> executeBatchPlan(plan) }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                com.nothinglauncher.Sheets.showConfirmText(
+                    context = this,
+                    title = getString(R.string.nt_batch_remove),
+                    body = getString(R.string.nt_batch_remove_confirm, plan.itemIds.size),
+                    ok = getString(android.R.string.ok),
+                    destructive = true
+                ) { executeBatchPlan(plan) }
             }
         }
-        addAction(R.string.nt_batch_clear) { batchEdit.clear() }
-        val dialog = com.nothinglauncher.Sheets.create(this, col)
+
+        addPillAction(getString(R.string.nt_batch_done_btn)) { batchEdit.clear() }
+
+        val dialog = com.nothinglauncher.Sheets.create(this, col, dragHandle = handle)
+        com.nothinglauncher.Sheets.addOnDismissListener(dialog) {
+            if (batchDialog === dialog) batchDialog = null
+        }
         batchDialog = dialog
         com.nothinglauncher.Sheets.showSafely(this, dialog)
     }

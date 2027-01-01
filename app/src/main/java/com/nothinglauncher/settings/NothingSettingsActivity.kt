@@ -75,11 +75,14 @@ class NothingSettingsActivity : AppCompatActivity() {
     private val statusRefreshers = mutableListOf<() -> Unit>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.nothinglauncher.core.NothingThemeHost.syncLocalNightMode(this)
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         Tactile.press(binding.backButton, 0.92f)
+        binding.backButton.minimumWidth = (48 * resources.displayMetrics.density).toInt()
+        binding.backButton.minimumHeight = (48 * resources.displayMetrics.density).toInt()
         binding.backButton.setOnClickListener {
             Tactile.tick(it)
             finish()
@@ -127,7 +130,13 @@ class NothingSettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.nothinglauncher.core.NothingThemeHost.syncLocalNightMode(this)
         applySettingsBackdrop()
+        refreshAll()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refreshAll()
     }
 
@@ -157,27 +166,22 @@ class NothingSettingsActivity : AppCompatActivity() {
     }
 
     private fun applySettingsBackdrop() {
-        val isNight = LucentSurfaces.isNight(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !isNight
-            isAppearanceLightNavigationBars = !isNight
-        }
-        val bg = when (BootPrefs.snapshot.themeMode) {
-            BootPrefs.ThemeMode.BLACK -> 0xFF000000.toInt()
-            else -> getColor(R.color.nothing_bg)
-        }
-        val scrimColor = (bg and 0x00FFFFFF) or 0xEC000000.toInt()
+        val snap = LucentSurfaces.snapshot(this)
+        com.nothinglauncher.core.NothingThemeHost.applySystemBars(this, snap)
+        val scrimColor = (snap.surface and 0x00FFFFFF) or 0xEC000000.toInt()
         topScrimView?.setBackgroundColor(scrimColor)
         bottomScrimView?.setBackgroundColor(scrimColor)
-        binding.settingsRoot.background = if (prefs.background == NothingPrefs.Background.BLACK || BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK) {
-            android.graphics.drawable.ColorDrawable(0xFF000000.toInt())
+        binding.settingsRoot.background = if (prefs.background == NothingPrefs.Background.BLACK || snap.isAmoled) {
+            android.graphics.drawable.ColorDrawable(com.nothinglauncher.core.design.DesignTokens.AMOLED_BLACK)
         } else {
             DotGridDrawable.forTier(this)
         }
+        binding.settingsTitle.setTextColor(snap.ink)
+        FontHelper.applySelected(binding.settingsTitle, FontHelper.Weight.SEMIBOLD)
     }
 
     private fun buildUnifiedSettings() {
-        binding.settingsTitle.text = "Preferences"
+        binding.settingsTitle.text = getString(R.string.nt_drawer_launcher_settings)
         FontHelper.applySelected(binding.settingsTitle, FontHelper.Weight.SEMIBOLD)
         binding.settingsSubtitle.isVisible = false
         statusRefreshers.clear()
@@ -194,7 +198,7 @@ class NothingSettingsActivity : AppCompatActivity() {
 
         val emptySearch = addSearchBar(left, right)
 
-        // 1. Appearance (Unified Surface + Look + Backdrop + Accent + Icons)
+        // 1. Appearance (Unified Surface + Look + Frost + Backdrop + Corners + Density + Accent + Icons + One-Tap Studio)
         buildAppearanceGroup(left)
         // 2. Home & Layout
         buildHomeLayoutGroup(left)
@@ -213,15 +217,12 @@ class NothingSettingsActivity : AppCompatActivity() {
 
     private fun addSearchBar(leftList: LinearLayout, rightList: LinearLayout): TextView {
         val d = resources.displayMetrics.density
+        val snap = LucentSurfaces.snapshot(this)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = LucentSurfaceDrawable(
-                cornerRadiusPx = resources.getDimension(R.dimen.pill_radius),
-                darkMode = LucentSurfaces.isNight(this@NothingSettingsActivity),
-                density = d,
-            )
-            setPadding((14 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
+            background = LucentSurfaces.forPill(this@NothingSettingsActivity, snap.isDark, snap.pillRadiusPx)
+            setPadding((14 * d).toInt(), (2 * d).toInt(), (4 * d).toInt(), (2 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -233,8 +234,8 @@ class NothingSettingsActivity : AppCompatActivity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             background = null
             textSize = 14f
-            setTextColor(getColor(R.color.text_primary))
-            setHintTextColor(getColor(R.color.text_tertiary))
+            setTextColor(snap.ink)
+            setHintTextColor(snap.inkTertiary)
             setPadding(0, (10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt())
             FontHelper.applySelected(this)
         }
@@ -242,9 +243,10 @@ class NothingSettingsActivity : AppCompatActivity() {
             text = "×"
             textSize = 18f
             gravity = Gravity.CENTER
+            minWidth = (48 * d).toInt()
+            minHeight = (48 * d).toInt()
             contentDescription = getString(R.string.nt_drawer_clear_search_cd)
-            setTextColor(getColor(R.color.text_secondary))
-            setPadding((10 * d).toInt(), (6 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+            setTextColor(snap.inkSecondary)
             isVisible = false
             setOnClickListener { searchBox.setText("") }
         }
@@ -252,7 +254,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             setText(R.string.nt_settings_no_matches)
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(getColor(R.color.text_tertiary))
+            setTextColor(snap.inkTertiary)
             setPadding(0, (28 * d).toInt(), 0, (28 * d).toInt())
             FontHelper.applySelected(this)
             isVisible = false
@@ -301,8 +303,10 @@ class NothingSettingsActivity : AppCompatActivity() {
                     i++
                     continue
                 }
+                // item_setting_section root is a LinearLayout tagged with its sectionDot view.
+                val isSectionHeader = child.getTag(R.id.nt_view_holder_tag) != null
                 val next = if (i + 1 < col.childCount) col.getChildAt(i + 1) else null
-                if (child is TextView && next != null && next !== emptyView && next !== searchBar && next is LinearLayout) {
+                if (isSectionHeader && next != null && next !== emptyView && next !== searchBar) {
                     val showPair = viewContainsText(child) || viewContainsText(next)
                     child.isVisible = showPair
                     next.isVisible = showPair
@@ -320,7 +324,10 @@ class NothingSettingsActivity : AppCompatActivity() {
     }
 
     private fun buildAppearanceGroup(col: LinearLayout) {
-        SettingsUi.section(col, getString(R.string.nt_section_customize), accentColor())
+        val header = SettingsUi.section(col, getString(R.string.nt_section_customize), accentColor())
+        statusRefreshers += {
+            (header.getTag(R.id.nt_view_holder_tag) as? View)?.background?.mutate()?.setTint(accentColor())
+        }
         SettingsUi.card(col).also { card ->
             val surfaces = listOf(
                 BootPrefs.ThemeMode.SYSTEM,
@@ -330,14 +337,16 @@ class NothingSettingsActivity : AppCompatActivity() {
             )
             val surfaceRow = SettingsUi.choiceRow(
                 card,
-                "Surface",
+                getString(R.string.nt_customize_aesthetic),
                 null,
-                listOf("System", "Paper", "Obsidian", "AMOLED"),
+                listOf("System", "Paper", "Obsidian", getString(R.string.nt_setting_surface_amoled)),
                 surfaces.indexOf(BootPrefs.snapshot.themeMode).coerceAtLeast(0)
             ) { idx ->
                 LauncherDataStore.setThemeMode(this, surfaces[idx])
+                com.nothinglauncher.core.NothingThemeHost.syncLocalNightMode(this)
                 applySettingsBackdrop()
                 AccentTheme.notifyThemeChanged()
+                recreate()
             }
 
             val looks = listOf(
@@ -347,7 +356,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             )
             val lookRow = SettingsUi.choiceRow(
                 card,
-                "Look",
+                getString(R.string.nt_customize_look),
                 null,
                 listOf("Classic", "Lucent", "Adaptive"),
                 looks.indexOf(BootPrefs.snapshot.lookPreset).coerceAtLeast(0)
@@ -358,25 +367,64 @@ class NothingSettingsActivity : AppCompatActivity() {
 
             val bgs = listOf(
                 NothingPrefs.Background.WALLPAPER,
-                NothingPrefs.Background.BLACK,
-                NothingPrefs.Background.DOTS
-            )
-            fun bgIndex(): Int = when (prefs.background) {
-                NothingPrefs.Background.WALLPAPER -> 0
-                NothingPrefs.Background.BLACK -> 1
+                NothingPrefs.Background.SILK,
                 NothingPrefs.Background.DOTS,
-                NothingPrefs.Background.SILK -> 2
-            }
-            val bgRow = SettingsUi.choiceRow(card, "Backdrop", null, listOf("Wallpaper", "Solid", "Dots"), bgIndex()) { idx ->
+                NothingPrefs.Background.BLACK
+            )
+            val bgRow = SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_customize_canvas),
+                null,
+                listOf("Wallpaper", "Silk", "Dots", "Solid"),
+                bgs.indexOf(prefs.background).coerceAtLeast(0)
+            ) { idx ->
                 prefs.background = bgs[idx]
                 applySettingsBackdrop()
+                AccentTheme.notifyThemeChanged()
+            }
+
+            val corners = BootPrefs.CornerLanguage.entries
+            val cornerRow = SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_corner_language),
+                getString(R.string.nt_setting_corner_language_sub),
+                listOf(
+                    getString(R.string.nt_corner_crisp),
+                    getString(R.string.nt_corner_balanced),
+                    getString(R.string.nt_corner_soft)
+                ),
+                corners.indexOf(BootPrefs.snapshot.cornerLanguage).coerceAtLeast(1)
+            ) { idx ->
+                LauncherDataStore.setCornerLanguage(this, corners[idx])
+                AccentTheme.notifyThemeChanged()
+            }
+
+            val densities = BootPrefs.DensityMode.entries
+            val densityRow = SettingsUi.choiceRow(
+                card,
+                getString(R.string.nt_setting_density),
+                getString(R.string.nt_setting_density_sub),
+                listOf(
+                    getString(R.string.nt_density_compact),
+                    getString(R.string.nt_density_standard),
+                    getString(R.string.nt_density_airy)
+                ),
+                densities.indexOf(BootPrefs.snapshot.densityMode).coerceAtLeast(1)
+            ) { idx ->
+                LauncherDataStore.setDensityMode(this, densities[idx])
                 AccentTheme.notifyThemeChanged()
             }
 
             val accentRow = SettingsUi.accentSwatchRow(
                 card,
                 getString(R.string.nt_setting_accent),
-                { getString(prefs.accentPalette.labelRes) }
+                {
+                    if (BootPrefs.snapshot.accentHueDeg >= 0f) {
+                        com.nothinglauncher.core.design.HctColorEngine.describeHue(BootPrefs.snapshot.accentHueDeg)
+                    } else {
+                        getString(prefs.accentPalette.labelRes)
+                    }
+                }
             ) {
                 AccentTheme.notifyThemeChanged()
                 refreshAll()
@@ -415,6 +463,35 @@ class NothingSettingsActivity : AppCompatActivity() {
                 AccentTheme.notifyThemeChanged()
             }
 
+            val presetsRow = SettingsUi.actionRow(
+                card,
+                getString(R.string.nt_theme_studio_title),
+                "Obsidian Signal · Paper Studio · AMOLED Stealth · Adaptive Glass"
+            ) {
+                val presets = com.nothinglauncher.core.ThemePresets.ALL
+                pickChoice(
+                    getString(R.string.nt_theme_studio_title),
+                    presets.map { getString(it.labelRes) },
+                    -1
+                ) { which ->
+                    com.nothinglauncher.core.ThemePresets.apply(this, presets[which])
+                    recreate()
+                }
+            }
+            statusRefreshers += {
+                @Suppress("UNCHECKED_CAST")
+                (surfaceRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(surfaces.indexOf(BootPrefs.snapshot.themeMode).coerceAtLeast(0))
+                @Suppress("UNCHECKED_CAST")
+                (lookRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(looks.indexOf(BootPrefs.snapshot.lookPreset).coerceAtLeast(0))
+                @Suppress("UNCHECKED_CAST")
+                (bgRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(bgs.indexOf(prefs.background).coerceAtLeast(0))
+                @Suppress("UNCHECKED_CAST")
+                (cornerRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(corners.indexOf(BootPrefs.snapshot.cornerLanguage).coerceAtLeast(1))
+                @Suppress("UNCHECKED_CAST")
+                (densityRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(densities.indexOf(BootPrefs.snapshot.densityMode).coerceAtLeast(1))
+                presetsRow.rowSubtitle.isVisible = true
+            }
+
             val packRow = SettingsUi.actionRow(card, getString(R.string.nt_setting_icon_pack), currentPackLabel()) {
                 val packs = IconPackManager.listInstalledPacks(this)
                 val labels = listOf(getString(R.string.nt_icon_pack_system)) + packs.map { it.label }
@@ -436,7 +513,7 @@ class NothingSettingsActivity : AppCompatActivity() {
                 @Suppress("UNCHECKED_CAST")
                 (lookRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(looks.indexOf(BootPrefs.snapshot.lookPreset).coerceAtLeast(0))
                 @Suppress("UNCHECKED_CAST")
-                (bgRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(bgIndex())
+                (bgRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(bgs.indexOf(prefs.background).coerceAtLeast(0))
                 accentRow.rowSubtitle.text = getString(prefs.accentPalette.labelRes)
                 @Suppress("UNCHECKED_CAST")
                 (iconRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(iconStyles.indexOf(prefs.iconStyle).coerceAtLeast(0))

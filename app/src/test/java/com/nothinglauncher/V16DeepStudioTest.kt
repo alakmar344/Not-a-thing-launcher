@@ -448,6 +448,6 @@ class V16DeepStudioTest {
         assertTrue(texts.any { it.contains("Obsidian", ignoreCase = true) })
         assertTrue(texts.any { it.contains("Paper", ignoreCase = true) })
         assertTrue(texts.any { it.contains("Adaptive", ignoreCase = true) })
-        assertNull(activity.findViewById<View?>(R.id.entryReadinessBar))
+        assertTrue(texts.any { it.contains("AMOLED", ignoreCase = true) })
     }
 }

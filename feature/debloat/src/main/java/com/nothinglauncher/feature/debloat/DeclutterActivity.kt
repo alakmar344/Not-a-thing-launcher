@@ -40,6 +40,7 @@ class DeclutterActivity : AppCompatActivity() {
 
     private var allItems: List<DeclutterAnalyzer.AppCandidate> = emptyList()
     private var selectedCategory: DeclutterAnalyzer.Category? = null
+    private var searchQuery: String = ""
     private var hasUsageAccess: Boolean = false
     private lateinit var summaryView: TextView
     private lateinit var adapter: DeclutterAdapter
@@ -62,12 +63,27 @@ class DeclutterActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val dark = isDark
-        val bg = if (dark) DesignTokens.OBSIDIAN_SURFACE else DesignTokens.PAPER_SURFACE
-        val ink = if (dark) DesignTokens.OBSIDIAN_INK else DesignTokens.PAPER_INK
-        val secondary = if (dark) 0xFF9EA4B2.toInt() else 0xFF545A68.toInt()
-        val accent = if (dark) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT
+        val amoled = BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK
+        val snap = com.nothinglauncher.core.design.ThemeSnapshot.resolve(
+            isDark = dark,
+            isAmoled = amoled,
+            rawAccent = if (dark) DesignTokens.SIGNAL_RED_DARK else DesignTokens.SIGNAL_RED_LIGHT,
+            cornerScale = BootPrefs.snapshot.cornerLanguage.scale,
+            densityScale = BootPrefs.snapshot.densityMode.scale,
+        )
+        val bg = snap.surface
+        val ink = snap.ink
+        val secondary = snap.inkSecondary
+        val accent = snap.accent
+        val fontName = when (BootPrefs.snapshot.fontFamily) {
+            BootPrefs.FontFamily.PLUS_JAKARTA -> "plus_jakarta_sans"
+            BootPrefs.FontFamily.SPACE_GROTESK -> "space_grotesk"
+            else -> "geist"
+        }
+        val fontRes = resources.getIdentifier(fontName, "font", packageName)
+            .takeIf { it != 0 } ?: com.nothinglauncher.core.design.R.font.geist
         val geist = runCatching {
-            androidx.core.content.res.ResourcesCompat.getFont(this, com.nothinglauncher.core.design.R.font.geist)
+            androidx.core.content.res.ResourcesCompat.getFont(this, fontRes)
         }.getOrNull()
         val d = resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
@@ -84,7 +100,12 @@ class DeclutterActivity : AppCompatActivity() {
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.updatePadding(top = dp(14) + bars.top, bottom = dp(12) + bars.bottom)
+            v.updatePadding(
+                left = dp(20) + bars.left,
+                top = dp(14) + bars.top,
+                right = dp(20) + bars.right,
+                bottom = dp(12) + bars.bottom
+            )
             insets
         }
 
@@ -95,6 +116,7 @@ class DeclutterActivity : AppCompatActivity() {
         }
         val backBtn = MaterialButton(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             text = "← Back"
+            minHeight = dp(48)
             setTextColor(ink)
             if (geist != null) typeface = geist
             setOnClickListener { finish() }
@@ -102,6 +124,7 @@ class DeclutterActivity : AppCompatActivity() {
         topRow.addView(backBtn)
         val deepBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "Deep Debloat ›"
+            minHeight = dp(48)
             setTextColor(accent)
             if (geist != null) typeface = geist
             setOnClickListener { DeclutterBridge.openDeepDebloat(this@DeclutterActivity) }
@@ -125,6 +148,36 @@ class DeclutterActivity : AppCompatActivity() {
             setPadding(dp(4), 0, dp(4), dp(10))
         }
         root.addView(summaryView)
+
+        val initialTarget = intent?.getStringExtra("target_package").orEmpty()
+        searchQuery = initialTarget
+        val searchBox = android.widget.EditText(this).apply {
+            hint = "Filter apps or package…"
+            setText(initialTarget)
+            setSingleLine(true)
+            textSize = 13.5f
+            setTextColor(ink)
+            setHintTextColor(snap.inkTertiary)
+            minHeight = dp(48)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            if (geist != null) typeface = geist
+            background = GradientDrawable().apply {
+                cornerRadius = snap.pillRadiusPx
+                setColor(snap.surfaceRaised)
+                setStroke(1, snap.hairlineStrong)
+            }
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    searchQuery = s?.toString().orEmpty()
+                    submitFiltered()
+                }
+            })
+        }
+        root.addView(searchBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(8)
+        })
 
         val chipGroup = ChipGroup(this).apply {
             isSingleSelection = true
@@ -239,7 +292,11 @@ class DeclutterActivity : AppCompatActivity() {
 
     private fun submitFiltered() {
         val cat = selectedCategory
-        val filtered = if (cat == null) allItems else allItems.filter { cat in it.categories }
+        val q = searchQuery.trim().lowercase()
+        val filtered = allItems.filter { item ->
+            (cat == null || cat in item.categories) &&
+                (q.isEmpty() || item.label.lowercase().contains(q) || item.packageName.lowercase().contains(q))
+        }
         adapter.submitList(filtered)
     }
 
@@ -257,11 +314,27 @@ class DeclutterActivity : AppCompatActivity() {
             Toast.makeText(this, "Drawer is already calm.", Toast.LENGTH_SHORT).show()
             return
         }
-        DeclutterBridge.setPackagesHidden(this, targets, true)
-        allItems = allItems.map { if (it.packageName in targets) it.copy(isHidden = true) else it }
-        updateSummary()
-        submitFiltered()
-        Toast.makeText(this, "Hid ${targets.size} clutter apps from drawer (reversible).", Toast.LENGTH_SHORT).show()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Apply Calm Drawer preset?")
+            .setMessage("Hides ${targets.size} detected clutter apps in your Vault. You can unhide them anytime.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Hide ${targets.size}") { _, _ ->
+                DeclutterBridge.setPackagesHidden(this, targets, true)
+                allItems = allItems.map { if (it.packageName in targets) it.copy(isHidden = true) else it }
+                updateSummary()
+                submitFiltered()
+                com.google.android.material.snackbar.Snackbar.make(
+                    summaryView,
+                    "Hid ${targets.size} clutter apps in Vault.",
+                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+                ).setAction("Undo") {
+                    DeclutterBridge.setPackagesHidden(this, targets, false)
+                    allItems = allItems.map { if (it.packageName in targets) it.copy(isHidden = false) else it }
+                    updateSummary()
+                    submitFiltered()
+                }.show()
+            }
+            .show()
     }
 
     private class DeclutterAdapter(

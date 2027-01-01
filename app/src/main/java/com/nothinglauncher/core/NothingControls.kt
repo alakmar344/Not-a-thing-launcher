@@ -293,6 +293,7 @@ class SegmentedCapsuleView(
             options: List<String>,
             selected: Int,
             contentDescriptionPrefix: String,
+            optionIds: List<Int> = emptyList(),
             onSelect: (Int) -> Unit,
         ): SegmentedCapsuleView {
             val d = context.resources.displayMetrics.density
@@ -314,6 +315,7 @@ class SegmentedCapsuleView(
 
             options.forEachIndexed { idx, label ->
                 val tv = TextView(context).apply {
+                    if (idx < optionIds.size) id = optionIds[idx]
                     text = label
                     textSize = 12.5f
                     gravity = Gravity.CENTER

@@ -4,36 +4,44 @@ import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
 import com.android.launcher3.Launcher
 import com.android.launcher3.widget.picker.WidgetsFullSheet
 import com.nothinglauncher.AccentTheme
-import com.nothinglauncher.DotMatrixView
+import com.nothinglauncher.BigScreenUi
 import com.nothinglauncher.Intents
 import com.nothinglauncher.LucentSurfaces
-import com.nothinglauncher.core.design.LucentSurfaceDrawable
 import com.nothinglauncher.NothingPrefs
 import com.nothinglauncher.R
 import com.nothinglauncher.SettingsUi
-import com.nothinglauncher.SetupBackupManager
 import com.nothinglauncher.Sheets
 import com.nothinglauncher.Tactile
+import com.nothinglauncher.core.FontHelper
+import com.nothinglauncher.core.SegmentedCapsuleView
+import com.nothinglauncher.core.ThemePresets
+import com.nothinglauncher.core.data.BootPrefs
+import com.nothinglauncher.core.data.LauncherDataStore
+import com.nothinglauncher.core.design.DesignTokens
+import com.nothinglauncher.core.design.SpringMotion
 import com.nothinglauncher.databinding.ItemSheetTileBinding
 import com.nothinglauncher.databinding.SheetCustomizeBinding
 import com.nothinglauncher.icons.NothingIconLogic
 import com.nothinglauncher.settings.NothingSettingsActivity
+import com.nothinglauncher.settings.PixelLabActivity
 
 /**
- * Decluttered 4-section Customize sheet:
- * 1) Visual theme look cards (Obsidian, Paper, Monolith, Liquid)
- * 2) Clean Icons & Canvas selector strips
- * 3) Accent swatch strip
- * 4) Wallpaper, Widgets, Share, and Settings tiles
+ * Cohesive v1.5 Customize Studio sheet:
+ * 1) Visual theme look cards (Obsidian, Paper, AMOLED, Lucent)
+ * 2) Primary actions (Wallpaper, Widgets, Share, Settings)
+ * 3) Icons, Shape, Canvas, Accent swatch strip, live `LucentSlider` Frost control
+ * 4) One-tap **Theme Presets Studio** + **Corners** (`Crisp`/`Balanced`/`Soft`) + **Density** (`Compact`/`Standard`/`Airy`)
  */
 object CustomizeSheet {
 
@@ -53,7 +61,7 @@ object CustomizeSheet {
         dismissActive()
         currentDialog = dialog
         (launcher as? NothingLauncher)?.setCustomizeSheetOpen(true)
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             onDismiss?.invoke()
             if (currentDialog === dialog) {
                 (launcher as? NothingLauncher)?.setCustomizeSheetOpen(false)
@@ -67,6 +75,8 @@ object CustomizeSheet {
         val dialog = Sheets.create(launcher, b.root)
         track(dialog, launcher)
         val prefs = NothingPrefs.get(launcher)
+        val d = launcher.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
 
         fun tile(t: ItemSheetTileBinding, icon: Int, label: Int, action: () -> Unit) {
             t.tileIcon.setImageResource(icon)
@@ -78,7 +88,10 @@ object CustomizeSheet {
                 action()
             }
         }
-        tile(b.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper) { showStyle(launcher) }
+        // Inline wallpaper picker directly (eliminates redundant showStyle() sub-sheet hop).
+        tile(b.tileWallpaper, R.drawable.ic_wallpaper, R.string.nt_tile_wallpaper) {
+            Intents.openWallpaperPicker(launcher)
+        }
         tile(b.tileWidgets, R.drawable.nt_ic_apps, R.string.nt_tile_widgets) {
             WidgetsFullSheet.show(launcher, true)
         }
@@ -90,8 +103,9 @@ object CustomizeSheet {
         }
 
         fun styleChip(view: TextView, active: Boolean) {
+            val snap = LucentSurfaces.snapshot(launcher)
             view.setBackgroundResource(if (active) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
-            view.setTextColor(launcher.getColor(if (active) R.color.pill_active_text else R.color.text_secondary))
+            view.setTextColor(if (active) snap.activePillText else snap.inkSecondary)
             view.isSelected = active
             androidx.core.view.ViewCompat.setStateDescription(
                 view,
@@ -100,8 +114,8 @@ object CustomizeSheet {
         }
 
         fun applyThemeCardAppearance() {
-            val d = launcher.resources.displayMetrics.density
-            val radius = 18f * d
+            val snap = LucentSurfaces.snapshot(launcher)
+            val radius = snap.cardRadiusPx
             val activePreset = AccentTheme.activeSurfacePreset(launcher)
             val accent = AccentTheme.accentColor(launcher)
 
@@ -137,17 +151,100 @@ object CustomizeSheet {
                 card.scaleY = if (selected) 1.02f else 1f
             }
 
-            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, 0xFF1A1E26.toInt())
-            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, 0xFFFFFFFF.toInt())
-            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, 0xFF000000.toInt())
+            styleCard(b.themeCardObsidian, AccentTheme.SurfacePreset.DARK, DesignTokens.OBSIDIAN_RAISED)
+            styleCard(b.themeCardPaper, AccentTheme.SurfacePreset.PAPER, DesignTokens.PAPER_RAISED)
+            styleCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST, DesignTokens.AMOLED_BLACK)
             styleCard(
                 b.themeCardLiquid,
                 AccentTheme.SurfacePreset.LIQUID,
-                0xDA1E222B.toInt(),
+                DesignTokens.OBSIDIAN_RAISED,
                 useGlass = true
             )
             b.themePreviewGlassChip.background = LucentSurfaces.forPill(launcher, radiusPx = 9f * d)
         }
+
+        // Build One-Tap Theme Presets Studio + Corner Language + Density inside customizeStudioExtras.
+        val extras = b.customizeStudioExtras
+        extras.removeAllViews()
+
+        val presetsLabel = TextView(launcher).apply {
+            text = launcher.getString(R.string.nt_theme_studio_title)
+            textSize = 11.5f
+            setTextColor(LucentSurfaces.snapshot(launcher).inkSecondary)
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+            setPadding(0, dp(10), 0, dp(6))
+        }
+        extras.addView(presetsLabel)
+
+        val presetsScroll = HorizontalScrollView(launcher).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val presetsRow = LinearLayout(launcher).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        presetsScroll.addView(presetsRow)
+        extras.addView(presetsScroll)
+
+        val cornersLabel = TextView(launcher).apply {
+            text = launcher.getString(R.string.nt_setting_corner_language)
+            textSize = 11.5f
+            setTextColor(LucentSurfaces.snapshot(launcher).inkSecondary)
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+            setPadding(0, dp(12), 0, dp(6))
+        }
+        extras.addView(cornersLabel)
+        val cornerModes = listOf(
+            BootPrefs.CornerLanguage.CRISP,
+            BootPrefs.CornerLanguage.BALANCED,
+            BootPrefs.CornerLanguage.SOFT
+        )
+        val cornerCapsule = SegmentedCapsuleView.create(
+            context = launcher,
+            options = listOf(
+                launcher.getString(R.string.nt_corner_crisp),
+                launcher.getString(R.string.nt_corner_balanced),
+                launcher.getString(R.string.nt_corner_soft)
+            ),
+            selected = cornerModes.indexOf(BootPrefs.snapshot.cornerLanguage).coerceAtLeast(0),
+            contentDescriptionPrefix = launcher.getString(R.string.nt_setting_corner_language)
+        ) { idx ->
+            LauncherDataStore.setCornerLanguage(launcher, cornerModes[idx])
+            AccentTheme.notifyThemeChanged()
+            Sheets.applySheetSurface(launcher, b.root)
+            applyThemeCardAppearance()
+            (launcher as? NothingLauncher)?.refreshDockAndSearchPublic()
+        }
+        extras.addView(cornerCapsule)
+
+        val densityLabel = TextView(launcher).apply {
+            text = launcher.getString(R.string.nt_setting_density)
+            textSize = 11.5f
+            setTextColor(LucentSurfaces.snapshot(launcher).inkSecondary)
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+            setPadding(0, dp(12), 0, dp(6))
+        }
+        extras.addView(densityLabel)
+        val densityModes = listOf(
+            BootPrefs.DensityMode.COMPACT,
+            BootPrefs.DensityMode.STANDARD,
+            BootPrefs.DensityMode.AIRY
+        )
+        val densityCapsule = SegmentedCapsuleView.create(
+            context = launcher,
+            options = listOf(
+                launcher.getString(R.string.nt_density_compact),
+                launcher.getString(R.string.nt_density_standard),
+                launcher.getString(R.string.nt_density_airy)
+            ),
+            selected = densityModes.indexOf(BootPrefs.snapshot.densityMode).coerceAtLeast(0),
+            contentDescriptionPrefix = launcher.getString(R.string.nt_setting_density)
+        ) { idx ->
+            LauncherDataStore.setDensityMode(launcher, densityModes[idx])
+            AccentTheme.notifyThemeChanged()
+        }
+        extras.addView(densityCapsule)
 
         fun syncStudioChips() {
             val iconStyle = NothingIconLogic.currentStyle(launcher)
@@ -167,7 +264,45 @@ object CustomizeSheet {
             styleChip(b.chipBgWall, bg == NothingPrefs.Background.WALLPAPER)
 
             applyThemeCardAppearance()
+            cornerCapsule.setSelectedIndex(cornerModes.indexOf(BootPrefs.snapshot.cornerLanguage).coerceAtLeast(0), animate = true)
+            densityCapsule.setSelectedIndex(densityModes.indexOf(BootPrefs.snapshot.densityMode).coerceAtLeast(0), animate = true)
             b.chipMode.text = com.nothinglauncher.mindful.FocusModes.effectiveLabel(launcher, prefs)
+            b.customizeFrostSlider.value = BootPrefs.snapshot.frostLevelPct
+            b.customizeFrostLabel.text = launcher.getString(R.string.nt_customize_frost_fmt, BootPrefs.snapshot.frostLevelPct)
+            b.customizeFrostSlider.invalidate()
+        }
+
+        ThemePresets.ALL.forEachIndexed { idx, preset ->
+            val chip = TextView(launcher).apply {
+                setText(preset.labelRes)
+                textSize = 12f
+                minHeight = dp(40)
+                gravity = Gravity.CENTER
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setBackgroundResource(R.drawable.bg_pill_outline)
+                setTextColor(LucentSurfaces.snapshot(launcher).ink)
+                foreground = ContextCompat.getDrawable(launcher, R.drawable.fg_ripple_pill)
+                FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
+                isClickable = true
+                isFocusable = true
+                Tactile.press(this, 0.95f)
+                setOnClickListener {
+                    Tactile.confirm(it)
+                    SpringMotion.pulseScale(it, 0.94f)
+                    ThemePresets.apply(launcher, preset)
+                    (launcher as? NothingLauncher)?.refreshBackdropPublic()
+                    (launcher as? NothingLauncher)?.refreshDockAndSearchPublic()
+                    Sheets.applySheetSurface(launcher, b.root)
+                    FontHelper.applyRecursivePreservingWeight(b.root)
+                    syncStudioChips()
+                }
+            }
+            presetsRow.addView(chip, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                if (idx > 0) marginStart = dp(8)
+            })
         }
 
         fun wireThemeCard(card: View, preset: AccentTheme.SurfacePreset) {
@@ -181,6 +316,7 @@ object CustomizeSheet {
                 }
                 AccentTheme.notifyThemeChanged()
                 (launcher as? NothingLauncher)?.refreshBackdropPublic()
+                Sheets.applySheetSurface(launcher, b.root)
                 syncStudioChips()
             }
         }
@@ -189,27 +325,31 @@ object CustomizeSheet {
         wireThemeCard(b.themeCardMonolith, AccentTheme.SurfacePreset.CONTRAST)
         wireThemeCard(b.themeCardLiquid, AccentTheme.SurfacePreset.LIQUID)
 
-        // V0 Progressive Disclosure: bind Frost/Readability slider + Pixel Lab CTA directly from XML.
-        val initialFrost = com.nothinglauncher.core.data.BootPrefs.snapshot.frostLevelPct
+        // Bind Frost / Readability live LucentSlider + Pixel Lab CTA.
+        val initialFrost = BootPrefs.snapshot.frostLevelPct
         b.customizeFrostLabel.text = launcher.getString(R.string.nt_customize_frost_fmt, initialFrost)
-        com.nothinglauncher.core.FontHelper.applySelected(b.customizeFrostLabel)
-        b.customizeFrostSlider.value = initialFrost.toFloat()
+        FontHelper.applySelected(b.customizeFrostLabel)
+        b.customizeFrostSlider.minValue = 0
+        b.customizeFrostSlider.maxValue = 100
+        b.customizeFrostSlider.stepSize = 5
+        b.customizeFrostSlider.value = initialFrost
+        b.customizeFrostSlider.valueFormatter = { "$it%" }
         b.customizeFrostSlider.contentDescription = launcher.getString(R.string.nt_customize_frost_fmt, initialFrost)
-        b.customizeFrostSlider.addOnChangeListener { _, v, fromUser ->
-            val pct = v.toInt()
+        b.customizeFrostSlider.onValueChanged = { pct, fromUser ->
             val lbl = launcher.getString(R.string.nt_customize_frost_fmt, pct)
             b.customizeFrostLabel.text = lbl
             b.customizeFrostSlider.contentDescription = lbl
             if (fromUser) {
-                com.nothinglauncher.core.data.LauncherDataStore.setFrostPct(launcher, pct)
+                LauncherDataStore.setFrostPct(launcher, pct)
+                Sheets.applySheetSurface(launcher, b.root)
                 (launcher as? NothingLauncher)?.refreshDockAndSearchPublic()
                 AccentTheme.notifyThemeChanged()
             }
         }
-        com.nothinglauncher.core.FontHelper.applySelected(b.customizePixelLabBtn)
+        FontHelper.applySelected(b.customizePixelLabBtn)
         b.customizePixelLabBtn.setOnClickListener {
             dialog.dismiss()
-            Intents.start(launcher, Intent(launcher, com.nothinglauncher.settings.PixelLabActivity::class.java))
+            Intents.start(launcher, Intent(launcher, PixelLabActivity::class.java))
         }
 
         fun wireIconChip(v: TextView, style: NothingPrefs.IconStyle) {
@@ -284,6 +424,7 @@ object CustomizeSheet {
         ) {
             AccentTheme.notifyThemeChanged()
             (launcher as? NothingLauncher)?.refreshDrawerHeaderPublic()
+            b.customizeFrostSlider.invalidate()
             applyThemeCardAppearance()
             syncStudioChips()
         }
@@ -291,67 +432,12 @@ object CustomizeSheet {
         Sheets.showSafely(launcher, dialog)
     }
 
-    /** Background style, widget surfaces studio, and the system wallpaper picker. */
-    private fun showStyle(launcher: Launcher) {
-        val prefs = NothingPrefs.get(launcher)
-        val root = LayoutInflater.from(launcher).inflate(R.layout.sheet_style, null)
-        val dialog = Sheets.create(launcher, root)
-        track(dialog, launcher)
-        val list = root.findViewById<LinearLayout>(R.id.styleList)
-        SettingsUi.card(list).also { card ->
-            val entries = listOf(
-                NothingPrefs.Background.SILK,
-                NothingPrefs.Background.DOTS,
-                NothingPrefs.Background.BLACK,
-                NothingPrefs.Background.WALLPAPER
-            )
-            val currentIdx = entries.indexOf(prefs.background).coerceAtLeast(0)
-            SettingsUi.choiceRow(
-                card,
-                launcher.getString(R.string.setting_background),
-                launcher.getString(R.string.setting_background_sub),
-                listOf(
-                    launcher.getString(R.string.nt_chip_silk),
-                    launcher.getString(R.string.bg_dots),
-                    launcher.getString(R.string.bg_black),
-                    launcher.getString(R.string.bg_wallpaper)
-                ),
-                currentIdx
-            ) {
-                val target = entries[it]
-                if (target == prefs.background) return@choiceRow
-                val needsRecreate = prefs.background == NothingPrefs.Background.WALLPAPER ||
-                    target == NothingPrefs.Background.WALLPAPER
-                prefs.background = target
-                dialog.dismiss()
-                if (needsRecreate) {
-                    launcher.recreate()
-                } else {
-                    (launcher as? NothingLauncher)?.refreshBackdropPublic()
-                    AccentTheme.notifyThemeChanged()
-                }
-            }
-            SettingsUi.actionRow(
-                card,
-                launcher.getString(R.string.nt_setting_widget_surfaces),
-                launcher.getString(R.string.nt_setting_widget_surfaces_sub)
-            ) {
-                dialog.dismiss()
-                showWidgetSurfacesSheet(launcher) { AccentTheme.notifyThemeChanged() }
-            }
-            SettingsUi.actionRow(card, launcher.getString(R.string.nt_choose_wallpaper), null, trailingIcon = R.drawable.ic_wallpaper) {
-                dialog.dismiss()
-                Intents.openWallpaperPicker(launcher)
-            }
-        }
-        Sheets.showSafely(launcher, dialog)
-    }
-
-    /** Per-widget surface studio: switch any element between Default, Obsidian Dark, Bone Paper, and Frosted Glass. */
-    fun showWidgetSurfacesSheet(context: Context, onChanged: () -> Unit = {}) {
+    /** Per-widget style studio: switch any element between Default, Obsidian, Paper, and Lucent. */
+    fun showWidgetSurfacesSheet(context: Context, onChanged: () -> Unit = {}): Dialog {
         val prefs = NothingPrefs.get(context)
         val d = context.resources.displayMetrics.density
         val pad = (16 * d).toInt()
+        val snap = LucentSurfaces.snapshot(context)
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, (12 * d).toInt(), pad, pad)
@@ -359,22 +445,22 @@ object CustomizeSheet {
         container.addView(View(context).apply {
             setBackgroundResource(R.drawable.bg_drag_handle)
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (4 * d).toInt()).apply {
-                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = (12 * d).toInt()
             }
         })
         val title = TextView(context).apply {
-            text = context.getString(R.string.nt_setting_widget_surfaces)
+            text = context.getString(R.string.nt_widget_style_title)
             textSize = 18f
-            typeface = com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
-            setTextColor(context.getColor(R.color.text_primary))
+            typeface = FontHelper.resolveTypeface(context, FontHelper.Weight.MEDIUM)
+            setTextColor(snap.ink)
         }
         container.addView(title)
 
         val presetHeader = TextView(context).apply {
             setText(R.string.nt_surface_preset_title)
-            textSize = 11f
-            setTextColor(context.getColor(R.color.text_secondary))
+            textSize = 11.5f
+            setTextColor(snap.inkSecondary)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -382,7 +468,7 @@ object CustomizeSheet {
         }
         container.addView(presetHeader)
 
-        val presetScroll = android.widget.HorizontalScrollView(context).apply {
+        val presetScroll = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -397,7 +483,7 @@ object CustomizeSheet {
 
         val maxListH = minOf(
             (350 * d).toInt(),
-            (com.nothinglauncher.BigScreenUi.sheetWindowMaxHeightPx(context) * 0.62f).toInt().coerceAtLeast((180 * d).toInt())
+            (BigScreenUi.sheetWindowMaxHeightPx(context) * 0.62f).toInt().coerceAtLeast((180 * d).toInt())
         )
         val scroll = androidx.core.widget.NestedScrollView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -416,10 +502,11 @@ object CustomizeSheet {
 
         fun syncPresetChips() {
             val activePreset = AccentTheme.activeSurfacePreset(context)
+            val curSnap = LucentSurfaces.snapshot(context)
             presetChips.forEach { (preset, chip) ->
                 val sel = preset == activePreset
                 chip.setBackgroundResource(if (sel) R.drawable.bg_tile_active else R.drawable.bg_pill_outline)
-                chip.setTextColor(context.getColor(if (sel) R.color.pill_active_text else R.color.text_primary))
+                chip.setTextColor(if (sel) curSnap.activePillText else curSnap.ink)
                 chip.isSelected = sel
                 androidx.core.view.ViewCompat.setStateDescription(
                     chip,
@@ -451,9 +538,9 @@ object CustomizeSheet {
                 setText(preset.labelRes)
                 textSize = 11.5f
                 setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
-                minHeight = (38 * d).toInt()
+                minHeight = (44 * d).toInt()
                 foreground = ContextCompat.getDrawable(context, R.drawable.fg_ripple_pill)
-                gravity = android.view.Gravity.CENTER
+                gravity = Gravity.CENTER
                 Tactile.press(this)
                 setOnClickListener {
                     Tactile.tick(it)
@@ -473,5 +560,6 @@ object CustomizeSheet {
         val dialog = Sheets.create(context, container)
         track(dialog, context as? Launcher)
         Sheets.showSafely(context, dialog)
+        return dialog
     }
 }

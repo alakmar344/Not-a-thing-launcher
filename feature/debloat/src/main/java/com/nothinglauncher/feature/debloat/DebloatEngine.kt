@@ -157,8 +157,9 @@ object DebloatEngine {
                 succeeded += pkg
             } else {
                 failed[pkg] = result
-                // Roll back journal entry flag since the action did not take effect.
-                dao.markRestored(rowId)
+                if (result.startsWith("ERR:INVALID_PACKAGE") || result.startsWith("ERR:HARD_BLOCKED")) {
+                    dao.markRestored(rowId)
+                }
             }
         }
         return ExecutionReport(batchId, succeeded, denied, failed)
@@ -174,10 +175,10 @@ object DebloatEngine {
         val errors = linkedMapOf<String, String>()
         for (entry in entries) {
             if (entry.restored) continue
-            val res = if (entry.action == "UNINSTALL") {
-                backend.restorePackage(entry.packageName)
-            } else {
-                backend.enablePackage(entry.packageName)
+            val res = when {
+                entry.action == "UNINSTALL" -> backend.restorePackage(entry.packageName)
+                entry.previousState.equals("DISABLED", ignoreCase = true) -> "OK:ALREADY_DISABLED"
+                else -> backend.enablePackage(entry.packageName)
             }
             if (res.startsWith("OK:")) {
                 dao.markRestored(entry.id)
@@ -191,15 +192,18 @@ object DebloatEngine {
 
     /** Generates a plain-text ADB emergency recovery script (`restore-bloat.txt`). */
     fun buildAdbRestoreScript(entries: List<DebloatJournalEntity>): String = buildString {
-        appendLine("# Not a Thing Launcher V0 — Emergency Debloat Restore Script")
+        appendLine("# Not a Thing Launcher v1.5 — Emergency Debloat Restore Script")
         appendLine("# Run from a computer with ADB if Shizuku is unavailable:")
         appendLine()
         entries.filter { !it.restored }.distinctBy { it.packageName }.forEach { entry ->
             if (!HardBlocklist.PACKAGE_REGEX.matches(entry.packageName)) return@forEach
-            val cmd = if (entry.action == "UNINSTALL") {
-                "adb shell cmd package install-existing --user 0 ${entry.packageName}"
-            } else {
-                "adb shell pm enable --user 0 ${entry.packageName}"
+            val cmd = when {
+                entry.action == "UNINSTALL" ->
+                    "adb shell cmd package install-existing --user 0 ${entry.packageName}"
+                entry.previousState.equals("DISABLED", ignoreCase = true) ->
+                    "# Already disabled before debloat — left unchanged: ${entry.packageName}"
+                else ->
+                    "adb shell pm enable --user 0 ${entry.packageName}"
             }
             appendLine("# ${entry.appLabel} (${entry.listTier})")
             appendLine(cmd)

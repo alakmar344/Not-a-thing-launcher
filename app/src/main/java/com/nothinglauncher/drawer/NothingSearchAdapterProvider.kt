@@ -222,13 +222,18 @@ class NothingSearchAdapterProvider(
         }
         side.container.visibility = View.VISIBLE
         val d = ctx.resources.displayMetrics.density
-        val isNight = LucentSurfaces.isNight(ctx)
-        val radiusPx = 24f * d
+        val snap = LucentSurfaces.snapshot(ctx)
+        val isNight = snap.isDark
+        val radiusPx = snap.cardRadiusPx
+        val tintColor = if (com.nothinglauncher.core.data.BootPrefs.snapshot.lookPreset == com.nothinglauncher.core.data.BootPrefs.LookPreset.ADAPTIVE) {
+            AccentTheme.resolveDynamicAccent(ctx)
+        } else 0
         val curBg = side.card.background as? LucentSurfaceDrawable
-        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LucentSurfaceDrawable.Style.CARD)) {
+        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LucentSurfaceDrawable.Style.CARD, amoled = snap.isAmoled, tintColor = tintColor)) {
             side.card.background = LucentSurfaces.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
         }
         side.title.text = cluster.title
+        side.title.setTextColor(snap.ink)
         val openSheet = View.OnClickListener {
             Tactile.tick(it)
             SmartClusterSheet.show(ctx, cluster.title, cluster.apps)
@@ -327,17 +332,14 @@ class NothingSearchAdapterProvider(
         }
         val cn = info.componentName
         holder.title.text = cn?.let { prefs.customAppLabels[it.flattenToString()] } ?: info.title
-        val isBestAppMatch = position == 0 || (0 until position).none {
-            lookupAdapterItem(view, it, true)?.viewType == VIEW_TYPE_SEARCH_APP
-        }
-        holder.action.isVisible = isBestAppMatch
+        holder.action.isVisible = position == 0
         holder.action.setTextColor(AccentTheme.accentColor(ctx))
         // With reverseLayout=true, divider sits along the top edge separating matches growing upward.
         holder.divider?.isVisible = position > 0
         view.tag = info
 
         val size = (42 * ctx.resources.displayMetrics.density).toInt()
-        bindRowIcon(ctx, view, holder.iconView, info, size, "search")
+        bindRowIcon(ctx, holder.iconView, info, size)
     }
 
     private fun bindCategory(view: View, position: Int) {
@@ -387,10 +389,14 @@ class NothingSearchAdapterProvider(
                 active.action(clicked.context)
             }
         }
-        val isNight = LucentSurfaces.isNight(ctx)
-        val radiusPx = ctx.resources.getDimension(R.dimen.card_radius)
+        val snap = LucentSurfaces.snapshot(ctx)
+        val isNight = snap.isDark
+        val radiusPx = snap.cardRadiusPx
+        val tintColor = if (com.nothinglauncher.core.data.BootPrefs.snapshot.lookPreset == com.nothinglauncher.core.data.BootPrefs.LookPreset.ADAPTIVE) {
+            AccentTheme.resolveDynamicAccent(ctx)
+        } else 0
         val curBg = view.background as? LucentSurfaceDrawable
-        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LucentSurfaceDrawable.Style.CARD)) {
+        if (curBg == null || !curBg.matchesConfig(radiusPx, isNight, LucentSurfaceDrawable.Style.CARD, amoled = snap.isAmoled, tintColor = tintColor)) {
             view.background = LucentSurfaces.forCard(ctx, darkMode = isNight, radiusPx = radiusPx)
         }
         holder.badge.text = com.nothinglauncher.search.CommandEngine.displayBadge(cmd.badge)
@@ -399,16 +405,18 @@ class NothingSearchAdapterProvider(
         holder.badge.setBackgroundResource(if (isAccent) R.drawable.bg_pill_white else R.drawable.bg_pill_outline)
         holder.badge.setTextColor(
             when {
-                isAccent -> ContextCompat.getColor(ctx, R.color.pill_active_text)
-                isInfo -> ContextCompat.getColor(ctx, R.color.text_tertiary)
-                else -> AccentTheme.accentColor(ctx)
+                isAccent -> snap.activePillText
+                isInfo -> snap.inkTertiary
+                else -> snap.accent
             }
         )
         view.isClickable = !isInfo
         view.isFocusable = !isInfo
         holder.chevron?.isVisible = !isInfo
         holder.title.text = cmd.title
+        holder.title.setTextColor(snap.ink)
         holder.subtitle.text = cmd.subtitle
+        holder.subtitle.setTextColor(snap.inkSecondary)
         val swatchView = holder.swatch
         if (swatchView != null) {
             val preview = cmd.previewColor
@@ -417,7 +425,7 @@ class NothingSearchAdapterProvider(
                     ?: android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         val stroke = (1.5f * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-                        setStroke(stroke, ContextCompat.getColor(ctx, R.color.hairline_strong))
+                        setStroke(stroke, snap.hairlineStrong)
                         swatchView.background = this
                     }
                 bg.setColor(preview)
@@ -464,60 +472,16 @@ class NothingSearchAdapterProvider(
         view.tag = info
 
         val size = (42 * ctx.resources.displayMetrics.density).toInt()
-        bindRowIcon(ctx, view, holder.iconView, info, size, "list")
+        bindRowIcon(ctx, holder.iconView, info, size)
     }
 
     private fun bindRowIcon(
         ctx: Context,
-        rowView: View,
         iconView: ImageView,
         info: AppInfo,
         size: Int,
-        prefix: String
     ) {
-        val cn = info.componentName
-        val pkg = cn?.packageName ?: info.targetPackage
-        if (NothingIconLogic.hasThemedBitmap(info.bitmap)) {
-            iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
-        } else if (!pkg.isNullOrBlank()) {
-            val packPkg = prefs.iconPackPackage
-            val style = NothingIconLogic.currentStyle(ctx)
-            val shape = NothingIconLogic.currentShape(ctx)
-            val night = NothingIconLogic.isNight(ctx)
-            val compKey = cn?.flattenToString() ?: pkg
-            val customSpec = prefs.customAppIcons[compKey].orEmpty()
-            val cacheKey = "$prefix:$compKey:${style.name}:${shape.name}:$packPkg:$customSpec:$night"
-            val cachedDrawable = IconFactory.getCached(ctx.resources, style, size, cacheKey, shape)
-            if (cachedDrawable != null) {
-                iconView.setImageDrawable(cachedDrawable)
-            } else {
-                iconView.setImageDrawable(NothingIconLogic.drawableForInfo(ctx, info.bitmap))
-                val appCtx = ctx.applicationContext ?: ctx
-                com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
-                    val customDrawable = customSpec.takeIf { it.isNotBlank() }?.let { spec ->
-                        IconPackManager.loadOverrideDrawable(appCtx, spec)
-                    }
-                    val packIcon = customDrawable ?: if (packPkg.isNotBlank() && cn != null) {
-                        IconPackManager.loadIconForComponent(appCtx, packPkg, cn)
-                    } else {
-                        null
-                    }
-                    val d = packIcon ?: try { appCtx.packageManager.getApplicationIcon(pkg) } catch (_: Throwable) { null }
-                    val rendered = d?.let {
-                        IconFactory.render(appCtx.resources, it, style, size, cacheKey = cacheKey, shape = shape)
-                    }
-                    if (rendered != null) {
-                        iconView.post {
-                            if (rowView.tag === info) {
-                                iconView.setImageDrawable(rendered)
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            iconView.setImageDrawable(null)
-        }
+        SmartClusterSheet.bindThemedIcon(ctx, iconView, info, size, prefs)
     }
 
     override fun launchHighlightedItem(): Boolean {

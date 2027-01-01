@@ -36,7 +36,7 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
         val appCtx = ctx.applicationContext ?: ctx
         val sm = ctx.getSystemService(SensorManager::class.java)
         val stepPrefs = appCtx.getSharedPreferences("nt_compass_steps", Context.MODE_PRIVATE)
-        var stepMode = false
+        var stepMode = stepPrefs.getBoolean("step_mode", false)
         var azimuth = 0f
         var stepsSinceBoot = -1
         var stepBaseline = -1
@@ -94,7 +94,7 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
                     ring.progress01 = 0f
                     ring.highlightActive = false
                     ring.centerText = "--"
-                    ring.subtitle = "PERM"
+                    ring.subtitle = ctx.getString(R.string.nt_compass_perm)
                     footer.setText(R.string.nt_status_enable)
                     return
                 }
@@ -104,7 +104,7 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
                 ring.progress01 = (today / 8000f).coerceIn(0f, 1f)
                 ring.highlightActive = today >= 8000
                 ring.centerText = if (today >= 1000) "${today / 1000}K" else today.toString()
-                ring.subtitle = "STEPS"
+                ring.subtitle = ctx.getString(R.string.nt_compass_steps)
                 footer.text = "$today / 8000"
             }
         }
@@ -270,6 +270,7 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
                 return@setOnClickListener
             }
             stepMode = !stepMode
+            stepPrefs.edit().putBoolean("step_mode", stepMode).apply()
             updateSensorRegistration(lastVisible)
             bind()
         }
@@ -277,6 +278,7 @@ class CompassStepWidget(context: Context) : NothingWidget(context) {
             if (!stepMode) return@setOnLongClickListener false
             Tactile.tick(it)
             stepMode = false
+            stepPrefs.edit().putBoolean("step_mode", false).apply()
             updateSensorRegistration(lastVisible)
             bind()
             true

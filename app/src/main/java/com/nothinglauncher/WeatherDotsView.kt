@@ -23,7 +23,7 @@ import kotlin.math.sin
 class WeatherDotsView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), com.nothinglauncher.core.FontHelper.FontAware {
 
     private val density = resources.displayMetrics.density
 
@@ -54,7 +54,7 @@ class WeatherDotsView @JvmOverloads constructor(
     }
     private val sparkAxisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10.5f, resources.displayMetrics)
         letterSpacing = 0.01f
         typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { textPaint.typeface }
         textAlign = Paint.Align.RIGHT
@@ -65,6 +65,16 @@ class WeatherDotsView @JvmOverloads constructor(
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13.5f, resources.displayMetrics)
         letterSpacing = -0.005f
         typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
+    }
+
+    override fun onFontFamilyChanged(family: com.nothinglauncher.core.data.BootPrefs.FontFamily) {
+        val med = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
+        val reg = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.REGULAR) } catch (_: Exception) { null }
+        tempPaint.typeface = med
+        sparkAxisPaint.typeface = med
+        titlePaint.typeface = med
+        textPaint.typeface = reg
+        invalidate()
     }
 
     var accentColor: Int

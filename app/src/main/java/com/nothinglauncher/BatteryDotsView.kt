@@ -27,7 +27,7 @@ import kotlin.math.sin
 class BatteryDotsView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
-) : View(context, attrs) {
+) : View(context, attrs), com.nothinglauncher.core.FontHelper.FontAware {
 
     private val density = resources.displayMetrics.density
     private val sweepArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -62,10 +62,18 @@ class BatteryDotsView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, resources.displayMetrics)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 10.5f, resources.displayMetrics)
         textAlign = Paint.Align.CENTER
         letterSpacing = 0.02f
         typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (e: Exception) { null }
+    }
+
+    override fun onFontFamilyChanged(family: com.nothinglauncher.core.data.BootPrefs.FontFamily) {
+        percentPaint.typeface = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.SEMIBOLD) } catch (_: Exception) { null }
+        val med = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
+        unitPaint.typeface = med
+        labelPaint.typeface = med
+        invalidate()
     }
 
     var level: Int = 0

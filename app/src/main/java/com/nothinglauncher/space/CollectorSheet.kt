@@ -47,16 +47,26 @@ object CollectorSheet {
     private var activeOnChanged: (() -> Unit)? = null
     private var activeHostRef: WeakReference<Context>? = null
 
+    fun dismissActive() {
+        runCatching { if (activeDialog?.isShowing == true) activeDialog?.dismiss() }
+        activeDialog = null
+        activeRefresh = null
+        activeOnChanged = null
+        activeHostRef = null
+    }
+
     fun show(context: Context, onChanged: (() -> Unit)? = null) {
+        dismissActive()
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
-        val isNight = LucentSurfaces.isNight(context)
+        val snap = LucentSurfaces.snapshot(context)
+        val isNight = snap.isDark
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(14), dp(18), dp(18))
-            background = LucentSurfaces.forSheet(context, darkMode = isNight, radiusPx = 28f * d)
+            background = LucentSurfaces.forSheet(context, darkMode = isNight, radiusPx = snap.sheetRadiusPx)
         }
 
         val header = LinearLayout(context).apply {
@@ -67,13 +77,13 @@ object CollectorSheet {
         val titleTv = TextView(context).apply {
             setText(R.string.nt_element_collector)
             textSize = 18f
-            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
-            FontHelper.applySelected(this)
+            setTextColor(snap.ink)
+            FontHelper.applySelected(this, FontHelper.Weight.SEMIBOLD)
         }
         val subTv = TextView(context).apply {
             setText(R.string.nt_collector_empty_space)
             textSize = 12f
-            setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            setTextColor(snap.inkSecondary)
             FontHelper.applySelected(this)
         }
         titleCol.addView(titleTv)
@@ -83,13 +93,14 @@ object CollectorSheet {
         val addBtn = TextView(context).apply {
             setText(R.string.nt_collector_add)
             textSize = 12.5f
+            minHeight = dp(44)
             gravity = Gravity.CENTER
-            setTextColor(ContextCompat.getColor(context, R.color.pill_active_text))
+            setTextColor(snap.activePillText)
             setBackgroundResource(R.drawable.bg_pill_white)
             setPadding(dp(14), dp(8), dp(14), dp(8))
             isClickable = true
             isFocusable = true
-            FontHelper.applySelected(this)
+            FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
             Tactile.press(this, 0.94f)
             setOnClickListener { v ->
                 Tactile.tick(v)
@@ -117,17 +128,15 @@ object CollectorSheet {
         fun buildActionChip(labelRes: Int, destructive: Boolean = false, onClick: (View) -> Unit): TextView =
             TextView(context).apply {
                 setText(labelRes)
-                textSize = 11f
+                textSize = 11.5f
+                minHeight = dp(38)
                 gravity = Gravity.CENTER
-                setTextColor(
-                    if (destructive) AccentTheme.accentColor(context)
-                    else ContextCompat.getColor(context, R.color.text_secondary)
-                )
+                setTextColor(if (destructive) snap.destructive else snap.inkSecondary)
                 setBackgroundResource(R.drawable.bg_pill_outline)
-                setPadding(dp(10), dp(5), dp(10), dp(5))
+                setPadding(dp(11), dp(6), dp(11), dp(6))
                 isClickable = true
                 isFocusable = true
-                FontHelper.applySelected(this)
+                FontHelper.applySelected(this, FontHelper.Weight.MEDIUM)
                 Tactile.press(this, 0.94f)
                 setOnClickListener(onClick)
             }
@@ -276,7 +285,7 @@ object CollectorSheet {
         }
 
         activeRefresh = ::refreshList
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             scope.cancel()
             if (activeDialog === dialog) {
                 activeDialog = null

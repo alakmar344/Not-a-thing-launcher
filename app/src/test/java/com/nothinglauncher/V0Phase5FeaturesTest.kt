@@ -59,7 +59,7 @@ class V0Phase5FeaturesTest {
         )
         assertEquals("Good morning", deck.greeting)
         assertEquals("Ship V0 calmly", deck.headline)
-        assertEquals(4, deck.items.size)
+        assertEquals(5, deck.items.size)
         assertTrue(deck.items.any { it.badge == "NEXT" && it.title == "Design sync" })
         assertTrue(deck.items.any { it.badge == "WEATHER" && it.detail.contains("40% rain") })
     }

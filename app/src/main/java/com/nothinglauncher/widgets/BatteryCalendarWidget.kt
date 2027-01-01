@@ -110,20 +110,21 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             }
         }
         var stateSub: com.nothinglauncher.core.LauncherStateStore.Subscription? = null
+        var rolloverSub: (() -> Unit)? = null
         var receiverRegistered = false
         fun syncReceiver() {
             val want = com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(row)
             if (want && !receiverRegistered) {
-                val filter = IntentFilter().apply {
-                    addAction(Intent.ACTION_DATE_CHANGED)
-                    addAction(Intent.ACTION_TIME_CHANGED)
-                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                    addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
-                }
+                val filter = IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
                 appCtx.registerReceiver(receiver, filter)
+                rolloverSub = com.nothinglauncher.core.SystemEventHub.subscribeRollover(appCtx) {
+                    if (row.isAttachedToWindow) row.post { if (row.isAttachedToWindow) bindCalendar() }
+                }
                 receiverRegistered = true
                 bindCalendar()
             } else if (!want && receiverRegistered) {
+                rolloverSub?.invoke()
+                rolloverSub = null
                 try { appCtx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
                 receiverRegistered = false
             }
@@ -137,7 +138,9 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                     com.nothinglauncher.core.LauncherStateStore.Topic.THEME,
                     com.nothinglauncher.core.LauncherStateStore.Topic.ACCENT,
                     com.nothinglauncher.core.LauncherStateStore.Topic.SURFACE,
-                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE
+                    com.nothinglauncher.core.LauncherStateStore.Topic.MODE,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.FONT,
+                    com.nothinglauncher.core.LauncherStateStore.Topic.CORNER
                 ) {
                     if (row.isAttachedToWindow) row.post { if (row.isAttachedToWindow) bindCalendar() }
                 }
@@ -150,6 +153,8 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
                 com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
                 stateSub?.unsubscribe()
                 stateSub = null
+                rolloverSub?.invoke()
+                rolloverSub = null
                 if (receiverRegistered) {
                     try { appCtx.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) {}
                     receiverRegistered = false

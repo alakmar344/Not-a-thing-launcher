@@ -52,18 +52,21 @@
                 <TextView
                     android:id="@+id/chipMode"
                     android:layout_width="wrap_content"
-                    android:layout_height="30dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
                     android:focusable="true"
                     android:fontFamily="@font/geist_medium"
                     android:foreground="@drawable/fg_ripple_pill"
                     android:gravity="center"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:text="@string/nt_mode_auto"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11.5sp" />
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- 1. Curated Appearance Looks (all 4 share cohesive 10:09 stationery previews) -->
@@ -653,12 +656,12 @@
                     android:orientation="horizontal" />
             </LinearLayout>
 
-            <!-- V0 Progressive Disclosure: Frost / Readability slider + Pixel Lab CTA -->
+            <!-- V0/v1.5 Progressive Disclosure: LucentSlider + One-tap themes + Corners/Density + Pixel Lab CTA -->
             <LinearLayout
                 android:id="@+id/customizeFrostSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
                 android:orientation="vertical">
 
                 <TextView
@@ -669,27 +672,24 @@
                     android:textColor="@color/text_secondary"
                     android:textSize="11.5sp" />
 
-                <com.google.android.material.slider.Slider
+                <com.nothinglauncher.core.LucentSlider
                     android:id="@+id/customizeFrostSlider"
                     android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:contentDescription="@string/nt_sheet_customize_details" />
+
+                <LinearLayout
+                    android:id="@+id/customizeStudioExtras"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:theme="@style/Theme.NothingLauncher.Sheet"
-                    android:contentDescription="@string/nt_sheet_customize_details"
-                    android:stepSize="5"
-                    android:value="70"
-                    android:valueFrom="0"
-                    android:valueTo="100"
-                    app:labelBehavior="gone"
-                    app:thumbColor="@color/accent_brand"
-                    app:trackColorActive="@color/accent_brand"
-                    app:trackColorInactive="@color/hairline_strong" />
+                    android:orientation="vertical" />
 
                 <TextView
                     android:id="@+id/customizePixelLabBtn"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:minHeight="40dp"
+                    android:layout_marginTop="10dp"
+                    android:minHeight="48dp"
                     android:background="@drawable/bg_pill_outline"
                     android:clickable="true"
                     android:focusable="true"
@@ -698,8 +698,8 @@
                     android:gravity="center"
                     android:paddingStart="14dp"
                     android:paddingEnd="14dp"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
                     android:text="@string/nt_pixel_lab_cta"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />

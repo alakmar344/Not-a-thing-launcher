@@ -78,9 +78,10 @@ object SmartClusterSheet {
     ) {
         val d = context.resources.displayMetrics.density
         val prefs = NothingPrefs.get(context)
-        val cols = 4
+        val cols = if (com.nothinglauncher.BigScreenUi.isLargeScreen(context)) 5 else 4
         val iconPx = (52 * d).toInt()
-        val labelColor = ContextCompat.getColor(context, R.color.text_primary)
+        val snap = com.nothinglauncher.LucentSurfaces.snapshot(context)
+        val labelColor = snap.ink
         var row: LinearLayout? = null
         apps.forEachIndexed { idx, info ->
             if (idx % cols == 0) {
@@ -128,12 +129,48 @@ object SmartClusterSheet {
                 Tactile.tick(it)
                 onClick(it, info)
             }
+            cell.setOnLongClickListener {
+                Tactile.confirm(it)
+                showAppActions(context, info, prefs)
+                true
+            }
             row?.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         val remainder = apps.size % cols
         if (remainder != 0 && row != null) {
             repeat(cols - remainder) {
                 row!!.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            }
+        }
+    }
+
+    private fun showAppActions(context: Context, info: AppInfo, prefs: NothingPrefs) {
+        val pkg = info.componentName?.packageName ?: info.targetPackage ?: return
+        val label = info.componentName?.let { prefs.customAppLabels[it.flattenToString()] } ?: info.title?.toString().orEmpty()
+        val paused = pkg in prefs.mindfulPackages
+        val options = listOf(
+            context.getString(R.string.nt_batch_hide_vault),
+            context.getString(if (paused) R.string.nt_mindful_shortcut_remove else R.string.nt_mindful_shortcut_add),
+            "App info"
+        )
+        Sheets.showChoice(context, label, options, -1) { which ->
+            when (which) {
+                0 -> {
+                    prefs.hiddenPackages = prefs.hiddenPackages + pkg
+                    dismissActive()
+                }
+                1 -> {
+                    val cur = prefs.mindfulPackages.toMutableSet()
+                    if (!cur.add(pkg)) cur.remove(pkg)
+                    prefs.mindfulPackages = cur
+                }
+                2 -> {
+                    val intent = android.content.Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.fromParts("package", pkg, null)
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    Intents.start(context, intent)
+                }
             }
         }
     }

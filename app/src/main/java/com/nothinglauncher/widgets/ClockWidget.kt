@@ -549,7 +549,9 @@ class ClockWidget(context: Context) : NothingWidget(context) {
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 HomeSurfaceVisibility.addListener(visibilityListener)
-                bindDate(Calendar.getInstance())
+                if (clock.previewTime == null && editorial?.previewTime == null) {
+                    bindDate(Calendar.getInstance())
+                }
                 prefs.addListener(listener)
             }
 

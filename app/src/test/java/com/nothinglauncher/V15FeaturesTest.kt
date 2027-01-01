@@ -170,7 +170,7 @@ class V15FeaturesTest {
     @Test
     fun nothingPrefsExportsVersion16AndClampsSoundscapePreset() {
         val obj = JSONObject(prefs.exportToJson())
-        assertEquals(18, obj.getInt("version"))
+        assertEquals(19, obj.getInt("version"))
 
         val lowPayload = JSONObject().apply {
             put("version", 16)
@@ -203,8 +203,7 @@ class V15FeaturesTest {
         assertTrue(texts.any { it.contains("Feels like home", ignoreCase = true) })
         assertTrue(texts.any { it.contains("Enter Home", ignoreCase = true) })
         assertTrue(texts.any { it.contains("Default Home", ignoreCase = true) })
-        org.junit.Assert.assertNull(activity.findViewById<View?>(R.id.entryDeskBtn))
-        org.junit.Assert.assertNull(activity.findViewById<View?>(R.id.entryImportBtn))
+        assertTrue(texts.any { it.contains("AMOLED", ignoreCase = true) })
     }
 
     @Test

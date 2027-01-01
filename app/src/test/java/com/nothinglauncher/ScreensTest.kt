@@ -195,19 +195,26 @@ abstract class ScreensTest(private val night: Boolean) {
     fun clockPowerOn() {
         val prefs = NothingPrefs.get(ctx)
         val prev = prefs.clockFrameless
+        val prevFace = prefs.clockFaceMode
         prefs.clockFrameless = false
+        prefs.clockFaceMode = 4
         try {
             val column = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(18), dp(52), dp(18), dp(22))
             }
             val clockHost = AppWidgetHostView(ctx).also { ClockWidget(ctx).onViewCreated(it) }
-            clockHost.findViewById<EditorialClockView?>(R.id.clockEditorial)?.visibility = View.GONE
+            clockHost.findViewById<EditorialClockView?>(R.id.clockEditorial)?.apply {
+                previewTime = 10 to 9
+                visibility = View.GONE
+            }
             clockHost.findViewById<DotMatrixClockView>(R.id.clock)?.apply {
                 visibility = View.VISIBLE
                 previewTime = 10 to 9
                 reveal = 0.58f
             }
+            clockHost.findViewById<TextView?>(R.id.clockDate)?.text = "Sat, Dec 26 · W52"
+            clockHost.findViewById<TextView?>(R.id.clockMeridiem)?.text = "24h"
             clockHost.findViewById<SecondsTickerView>(R.id.secondsTicker)?.apply {
                 visibility = View.VISIBLE
                 previewSecond = 37
@@ -224,6 +231,7 @@ abstract class ScreensTest(private val night: Boolean) {
             paparazzi.snapshot(backdrop(column))
         } finally {
             prefs.clockFrameless = prev
+            prefs.clockFaceMode = prevFace
         }
     }
 
@@ -548,7 +556,7 @@ abstract class ScreensTest(private val night: Boolean) {
         }
         sheet.findViewById<TextView>(R.id.customizeFrostLabel)?.text =
             ctx.getString(R.string.nt_customize_frost_fmt, 70)
-        sheet.findViewById<com.google.android.material.slider.Slider>(R.id.customizeFrostSlider)?.value = 70f
+        sheet.findViewById<com.nothinglauncher.core.LucentSlider>(R.id.customizeFrostSlider)?.value = 70
         val stage = FrameLayout(ctx).apply {
             addView(home(NothingPrefs.IconStyle.COLOR))
             addView(View(ctx).apply { setBackgroundColor(0x88000000.toInt()) })

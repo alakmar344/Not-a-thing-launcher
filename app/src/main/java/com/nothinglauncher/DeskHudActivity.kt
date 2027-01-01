@@ -163,7 +163,7 @@ class DeskHudActivity : AppCompatActivity() {
 
         deskRoot = findViewById(R.id.deskRoot)
         deskCanvas = findViewById(R.id.deskCanvas)
-        deskRoot.background = DotGridDrawable.forTier(this)
+        com.nothinglauncher.core.NothingThemeHost.applyBackdrop(deskRoot, useDotGrid = true)
 
         val baseLeft = deskCanvas.paddingLeft
         val baseTop = deskCanvas.paddingTop
@@ -340,12 +340,7 @@ class DeskHudActivity : AppCompatActivity() {
                 true
             }
             KeyEvent.KEYCODE_C -> {
-                prefs.clockFaceMode = when (prefs.clockFaceMode) {
-                    0, 4 -> 1
-                    1 -> 2
-                    2 -> 3
-                    else -> 0
-                }
+                prefs.clockFaceMode = nextClockFaceMode(prefs.clockFaceMode)
                 bindClockMeta(Calendar.getInstance())
                 true
             }
@@ -412,12 +407,7 @@ class DeskHudActivity : AppCompatActivity() {
         }
         val cycleFace = View.OnClickListener {
             Tactile.tick(it)
-            prefs.clockFaceMode = when (prefs.clockFaceMode) {
-                0, 4 -> 1
-                1 -> 2
-                2 -> 3
-                else -> 0
-            }
+            prefs.clockFaceMode = nextClockFaceMode(prefs.clockFaceMode)
             bindClockMeta(Calendar.getInstance())
         }
         modePill.setOnClickListener(cycleFace)
@@ -1025,6 +1015,13 @@ class DeskHudActivity : AppCompatActivity() {
     }
 
     companion object {
+        fun nextClockFaceMode(current: Int): Int = when (current) {
+            0, 4 -> 1
+            1 -> 2
+            2 -> 3
+            else -> 0
+        }
+
         fun launch(context: Context) {
             Intents.start(context, Intent(context, DeskHudActivity::class.java))
         }

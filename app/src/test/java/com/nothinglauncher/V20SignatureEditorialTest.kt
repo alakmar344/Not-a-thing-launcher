@@ -55,7 +55,7 @@ class V20SignatureEditorialTest {
         val activity = Robolectric.buildActivity(NothingSettingsActivity::class.java).setup().get()
         val title = activity.findViewById<TextView>(R.id.settingsTitle)
         assertEquals(View.GONE, activity.findViewById<View>(R.id.settingsSubtitle).visibility)
-        assertEquals("Preferences", title.text.toString())
+        assertEquals("Launcher Settings", title.text.toString())
 
         val collected = mutableListOf<String>()
         fun walk(v: View) {

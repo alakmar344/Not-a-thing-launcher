@@ -111,6 +111,7 @@ class SmartFolderWidget(context: Context) : NothingWidget(context) {
             val sc = AccentTheme.surfaceColors(ctx, "folder", defaultLight = false)
             AccentTheme.tintDot(dot, ctx)
             title.setTextColor(sc.textPrimary)
+            (editBtn as? ImageView)?.setColorFilter(sc.textSecondary)
             title.text = prefs.quickFolderTitleFor(widgetId)
             val hidden = prefs.hiddenPackages
             val configured = prefs.quickFolderAppsFor(widgetId)

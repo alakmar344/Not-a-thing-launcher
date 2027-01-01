@@ -35,7 +35,7 @@ object NowBriefEngine {
         val items: List<BriefCardItem>,
     )
 
-    fun compose(input: BriefInput): NowBriefDeck {
+    fun compose(input: BriefInput, maxItems: Int = 6): NowBriefDeck {
         val greeting = when (input.localTime.hour) {
             in 5..11 -> "Good morning"
             in 12..16 -> "Good afternoon"
@@ -95,6 +95,6 @@ object NowBriefEngine {
             items.isEmpty() -> "Nothing urgent. Enjoy the quiet."
             else -> items.first().title
         }
-        return NowBriefDeck(greeting = greeting, headline = headline, items = items.take(4))
+        return NowBriefDeck(greeting = greeting, headline = headline, items = items.take(maxItems.coerceAtLeast(1)))
     }
 }

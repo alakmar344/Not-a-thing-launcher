@@ -43,7 +43,7 @@ object ShareSetupSheet {
         }
         val dialog = Sheets.create(context, root)
         currentDialog = dialog
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             if (currentDialog === dialog) currentDialog = null
         }
 
@@ -92,7 +92,7 @@ object ShareSetupSheet {
                 setTextColor(context.getColor(R.color.text_primary))
                 setBackgroundResource(R.drawable.bg_pill_outline)
                 foreground = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.fg_ripple_pill)
-                minHeight = (40 * d).toInt()
+                minHeight = (48 * d).toInt()
                 gravity = Gravity.CENTER
                 setPadding((14 * d).toInt(), (8 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
                 Tactile.press(this)
@@ -101,7 +101,7 @@ object ShareSetupSheet {
                     Sheets.showTextInput(
                         context,
                         context.getString(R.string.nt_share_scan_label),
-                        "NT2:... or nothing://setup?c=...",
+                        "NT3:... or nothing://setup?c=...",
                         "",
                         maxLength = 4200
                     ) { pasted ->
@@ -112,10 +112,7 @@ object ShareSetupSheet {
         }
         body.addView(header)
 
-        val preview = ImageView(context).apply {
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = context.getString(R.string.nt_share_title)
+        val previewFrame = android.widget.FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (300 * d).toInt()
@@ -124,7 +121,26 @@ object ShareSetupSheet {
                 bottomMargin = (16 * d).toInt()
             }
         }
-        body.addView(preview)
+        val spinner = android.widget.ProgressBar(context).apply {
+            isIndeterminate = true
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                (32 * d).toInt(),
+                (32 * d).toInt(),
+                Gravity.CENTER
+            )
+        }
+        val preview = ImageView(context).apply {
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = context.getString(R.string.nt_share_title)
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        previewFrame.addView(preview)
+        previewFrame.addView(spinner)
+        body.addView(previewFrame)
 
         val actions = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -208,6 +224,7 @@ object ShareSetupSheet {
                     return@execute
                 }
                 renderedPoster = poster
+                spinner.visibility = android.view.View.GONE
                 preview.setImageBitmap(poster)
                 btnShare.isEnabled = true
                 btnShare.alpha = 1f

@@ -32,7 +32,6 @@ object HardBlocklist {
         "com.android.permissioncontroller",
         "com.google.android.permissioncontroller",
         "com.android.packageinstaller",
-        "com.google.android.packageinstaller",
         "com.android.certinstaller",
         "com.google.android.modulemetadata",
         "com.android.modulemetadata",
@@ -133,6 +132,7 @@ object HardBlocklist {
         val defaultIme: String? = null,
         val activeWebView: String? = null,
         val emergencyPackage: String? = null,
+        val activeRecentsProvider: String? = null,
         val installedLaunchers: Set<String> = emptySet(),
     )
 
@@ -155,7 +155,12 @@ object HardBlocklist {
         if (packageName == state.defaultIme) return "Active keyboard (IME) — disabling locks text input."
         if (packageName == state.activeWebView) return "Sole active WebView provider."
         if (packageName == state.emergencyPackage) return "System Emergency / safety component."
-        if (packageName in OEM_LAUNCHERS && state.installedLaunchers.size <= 2) {
+        if (packageName == state.activeRecentsProvider) {
+            return "Active Quickstep/Recents provider — disabling breaks gesture navigation."
+        }
+        if (packageName in OEM_LAUNCHERS &&
+            (state.installedLaunchers.size <= 2 || state.activeRecentsProvider == null)
+        ) {
             return "OEM Recents/Home fallback launcher — kept protected to prevent bootloop."
         }
         return null

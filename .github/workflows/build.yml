@@ -61,14 +61,12 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Run Paparazzi Screenshot Tests
-        run: ./gradlew recordPaparazziDebug
-
-      - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest
+      - name: Run Multi-Module Unit & Paparazzi Verification Tests
+        run: ./gradlew testDebugUnitTest verifyPaparazziDebug
 
       - name: Upload Paparazzi Screenshots
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: NotAThingLauncher-screenshots
           path: app/src/test/snapshots/images/*.png

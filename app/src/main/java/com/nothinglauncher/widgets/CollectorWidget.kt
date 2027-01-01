@@ -113,23 +113,27 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
                 return
             }
 
+            val gen = cacheGeneration.get()
             bindJob?.cancel()
             bindJob = scope?.launch {
                 val bitmaps = withContext(Dispatchers.IO) {
-                    val items = runCatching {
-                        NothingDatabase.get(ctx).collectorDao().getAll()
-                    }.getOrDefault(emptyList()).take(4)
-                    items.mapNotNull { CollectorStore.loadBitmap(ctx, it) }
+                    val items = CollectorStore.listItems(ctx).take(4)
+                    items.mapNotNull { CollectorStore.loadBitmap(ctx, it, maxDimPx = 256) }
                 }
                 if (!root.isAttachedToWindow) return@launch
-                cachedBitmaps = bitmaps
-                cachedAtMs = android.os.SystemClock.elapsedRealtime()
+                if (gen == cacheGeneration.get()) {
+                    cachedBitmaps = bitmaps
+                    cachedAtMs = android.os.SystemClock.elapsedRealtime()
+                }
                 renderShelf(bitmaps, sc)
             }
         }
 
         root.setOnClickListener {
-            CollectorSheet.show(ctx)
+            CollectorSheet.show(ctx) {
+                invalidateCache()
+                if (root.isAttachedToWindow) bind()
+            }
         }
 
         val themeListener: () -> Unit = { if (root.isAttachedToWindow) bind() }
@@ -155,10 +159,12 @@ class CollectorWidget(context: Context) : NothingWidget(context) {
 
     companion object {
         private const val CACHE_TTL_MS = 60_000L
+        private val cacheGeneration = java.util.concurrent.atomic.AtomicInteger(0)
         @Volatile private var cachedBitmaps: List<Bitmap>? = null
         @Volatile private var cachedAtMs: Long = 0L
 
         fun invalidateCache() {
+            cacheGeneration.incrementAndGet()
             cachedBitmaps = null
             cachedAtMs = 0L
         }

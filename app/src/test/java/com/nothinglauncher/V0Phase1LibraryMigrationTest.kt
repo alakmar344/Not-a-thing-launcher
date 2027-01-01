@@ -188,8 +188,8 @@ class V0Phase1LibraryMigrationTest {
         BootPrefs.resetForTest()
         ctx.getSharedPreferences(BootPrefs.FILE, Context.MODE_PRIVATE).edit().clear().commit()
         ctx.getSharedPreferences("not_a_thing", Context.MODE_PRIVATE).edit()
-            .putInt("background", 3) // WALLPAPER ordinal
-            .putInt("v13_icon_style", 2) // GLASS ordinal
+            .putInt("background", 2) // WALLPAPER ordinal (DOTS=0, BLACK=1, WALLPAPER=2, SILK=3)
+            .putInt("v13_icon_style", 3) // GLASS ordinal (MONO=0, COLOR=1, DOTS=2, GLASS=3)
             .putInt("v18_icon_shape", 1) // CIRCLE ordinal
             .putInt("v13_accent_palette", 0) // RED ordinal
             .commit()
@@ -199,7 +199,7 @@ class V0Phase1LibraryMigrationTest {
         assertEquals(BootPrefs.LookPreset.ADAPTIVE, BootPrefs.snapshot.lookPreset)
         assertEquals("GLASS", BootPrefs.snapshot.iconStyle)
         assertEquals("CIRCLE", BootPrefs.snapshot.iconShape)
-        assertEquals(3f, BootPrefs.snapshot.accentHueDeg, 0.01f)
+        assertEquals(-1f, BootPrefs.snapshot.accentHueDeg, 0.01f)
 
         var calls = 0
         val updated = BootPrefs.update(ctx) { prev ->
