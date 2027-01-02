@@ -96,6 +96,37 @@ object NothingShortcuts {
         }
     }
 
+    /** v2.0: Toggles Folder Cover Mode (tap opens first app, swipe up opens folder). */
+    val FOLDER_COVER: SystemShortcut.Factory<NothingLauncher> =
+        SystemShortcut.Factory { launcher, itemInfo, originalView ->
+            if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER) return@Factory null
+            if (itemInfo.id == ItemInfo.NO_ID) return@Factory null
+            FolderCoverShortcut(launcher, itemInfo, originalView)
+        }
+
+    private class FolderCoverShortcut(
+        launcher: NothingLauncher,
+        itemInfo: ItemInfo,
+        originalView: View,
+    ) : SystemShortcut<NothingLauncher>(
+        R.drawable.ic_tune,
+        R.string.nt_folder_cover_toggle,
+        launcher,
+        itemInfo,
+        originalView
+    ) {
+        override fun onClick(view: View) {
+            dismissTaskMenuView()
+            val on = FolderCoverStore.toggle(mTarget, mItemInfo.id.toLong())
+            android.widget.Toast.makeText(
+                mTarget,
+                if (on) R.string.nt_folder_cover_on else R.string.nt_folder_cover_off,
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+            mTarget.invalidateFolderIcons()
+        }
+    }
+
     private class QuickDeclutterShortcut(
         launcher: NothingLauncher,
         itemInfo: ItemInfo,

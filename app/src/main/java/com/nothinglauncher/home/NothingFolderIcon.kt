@@ -31,12 +31,57 @@ class NothingFolderIcon @JvmOverloads constructor(
 
     private var glassBg: GlassPreviewBackground? = null
     private val tmpIconRect = Rect()
+    private var touchDownY = 0f
+    private var swipeOpenedFolder = false
 
     override fun onFinishInflate() {
         super.onFinishInflate()
         val bg = GlassPreviewBackground(context)
         glassBg = bg
         setFolderBackground(bg)
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        val folderId = mInfo?.id?.toLong() ?: -1L
+        val isCover = folderId >= 0L && FolderCoverStore.isCover(context, folderId)
+        if (isCover) {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    touchDownY = event.y
+                    swipeOpenedFolder = false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val slop = (28f * resources.displayMetrics.density)
+                    if (!swipeOpenedFolder && touchDownY - event.y > slop) {
+                        swipeOpenedFolder = true
+                        folder?.animateOpen()
+                        return true
+                    }
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (swipeOpenedFolder) {
+                        swipeOpenedFolder = false
+                        return true
+                    }
+                    val isTap = (event.eventTime - event.downTime) < android.view.ViewConfiguration.getLongPressTimeout()
+                    val lead = if (isTap) getPreviewItemsOnPage(0).firstOrNull() as? ItemInfoWithIcon else null
+                    val intent = lead?.intent
+                    if (intent != null) {
+                        try {
+                            val launch = android.content.Intent(intent)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(launch)
+                            com.nothinglauncher.Tactile.tick(this)
+                            return true
+                        } catch (_: Throwable) {
+                            // Fall through to opening the folder normally if the lead app cannot launch.
+                        }
+                    }
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> swipeOpenedFolder = false
+            }
+        }
+        return super.onTouchEvent(event)
     }
 
     override fun dispatchDraw(canvas: Canvas) {

@@ -753,6 +753,7 @@ class NothingLauncher : Launcher() {
             super.getSupportedShortcuts(itemInfo) as Stream<SystemShortcut.Factory<*>>,
             Stream.of(
                 NothingShortcuts.BATCH_SELECT,
+                NothingShortcuts.FOLDER_COVER,
                 NothingShortcuts.TOGGLE_MINDFUL,
                 NothingShortcuts.CHANGE_ICON,
                 NothingShortcuts.RENAME_APP,
@@ -769,6 +770,42 @@ class NothingLauncher : Launcher() {
             prefs.removeQuickFolderFor(itemInfo.appWidgetId)
         }
         return removed
+    }
+
+    private var batchEditBar: BatchEditBar? = null
+
+    private fun ensureBatchEditBar(): BatchEditBar? {
+        val dl = dragLayer ?: return null
+        val existing = batchEditBar
+        if (existing != null && existing.parent === dl) return existing
+        val bar = BatchEditBar(
+            context = this,
+            onGroup = {
+                val plan = batchEdit.planGroupIntoFolder()
+                if (plan is BatchEditController.BatchPlan.GroupIntoFolder) {
+                    executeBatchPlan(plan)
+                    batchEditBar?.syncCount(0)
+                } else {
+                    showBatchActions()
+                }
+            },
+            onMove = { showBatchActions() },
+            onRemove = { showBatchActions() },
+            onClear = {
+                batchEdit.clear()
+                batchDialog?.dismiss()
+                batchDialog = null
+                batchEditBar?.syncCount(0)
+            }
+        )
+        val bottomMargin = (resources.displayMetrics.density * 28f).toInt() +
+            (rootView?.rootWindowInsets?.let {
+                androidx.core.view.WindowInsetsCompat.toWindowInsetsCompat(it)
+                    .getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
+            } ?: 0)
+        bar.attachTo(dl, bottomMargin)
+        batchEditBar = bar
+        return bar
     }
 
     internal fun toggleBatchSelect(itemInfo: ItemInfo) {
@@ -788,9 +825,10 @@ class NothingLauncher : Launcher() {
         if (!selected && !batchEdit.isActive) {
             batchDialog?.dismiss()
             batchDialog = null
+            batchEditBar?.syncCount(0)
             return
         }
-        showBatchActions()
+        ensureBatchEditBar()?.syncCount(batchEdit.count)
     }
 
     private fun showBatchActions() {

@@ -689,6 +689,13 @@
     <string name="nt_batch_hide_vault">Hide in Vault</string>
     <string name="nt_batch_move_choose">Move to page</string>
     <string name="nt_batch_page_fmt">Page %1$d</string>
+    <string name="nt_batch_group">Group</string>
+    <string name="nt_batch_move">Move</string>
+    <string name="nt_batch_remove_short">Remove</string>
+    <string name="nt_folder_cover_toggle">Cover mode</string>
+    <string name="nt_folder_cover_on">Folder cover enabled — tap opens first app, swipe up opens folder</string>
+    <string name="nt_folder_cover_off">Folder cover disabled</string>
+    <string name="nt_drawer_folders_add">New drawer folder</string>
     <string name="nt_bento_tap_pause">Tap to pause</string>
     <string name="nt_bento_tap_start">Tap to start focus</string>
     <string name="nt_vitals_used">USED</string>
