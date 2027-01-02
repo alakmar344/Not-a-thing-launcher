@@ -103,15 +103,25 @@ class V0_1FixesTest {
 
     @Test
     fun launcherBridgeSearchReflectionFieldsExistAndMatchTypes() {
-        val ctrlField = AppsSearchContainerLayout::class.java.getDeclaredField("mSearchBarController")
-        assertEquals(AllAppsSearchBarController::class.java, ctrlField.type)
+        val getCtrl = AppsSearchContainerLayout::class.java.getMethod("getSearchBarController")
+        assertEquals(AllAppsSearchBarController::class.java, getCtrl.returnType)
 
-        val algoField = AllAppsSearchBarController::class.java.getDeclaredField("mSearchAlgorithm")
-        assertNotNull(algoField)
+        val setAlgo = AppsSearchContainerLayout::class.java.getMethod(
+            "setSearchAlgorithm",
+            com.android.launcher3.search.SearchAlgorithm::class.java
+        )
+        assertNotNull(setAlgo)
 
-        // Confirm removeTextChangedListener exists cleanly on AppsSearchContainerLayout hierarchy.
-        val rmMethod = TextView::class.java.getMethod("removeTextChangedListener", TextWatcher::class.java)
-        assertNotNull(rmMethod)
+        val setSurface = com.android.launcher3.folder.Folder::class.java.getMethod(
+            "setSurfaceDrawable",
+            android.graphics.drawable.Drawable::class.java
+        )
+        assertNotNull(setSurface)
+
+        val getScale = com.android.launcher3.folder.PreviewBackground::class.java.getMethod("getScale")
+        assertEquals(Float::class.javaPrimitiveType, getScale.returnType)
+        assertTrue(com.android.launcher3.popup.ArrowPopup.sUseUnifiedGlassCard)
+        assertTrue(com.android.launcher3.BubbleTextView.sThemeAllDisplays)
     }
 
     @Test

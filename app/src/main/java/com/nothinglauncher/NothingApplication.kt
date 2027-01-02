@@ -134,6 +134,10 @@ class NothingApplication : LauncherApplication() {
                 context.startActivity(intent)
             }
         })
+        // v2.0: Configure base AOSP derivative seams directly (eliminating view-tree/reflection overrides).
+        com.android.launcher3.BubbleTextView.sThemeAllDisplays = true
+        com.android.launcher3.folder.Folder.sUseCustomTypography = true
+        com.android.launcher3.popup.ArrowPopup.sUseUnifiedGlassCard = true
         NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()

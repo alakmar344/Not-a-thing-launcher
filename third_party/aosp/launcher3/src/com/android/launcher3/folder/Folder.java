@@ -265,7 +265,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Nullable
     private KeyboardInsetAnimationCallback mKeyboardInsetAnimationCallback;
 
+    // NT-v2: Derivative launchers can install a single custom surface drawable (e.g., Lucent Glass)
+    // replacing AOSP's private GradientDrawable so there is zero double-background overdraw.
+    public static boolean sUseCustomTypography = false;
     private final @NonNull GradientDrawable mBackground;
+    private @Nullable Drawable mSurfaceDrawable;
 
     /**
      * Used to inflate the Workspace from XML.
@@ -293,9 +297,22 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mBackground.setCallback(this);
     }
 
+    /** NT-v2: Replaces the drawn folder surface drawable directly (avoids drawing mBackground over View.mBackground). */
+    public void setSurfaceDrawable(@Nullable Drawable surface) {
+        if (mSurfaceDrawable != null) {
+            mSurfaceDrawable.setCallback(null);
+        }
+        mSurfaceDrawable = surface;
+        if (surface != null) {
+            surface.setCallback(this);
+            surface.setBounds(0, 0, getWidth(), getHeight());
+        }
+        invalidate();
+    }
+
     @Override
     public Drawable getBackground() {
-        return mBackground;
+        return mSurfaceDrawable != null ? mSurfaceDrawable : mBackground;
     }
 
     @Override
@@ -317,7 +334,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFooter = findViewById(R.id.folder_footer);
         mFooterHeight = dp.getFolderProfile().getFooterHeightPx();
         mFolderName = findViewById(R.id.folder_name);
-        if (Flags.enableLauncherVisualRefresh()) {
+        if (Flags.enableLauncherVisualRefresh() && !sUseCustomTypography) {
             mFolderName.setTypeface(Typeface.create("google-sans-flex", Typeface.NORMAL));
         }
         mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_PX,
@@ -1839,14 +1856,18 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        final Drawable bg = mSurfaceDrawable != null ? mSurfaceDrawable : mBackground;
+        if (mSurfaceDrawable != null) {
+            mSurfaceDrawable.setBounds(0, 0, getWidth(), getHeight());
+        }
         if (mClipPath != null) {
             int count = canvas.save();
             canvas.clipPath(mClipPath);
-            mBackground.draw(canvas);
+            bg.draw(canvas);
             canvas.restoreToCount(count);
             super.dispatchDraw(canvas);
         } else {
-            mBackground.draw(canvas);
+            bg.draw(canvas);
             super.dispatchDraw(canvas);
         }
     }

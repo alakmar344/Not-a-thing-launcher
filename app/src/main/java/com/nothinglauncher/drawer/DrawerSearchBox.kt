@@ -42,6 +42,7 @@ class DrawerSearchBox @JvmOverloads constructor(
     override fun initializeSearch(appsView: ActivityAllAppsContainerView<*>) {
         super.initializeSearch(appsView)
         updateCapsuleSurface(focused = hasFocus())
+        mUseCustomLayout = true
         if (!watcherAttached) {
             watcherAttached = true
             addTextChangedListener(object : TextWatcher {
@@ -75,43 +76,15 @@ class DrawerSearchBox @JvmOverloads constructor(
         } else {
             (52f * density).toInt()
         }
-        val heightSpec = MeasureSpec.makeMeasureSpec(desiredH, MeasureSpec.EXACTLY)
-        // Compensate for AppsSearchContainerLayout.onMeasure()'s workspace-grid width shrink so
-        // super.onMeasure() still initializes TextView's internal Layout/cursor at full capsule width.
-        val launcher = try {
-            com.android.launcher3.Launcher.getLauncher(context)
-        } catch (_: RuntimeException) {
-            null
-        }
-        val appsRv = (parent as? ActivityAllAppsContainerView<*>)?.activeRecyclerView
-        if (launcher != null && appsRv != null && desiredW > 0) {
-            val dp = launcher.deviceProfile
-            val n = dp.numShownHotseatIcons.coerceAtLeast(2)
-            val bs = dp.workspaceIconProfile.cellLayoutBorderSpacePx.x
-            val iconVis = kotlin.math.round(
-                com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR *
-                    dp.workspaceIconProfile.iconSizePx
-            )
-            val rvPad = appsRv.paddingLeft + appsRv.paddingRight
-            val padSum = paddingLeft + paddingRight
-            val targetRowW = ((desiredW - iconVis - padSum - ((n - 1) * bs) / n.toFloat()) * n / (n - 1).toFloat())
-                .toInt()
-                .coerceAtLeast(desiredW)
-            val compensatedW = (targetRowW + rvPad).coerceAtLeast(desiredW)
-            super.onMeasure(MeasureSpec.makeMeasureSpec(compensatedW, MeasureSpec.EXACTLY), heightSpec)
-            setMeasuredDimension(desiredW, desiredH)
-        } else {
-            setMeasuredDimension(desiredW, desiredH)
-        }
+        super.onMeasure(
+            MeasureSpec.makeMeasureSpec(desiredW, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(desiredH, MeasureSpec.EXACTLY)
+        )
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-        // Skip AppsSearchContainerLayout.onLayout()'s mContentOverlap shift and translationX override
-        // so the paired ⋮ / ✕ action button stays pixel-locked inside the trailing edge.
+        super.onLayout(changed, left, top, right, bottom)
         translationX = 0f
-        if (changed) {
-            invalidate()
-        }
     }
 
     override fun onFocusChanged(focused: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
@@ -138,13 +111,15 @@ class DrawerSearchBox @JvmOverloads constructor(
     fun applyBottomInsets(navBottomPx: Int, imeLiftPx: Int) {
         this.navBottomInsetPx = navBottomPx.coerceAtLeast(0)
         this.imeLiftPx = imeLiftPx.coerceAtLeast(0)
-        val lp = layoutParams as? ViewGroup.MarginLayoutParams ?: return
         val baseMargin = (14f * resources.displayMetrics.density).toInt()
-        val targetBottom = this.navBottomInsetPx + this.imeLiftPx + baseMargin
-        if (lp.bottomMargin != targetBottom) {
-            lp.bottomMargin = targetBottom
+        val lp = layoutParams as? ViewGroup.MarginLayoutParams
+        val restingBottom = this.navBottomInsetPx + baseMargin
+        if (lp != null && lp.bottomMargin != restingBottom) {
+            lp.bottomMargin = restingBottom
             layoutParams = lp
         }
+        // Animate IME lift strictly via GPU translationY (zero relayout per keyboard frame).
+        translationY = -this.imeLiftPx.toFloat()
     }
 
     fun restingBottomMarginPx(): Int {

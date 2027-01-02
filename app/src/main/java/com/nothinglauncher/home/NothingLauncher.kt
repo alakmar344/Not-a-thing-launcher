@@ -345,7 +345,6 @@ class NothingLauncher : Launcher() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        widgetRecovery.disableVisibilityTrackerIfUnsupported { disabledVisibilityTracker = it }
         lastConfigWidthDp = resources.configuration.screenWidthDp
         lastConfigHeightDp = resources.configuration.screenHeightDp
         lastConfigNight = NothingIconLogic.isNight(this)
@@ -505,9 +504,6 @@ class NothingLauncher : Launcher() {
         com.nothinglauncher.space.CollectorSheet.dismissActive()
         batchDialog?.dismiss()
         batchDialog = null
-        widgetRecovery.restoreVisibilityTrackerForDestroy {
-            disabledVisibilityTracker.also { disabledVisibilityTracker = null }
-        }
         super.onDestroy()
     }
 
@@ -524,11 +520,11 @@ class NothingLauncher : Launcher() {
 
     override fun onAllAppsTransition(progress: Float) {
         appearance.drawerProgress = progress.coerceIn(0f, 1f)
-        appearance.syncSystemBarAppearance()
-        window?.decorView?.let { decor ->
-            decor.removeCallbacks(appearance.postSyncSystemBars)
-            decor.post(appearance.postSyncSystemBars)
-        }
+        val lightNav = !LucentSurfaces.isNight(this)
+        allAppsController.setDynamicNavScrimFlag(
+            if (lightNav) com.android.launcher3.util.SystemUiController.FLAG_LIGHT_NAV
+            else com.android.launcher3.util.SystemUiController.FLAG_DARK_NAV
+        )
         appearance.updateBackdropParallax(workspace?.scrollX ?: 0)
         appearance.updateOpticalDepth()
     }
@@ -592,17 +588,19 @@ class NothingLauncher : Launcher() {
                             val f = snap.frostPct / 100f
                             val alphaByte = (((bStyle.opacityPct - 14f) + 18f * f) / 100f * 255f)
                                 .toInt().coerceIn(170, 248)
-                            child.background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
-                                cornerRadiusPx = radius,
-                                darkMode = snap.isDark,
-                                density = d,
-                                tintColor = snap.adaptiveTint,
-                                style = com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD,
-                                frostOverrideAlpha = alphaByte,
-                                dynamicRuntime = true,
-                                amoled = snap.isAmoled,
-                                tintProvider = { LucentSurfaces.adaptiveTintColor(applicationContext) },
-                                amoledProvider = { com.nothinglauncher.core.data.BootPrefs.snapshot.themeMode == com.nothinglauncher.core.data.BootPrefs.ThemeMode.BLACK },
+                            child.setSurfaceDrawable(
+                                com.nothinglauncher.core.design.LucentSurfaceDrawable(
+                                    cornerRadiusPx = radius,
+                                    darkMode = snap.isDark,
+                                    density = d,
+                                    tintColor = snap.adaptiveTint,
+                                    style = com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD,
+                                    frostOverrideAlpha = alphaByte,
+                                    dynamicRuntime = true,
+                                    amoled = snap.isAmoled,
+                                    tintProvider = { LucentSurfaces.adaptiveTintColor(applicationContext) },
+                                    amoledProvider = { com.nothinglauncher.core.data.BootPrefs.snapshot.themeMode == com.nothinglauncher.core.data.BootPrefs.ThemeMode.BLACK },
+                                )
                             )
                             child.elevation = (bStyle.shadowAlphaPct * 0.45f) * d
                             child.findViewById<android.widget.TextView?>(com.android.launcher3.R.id.folder_name)?.let { tv ->
@@ -610,7 +608,6 @@ class NothingLauncher : Launcher() {
                                 com.nothinglauncher.core.FontHelper.applySelected(tv, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
                             }
                             com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(child)
-                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.94f)
                             appearance.animateFolderBlur(true, fromHotseat = child.info?.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT)
                         }
                         is PopupContainerWithArrow<*> -> {
@@ -621,7 +618,6 @@ class NothingLauncher : Launcher() {
                                 amoled = snap.isAmoled
                             )
                             com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(child)
-                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.95f)
                             appearance.animateFolderBlur(true, fromHotseat = false)
                         }
                     }

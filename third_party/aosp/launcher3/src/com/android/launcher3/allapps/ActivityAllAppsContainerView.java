@@ -730,17 +730,24 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mViewPager = null;
         }
 
-        removeCustomRules(rvContainer);
-        removeCustomRules(getSearchRecyclerView());
-        if (isSearchBarFloating()) {
-            alignParentTop(rvContainer, showTabs);
-            alignParentTop(getSearchRecyclerView(), /* tabs= */ false);
-        } else {
-            layoutBelowSearchContainer(rvContainer, showTabs);
-            layoutBelowSearchContainer(getSearchRecyclerView(), /* tabs= */ false);
+        if (!isCustomBottomSearchLayout()) {
+            removeCustomRules(rvContainer);
+            removeCustomRules(getSearchRecyclerView());
+            if (isSearchBarFloating()) {
+                alignParentTop(rvContainer, showTabs);
+                alignParentTop(getSearchRecyclerView(), /* tabs= */ false);
+            } else {
+                layoutBelowSearchContainer(rvContainer, showTabs);
+                layoutBelowSearchContainer(getSearchRecyclerView(), /* tabs= */ false);
+            }
         }
 
         updateSearchResultsVisibility();
+    }
+
+    /** NT-v2: Override in derivative drawers with bottom-anchored search so AOSP never strips custom rules. */
+    protected boolean isCustomBottomSearchLayout() {
+        return false;
     }
 
     void setupHeader() {
@@ -765,11 +772,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         });
         mAdditionalHeaderRows.forEach(row -> mHeader.onPluginConnected(row, mActivityContext));
 
-        removeCustomRules(mHeader);
-        if (isSearchBarFloating()) {
-            alignParentTop(mHeader, false /* includeTabsMargin */);
-        } else {
-            layoutBelowSearchContainer(mHeader, false /* includeTabsMargin */);
+        if (!isCustomBottomSearchLayout()) {
+            removeCustomRules(mHeader);
+            if (isSearchBarFloating()) {
+                alignParentTop(mHeader, false /* includeTabsMargin */);
+            } else {
+                layoutBelowSearchContainer(mHeader, false /* includeTabsMargin */);
+            }
         }
     }
 

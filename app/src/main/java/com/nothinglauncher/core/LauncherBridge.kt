@@ -205,56 +205,19 @@ object LauncherBridge {
         return { chain.listeners.remove(listener) }
     }
 
-    // --- Isolated reflection seams ---
+    // --- Direct Launcher3 seams (v2.0: search reflection removed) ---
 
-    private val searchControllerField by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        try {
-            AppsSearchContainerLayout::class.java.getDeclaredField("mSearchBarController").apply {
-                isAccessible = true
-            }
-        } catch (_: Throwable) {
-            null
-        }
-    }
-
-    fun readSearchBarController(layout: AppsSearchContainerLayout): AllAppsSearchBarController? = try {
-        searchControllerField?.get(layout) as? AllAppsSearchBarController
-    } catch (_: Throwable) {
-        null
-    }
-
-    private val searchAlgorithmField by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        try {
-            AllAppsSearchBarController::class.java.getDeclaredField("mSearchAlgorithm").apply {
-                isAccessible = true
-            }
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    fun readSearchBarController(layout: AppsSearchContainerLayout): AllAppsSearchBarController? =
+        layout.searchBarController
 
     fun installSearchAlgorithm(
         layout: AppsSearchContainerLayout,
         algorithm: SearchAlgorithm<*>
     ): Boolean {
-        val controller = readSearchBarController(layout) ?: return false
-        val field = searchAlgorithmField
-        if (field != null) {
-            try {
-                field.set(controller, algorithm)
-                return true
-            } catch (_: Throwable) {
-            }
-        }
         return try {
-            // Fallback: avoid leaving duplicate TextWatcher/EditorAction listeners attached.
-            layout.removeTextChangedListener(controller)
             @Suppress("UNCHECKED_CAST")
-            controller.initialize(
-                algorithm as SearchAlgorithm<com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem>,
-                layout,
-                com.android.launcher3.views.ActivityContext.lookupContext(layout.context),
-                layout
+            layout.setSearchAlgorithm(
+                algorithm as SearchAlgorithm<com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem>
             )
             true
         } catch (_: Throwable) {

@@ -23,53 +23,8 @@ internal class HomeWidgetRecoveryController(
     private val host: NothingLauncher
 ) {
 
-    /**
-     * `AppWidgetHostView.startVisibilityTracking()` / `stopVisibilityTracking()` were added in
-     * API 36.1 (Android 16 QPR2), not API 36.0. Probe them directly instead of gating on
-     * `SDK_INT >= 36` so Android 12–16.0 and OEM builds lacking those methods stay safe.
-     */
-    val supportsWidgetVisibilityTracking: Boolean by lazy(LazyThreadSafetyMode.NONE) {
-        try {
-            android.appwidget.AppWidgetHostView::class.java.getMethod("startVisibilityTracking")
-            android.appwidget.AppWidgetHostView::class.java.getMethod("stopVisibilityTracking")
-            true
-        } catch (_: NoSuchMethodException) {
-            false
-        } catch (_: SecurityException) {
-            false
-        }
-    }
-
-    fun disableVisibilityTrackerIfUnsupported(saveTracker: (Any) -> Unit) {
-        if (supportsWidgetVisibilityTracking) return
-        try {
-            val field = Launcher::class.java.getDeclaredField("mWidgetVisibilityTracker")
-            field.isAccessible = true
-            val tracker = field.get(host) ?: return
-            // Unregister directly instead of reflecting on WidgetVisibilityTracker.destroy(),
-            // which R8 inlines into Launcher.onDestroy() in minified release builds.
-            if (tracker is PagedView.PageSwitchListener) {
-                host.workspace?.removePageSwitchListener(tracker)
-            }
-            if (tracker is StateManager.StateListener<*>) {
-                @Suppress("UNCHECKED_CAST")
-                host.stateManager?.removeStateListener(tracker as StateManager.StateListener<LauncherState>)
-            }
-            saveTracker(tracker)
-            field.set(host, null)
-        } catch (_: ReflectiveOperationException) {
-        }
-    }
-
-    fun restoreVisibilityTrackerForDestroy(takeTracker: () -> Any?) {
-        val tracker = takeTracker() ?: return
-        try {
-            val field = Launcher::class.java.getDeclaredField("mWidgetVisibilityTracker")
-            field.isAccessible = true
-            field.set(host, tracker)
-        } catch (_: ReflectiveOperationException) {
-        }
-    }
+    // v2.0: WidgetVisibilityTracker and Launcher.onDestroy() handle API 36.1+ gating natively.
+    val supportsWidgetVisibilityTracking: Boolean = android.os.Build.VERSION.SDK_INT >= 36
 
     /**
      * First run: calm Hero clock on top (plus Weather & Briefing on wide/tablet layouts) if cells

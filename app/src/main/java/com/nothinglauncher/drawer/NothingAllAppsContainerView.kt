@@ -263,9 +263,9 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         applyBalancedRecyclerPadding()
     }
 
+    override fun isCustomBottomSearchLayout(): Boolean = true
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // Guard against AOSP internal setupHeader() / replaceAppsRVContainer() resetting RelativeLayout rules.
-        applyBottomSearchLayoutRules()
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 

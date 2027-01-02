@@ -231,23 +231,24 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             animationData: FolderAnimationData,
         ) {
             with(folder) {
-                val folderBackground = folder.background as GradientDrawable
+                val folderBackground = folder.background as? GradientDrawable
                 // Set up the Folder background.
                 val isOpening = animationData.isOpening
-                val initialColor = Themes.getAttrColor(context, R.attr.folderPreviewColor)
-                val finalColor = Themes.getAttrColor(context, R.attr.folderBackgroundColor)
-                folderBackground.mutate()
-                folderBackground.setColor(if (isOpening) initialColor else finalColor)
-                // TODO: convert to spring animation?
-                animatorSet.play(
-                    ObjectAnimator.ofArgb(
-                            folderBackground,
-                            "color",
-                            if (isOpening) initialColor else finalColor,
-                            if (isOpening) finalColor else initialColor,
-                        )
-                        .apply { duration = animationData.defaultDuration.toLong() }
-                )
+                if (folderBackground != null) {
+                    val initialColor = Themes.getAttrColor(context, R.attr.folderPreviewColor)
+                    val finalColor = Themes.getAttrColor(context, R.attr.folderBackgroundColor)
+                    folderBackground.mutate()
+                    folderBackground.setColor(if (isOpening) initialColor else finalColor)
+                    animatorSet.play(
+                        ObjectAnimator.ofArgb(
+                                folderBackground,
+                                "color",
+                                if (isOpening) initialColor else finalColor,
+                                if (isOpening) finalColor else initialColor,
+                            )
+                            .apply { duration = animationData.defaultDuration.toLong() }
+                    )
+                }
 
                 val footerAlphaDuration: Int
                 var footerStartDelay = 0

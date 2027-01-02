@@ -148,13 +148,11 @@ public class ScrimView extends View implements Insettable {
     }
 
     private boolean isScrimDark() {
-        if (!(getBackground() instanceof ColorDrawable)) {
-            throw new IllegalStateException(
-                    "ScrimView must have a ColorDrawable background, this one has: "
-                            + getBackground());
-        }
-        return ColorUtils.calculateLuminance(
-                ((ColorDrawable) getBackground()).getColor()) < 0.5f;
+        // NT-v2: Support custom glass/gradient drawables without crashing on non-ColorDrawable backgrounds.
+        int color = (getBackground() instanceof ColorDrawable)
+                ? ((ColorDrawable) getBackground()).getColor()
+                : mBackgroundColor;
+        return ColorUtils.calculateLuminance(color) < 0.5f;
     }
 
     /**
