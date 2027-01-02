@@ -192,6 +192,20 @@ class EssentialSpaceOverlay(
         }
     }
 
+    /** Predictive back gesture scrub (`0` = untouched/open, `1` = fully pulled back). */
+    fun scrubBackProgress(backFraction: Float) {
+        if (progress <= 0f && rootView?.visibility != View.VISIBLE) return
+        settleAnimator?.cancel()
+        val f = backFraction.coerceIn(0f, 1f)
+        applyProgress((1f - f * 0.65f).coerceIn(0.05f, 1f))
+    }
+
+    /** Snaps -1 Space smoothly back open when a predictive back gesture is cancelled. */
+    fun cancelBackScrub() {
+        if (progress <= 0f && rootView?.visibility != View.VISIBLE) return
+        animateTo(1f, 220L)
+    }
+
     override fun onActivityResumed() {
         applyCaffeineFlag()
         if (progress > 0f) {

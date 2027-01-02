@@ -438,6 +438,7 @@ class LucentSurfaceDrawable(
     }
 
     private val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val contourPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun draw(canvas: Canvas) {
         if (path.isEmpty) return
@@ -454,8 +455,27 @@ class LucentSurfaceDrawable(
         }
         canvas.drawPath(path, bodyPaint)
         if (appliedLook != Look.CLASSIC && style != Style.TILE_FLAT) {
+            val contour = if (!appliedAmoled) {
+                val strength = if (style == Style.ICON) 0.55f else 0.85f
+                val tint = if (darkMode) Color.WHITE else Color.rgb(255, 252, 245)
+                LucentGlassShader.contourShader(
+                    width = rect.width(),
+                    height = rect.height(),
+                    radius = effectiveRadius,
+                    strength = strength,
+                    tintColor = tint,
+                    originX = rect.left,
+                    originY = rect.top,
+                )
+            } else {
+                null
+            }
             if (effectiveTopOnly) {
                 canvas.drawPath(path, sheenPaint)
+                if (contour != null) {
+                    contourPaint.shader = contour
+                    canvas.drawPath(path, contourPaint)
+                }
                 if (darkMode) {
                     val grain = LucentGlassShader.grainShader()
                     if (grain != null) {
@@ -473,6 +493,10 @@ class LucentSurfaceDrawable(
             } else if (!squircle) {
                 // Avoid expensive stencil clipPath pass on rounded-rect capsules/cards.
                 canvas.drawRoundRect(rect, effectiveRadius, effectiveRadius, sheenPaint)
+                if (contour != null) {
+                    contourPaint.shader = contour
+                    canvas.drawRoundRect(rect, effectiveRadius, effectiveRadius, contourPaint)
+                }
                 if (darkMode) {
                     val grain = LucentGlassShader.grainShader()
                     if (grain != null) {
@@ -486,6 +510,10 @@ class LucentSurfaceDrawable(
                 val save = canvas.save()
                 canvas.clipPath(path)
                 canvas.drawRect(sheenRect, sheenPaint)
+                if (contour != null) {
+                    contourPaint.shader = contour
+                    canvas.drawRect(rect, contourPaint)
+                }
                 if (pressed) drawHotspot(canvas, 0x1AFFFFFF, 0x14141517)
                 canvas.restoreToCount(save)
             }
@@ -581,6 +609,7 @@ class LucentSurfaceDrawable(
     override fun setAlpha(alpha: Int) {
         bodyPaint.alpha = alpha
         sheenPaint.alpha = alpha
+        contourPaint.alpha = alpha
         hotspotPaint.alpha = alpha
         rimPaint.alpha = alpha
         selectionPaint.alpha = alpha
@@ -590,6 +619,7 @@ class LucentSurfaceDrawable(
     override fun setColorFilter(colorFilter: ColorFilter?) {
         bodyPaint.colorFilter = colorFilter
         sheenPaint.colorFilter = colorFilter
+        contourPaint.colorFilter = colorFilter
         hotspotPaint.colorFilter = colorFilter
         rimPaint.colorFilter = colorFilter
         selectionPaint.colorFilter = colorFilter

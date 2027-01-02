@@ -499,7 +499,26 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
             context = mActivityContext,
             visibleAppCount = visibleAppCount(),
             onModeSelected = { refreshDrawerLayoutMode() },
-            onOpenVault = { openVault() }
+            onOpenVault = { openVault() },
+            onOpenFolders = { openDrawerFolders() }
+        )
+    }
+
+    fun openDrawerFolders() {
+        val hidden = prefs.hiddenPackages
+        val visibleApps = appsStore?.apps?.filter { info ->
+            val pkg = info.componentName?.packageName ?: info.targetPackage
+            pkg == null || pkg !in hidden
+        }.orEmpty()
+        DrawerFoldersSheet.show(
+            context = mActivityContext,
+            installedApps = visibleApps,
+            onChanged = {
+                lastClusterSignature = 0
+                if (prefs.drawerLayoutMode == NothingPrefs.DrawerLayoutMode.CATEGORIES) {
+                    refreshDrawerLayoutMode()
+                }
+            }
         )
     }
 
@@ -1010,28 +1029,63 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         }
         val items = list.adapterItems
         val seen = HashSet<ComponentKey>(items.size)
-        val grouped = EnumMap<AppCategorizer.Bucket, ArrayList<AppInfo>>(AppCategorizer.Bucket::class.java)
+        val uniqueApps = ArrayList<AppInfo>(items.size)
+        val appsByPkg = HashMap<String, ArrayList<AppInfo>>()
         for (i in 0 until items.size) {
             val info = items[i].itemInfo ?: continue
             val key = ComponentKey(info.componentName, info.user)
             if (!seen.add(key)) continue
-            val bucket = AppCategorizer.bucketFor(context, info)
-            grouped.getOrPut(bucket) { ArrayList() }.add(info)
+            uniqueApps += info
+            val pkg = info.componentName?.packageName ?: info.targetPackage
+            if (!pkg.isNullOrBlank()) {
+                appsByPkg.getOrPut(pkg) { ArrayList() }.add(info)
+            }
         }
-        if (grouped.isEmpty()) {
-            items.clear()
-            list.fastScrollerSections.clear()
-            safeNotifyAdapter(adapter, rv)
-            return
-        }
-
+        val manualFolders = DrawerFolderStore.list(context)
+        val claimedKeys = HashSet<ComponentKey>()
+        val manualClusters = ArrayList<SmartCluster>(manualFolders.size)
         val locale = Locale.getDefault()
         val titleComparator = Comparator<AppInfo> { a, b ->
             val ta = a.title?.toString()?.lowercase(locale).orEmpty()
             val tb = b.title?.toString()?.lowercase(locale).orEmpty()
             ta.compareTo(tb)
         }
-        val clusters = ArrayList<SmartCluster>(grouped.size)
+        for (folder in manualFolders) {
+            val folderApps = ArrayList<AppInfo>(folder.packages.size)
+            for (pkg in folder.packages) {
+                val matches = appsByPkg[pkg] ?: continue
+                for (app in matches) {
+                    val key = ComponentKey(app.componentName, app.user)
+                    folderApps += app
+                    claimedKeys += key
+                }
+            }
+            if (folderApps.isNotEmpty()) {
+                folderApps.sortWith(titleComparator)
+                manualClusters += SmartCluster(
+                    key = "manual:${folder.id}",
+                    title = folder.name,
+                    apps = folderApps
+                )
+            }
+        }
+        val grouped = EnumMap<AppCategorizer.Bucket, ArrayList<AppInfo>>(AppCategorizer.Bucket::class.java)
+        for (i in 0 until uniqueApps.size) {
+            val info = uniqueApps[i]
+            val key = ComponentKey(info.componentName, info.user)
+            if (key in claimedKeys) continue
+            val bucket = AppCategorizer.bucketFor(context, info)
+            grouped.getOrPut(bucket) { ArrayList() }.add(info)
+        }
+        if (manualClusters.isEmpty() && grouped.isEmpty()) {
+            items.clear()
+            list.fastScrollerSections.clear()
+            safeNotifyAdapter(adapter, rv)
+            return
+        }
+
+        val clusters = ArrayList<SmartCluster>(manualClusters.size + grouped.size)
+        clusters.addAll(manualClusters)
         for (bucket in AppCategorizer.Bucket.entries) {
             val bucketApps = grouped[bucket] ?: continue
             if (bucketApps.isEmpty()) continue
@@ -1062,6 +1116,7 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         val customLabels = prefs.customAppLabels
         for (c in clusters) {
             sig = 31 * sig + c.key.hashCode()
+            sig = 31 * sig + c.title.hashCode()
             sig = 31 * sig + c.apps.size
             for (app in c.apps) {
                 val flat = app.componentName?.flattenToString().orEmpty()

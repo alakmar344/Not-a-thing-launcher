@@ -116,15 +116,24 @@ object LucentSurfaces {
         (baseDp * BootPrefs.snapshot.cornerLanguage.scale * context.resources.displayMetrics.density)
             .coerceAtLeast(4f * context.resources.displayMetrics.density)
 
-    /** In-window sibling blur gate (`View.setRenderEffect` under Drawer/Space/Folder, never on Home dock/widgets). */
-    fun canBlurSibling(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+    /**
+     * In-window sibling blur gate (`View.setRenderEffect` under Drawer/Space/Folder, never on Home dock/widgets).
+     * Splits **Visual Blur** (settled backdrop blur) from **Animation Blur** (live blur during swipe/spring transitions).
+     */
+    fun canBlurSibling(context: Context, animating: Boolean = false): Boolean {
+        val boot = BootPrefs.snapshot
+        if (!boot.visualBlurEnabled) return false
+        if (animating && !boot.animationBlurEnabled) return false
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             VisualTier.motionAllowed(context) &&
             VisualTier.current(context) != VisualTier.Tier.LITE
+    }
 
     /** Cross-window dialog/sheet blur gate (`Window.setBackgroundBlurRadius`). */
     fun canBlurOverlay(context: Context): Boolean =
-        canBlurSibling(context) && WindowBlurHelper.isSupported(context)
+        BootPrefs.snapshot.visualBlurEnabled &&
+            canBlurSibling(context) &&
+            WindowBlurHelper.isSupported(context)
 
     fun forCard(
         context: Context,

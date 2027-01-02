@@ -463,6 +463,26 @@ class PixelLabActivity : AppCompatActivity() {
                 "Optional subtle mechanical clicks (off by default)",
                 prefs.tactileSound
             ) { prefs.tactileSound = it }
+            val visualBlurRow = SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_visual_blur),
+                getString(R.string.nt_setting_visual_blur_sub),
+                com.nothinglauncher.core.data.BootPrefs.snapshot.visualBlurEnabled
+            ) {
+                com.nothinglauncher.core.data.LauncherDataStore.setVisualBlurEnabled(this, it)
+                AccentTheme.notifyThemeChanged()
+                refreshAll()
+            }
+            val animBlurRow = SettingsUi.switchRow(
+                card,
+                getString(R.string.nt_setting_animation_blur),
+                getString(R.string.nt_setting_animation_blur_sub),
+                com.nothinglauncher.core.data.BootPrefs.snapshot.animationBlurEnabled
+            ) {
+                com.nothinglauncher.core.data.LauncherDataStore.setAnimationBlurEnabled(this, it)
+                AccentTheme.notifyThemeChanged()
+                refreshAll()
+            }
             SettingsUi.actionRow(card, getString(R.string.nt_setting_sound_preview), "Play soft acoustic preview") {
                 TactileEngine.play(this, TactileEngine.Cue.FOCUS_BELL, previewForce = true)
             }
@@ -473,6 +493,11 @@ class PixelLabActivity : AppCompatActivity() {
                 ecoRow.setChecked(prefs.ultraEcoMode, animate = false, notify = false)
                 nightDimRow.setChecked(prefs.nightDimDots, animate = false, notify = false)
                 soundRow.setChecked(prefs.tactileSound, animate = false, notify = false)
+                val bootSnap = com.nothinglauncher.core.data.BootPrefs.snapshot
+                visualBlurRow.setChecked(bootSnap.visualBlurEnabled, animate = false, notify = false)
+                animBlurRow.setChecked(bootSnap.animationBlurEnabled, animate = false, notify = false)
+                animBlurRow.isEnabled = bootSnap.visualBlurEnabled
+                animBlurRow.alpha = if (bootSnap.visualBlurEnabled) 1f else 0.5f
             }
         }
 

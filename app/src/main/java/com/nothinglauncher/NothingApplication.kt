@@ -38,6 +38,9 @@ class NothingApplication : LauncherApplication() {
                 if (prev != null && prev.themeMode != next.themeMode) {
                     applyNightModeDelegate(next.themeMode)
                 }
+                if (prev == null || prev.cornerLanguage != next.cornerLanguage) {
+                    com.android.launcher3.widget.RoundedCornerEnforcement.sCornerRadiusScale = next.cornerLanguage.scale
+                }
                 if (LauncherStateStore.Topic.ICONS in topics) {
                     NothingIconLogic.refreshAll(this)
                 }
@@ -55,8 +58,9 @@ class NothingApplication : LauncherApplication() {
         // Frame-1 synchronous snapshot read (zero runBlocking, zero flash).
         val initial = BootPrefs.init(this)
         BootPrefs.migrateFromLegacyIfNeeded(this)
-        lastBootSnapshot = BootPrefs.snapshot
-        applyNightModeDelegate(lastBootSnapshot?.themeMode ?: initial.themeMode)
+        val boot = BootPrefs.snapshot
+        lastBootSnapshot = boot
+        applyNightModeDelegate(boot.themeMode)
         BootPrefs.addListener(bootListener)
 
         HttpClients.appVersion = BuildConfig.VERSION_NAME
@@ -134,10 +138,17 @@ class NothingApplication : LauncherApplication() {
                 context.startActivity(intent)
             }
         })
-        // v2.0: Configure base AOSP derivative seams directly (eliminating view-tree/reflection overrides).
+        // v2.0 + v2.1: Configure base AOSP derivative seams directly (eliminating view-tree/reflection overrides).
         com.android.launcher3.BubbleTextView.sThemeAllDisplays = true
         com.android.launcher3.folder.Folder.sUseCustomTypography = true
         com.android.launcher3.popup.ArrowPopup.sUseUnifiedGlassCard = true
+        com.android.launcher3.dragndrop.DragView.sUseVelocityTilt = true
+        com.android.launcher3.views.SpringRelativeLayout.sUseRubberBandOverscroll = true
+        com.android.launcher3.pageindicators.PageIndicatorDots.sUseExpressivePillSpring = true
+        com.android.launcher3.icons.DotRenderer.sHighContrastBorder = true
+        com.android.launcher3.widget.RoundedCornerEnforcement.sCornerRadiusScale = boot.cornerLanguage.scale
+        com.nothinglauncher.core.design.LucentGlassShader.contourEnabled =
+            VisualTier.current(this) != VisualTier.Tier.LITE && !NothingPrefs.get(this).ultraEcoMode
         NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()

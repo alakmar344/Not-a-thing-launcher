@@ -115,6 +115,7 @@ class NothingLauncher : Launcher() {
                 appearance.syncSystemBarAppearance(force = true)
             }
             appearance.applyDockGlass(forceRefresh = true)
+            appearance.updateOpticalDepth()
             workspace?.invalidate()
             invalidateFolderIcons()
             if (prev == null || prev.fontFamily != snap.fontFamily) {
@@ -246,8 +247,8 @@ class NothingLauncher : Launcher() {
         return super.onKeyUp(keyCode, event)
     }
 
-    // API 34+ dispatches predictive back through Launcher3's OnBackInvokedCallback -> onStateBack();
-    // this fallback only runs on API 31–32.
+    // API 34+ dispatches predictive back through getOnBackAnimationCallback();
+    // this fallback only runs on API 31–33.
     @android.annotation.SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
@@ -276,9 +277,55 @@ class NothingLauncher : Launcher() {
         onStateBack()
     }
 
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    override fun getOnBackAnimationCallback(): android.window.OnBackAnimationCallback {
+        if (batchEdit.isActive) {
+            return object : android.window.OnBackAnimationCallback {
+                override fun onBackProgressed(backEvent: android.window.BackEvent) {
+                    val p = backEvent.progress.coerceIn(0f, 1f)
+                    batchEditBar?.let { bar ->
+                        bar.translationY = p * 28f * resources.displayMetrics.density
+                        bar.alpha = (1f - p * 0.45f).coerceIn(0.4f, 1f)
+                    }
+                }
+
+                override fun onBackCancelled() {
+                    batchEditBar?.animate()?.translationY(0f)?.alpha(1f)?.setDuration(140L)?.start()
+                }
+
+                override fun onBackInvoked() {
+                    batchEditBar?.apply {
+                        translationY = 0f
+                        alpha = 1f
+                    }
+                    batchEdit.clear()
+                    batchEditBar?.syncCount(0)
+                }
+            }
+        }
+        val overlay = essentialOverlay
+        if (overlay != null && overlay.isShown) {
+            return object : android.window.OnBackAnimationCallback {
+                override fun onBackProgressed(backEvent: android.window.BackEvent) {
+                    overlay.scrubBackProgress(backEvent.progress)
+                }
+
+                override fun onBackCancelled() {
+                    overlay.cancelBackScrub()
+                }
+
+                override fun onBackInvoked() {
+                    overlay.hideOverlay(220)
+                }
+            }
+        }
+        return super.getOnBackAnimationCallback()
+    }
+
     override fun onStateBack() {
         if (batchEdit.isActive) {
             batchEdit.clear()
+            batchEditBar?.syncCount(0)
             return
         }
         val overlay = essentialOverlay
@@ -492,6 +539,7 @@ class NothingLauncher : Launcher() {
         com.nothinglauncher.core.data.BootPrefs.removeListener(bootPrefListener)
         CustomizeSheet.dismissActive()
         DrawerMenuSheet.dismissActive()
+        com.nothinglauncher.drawer.DrawerFoldersSheet.dismissActive()
         SmartClusterSheet.dismissActive()
         HiddenVaultSheet.dismissActive()
         ShareSetupSheet.dismissActive()
