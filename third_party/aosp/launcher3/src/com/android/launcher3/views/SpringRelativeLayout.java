@@ -22,6 +22,9 @@ import android.widget.EdgeEffect;
 import android.widget.RelativeLayout;
 
 import androidx.annotation.NonNull;
+import androidx.dynamicanimation.animation.DynamicAnimation;
+import androidx.dynamicanimation.animation.SpringAnimation;
+import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerView.EdgeEffectFactory;
 
@@ -30,9 +33,14 @@ import androidx.recyclerview.widget.RecyclerView.EdgeEffectFactory;
  */
 public class SpringRelativeLayout extends RelativeLayout {
 
+    // NT-v2.1: Elastic rubber-band vertical spring overscroll toggled by product layer.
+    public static boolean sUseRubberBandOverscroll = false;
+    private static final float MAX_PULL_PX_FACTOR = 0.085f;
+
     // fixed edge at the time force is applied
     private final EdgeEffect mEdgeGlowTop;
     private final EdgeEffect mEdgeGlowBottom;
+    private SpringAnimation mDampedScrollSpring;
 
     public SpringRelativeLayout(Context context) {
         this(context, null);
@@ -47,6 +55,34 @@ public class SpringRelativeLayout extends RelativeLayout {
         mEdgeGlowTop = new EdgeEffect(context, attrs);
         mEdgeGlowBottom = new EdgeEffect(context, attrs);
         setWillNotDraw(false);
+    }
+
+    private void applyRubberPull(float deltaDistance, boolean topEdge) {
+        float h = Math.max(getHeight(), 1);
+        float maxPull = h * MAX_PULL_PX_FACTOR;
+        float dir = topEdge ? 1f : -1f;
+        float step = deltaDistance * h * 0.45f;
+        float next = getTranslationY() + dir * step;
+        float clamped = Math.max(-maxPull, Math.min(maxPull, next));
+        if (mDampedScrollSpring != null && mDampedScrollSpring.isRunning()) {
+            mDampedScrollSpring.cancel();
+        }
+        setTranslationY(clamped);
+    }
+
+    private void settleRubberPull(float startVelocity) {
+        if (getTranslationY() == 0f && startVelocity == 0f) return;
+        if (mDampedScrollSpring == null) {
+            mDampedScrollSpring = new SpringAnimation(this, DynamicAnimation.TRANSLATION_Y, 0f);
+            SpringForce force = new SpringForce(0f);
+            force.setStiffness(380f);
+            force.setDampingRatio(0.78f);
+            mDampedScrollSpring.setSpring(force);
+        }
+        if (startVelocity != 0f) {
+            mDampedScrollSpring.setStartVelocity(startVelocity);
+        }
+        mDampedScrollSpring.animateToFinalPosition(0f);
     }
 
     @Override
@@ -80,16 +116,27 @@ public class SpringRelativeLayout extends RelativeLayout {
      * Absorbs the velocity as a result for swipe-up fling
      */
     protected void absorbSwipeUpVelocity(int velocity) {
+        if (sUseRubberBandOverscroll) {
+            settleRubberPull(-Math.min(Math.abs(velocity), 1800f));
+            return;
+        }
         mEdgeGlowBottom.onAbsorb(velocity);
         invalidate();
     }
 
     protected void absorbPullDeltaDistance(float deltaDistance, float displacement) {
+        if (sUseRubberBandOverscroll) {
+            applyRubberPull(deltaDistance, false);
+            return;
+        }
         mEdgeGlowBottom.onPull(deltaDistance, displacement);
         invalidate();
     }
 
     public void onRelease() {
+        if (sUseRubberBandOverscroll) {
+            settleRubberPull(0f);
+        }
         mEdgeGlowBottom.onRelease();
     }
 
@@ -102,7 +149,10 @@ public class SpringRelativeLayout extends RelativeLayout {
         @NonNull @Override
         protected EdgeEffect createEdgeEffect(RecyclerView view, int direction) {
             if (direction == DIRECTION_TOP) {
-                return new EdgeEffectProxy(getContext(), mEdgeGlowTop);
+                return new EdgeEffectProxy(getContext(), mEdgeGlowTop, true);
+            }
+            if (sUseRubberBandOverscroll && direction == DIRECTION_BOTTOM) {
+                return new EdgeEffectProxy(getContext(), mEdgeGlowBottom, false);
             }
             return super.createEdgeEffect(view, direction);
         }
@@ -111,10 +161,12 @@ public class SpringRelativeLayout extends RelativeLayout {
     private class EdgeEffectProxy extends EdgeEffect {
 
         private final EdgeEffect mParent;
+        private final boolean mTopEdge;
 
-        EdgeEffectProxy(Context context, EdgeEffect parent) {
+        EdgeEffectProxy(Context context, EdgeEffect parent, boolean topEdge) {
             super(context);
             mParent = parent;
+            mTopEdge = topEdge;
         }
 
         @Override
@@ -130,24 +182,41 @@ public class SpringRelativeLayout extends RelativeLayout {
 
         @Override
         public void onAbsorb(int velocity) {
+            if (sUseRubberBandOverscroll) {
+                float dir = mTopEdge ? 1f : -1f;
+                settleRubberPull(dir * Math.min(Math.abs(velocity), 1800f));
+                return;
+            }
             mParent.onAbsorb(velocity);
             invalidateParentScrollEffect();
         }
 
         @Override
         public void onPull(float deltaDistance) {
+            if (sUseRubberBandOverscroll) {
+                applyRubberPull(deltaDistance, mTopEdge);
+                return;
+            }
             mParent.onPull(deltaDistance);
             invalidateParentScrollEffect();
         }
 
         @Override
         public void onPull(float deltaDistance, float displacement) {
+            if (sUseRubberBandOverscroll) {
+                applyRubberPull(deltaDistance, mTopEdge);
+                return;
+            }
             mParent.onPull(deltaDistance, displacement);
             invalidateParentScrollEffect();
         }
 
         @Override
         public void onRelease() {
+            if (sUseRubberBandOverscroll) {
+                settleRubberPull(0f);
+                return;
+            }
             mParent.onRelease();
             invalidateParentScrollEffect();
         }

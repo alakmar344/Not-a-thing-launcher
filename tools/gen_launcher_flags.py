@@ -27,6 +27,10 @@ ENABLED = {
     "home_screen_edit_improvements",
     "enable_focus_outline",
     "enable_qsb_on_hotseat",
+    "clear_scrim_on_reset",
+    "use_new_icon_for_archived_apps",
+    "restore_archived_app_icons_from_db",
+    "enable_launcher_visual_refresh",
 }
 
 # Flags gated on runtime Android API level because upstream Launcher3 accesses API 35+

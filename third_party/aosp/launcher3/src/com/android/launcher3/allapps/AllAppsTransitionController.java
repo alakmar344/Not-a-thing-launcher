@@ -435,6 +435,47 @@ public class AllAppsTransitionController
         return (float) Math.min(1.04, Math.max(0.0, value));
     };
 
+    // NT-v2.1: Real SpringAnimation with gesture-velocity handoff for drawer settle transitions.
+    private androidx.dynamicanimation.animation.SpringAnimation mProgressSpring;
+
+    public void cancelProgressSpring() {
+        if (mProgressSpring != null && mProgressSpring.isRunning()) {
+            mProgressSpring.cancel();
+        }
+    }
+
+    public void animateToProgressWithVelocity(float targetProgress, float startVelocity) {
+        cancelProgressSpring();
+        final float clampedTarget = Math.max(0f, Math.min(1f, targetProgress));
+        if (mProgressSpring == null) {
+            mProgressSpring = new androidx.dynamicanimation.animation.SpringAnimation(
+                    this,
+                    new androidx.dynamicanimation.animation.FloatPropertyCompat<AllAppsTransitionController>("allAppsProgress") {
+                        @Override
+                        public float getValue(AllAppsTransitionController obj) {
+                            return obj.mProgress;
+                        }
+
+                        @Override
+                        public void setValue(AllAppsTransitionController obj, float value) {
+                            obj.setProgress(Math.max(0f, Math.min(1f, value)));
+                        }
+                    },
+                    clampedTarget
+            );
+            mProgressSpring.setMinimumVisibleChange(0.002f);
+            androidx.dynamicanimation.animation.SpringForce force =
+                    new androidx.dynamicanimation.animation.SpringForce(clampedTarget);
+            force.setStiffness(380f);
+            force.setDampingRatio(0.86f);
+            mProgressSpring.setSpring(force);
+        }
+        if (startVelocity != 0f) {
+            mProgressSpring.setStartVelocity(Math.max(-6f, Math.min(6f, startVelocity)));
+        }
+        mProgressSpring.animateToFinalPosition(clampedTarget);
+    }
+
     public Animator createSpringAnimation(float... progressValues) {
         ObjectAnimator anim = ObjectAnimator.ofFloat(this, ALL_APPS_PROGRESS, progressValues);
         anim.setInterpolator(SPRING_SETTLE_INTERPOLATOR);

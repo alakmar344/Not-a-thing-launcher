@@ -51,7 +51,8 @@ public class DeepShortcutTextView extends BubbleTextView {
     public DeepShortcutTextView(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
         showLoadingState(true);
-        if (enableGsf()) {
+        // NT-v2.1: Keep unified launcher typography when unified glass popup cards are active.
+        if (enableGsf() && !com.android.launcher3.popup.ArrowPopup.sUseUnifiedGlassCard) {
             setTypeface(Typeface.create(GOOGLE_SANS_FLEX_LABEL_LARGE, Typeface.NORMAL));
         }
     }

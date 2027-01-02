@@ -30,3 +30,11 @@ Every modified file under `third_party/aosp/` (excluding `README.md` and `PATCHE
 | `third_party/aosp/launcher3/src/com/android/launcher3/model/LoaderTask.java` | Performance | Set `DEBUG = false` to stop wasted `FileLog` stream allocations on load. |
 | `third_party/aosp/launcher3/src/com/android/launcher3/model/ModelDbController.java` | Performance | Use `getReadableDatabase()` for read-only `query()`. |
 | `third_party/aosp/launcher3/src/com/android/launcher3/BubbleTextView.java` | UI / Seam | Add `sThemeAllDisplays` so themed icons apply uniformly across drawer, search, predictions, and home. |
+| `third_party/aosp/launcher3/src/com/android/launcher3/dragndrop/DragView.java` | UI / Motion | Add `sUseVelocityTilt` damped velocity-driven rotation tilt (up to `±6.5°`) with smooth settle on cancel. |
+| `third_party/aosp/launcher3/src/com/android/launcher3/views/SpringRelativeLayout.java` | UI / Motion | Add `sUseRubberBandOverscroll` elastic vertical `translationY` pullback with damped `SpringAnimation` snap-back. |
+| `third_party/aosp/launcher3/src/com/android/launcher3/shortcuts/DeepShortcutTextView.java` | UI / Typography | Respect `ArrowPopup.sUseUnifiedGlassCard` before overriding shortcut typeface to `variable-label-large`. |
+| `third_party/aosp/launcher3/src/com/android/launcher3/widget/RoundedCornerEnforcement.java` | UI / Seam | Add `sCornerRadiusScale` so enforced widget corners follow global `CornerLanguage`. |
+| `third_party/aosp/systemui/iconloaderlib/src/com/android/launcher3/icons/DotRenderer.java` | UI / Seam | Add `sDotSizeScale` and `sHighContrastBorder` tokens for consistent high-contrast notification dots. |
+| `third_party/aosp/launcher3/src/com/android/launcher3/pm/PinRequestHelper.java` | Performance | Replace blocking `SystemClock.sleep()` on single-threaded `MODEL_EXECUTOR` with `Handler.postDelayed()`. |
+| `third_party/aosp/launcher3/src/com/android/launcher3/pageindicators/PageIndicatorDots.java` | UI / Motion | Add `sUseExpressivePillSpring` overshoot spring pill glide tethered to scroll distance. |
+| `third_party/aosp/launcher3/src/com/android/launcher3/model/DatabaseHelper.java` | Reliability | Log version numbers and DB path clearly at `ERROR` level before wiping un-upgradable/downgradable DBs. |
