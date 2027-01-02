@@ -1,10 +1,10 @@
-# Roadmap (Post-v1.5)
+# Roadmap (Post-v2.0)
 
-Not a Thing Launcher **v1.5** unified the entire product under one live **`NothingEnv` (`BootPrefs` → `ThemeSnapshot` → `NothingThemeHost`)** environment with true AMOLED parity, concentric **Corner Language**, **Density Mode**, 6 one-tap **Theme Presets**, `NothingControls`, `NT3:` full-system QR sharing, Universal Spotlight 2.0, dynamic `ViewOutlineProvider` widget chrome, Android 14+ `values-v34` parity, Room schema export, EXIF-safe Collector, posture-aware `-1 Space`, and non-deadlocking Shizuku Debloater safety.
+Not a Thing Launcher **v2.0** delivered minimal, tracked base AOSP Launcher3 (`android-16.0.0_r4`) customizations (`PATCHES.md`), **Lucent Glass 2.0** (Contour Glow, micro-grain, API 33+ AGSL helper, 4dp quantized blur), M3 Expressive springs, enabled AOSP 16 expressive folder/MSDL flags, **Folder Cover Mode**, the persistent frosted **Batch-Edit glass bar**, `DrawerFolderStore`, major runtime/cold-start speedups, and manifest/IPC/data hardening.
 
-## Next Focus (`v1.6+`)
+## Next Focus (`v2.1+`)
 
-1. **Physical OEM Device Validation:** Community testing of Shizuku Deep Debloat across Xiaomi HyperOS, Samsung One UI 9, Vivo OriginOS, Oppo ColorOS, and OnePlus OxygenOS — updating `HardBlocklist.kt` promptly on any newly reported vendor ROM regressions.
-2. **Additional Guardrails & Controls:** Optional `DeviceAuthGate` prompt before unlocking Debloater Expert mode, Merge vs. Replace picker on Hidden Vault backup import, and `RecyclerView`/`ListAdapter` migration for the Mindful Pause app picker.
-3. **Interactive Batch Edit Chrome:** Promote `BatchEditController` into a persistent on-screen workspace action bar during multi-select.
-4. **Full `LauncherDataStore` Sweep & Localization:** Migrate remaining `NothingPrefs` keys into reactive `LauncherDataStore` / Room, merge the F-Droid `fdroid/com.nothinglauncher.yml` submission, and open community translations.
+1. **In-Drawer Manual Folders UI:** Wire a calm drawer sheet/menu UI on top of `DrawerFolderStore` so users can create, rename, and pin custom manual folders right alongside Smart Clusters.
+2. **Physical Hardware Telemetry & OEM Validation:** Collect 90/120Hz Perfetto frame-time traces, live AGSL/blur GPU timings, and Shizuku `--user 0` validation across Xiaomi HyperOS, Samsung One UI 9, Vivo OriginOS, Oppo ColorOS, and OnePlus OxygenOS — updating `HardBlocklist.kt` as needed.
+3. **Additional Guardrails & Controls:** Optional `DeviceAuthGate` prompt before unlocking Debloater Expert mode, Merge vs. Replace picker on Hidden Vault backup import, lazy `EssentialSpaceOverlay` inflation on first gesture, and `RecyclerView`/`ListAdapter` migration for the Mindful Pause picker.
+4. **Full `LauncherDataStore` Sweep & Distribution:** Migrate remaining `NothingPrefs` keys into reactive `LauncherDataStore` / Room, merge the F-Droid `fdroid/com.nothinglauncher.yml` submission, and open community translations.

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Not a Thing Launcher v1.5 — Cohesive, Zero-Telemetry Android Home Screen</title>
-  <meta name="description" content="A calm, zero-telemetry Android 12–17 home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4). Unified NothingEnv theming, Signal Red, Geist Sans, Lucent Paper / Obsidian / AMOLED, Corner Language, Density Mode, smart drawer search, 13 curated widgets, inline -1 Space Collector, Instant Declutter, Safe Debloater, and NT3 QR setup sharing.">
+  <title>Not a Thing Launcher v2.0 — Customized AOSP, Lucent Glass 2.0 &amp; Zero Telemetry</title>
+  <meta name="description" content="A calm, zero-telemetry Android 12–17 home screen combining 25 documented base AOSP Launcher3 (android-16.0.0_r4) customizations with Lucent Glass 2.0, M3 Expressive springs, Folder Cover Mode, persistent Batch-Edit bar, 13 curated widgets, inline -1 Space Collector, Instant Declutter, Safe Debloater, and NT3 QR setup sharing.">
   <link rel="canonical" href="https://not-a-thing-launcher-docs.vercel.app/">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -16,16 +16,16 @@
   <!-- Open Graph / Social Sharing Preview -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Not a Thing Launcher">
-  <meta property="og:title" content="Not a Thing Launcher v1.5 — Cohesive, Zero-Telemetry Android Home Screen">
-  <meta property="og:description" content="v1.5 on unmodified AOSP Launcher3. One live NothingEnv theme engine across every surface: Paper / Obsidian / AMOLED, Corner Language, Density Mode, Signal Red, 13 curated widgets, inline Collector, Instant Declutter, and Safe Debloater.">
+  <meta property="og:title" content="Not a Thing Launcher v2.0 — Customized AOSP &amp; Lucent Glass 2.0">
+  <meta property="og:description" content="v2.0 combines 25 tracked base AOSP Launcher3 patches with Lucent Glass 2.0, M3 Expressive springs, Folder Cover Mode, Batch-Edit bar, faster cold-start &amp; swipes, and hardened manifest security.">
   <meta property="og:url" content="https://not-a-thing-launcher-docs.vercel.app/">
   <meta property="og:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Not a Thing Launcher v1.5 showing Lucent Paper with Geist Sans, Signal Red accents, and cohesive dot-matrix widgets">
+  <meta property="og:image:alt" content="Not a Thing Launcher v2.0 showing Lucent Paper, Obsidian, and widgets showcase with Contour Glow glass rims">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Not a Thing Launcher v1.5 — Cohesive Android Home Screen">
-  <meta name="twitter:description" content="One live theme environment across Home, Drawer, Search, Sheets, Widgets, Space &amp; Debloater. Zero telemetry, AMOLED parity, NT3 QR setup cards.">
+  <meta name="twitter:title" content="Not a Thing Launcher v2.0 — Customized AOSP Home Screen">
+  <meta name="twitter:description" content="25 tracked AOSP Launcher3 patches, Lucent Glass 2.0, M3 Expressive springs, Folder Cover Mode, Batch-Edit bar &amp; zero telemetry.">
   <meta name="twitter:image" content="https://not-a-thing-launcher-docs.vercel.app/site-assets/og-preview.png">
   <script type="application/ld+json">
   {
@@ -34,8 +34,8 @@
     "name": "Not a Thing Launcher",
     "operatingSystem": "Android 12–17",
     "applicationCategory": "UtilitiesApplication",
-    "softwareVersion": "1.5",
-    "fileSize": "6.45 MB",
+    "softwareVersion": "2.0",
+    "fileSize": "6.57 MB",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "url": "https://not-a-thing-launcher-docs.vercel.app/",
     "downloadUrl": "https://github.com/alakmar344/Not-a-thing-launcher/releases/latest",
@@ -46,7 +46,7 @@
       "price": "0",
       "priceCurrency": "USD"
     },
-    "description": "A calm, zero-telemetry open-source Android home screen built on unmodified AOSP Launcher3 (android-16.0.0_r4) with a single live ThemeSnapshot environment, Paper/Obsidian/AMOLED surfaces, Corner Language, Density Mode, Signal Red accent, Geist Sans, smart app-first search, 13 curated widgets, inline -1 Space Collector, Instant Declutter, Safe Debloater, Hidden Vault, and offline NT3 QR setup sharing."
+    "description": "A calm, zero-telemetry open-source Android home screen combining 25 documented base AOSP Launcher3 (android-16.0.0_r4) customizations with Lucent Glass 2.0, M3 Expressive springs, Folder Cover Mode, persistent Batch-Edit glass bar, smart app-first search, 13 curated widgets, inline -1 Space Collector, Instant Declutter, Safe Debloater, Hidden Vault, and offline NT3 QR setup sharing."
   }
   </script>
   <link rel="preload" href="site-assets/fonts/geist_regular.ttf" as="font" type="font/ttf" crossorigin>
@@ -83,7 +83,7 @@
       <a class="brand" href="#top" aria-label="Not a Thing Launcher home">
         <span class="brand-mark" aria-hidden="true"></span>
         <span>Not a Thing</span>
-        <span class="brand-ver">v1.5</span>
+        <span class="brand-ver">v2.0</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#whats-new">What's New</a>
@@ -99,7 +99,7 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
         </button>
-        <a class="btn btn-primary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v1.5" target="_blank" rel="noopener noreferrer">Get v1.5</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v2.0" target="_blank" rel="noopener noreferrer">Get v2.0</a>
       </div>
     </div>
   </header>
@@ -108,19 +108,19 @@
     <section id="top" class="hero">
       <div class="container hero-layout">
         <div>
-          <p class="hero-index">Version 1.5 &nbsp;/&nbsp; Android 12–17 &nbsp;/&nbsp; Open Source</p>
-          <h1 class="hero-title">One system.<br>Everywhere.</h1>
-          <p class="hero-lead">A calm Android home screen built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>). In v1.5, every surface, sheet, widget, search row, and feature screen reads from one live <code>ThemeSnapshot</code> environment—change Paper, Obsidian, AMOLED, Corner Language, Density, Font, or Accent once and watch the entire launcher move together with zero restarts and zero telemetry.</p>
+          <p class="hero-index">Version 2.0 &nbsp;/&nbsp; Android 12–17 &nbsp;/&nbsp; Open Source</p>
+          <h1 class="hero-title">Faster. Glassier.<br>Yours.</h1>
+          <p class="hero-lead">A calm Android home screen combining <strong>25 documented base AOSP Launcher3</strong> (<code>android-16.0.0_r4</code>) customizations with our 5-module <code>NothingEnv</code> layer. v2.0 removes reflection and double-draws, ships <strong>Lucent Glass 2.0</strong> optical rims and M3 Expressive springs, adds Folder Cover Mode and a persistent Batch-Edit bar, caches hot-path IPC, and locks down manifest security—still zero telemetry.</p>
 
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v1.5" target="_blank" rel="noopener noreferrer">Download v1.5 APK</a>
+            <a class="btn btn-primary" href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v2.0" target="_blank" rel="noopener noreferrer">Download v2.0 APK</a>
             <a class="btn btn-secondary" href="https://github.com/alakmar344/Not-a-thing-launcher" target="_blank" rel="noopener noreferrer">Browse Source</a>
           </div>
 
           <ul class="hero-facts" aria-label="Release highlights">
-            <li>Single live ThemeSnapshot engine</li>
-            <li>True #000000 AMOLED parity</li>
-            <li>6 one-tap full-system presets</li>
+            <li>25 tracked AOSP patches (PATCHES.md)</li>
+            <li>Lucent Glass 2.0 &amp; M3 springs</li>
+            <li>Folder Cover Mode &amp; Batch-Edit bar</li>
             <li>Upgrades in place since v14.1</li>
           </ul>
 
@@ -189,7 +189,7 @@
         </div>
 
         <div class="phone-stage">
-          <div class="phone-shell" aria-label="Interactive Not a Thing Launcher v1.5 preview">
+          <div class="phone-shell" aria-label="Interactive Not a Thing Launcher v2.0 preview">
             <div id="phoneScreen" class="phone-screen" data-screen="home" data-hero="frameless" data-icon-style="pure" data-shape="squircle" data-corner="balanced" data-density="standard" data-canvas="silk">
               <div class="phone-statusbar">
                 <span>10:09</span>
@@ -387,12 +387,12 @@
           <span>PBKDF2 rounds guarding Vault backups</span>
         </div>
         <div class="spec-cell">
-          <strong>280</strong>
+          <strong>287</strong>
           <span>Automated unit, Robolectric &amp; golden checks</span>
         </div>
         <div class="spec-cell">
-          <strong>0</strong>
-          <span>Trackers, ads, or accounts required</span>
+          <strong>25</strong>
+          <span>Tracked base AOSP patches (PATCHES.md)</span>
         </div>
       </div>
     </section>
@@ -401,36 +401,36 @@
     <section id="whats-new" class="section">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">v1.5 Release</p>
-          <h2>One live environment across every surface.</h2>
-          <p>Built on unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>) across 5 modular Android modules with full-mode R8 shrinking, automatic reflection safety checks, and zero telemetry.</p>
+          <p class="section-kicker">v2.0 Release</p>
+          <h2>Customized AOSP seams. Zero reflection hacks.</h2>
+          <p>Combining 25 documented base AOSP Launcher3 (<code>android-16.0.0_r4</code>) customizations with our 5-module <code>NothingEnv</code> layer, full-mode R8 shrinking, automatic patch/manifest auditing, and zero telemetry.</p>
         </div>
 
         <div class="tabs-wrapper">
-          <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="v1.5 architecture and highlights">
-            <button type="button" class="tab-btn" id="tab-privacy" role="tab" aria-selected="true" focusgroupstart>Unified System</button>
-            <button type="button" class="tab-btn" id="tab-design" role="tab" aria-selected="false">Live Controls</button>
-            <button type="button" class="tab-btn" id="tab-perf" role="tab" aria-selected="false">Widgets &amp; Space</button>
+          <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="v2.0 architecture and highlights">
+            <button type="button" class="tab-btn" id="tab-privacy" role="tab" aria-selected="true" focusgroupstart>Base AOSP Seams</button>
+            <button type="button" class="tab-btn" id="tab-design" role="tab" aria-selected="false">Lucent Glass 2.0</button>
+            <button type="button" class="tab-btn" id="tab-perf" role="tab" aria-selected="false">UX &amp; Speed</button>
             <button type="button" class="tab-btn" id="tab-verify" role="tab" aria-selected="false">Safety &amp; Verification</button>
           </div>
 
           <div class="tab-panel" role="tabpanel" aria-labelledby="tab-privacy" tabindex="0">
             <div class="tab-panel-inner">
               <div class="change-item">
-                <h3>Single ThemeSnapshot &amp; NothingThemeHost</h3>
-                <p>Home, App Drawer, Search, Smart Clusters, sheets, widgets, -1 Space, StandBy HUD, Dream, Pixel Lab, and Debloater all read from one immutable WCAG AA <code>ThemeSnapshot</code> pushed live via <code>StateFlow</code>.</p>
+                <h3>25 tracked AOSP patches (PATCHES.md)</h3>
+                <p>Minimal, intentional derivative edits inside <code>third_party/aosp/</code> eliminate fragile search and widget-tracker reflection while staying diffable against tag <code>v1.5</code> via <code>verify_aosp_patches.py</code>.</p>
               </div>
               <div class="change-item">
-                <h3>True #000000 AMOLED &amp; Android 14+ parity</h3>
-                <p>AMOLED mode drops scrims, sheets, backings, search dims, and feature screens straight to true black with hairline borders, while regenerated <code>values-v34</code> / <code>values-night-v34</code> tokens keep AOSP surfaces coherent.</p>
+                <h3>Single-layer Folder &amp; Popup glass</h3>
+                <p><code>Folder.setSurfaceDrawable()</code> eliminates double background draws, <code>ArrowPopup.sUseUnifiedGlassCard</code> removes stacked opaque pills and hardcoded fonts, and <code>BubbleTextView.sThemeAllDisplays</code> unifies icons everywhere.</p>
               </div>
               <div class="change-item">
-                <h3>Concentric Corner Language &amp; Density Mode</h3>
-                <p>Switch <strong>Crisp</strong>, <strong>Balanced</strong>, or <strong>Soft</strong> corners and <strong>Compact</strong>, <strong>Standard</strong>, or <strong>Airy</strong> spacing once—every sheet, widget, search card, dock, and folder rescales together live.</p>
+                <h3>Native bottom search &amp; nav polarity</h3>
+                <p><code>isCustomBottomSearchLayout()</code> and <code>mUseCustomLayout</code> end per-<code>onMeasure()</code> rule fighting, while <code>AllAppsTransitionController.setDynamicNavScrimFlag()</code> keeps nav bar contrast live.</p>
               </div>
               <div class="change-item">
-                <h3>6 one-tap full-system presets</h3>
-                <p>Pick a cohesive look right inside Customize Sheet, or share the entire <code>NothingEnv</code> state (surface, look, frost, font, corners, density, HCT hue) via compact <code>NT3:</code> QR codes that stay backward compatible with <code>NT2:</code>.</p>
+                <h3>Enabled AOSP 16 platform flags</h3>
+                <p>Switched on <code>enable_launcher_icon_shapes</code>, <code>enable_expressive_folder_expansion</code>, <code>msdl_feedback</code>, <code>use_system_radius_for_app_widgets</code>, <code>home_screen_edit_improvements</code>, <code>enable_focus_outline</code>, and <code>enable_qsb_on_hotseat</code>.</p>
               </div>
             </div>
           </div>
@@ -438,20 +438,20 @@
           <div class="tab-panel" role="tabpanel" aria-labelledby="tab-design" hidden="until-found">
             <div class="tab-panel-inner">
               <div class="change-item">
-                <h3>Shared NothingControls &amp; sheet physics</h3>
-                <p>Unified drag-to-dismiss handles, <code>headerBar</code>, <code>48dp</code> circular icon buttons, <code>SegmentedCapsuleView</code>, and <code>LucentSlider</code> across Customize, Drawer Menu, Pixel Lab, Onboarding, and Space sheets.</p>
+                <h3>Contour Glow &amp; anti-banding grain</h3>
+                <p>Directional top-lit optical rims sharpen floating docks, cards, and capsules over varied wallpapers, paired with a deterministic 64×64 micro-grain shader that prevents OLED gradient banding.</p>
               </div>
               <div class="change-item">
-                <h3>Universal Spotlight 2.0</h3>
-                <p>Jump straight to <code>amoled</code>, <code>paper</code>, <code>obsidian</code>, <code>adaptive</code>, <code>frost</code>, <code>corner</code>, <code>density</code>, <code>font</code>, <code>hue</code>, <code>pixel lab</code>, <code>debloat</code>, <code>declutter</code>, <code>backup</code>, or <code>vault</code> from the thumb-reach search capsule.</p>
+                <h3>API 33+ AGSL RuntimeShader helper</h3>
+                <p><code>LucentGlassShader</code> compiles once per process with graceful fallback on Android 12/12L and software renderers, while avoiding stencil <code>clipPath</code> sheen overhead on rounded cards.</p>
               </div>
               <div class="change-item">
-                <h3>Live FontAware propagation</h3>
-                <p>Switching Geist, Plus Jakarta Sans, or Space Grotesk updates widgets, clocks, gauges, <code>DotWaveIndexView</code>, posters, and settings immediately with zero stale caches or activity restarts.</p>
+                <h3>4dp quantized blur &amp; AMOLED bypass</h3>
+                <p><code>HomeAppearanceController</code> quantizes blur uploads to 4dp steps to halve GPU work during swipes and bypasses haze on pure <code>#000000</code> AMOLED canvases—still zero <code>RenderEffect</code> on Home dock/widgets.</p>
               </div>
               <div class="change-item">
-                <h3>Signal Red + Cobalt WCAG AA palette</h3>
-                <p>Canonical <code>DesignTokens.kt</code> pairs keep primary, secondary, tertiary, and accent inks comfortably above 4.5:1 across Paper (<code>#F4F3EF</code>), Obsidian (<code>#111214</code>), and AMOLED (<code>#000000</code>).</p>
+                <h3>M3 Expressive spring physics</h3>
+                <p>Added <code>SPATIAL_FAST_*</code>, <code>SPATIAL_DEFAULT_*</code>, and <code>EFFECT_CRISP_*</code> tokens in <code>SpringMotion</code> alongside an analytical damped-spring curve (<code>ζ=0.88</code>, <code>ω=19.5</code>) in AOSP drawer transitions.</p>
               </div>
             </div>
           </div>
@@ -459,20 +459,20 @@
           <div class="tab-panel" role="tabpanel" aria-labelledby="tab-perf" hidden="until-found">
             <div class="tab-panel-inner">
               <div class="change-item">
-                <h3>13 curated flagship widgets</h3>
-                <p>Dynamic <code>ViewOutlineProvider</code> widget chrome lets widgets honor your live Corner Language instead of hardcoded 16dp rounding. 7 legacy IDs stay silently registered so persisted slots <code>0–19</code> never shift.</p>
+                <h3>Folder Cover Mode &amp; Batch-Edit bar</h3>
+                <p>Toggle Cover Mode per folder (tap launches lead item, swipe up opens the frosted folder), manage multi-select from the floating <code>BatchEditBar</code> glass pill, and prepare manual drawer folders via <code>DrawerFolderStore</code>.</p>
               </div>
               <div class="change-item">
-                <h3>EXIF-safe Collector &amp; lifecycle hygiene</h3>
-                <p><code>CollectorStore</code> now rotates photos using EXIF orientation, deletes orphan PNGs on insert failure, reorders atomically in a Room transaction, and cancels coroutine work cleanly when overlays destroy.</p>
+                <h3>Zero per-frame IPC &amp; cached snapshots</h3>
+                <p><code>VisualTier</code> caches <code>isPowerSaveMode</code> via broadcast receiver, <code>LucentSurfaces.snapshot()</code> caches resolved WCAG AA snapshots, and workspace swipes no longer trigger widget wake storms.</p>
               </div>
               <div class="change-item">
-                <h3>Posture-aware -1 Space &amp; StandBy</h3>
-                <p><code>EssentialSpaceOverlay</code> re-inflates cleanly across <code>600dp</code> posture transitions, while StandBy HUD and Dream share one clock face cycle gated on Eco &amp; motion settings.</p>
+                <h3>Smooth GPU IME &amp; faster cold start</h3>
+                <p>Drawer IME lifts via GPU <code>translationY</code> with a cached scrim drawable; <code>LoaderTask.DEBUG = false</code>, <code>ModelDbController</code> read-only queries, <code>IconPackManager</code> ID caching, and fixed <code>baseline-prof.txt</code> descriptors speed startup.</p>
               </div>
               <div class="change-item">
-                <h3>Zero-polling hotseat &amp; rollover hub</h3>
-                <p><code>HotseatSearchPill</code> listens directly to <code>StateManager.StateListener</code> instead of polling every 32ms, and <code>BatteryCalendarWidget</code> migrates date/timezone receivers onto <code>SystemEventHub</code>.</p>
+                <h3>Authentic Plus Jakarta &amp; leaner mono</h3>
+                <p>Fixed <code>plus_jakarta.xml</code> so Regular weight renders real Plus Jakarta Sans instead of Geist, unified the remaining Space Mono labels onto Geist Mono, and removed ~194 KB of unused Space Mono font assets.</p>
               </div>
             </div>
           </div>
@@ -480,20 +480,20 @@
           <div class="tab-panel" role="tabpanel" aria-labelledby="tab-verify" hidden="until-found">
             <div class="tab-panel-inner">
               <div class="change-item">
-                <h3>Non-deadlocking Shizuku Debloater</h3>
-                <p><code>DebloatUserService</code> drains stdout concurrently to prevent 64KB pipe deadlocks, protects the active Recents/Quickstep provider, honors prior <code>DISABLED</code> state on restore, and surfaces <code>RemoteException</code> safely.</p>
+                <h3>Locked manifest &amp; least privilege</h3>
+                <p>Stripped <code>CALL_PHONE</code>, <code>READ_DEVICE_CONFIG</code>, <code>ROTATE_SURFACE_FLINGER</code>, <code>WAKEUP_SURFACE_FLINGER</code>, and dead backup attrs; locked <code>LauncherProvider</code> to signature-level <code>READ_SETTINGS</code> / <code>WRITE_SETTINGS</code>.</p>
               </div>
               <div class="change-item">
-                <h3>Room schema exports &amp; safe migrations</h3>
-                <p><code>NothingDatabase</code> exports verified schema JSON without destructive fallback, while <code>BootPrefs</code> and <code>LauncherDataStore</code> hydrate bidirectionally under strict ordinal sanity guards.</p>
+                <h3>Base AOSP crash &amp; concurrency fixes</h3>
+                <p>Null-safe <code>LauncherProvider</code>, <code>GET_SIGNING_CERTIFICATES</code>, <code>goAsync()</code> <code>SessionCommitReceiver</code>, async <code>AppWidgetsRestoredReceiver</code>, volatile <code>NotificationListener</code>, and snapshot <code>DragController</code> iteration.</p>
               </div>
               <div class="change-item">
-                <h3>Strict CI golden verification</h3>
-                <p>CI runs <code>testDebugUnitTest verifyPaparazziDebug</code> instead of blindly overwriting goldens, alongside full-mode R8 shrinking and expanded <code>verifyReleaseReflection</code> checks.</p>
+                <h3>Hardened Debloater, Vault &amp; data</h3>
+                <p>Safe IPC rollback in <code>DebloatEngine</code> (preserving <code>ERR:TIMEOUT</code>), overflow-safe catalog size checks, rotation-safe <code>BiometricPrompt</code>, <code>BootPrefs</code> revision guards, explicit Room WAL, and <code>CommandEngine</code> query caps.</p>
               </div>
               <div class="change-item">
-                <h3>Zero-eval, zero-tracker architecture</h3>
-                <p>Zero telemetry, zero ads, zero Play Services, stripped <code>DEPENDENCY_INFO_BLOCK</code> for F-Droid reproducible builds, and unmodified <code>third_party/aosp/</code>.</p>
+                <h3>Automated CI &amp; F-Droid hygiene</h3>
+                <p>Read-only default CI permissions, tag-only release job, <code>verify_aosp_patches.py --manifest</code>, strict <code>verifyPaparazziDebug</code>, <code>verifyReleaseReflection</code> (27 targets), and stripped <code>DEPENDENCY_INFO_BLOCK</code>.</p>
               </div>
             </div>
           </div>
@@ -507,7 +507,7 @@
         <div class="section-head">
           <p class="section-kicker">Design System</p>
           <h2>WCAG AA contrast across Paper, Obsidian &amp; AMOLED.</h2>
-          <p>Click any accent below to tint this entire page live. Every token matches <code>DesignTokens.kt</code> in v1.5, and picking a preset clears custom HCT hue so contrast stays comfortably above 4.5:1.</p>
+          <p>Click any accent below to tint this entire page live. Every token matches <code>DesignTokens.kt</code> in v2.0, and picking a preset clears custom HCT hue so contrast stays comfortably above 4.5:1.</p>
         </div>
 
         <div class="palette-layout" role="group" aria-label="Interactive accent token explorer">
@@ -658,7 +658,7 @@
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Visual Goldens</p>
-          <h2>Real Geist &amp; Lucent renders from v1.5.</h2>
+          <h2>Real Geist &amp; Lucent Glass 2.0 renders from v2.0.</h2>
           <p>Captured directly from live Android layouts via Paparazzi screenshot tests—never staged mockups. Click any render to inspect full size with arrow-key navigation.</p>
         </div>
 
@@ -671,9 +671,9 @@
         </div>
 
         <div class="gallery-grid" id="galleryGrid">
-          <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-dark.png" data-caption="Home · Obsidian (#111214) — Frameless Hero, Signal Red accent &amp; compact Search pill">
+          <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-dark.png" data-caption="Home · Obsidian (#111214) — Frameless Hero, Contour Glow dock &amp; compact Search pill">
             <span class="shot-media"><img src="site-assets/home-dark.png" alt="Dark Home screen with frameless Hero" width="461" height="1000" loading="lazy" decoding="async"></span>
-            <span class="shot-meta"><strong>Home · Obsidian</strong><span>Frameless Hero &amp; grounded Dock</span></span>
+            <span class="shot-meta"><strong>Home · Obsidian</strong><span>Frameless Hero &amp; Contour Glow dock</span></span>
           </button>
           <button class="shot-card" type="button" data-category="home" data-src="site-assets/home-light.png" data-caption="Home · Lucent Paper (#F4F3EF) — Crisp #141517 typography &amp; Signal Red accent directly on canvas">
             <span class="shot-media"><img src="site-assets/home-light.png" alt="Light Home screen on Lucent Paper" width="461" height="1000" loading="lazy" decoding="async"></span>
@@ -711,9 +711,9 @@
             <span class="shot-media"><img src="site-assets/customize-landscape.png" alt="Appearance sheet in landscape" width="1000" height="450" loading="lazy" decoding="async"></span>
             <span class="shot-meta"><strong>Appearance · Landscape</strong><span>Unified NothingEnv controls</span></span>
           </button>
-          <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/settings-dark.png" data-caption="Preferences · v1.5 — Strict 5-group Settings with Pixel Lab tucked neatly under Advanced">
+          <button class="shot-card" type="button" data-category="widgets" data-src="site-assets/settings-dark.png" data-caption="Preferences · v2.0 — Strict 5-group Settings with Pixel Lab tucked neatly under Advanced">
             <span class="shot-media"><img src="site-assets/settings-dark.png" alt="Dark 5-group Preferences screen" width="461" height="1000" loading="lazy" decoding="async"></span>
-            <span class="shot-meta"><strong>Preferences · Dark</strong><span>5-group v1.5 layout</span></span>
+            <span class="shot-meta"><strong>Preferences · Dark</strong><span>5-group v2.0 layout</span></span>
           </button>
           <button class="shot-card" type="button" data-category="bigscreen" data-src="site-assets/tablet-light.png" data-caption="Tablet Home · Light — Dual-panel w600dp Studio layout on Lucent Paper">
             <span class="shot-media"><img src="site-assets/tablet-light.png" alt="Tablet light Home" width="1000" height="703" loading="lazy" decoding="async"></span>
@@ -735,13 +735,13 @@
       </div>
     </section>
 
-    <!-- Scan-to-Copy Setup Gallery (NT2 compatible + NT3 v1.5 export) -->
+    <!-- Scan-to-Copy Setup Gallery (NT2 compatible + NT3 v2.0 export) -->
     <section id="setups" class="section section-alt section-deferred">
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Scan to copy</p>
           <h2>Share your whole phone look in one QR.</h2>
-          <p>Point your camera at any ISO 18004 card below or tap <strong>Open on phone</strong> to apply its canvas, icons, accent, and drawer layout via offline <code>nothing://setup</code> links. v1.5 exports full <code>NT3:</code> environment codes (with corner language, density, font, and HCT hue) while decoding every legacy <code>NT2:</code> card seamlessly.</p>
+          <p>Point your camera at any ISO 18004 card below or tap <strong>Open on phone</strong> to apply its canvas, icons, accent, and drawer layout via offline <code>nothing://setup</code> links. v2.0 exports full <code>NT3:</code> environment codes (with corner language, density, font, and HCT hue) while decoding every legacy <code>NT2:</code> card seamlessly.</p>
         </div>
 
         <div class="setup-grid">
@@ -875,16 +875,16 @@
         <div class="section-head">
           <p class="section-kicker">Comparison</p>
           <h2>Built differently from typical launchers.</h2>
-          <p>Unmodified AOSP reliability paired with one live environment—without ads, telemetry, or battery drain.</p>
+          <p>Tracked base AOSP reliability paired with Lucent Glass 2.0 and one live environment—without ads, telemetry, or battery drain.</p>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper">
           <table class="compare-table">
-            <caption id="compare-caption">Capability comparison across Not a Thing Launcher v1.5, stock OEM launchers, and ad-supported launchers</caption>
+            <caption id="compare-caption">Capability comparison across Not a Thing Launcher v2.0, stock OEM launchers, and ad-supported launchers</caption>
             <thead>
               <tr>
                 <th scope="col">Capability</th>
-                <th scope="col">Not a Thing v1.5</th>
+                <th scope="col">Not a Thing v2.0</th>
                 <th scope="col">Stock OEM</th>
                 <th scope="col">Ad-Supported</th>
               </tr>
@@ -897,10 +897,10 @@
                 <td>Often bundled</td>
               </tr>
               <tr>
-                <th scope="row">Live cohesive theme</th>
-                <td class="col-nat">One ThemeSnapshot · 0 restarts</td>
-                <td>Fragmented settings</td>
-                <td>Partial skins</td>
+                <th scope="row">Base AOSP seams</th>
+                <td class="col-nat">25 tracked patches (PATCHES.md)</td>
+                <td>Locked vendor fork</td>
+                <td>Closed source</td>
               </tr>
               <tr>
                 <th scope="row">Bottom-anchored search</th>
@@ -915,10 +915,10 @@
                 <td>Paid upsell</td>
               </tr>
               <tr>
-                <th scope="row">WCAG AA &amp; AMOLED parity</th>
-                <td class="col-nat">Verified AA + true #000000</td>
-                <td>Inconsistent</td>
-                <td>Rarely audited</td>
+                <th scope="row">Glass &amp; motion</th>
+                <td class="col-nat">Lucent Glass 2.0 + M3 springs</td>
+                <td>Varies by OEM</td>
+                <td>Heavy blur cost</td>
               </tr>
               <tr>
                 <th scope="row">Resting idle engine</th>
@@ -949,27 +949,27 @@
       <div class="container">
         <div class="section-head">
           <p class="section-kicker">Install</p>
-          <h2>Upgrade straight to v1.5.</h2>
+          <h2>Upgrade straight to v2.0.</h2>
           <p>Every GitHub Release since <code>v14.1</code> shares the same 4096-bit RSA release key, so Android updates in place while preserving your layout, widgets, habits, notes, and Hidden Vault.</p>
         </div>
 
         <div class="install-grid">
           <div class="step-card">
             <span class="step-num">01</span>
-            <h3>Download Release v1.5</h3>
-            <p>Grab the signed <code>app-release.apk</code> (<strong>6.15 MiB</strong>) from GitHub Releases on any Android 12–17 device.</p>
+            <h3>Download Release v2.0</h3>
+            <p>Grab the signed <code>app-release.apk</code> (<strong>6.27 MiB</strong>) from GitHub Releases on any Android 12–17 device.</p>
           </div>
           <div class="step-card">
             <span class="step-num">02</span>
             <h3>Install &amp; set default</h3>
-            <p>Install right over v1.0 or any earlier v14.1+ release without uninstalling, then pick Not a Thing as your home app.</p>
+            <p>Install right over v1.5 or any earlier v14.1+ release without uninstalling, then pick Not a Thing as your home app.</p>
           </div>
           <div class="step-card">
             <span class="step-num">03</span>
             <h3>Build from source</h3>
             <p>With JDK 21+ and Android SDK 37, run:</p>
             <code class="step-cmd">./gradlew testDebugUnitTest assembleRelease</code>
-            <p class="step-note">Runs <code>verifyReleaseReflection</code> automatically.</p>
+            <p class="step-note">Runs <code>verifyReleaseReflection</code> automatically; check patches with <code>verify_aosp_patches.py</code>.</p>
           </div>
         </div>
 
@@ -979,7 +979,7 @@
             <span>Skip manual APK checks—track signed GitHub Releases automatically, filtered strictly to <code>app-release.apk</code>.</span>
           </div>
           <div class="obtainium-actions">
-            <a class="btn btn-primary btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.nothinglauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Falakmar344%252FNot-a-thing-launcher%2522%252C%2522author%2522%253A%2522alakmar344%2522%252C%2522name%2522%253A%2522Not%2520a%2520Thing%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522dontSortReleasesList%255C%2522%253Afalse%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522app-release%255C%255C%255C%255C.apk%2524%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522Not%2520a%2520Thing%2520Launcher%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522v1.5%253A%2520One%2520live%2520NothingEnv%2520ThemeSnapshot%2520system%2520across%2520Paper%252C%2520Obsidian%252C%2520AMOLED%252C%2520Corners%252C%2520Density%252C%2520Fonts%252C%2520Accents%252C%2520Widgets%252C%2520Space%2520%2526%2520Debloater%2520on%2520unmodified%2520AOSP%2520Launcher3.%25200%2520fps%2520at%2520rest%252C%2520zero%2520telemetry.%255C%2522%257D%2522%257D" target="_blank" rel="noopener noreferrer">Add to Obtainium</a>
+            <a class="btn btn-primary btn-sm" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.nothinglauncher%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Falakmar344%252FNot-a-thing-launcher%2522%252C%2522author%2522%253A%2522alakmar344%2522%252C%2522name%2522%253A%2522Not%2520a%2520Thing%2520Launcher%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522dontSortReleasesList%255C%2522%253Afalse%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522app-release%255C%255C%255C%255.apk%2524%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522Not%2520a%2520Thing%2520Launcher%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522v2.0%253A%2520Documented%2520base%2520AOSP%2520Launcher3%2520customizations%252C%2520Lucent%2520Glass%25202.0%252C%2520M3%2520Expressive%2520springs%252C%2520Folder%2520Cover%2520Mode%252C%2520Batch-Edit%2520bar%252C%2520faster%2520cold-start%2520%2526%2520swipes%252C%2520and%2520hardened%2520security.%255C%2522%257D%2522%257D" target="_blank" rel="noopener noreferrer">Add to Obtainium</a>
             <a class="btn btn-secondary btn-sm" href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/obtainium/com.nothinglauncher.json" target="_blank" rel="noopener noreferrer">JSON config</a>
           </div>
         </div>
@@ -1011,20 +1011,20 @@
 
         <div class="faq-list">
           <details class="faq-item">
-            <summary>Will updating to v1.5 erase my layout or Hidden Vault?</summary>
+            <summary>Will updating to v2.0 erase my layout or Hidden Vault?</summary>
             <p>No. Every GitHub Release since v14.1 shares the same persistent signing key, so Android updates in place and keeps your widgets, folders, habits, notes, and Hidden Vault untouched. Legacy widget IDs <code>0–19</code> remain append-only.</p>
           </details>
           <details class="faq-item">
-            <summary>What does “one live ThemeSnapshot” change in practice?</summary>
-            <p>Whenever you pick a preset or toggle Surface, Look, Frost, Backdrop, Corner Language, Density, Font, or Accent, every screen—Home, Drawer, Search, Smart Clusters, sheets, widgets, -1 Space, StandBy HUD, Dream, Pixel Lab, and Debloater—updates immediately from the same WCAG AA palette with zero restarts.</p>
+            <summary>Why customize base AOSP Launcher3 in v2.0?</summary>
+            <p>To eliminate fragile reflection, double-drawn folder backgrounds, stacked opaque popup pills, and layout-pass fighting—unlocking single-layer Lucent Glass 2.0, M3 Expressive springs, and stronger crash/security safety. All 25 modified files are logged in <code>third_party/aosp/PATCHES.md</code> and verified against tag <code>v1.5</code>.</p>
           </details>
           <details class="faq-item">
-            <summary>Where did StandBy HUD, Mindful Pause, fonts, and click sounds go?</summary>
-            <p>All power-user options live neatly inside <strong>Settings → Advanced → Pixel Lab</strong>. Main Settings stays strictly 5 groups, and synthesized tactile click audio defaults to OFF everywhere.</p>
+            <summary>How does Folder Cover Mode work?</summary>
+            <p>Long-press any home folder and toggle Cover mode. Tapping launches its first app immediately, while swiping up opens the frosted glass folder normally.</p>
           </details>
           <details class="faq-item">
-            <summary>Do old NT2: setup QR codes still work on v1.5?</summary>
-            <p>Yes. v1.5 exports full <code>NT3:</code> codes covering the complete <code>NothingEnv</code> state while decoding every legacy <code>NT2:</code> card safely. Hidden Vault apps never leave passphrase-encrypted JSON backups (210,000 PBKDF2 rounds).</p>
+            <summary>Do old NT2: setup QR codes still work on v2.0?</summary>
+            <p>Yes. v2.0 exports full <code>NT3:</code> codes covering the complete <code>NothingEnv</code> state while decoding every legacy <code>NT2:</code> card safely. Hidden Vault apps never leave passphrase-encrypted JSON backups (210,000 PBKDF2 rounds).</p>
           </details>
           <details class="faq-item">
             <summary>Why is the optional Accessibility Service offered?</summary>
@@ -1032,7 +1032,7 @@
           </details>
           <details class="faq-item">
             <summary>Where are older versions of the docs and website?</summary>
-            <p>All previous docs (v8 through v29.1) and the full <code>v1.0</code> docs and website snapshot are preserved untouched under <code>docs/archive/</code> in the GitHub repository.</p>
+            <p>All previous docs (v8 through v29.1) and full <code>v1.0</code> / <code>v1.5</code> docs and website snapshots are preserved untouched under <code>docs/archive/</code> in the GitHub repository.</p>
           </details>
         </div>
       </div>
@@ -1041,10 +1041,11 @@
 
   <footer class="site-footer">
     <div class="container footer-row">
-      <div><strong>Not a Thing Launcher</strong> · v1.5 · Unmodified AOSP Launcher3 (<code>android-16.0.0_r4</code>)</div>
+      <div><strong>Not a Thing Launcher</strong> · v2.0 · Customized AOSP Launcher3 (<code>android-16.0.0_r4</code>)</div>
       <div class="footer-links">
         <a href="https://github.com/alakmar344/Not-a-thing-launcher" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v1.5" target="_blank" rel="noopener noreferrer">Release v1.5</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/releases/tag/v2.0" target="_blank" rel="noopener noreferrer">Release v2.0</a>
+        <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/third_party/aosp/PATCHES.md" target="_blank" rel="noopener noreferrer">AOSP Patches</a>
         <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
         <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener noreferrer">Architecture</a>
         <a href="https://github.com/alakmar344/Not-a-thing-launcher/blob/main/docs/DESIGN_SYSTEM.md" target="_blank" rel="noopener noreferrer">Design System</a>
