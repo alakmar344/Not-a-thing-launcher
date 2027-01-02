@@ -6,14 +6,14 @@ Instructions for AI coding agents working in this repository. Read this before m
 
 Not a Thing Launcher (`com.nothinglauncher`) is a calm, zero-telemetry Android home screen. Since **v11.0** it is **stock AOSP Launcher3 (`android-16.0.0_r4`) with a design and product layer on top** — it is not written from scratch. Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), and [`docs/FEATURES.md`](docs/FEATURES.md); they reflect the current **v1.5 (`versionCode 4500`, 5-module `NothingEnv`)** codebase. Everything under [`docs/archive/`](docs/archive/README.md) is **historical only** (spanning the retired pre-v11.0 bespoke launcher and prior documentation snapshots through `v1.0`) — never use archived files to justify or "restore" old architecture unless a human explicitly asks.
 
-## Hard rule: don't touch vendored AOSP code
+## Policy: documented, minimal base AOSP edits
 
-`third_party/aosp/**` is an **unmodified** copy of upstream AOSP Launcher3/SystemUI sources (see [`third_party/aosp/README.md`](third_party/aosp/README.md) for exact revisions). Never edit files there. When Launcher3's behavior needs to change:
+`third_party/aosp/**` starts from upstream AOSP Launcher3/SystemUI `android-16.0.0_r4` (see [`third_party/aosp/README.md`](third_party/aosp/README.md) for exact revisions). Starting in **v2.0**, minimal, intentional derivative customizations inside `third_party/aosp/**` are permitted **only when they eliminate fragile reflection/layout hacks, unlock native spring/glass/theme seams, fix upstream bugs/security issues, or measurably improve performance** — never silently! Every modified file under `third_party/aosp/**` must be logged in [`third_party/aosp/PATCHES.md`](third_party/aosp/PATCHES.md) and verified by `python3 tools/verify_aosp_patches.py`.
 
-- Prefer overriding or extending from `app/src/main/java/com/nothinglauncher/**` (subclassing `Launcher` / `SettingsActivity` / `Workspace`, replacing resources via `res.srcDirs`, registering a `CustomWidgetPlugin`), matching `NothingLauncher`, `NothingSettingsActivity`, and `NothingWorkspace`.
-- `launcher3/src/overrides/java` (`src_ui_overrides`) and `iconloader/src/overrides/java` are the designated extension points outside `third_party/` for Launcher3-adjacent seams (Dagger bindings, `NothingWidgetHolder`, `NothingIconThemeFactory`, `FirstScreenBroadcastHelperCompat`, `BitmapRenderer` software fallback).
+- Keep product code in `app/src/main/java/com/nothinglauncher/**`, `:core:design`, `:core:data`, `:feature:space`, and `:feature:debloat` so both layers stay cleanly separated.
+- `launcher3/src/overrides/java` (`src_ui_overrides`) and `iconloader/src/overrides/java` remain preferred extension points for Dagger bindings, `NothingWidgetHolder`, `NothingIconThemeFactory`, `FirstScreenBroadcastHelperCompat`, and `BitmapRenderer`.
 - `launcher3/src/config/java` holds stand-ins for platform-generated classes (`Flags`, `BuildConfig`); regenerate `Flags.java` with `tools/gen_launcher_flags.py`, never hand-edit it.
-- If a change truly requires patching vendored code, say so explicitly and explain why an override is impossible — never silently fork AOSP sources.
+- Keep `third_party/aosp/**` changes tightly scoped, comment why each change exists (`// NT-v2:` marker where helpful), and run `python3 tools/verify_aosp_patches.py` before committing.
 
 Product code lives in `app/src/main/java/com/nothinglauncher/**`.
 

@@ -2,9 +2,10 @@
 //
 // Only the standalone non-Quickstep variant is used (android-16.0.0_r4 is the latest AOSP tag that
 // ships src_no_quickstep): Quickstep needs platform signature privileges no installable home app has.
-// Sources compile straight from third_party/aosp/launcher3 without modification; platform-generated
-// flag/statsd/BuildConfig stand-ins live in src/config/java (compiled once by :iconloader to avoid
-// duplicate classes). The :app module layers the design system and widgets on top.
+// Sources compile from third_party/aosp/launcher3 with minimal, documented derivative patches
+// tracked in third_party/aosp/PATCHES.md; platform-generated flag/statsd/BuildConfig stand-ins
+// live in src/config/java (compiled once by :iconloader to avoid duplicate classes). The :app
+// module layers the design system and widgets on top.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
