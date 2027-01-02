@@ -92,6 +92,9 @@ public class RoundedCornerEnforcement {
         }
     }
 
+    // NT-v2.1: Global CornerLanguage multiplier applied natively to AOSP widget corner enforcement.
+    public static float sCornerRadiusScale = 1.0f;
+
     /**
      * Computes the radius of the rounded rectangle that should be applied to a widget expanded
      * in the given context.
@@ -99,12 +102,10 @@ public class RoundedCornerEnforcement {
     public static float computeEnforcedRadius(@NonNull Context context) {
         Resources res = context.getResources();
         float systemRadius = res.getDimension(android.R.dimen.system_app_widget_background_radius);
-        if (useSystemRadiusForAppWidgets()) {
-            return systemRadius;
-        }
-
-        float defaultRadius = res.getDimension(R.dimen.enforced_rounded_corner_max_radius);
-        return Math.min(defaultRadius, systemRadius);
+        float base = useSystemRadiusForAppWidgets()
+                ? systemRadius
+                : Math.min(res.getDimension(R.dimen.enforced_rounded_corner_max_radius), systemRadius);
+        return Math.max(0f, base * Math.max(0.35f, Math.min(1.5f, sCornerRadiusScale)));
     }
 
     private static List<View> findViewsWithId(View view, @IdRes int viewId) {

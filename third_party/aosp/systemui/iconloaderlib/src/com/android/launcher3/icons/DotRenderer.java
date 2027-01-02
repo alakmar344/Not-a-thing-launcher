@@ -57,13 +57,18 @@ public class DotRenderer {
 
     private static final int MIN_DOT_SIZE = 1;
 
+    // NT-v2.1: Configurable notification dot scale and contrast border independent of platform flag.
+    public static float sDotSizeScale = 1.0f;
+    public static boolean sHighContrastBorder = false;
+
     public DotRenderer(int iconSizePx) {
-        int size = Math.round(SIZE_PERCENTAGE * iconSizePx);
+        float scale = Math.max(0.6f, Math.min(1.4f, sDotSizeScale));
+        int size = Math.round(SIZE_PERCENTAGE * scale * iconSizePx);
         if (size <= 0) {
             size = MIN_DOT_SIZE;
         }
         ShadowGenerator.Builder builder = new ShadowGenerator.Builder(Color.TRANSPARENT);
-        builder.ambientShadowAlpha = notificationDotContrastBorder() ? 255 : 88;
+        builder.ambientShadowAlpha = (sHighContrastBorder || notificationDotContrastBorder()) ? 255 : 88;
         mBackgroundWithShadow = builder.setupBlurForSize(size).createPill(size, size);
         mCircleRadius = builder.radius;
 

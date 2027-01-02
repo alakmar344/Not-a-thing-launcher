@@ -94,6 +94,8 @@ object BootPrefs {
         val densityMode: DensityMode = DensityMode.STANDARD,
         val folderLayout: String = "GRID",
         val v15Migrated: Boolean = false,
+        val visualBlurEnabled: Boolean = true,
+        val animationBlurEnabled: Boolean = true,
     )
 
     const val DEFAULT_FROST_PCT = 70
@@ -119,6 +121,8 @@ object BootPrefs {
     private const val K_DENSITY_MODE = "density_mode"
     private const val K_FOLDER_LAYOUT = "folder_layout"
     private const val K_V15_MIGRATED = "v15_migrated"
+    private const val K_VISUAL_BLUR = "visual_blur_enabled"
+    private const val K_ANIMATION_BLUR = "animation_blur_enabled"
 
     private val updateLock = Any()
     private val listeners = CopyOnWriteArraySet<(BootSnapshot) -> Unit>()
@@ -203,6 +207,8 @@ object BootPrefs {
                         densityMode = DensityMode.fromId(sp.getString(K_DENSITY_MODE, null)),
                         folderLayout = sp.getString(K_FOLDER_LAYOUT, "GRID") ?: "GRID",
                         v15Migrated = sp.getBoolean(K_V15_MIGRATED, false),
+                        visualBlurEnabled = sp.getBoolean(K_VISUAL_BLUR, true),
+                        animationBlurEnabled = sp.getBoolean(K_ANIMATION_BLUR, true),
                     )
                 )
             }
@@ -270,6 +276,8 @@ object BootPrefs {
                     putString(K_DENSITY_MODE, next.densityMode.id)
                     putString(K_FOLDER_LAYOUT, next.folderLayout)
                     putBoolean(K_V15_MIGRATED, next.v15Migrated)
+                    putBoolean(K_VISUAL_BLUR, next.visualBlurEnabled)
+                    putBoolean(K_ANIMATION_BLUR, next.animationBlurEnabled)
                     apply()
                 }
             }

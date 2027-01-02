@@ -1,14 +1,14 @@
-# Screenshots (v2.0)
+# Screenshots (v2.1)
 
-All screenshots are rendered directly from the real layouts, Geist Sans, unified `ThemeSnapshot`, and **Lucent Glass 2.0** (`Contour Glow` rims, micro-grain dither, `Lucent Paper`, `Obsidian`, `Signal Red`) using **Paparazzi `2.0.0-alpha05.1`** (`./gradlew recordPaparazziDebug`) and verified strictly in CI via `./gradlew verifyPaparazziDebug`. Matching renders are synced to `docs/site-assets/`.
+All screenshots are rendered directly from the real layouts, Geist Sans, unified `ThemeSnapshot`, and **Lucent Glass 2.0** (live API 33+ **rounded-box SDF AGSL** bevels, micro-grain dither, `Lucent Paper`, `Obsidian`, `Signal Red`) using **Paparazzi `2.0.0-alpha05.1`** (`./gradlew recordPaparazziDebug`) and verified strictly in CI via `./gradlew verifyPaparazziDebug`. Matching renders are synced to `docs/site-assets/`.
 
 ## Phone (Paper & Obsidian)
 - **Light Paper Home:** `docs/site-assets/home-light.png`
 - **Dark Obsidian Home:** `docs/site-assets/home-dark.png`
 - **Monochrome Ink Home:** `docs/site-assets/home-mono.png`
 - **Smart Clusters (Dark / Light):** `docs/site-assets/drawer-clusters-dark.png`, `docs/site-assets/drawer-clusters-light.png`
-- **Drawer Grid / Menu / Search:** `docs/site-assets/drawer-grid-dark.png`, `docs/site-assets/drawer-menu-dark.png`, `docs/site-assets/drawer-search-dark.png`
-- **Settings (Dark, 5-group v2.0):** `docs/site-assets/settings-dark.png`
+- **Drawer Grid / Menu (with Drawer Folders) / Search:** `docs/site-assets/drawer-grid-dark.png`, `docs/site-assets/drawer-menu-dark.png`, `docs/site-assets/drawer-search-dark.png`
+- **Settings (Dark, 5-group v2.1):** `docs/site-assets/settings-dark.png`
 - **Widgets Showcase (Dark, flagship widgets):** `docs/site-assets/widgets-showcase.png`
 
 ## Tablets & Foldables

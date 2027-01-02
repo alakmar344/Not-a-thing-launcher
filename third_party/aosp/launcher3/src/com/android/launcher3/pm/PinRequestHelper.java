@@ -65,13 +65,12 @@ public class PinRequestHelper {
                     return null;
                 }
             } else {
-                // Block the worker thread until the accept() is called.
-                MODEL_EXECUTOR.execute(() -> {
-                    SystemClock.sleep(acceptDelay);
+                // NT-v2.1: Avoid sleeping on single-threaded MODEL_EXECUTOR; schedule asynchronously.
+                MODEL_EXECUTOR.getHandler().postDelayed(() -> {
                     if (request.isValid()) {
                         request.accept();
                     }
-                });
+                }, acceptDelay);
             }
 
             ShortcutInfo si = request.getShortcutInfo();

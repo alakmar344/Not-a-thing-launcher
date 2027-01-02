@@ -1,0 +1,7 @@
+v2.1 — Full AOSP Customization Plan, Live AGSL Glass & Manual Drawer Folders
+
+- Live API 33+ AGSL Glass: rounded-box SDF contour bevel shader now renders live inside LucentSurfaceDrawable with zero box halos (auto-disabled on AMOLED, Classic, Lite, and Ultra Eco).
+- Visual vs. Animation Blur Split: separate Pixel Lab switches for settled backdrop blur and live swipe/spring blur for smoother 120Hz headroom.
+- Real AOSP Springs & Motion (33 patches tracked vs. v1.5): real velocity-handoff SpringAnimation in AllAppsTransitionController, damped DragView velocity tilt, SpringRelativeLayout rubber-band overscroll, PageIndicatorDots spring glide, ArrowPopup hairline dividers and expressive scale curve, live RoundedCornerEnforcement corner scaling, DotRenderer high-contrast border, non-blocking PinRequestHelper, and DatabaseHelper wipe error logging.
+- Manual In-Drawer Folders UI: new Drawer Folders sheet accessible from the drawer menu lets you create, edit, open, and delete custom folders pinned ahead of auto Smart Clusters.
+- Predictive Back & Performance: API 34+ 1:1 predictive back scrub for -1 Space and Batch-Edit bar, lazy -1 Space XML mounting on first gesture/open, BatteryDotsView consolidated onto SystemEventHub, hoisted cluster adapter touch listeners, zero-alpha DotGridDrawable overdraw skipping, and cached clock/battery/weather text widths.

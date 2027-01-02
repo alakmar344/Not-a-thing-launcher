@@ -267,7 +267,29 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
 
                 if (isShortcutOrWrapper(view)) {
                     if (sUseUnifiedGlassCard) {
-                        view.setBackground(null);
+                        if (numVisibleShortcut > 0) {
+                            float density = getResources().getDisplayMetrics().density;
+                            android.graphics.drawable.GradientDrawable line =
+                                    new android.graphics.drawable.GradientDrawable();
+                            line.setColor(0x1E80848F);
+                            line.setSize(-1, Math.max(1, Math.round(0.5f * density)));
+                            android.graphics.drawable.InsetDrawable inset =
+                                    new android.graphics.drawable.InsetDrawable(
+                                            line,
+                                            Math.round(16f * density),
+                                            0,
+                                            Math.round(16f * density),
+                                            0
+                                    );
+                            android.graphics.drawable.LayerDrawable topDivider =
+                                    new android.graphics.drawable.LayerDrawable(
+                                            new android.graphics.drawable.Drawable[]{inset});
+                            topDivider.setLayerGravity(0, android.view.Gravity.TOP | android.view.Gravity.FILL_HORIZONTAL);
+                            view.setBackground(topDivider);
+                        } else {
+                            view.setBackground(null);
+                        }
+                        numVisibleShortcut++;
                         continue;
                     }
                     if (totalVisibleShortcuts == 1) {
@@ -666,7 +688,10 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
         setPivotForOpenCloseAnimation();
 
         float[] alphaValues = isOpening ? new float[] {0, 1} : new float[] {1, 0};
-        float[] scaleValues = isOpening ? new float[] {0.5f, 1.02f} : new float[] {1f, 0.5f};
+        // NT-v2.1: Expressive calm spring scale curve for unified glass popup cards.
+        float openStart = sUseUnifiedGlassCard ? 0.84f : 0.5f;
+        float openPeak = sUseUnifiedGlassCard ? 1.015f : 1.02f;
+        float[] scaleValues = isOpening ? new float[] {openStart, openPeak} : new float[] {1f, openStart};
         Animator alpha = getAnimatorOfFloat(this, View.ALPHA, fadeDuration, fadeStartDelay,
                 LINEAR, alphaValues);
         Animator arrowAlpha = getAnimatorOfFloat(mArrow, View.ALPHA, fadeDuration, fadeStartDelay,

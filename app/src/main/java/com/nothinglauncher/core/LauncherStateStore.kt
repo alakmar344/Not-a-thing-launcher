@@ -230,6 +230,13 @@ object LauncherStateStore {
         if (prev.clockFrameless != next.clockFrameless) {
             out.add(Topic.DESK)
         }
+        if (prev.visualBlurEnabled != next.visualBlurEnabled ||
+            prev.animationBlurEnabled != next.animationBlurEnabled
+        ) {
+            out.add(Topic.SURFACE)
+            out.add(Topic.THEME)
+            out.add(Topic.BACKDROP)
+        }
         return out
     }
 

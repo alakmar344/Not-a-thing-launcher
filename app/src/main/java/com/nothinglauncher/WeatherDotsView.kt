@@ -348,6 +348,11 @@ class WeatherDotsView @JvmOverloads constructor(
     private var sparkGradTop = -1f
     private var sparkGradBottom = -1f
     private var sparkGradColor = 0
+    private var cachedAxisMax = ""
+    private var cachedAxisMin = ""
+    private var cachedAxisSize = -1f
+    private var cachedAxisTf: android.graphics.Typeface? = null
+    private var cachedMaxAxisW = 0f
 
     private fun drawSparkline(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
         val count = min(hourlyTemps.size, 12)
@@ -360,10 +365,21 @@ class WeatherDotsView @JvmOverloads constructor(
             if (v > maxT) maxT = v
         }
         val span = (maxT - minT).coerceAtLeast(1)
-        val maxAxisW = maxOf(
-            sparkAxisPaint.measureText(sparkMaxLabel),
-            sparkAxisPaint.measureText(sparkMinLabel)
-        )
+        val axisSize = sparkAxisPaint.textSize
+        val axisTf = sparkAxisPaint.typeface
+        if (cachedAxisMax != sparkMaxLabel || cachedAxisMin != sparkMinLabel ||
+            cachedAxisSize != axisSize || cachedAxisTf !== axisTf
+        ) {
+            cachedAxisMax = sparkMaxLabel
+            cachedAxisMin = sparkMinLabel
+            cachedAxisSize = axisSize
+            cachedAxisTf = axisTf
+            cachedMaxAxisW = maxOf(
+                sparkAxisPaint.measureText(sparkMaxLabel),
+                sparkAxisPaint.measureText(sparkMinLabel)
+            )
+        }
+        val maxAxisW = cachedMaxAxisW
         val labelMargin = if (maxAxisW > 0f) maxAxisW + 10f * density else 0f
         val plotRight = (right - labelMargin).coerceAtLeast(left + 12f * density)
         val stepX = (plotRight - left) / (count - 1).coerceAtLeast(1)

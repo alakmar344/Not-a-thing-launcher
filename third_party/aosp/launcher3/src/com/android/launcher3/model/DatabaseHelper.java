@@ -282,8 +282,9 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
             }
         }
 
-        // DB was not upgraded
-        Log.w(TAG, "Destroying all old data.");
+        // NT-v2.1: Log diagnostic metadata clearly before wiping un-upgradable launcher database.
+        Log.e(TAG, "Destroying old launcher DB (old=" + oldVersion + ", new=" + newVersion
+                + ", path=" + db.getPath() + ").");
         createEmptyDB(db);
     }
 
@@ -293,8 +294,8 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
             DbDowngradeHelper.parse(mContext.getFileStreamPath(DOWNGRADE_SCHEMA_FILE))
                     .onDowngrade(db, oldVersion, newVersion);
         } catch (Exception e) {
-            Log.d(TAG, "Unable to downgrade from: " + oldVersion + " to " + newVersion
-                    + ". Wiping database.", e);
+            Log.e(TAG, "Unable to downgrade DB (old=" + oldVersion + ", new=" + newVersion
+                    + ", path=" + db.getPath() + "). Wiping database.", e);
             createEmptyDB(db);
         }
     }

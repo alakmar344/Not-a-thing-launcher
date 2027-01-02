@@ -39,6 +39,7 @@ object DrawerMenuSheet {
         visibleAppCount: Int,
         onModeSelected: (NothingPrefs.DrawerLayoutMode) -> Unit,
         onOpenVault: () -> Unit,
+        onOpenFolders: () -> Unit = {},
         onOpenSettings: () -> Unit = {
             Intents.start(context, Intent(context, NothingSettingsActivity::class.java))
         }
@@ -58,6 +59,10 @@ object DrawerMenuSheet {
                 dialog.dismiss()
                 onOpenVault()
             },
+            onOpenFolders = {
+                dialog.dismiss()
+                onOpenFolders()
+            },
             onOpenSettings = {
                 dialog.dismiss()
                 onOpenSettings()
@@ -72,6 +77,7 @@ object DrawerMenuSheet {
         visibleAppCount: Int,
         onModeSelected: (NothingPrefs.DrawerLayoutMode) -> Unit = {},
         onOpenVault: () -> Unit = {},
+        onOpenFolders: () -> Unit = {},
         onOpenSettings: () -> Unit = {}
     ) {
         val ctx = root.context
@@ -115,6 +121,14 @@ object DrawerMenuSheet {
         vaultRow.setOnClickListener {
             Tactile.tick(it)
             onOpenVault()
+        }
+        val foldersRow = root.findViewById<View?>(R.id.menuDrawerFolders)
+        if (foldersRow != null) {
+            Tactile.press(foldersRow, 0.98f)
+            foldersRow.setOnClickListener {
+                Tactile.tick(it)
+                onOpenFolders()
+            }
         }
         val settingsRow = root.findViewById<View>(R.id.menuLauncherSettings)
         Tactile.press(settingsRow, 0.98f)

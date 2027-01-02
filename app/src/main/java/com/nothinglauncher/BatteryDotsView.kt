@@ -73,6 +73,8 @@ class BatteryDotsView @JvmOverloads constructor(
         val med = try { com.nothinglauncher.core.FontHelper.resolveTypeface(context, com.nothinglauncher.core.FontHelper.Weight.MEDIUM) } catch (_: Exception) { null }
         unitPaint.typeface = med
         labelPaint.typeface = med
+        cachedNumSize = -1f
+        cachedPctSize = -1f
         invalidate()
     }
 
@@ -122,9 +124,14 @@ class BatteryDotsView @JvmOverloads constructor(
     private var pulsePhase = 0f
     private var pulseRunning = false
     private val lowThreshold = 15
-    private var receiverRegistered = false
+    private var batteryUnsub: (() -> Unit)? = null
     private val appCtx = context.applicationContext ?: context
     private val visibilityListener = { syncForegroundState() }
+    private var cachedNumText = ""
+    private var cachedNumSize = -1f
+    private var cachedNumW = 0f
+    private var cachedPctSize = -1f
+    private var cachedPctW = 0f
 
     private val pulseSteps = com.nothinglauncher.perf.VisualTier.effects(context).pulseSteps
     private val pulseRunnable = object : Runnable {
@@ -154,37 +161,19 @@ class BatteryDotsView @JvmOverloads constructor(
     private val labelCharging = context.getString(R.string.charging).uppercase()
     private val labelLow = context.getString(R.string.battery_low).uppercase()
 
-    private val batteryReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent == null) return
-            val lvl = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-            if (lvl >= 0 && scale > 0) {
-                level = (lvl * 100 / scale.toFloat()).roundToInt()
-            }
-            charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-        }
-    }
-
     init {
         queryInitialBattery()
+    }
+
+    private fun applyBatterySnapshot(snap: com.nothinglauncher.core.SystemEventHub.BatterySnapshot) {
+        if (snap.levelPct >= 0) level = snap.levelPct
+        charging = snap.charging
     }
 
     private fun queryInitialBattery() {
         if (isInEditMode) return
         try {
-            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-            val batteryStatus = appCtx.registerReceiver(null, filter)
-            if (batteryStatus != null) {
-                val lvl = batteryStatus.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                val scale = batteryStatus.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-                val status = batteryStatus.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-                if (lvl >= 0 && scale > 0) {
-                    level = (lvl * 100 / scale.toFloat()).roundToInt()
-                }
-                charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-            }
+            com.nothinglauncher.core.SystemEventHub.readBatterySticky(appCtx)?.let(::applyBatterySnapshot)
         } catch (_: Throwable) {}
     }
 
@@ -254,8 +243,19 @@ class BatteryDotsView @JvmOverloads constructor(
         unitPaint.color = if (low) accentPaint.color else labelPaint.color
         unitPaint.textSize = unitSize
         unitPaint.alpha = if (low) 220 else 190
-        val numW = percentPaint.measureText(levelText)
-        val pctW = unitPaint.measureText("%")
+        val numW = if (cachedNumText == levelText && cachedNumSize == mainSize) {
+            cachedNumW
+        } else {
+            cachedNumText = levelText
+            cachedNumSize = mainSize
+            percentPaint.measureText(levelText).also { cachedNumW = it }
+        }
+        val pctW = if (cachedPctSize == unitSize) {
+            cachedPctW
+        } else {
+            cachedPctSize = unitSize
+            unitPaint.measureText("%").also { cachedPctW = it }
+        }
         val gap = mainSize * 0.05f
         val startX = cx - (numW + gap + pctW) * 0.5f
         val pctY = cy - (percentPaint.ascent() + percentPaint.descent()) * 0.5f - (if (showStatus) 5.5f * density else 0f)
@@ -290,21 +290,13 @@ class BatteryDotsView @JvmOverloads constructor(
 
     private fun syncReceiver() {
         val wantReceiver = isVisibleAndActive()
-        if (wantReceiver && !receiverRegistered) {
-            try {
-                val sticky = appCtx.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-                receiverRegistered = true
-                if (sticky != null) {
-                    batteryReceiver.onReceive(appCtx, sticky)
-                } else {
-                    queryInitialBattery()
-                }
-            } catch (_: Throwable) {}
-        } else if (!wantReceiver && receiverRegistered) {
-            try {
-                appCtx.unregisterReceiver(batteryReceiver)
-                receiverRegistered = false
-            } catch (_: Throwable) {}
+        if (wantReceiver && batteryUnsub == null) {
+            batteryUnsub = com.nothinglauncher.core.SystemEventHub.subscribeBattery(appCtx) { snap ->
+                applyBatterySnapshot(snap)
+            }
+        } else if (!wantReceiver && batteryUnsub != null) {
+            batteryUnsub?.invoke()
+            batteryUnsub = null
         }
     }
 
@@ -341,12 +333,8 @@ class BatteryDotsView @JvmOverloads constructor(
         com.nothinglauncher.perf.HomeSurfaceVisibility.removeListener(visibilityListener)
         pulseRunning = false
         removeCallbacks(pulseRunnable)
-        if (receiverRegistered) {
-            try {
-                appCtx.unregisterReceiver(batteryReceiver)
-                receiverRegistered = false
-            } catch (_: Throwable) {}
-        }
+        batteryUnsub?.invoke()
+        batteryUnsub = null
         super.onDetachedFromWindow()
     }
 

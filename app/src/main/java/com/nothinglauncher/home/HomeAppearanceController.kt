@@ -237,8 +237,10 @@ internal class HomeAppearanceController(
     /** Blurs sibling workspace/hotseat nodes *underneath* open overlays (never the overlay itself). */
     fun updateOpticalDepth() {
         val motion = VisualTier.motionAllowed(host)
+        val tier = VisualTier.current(host)
+        com.nothinglauncher.core.design.LucentGlassShader.contourEnabled =
+            tier != VisualTier.Tier.LITE && !prefs.ultraEcoMode
         val isAmoled = LucentSurfaces.isAmoled(host)
-        val allowBlur = LucentSurfaces.canBlurSibling(host) && !isAmoled
         val density = host.resources.displayMetrics.density
         // v2.0: 4dp step quantization halves RenderEffect uploads during swipe gestures.
         val blurStep = (4f * density).coerceAtLeast(1f)
@@ -252,6 +254,11 @@ internal class HomeAppearanceController(
             if (folderOpenFromHotseat) 0f else folderProgress,
             customizeProgress * 0.72f
         )
+        // v2.1: ColorOS 17 / OxygenOS 16 split — Visual Blur covers settled state; Animation Blur covers active drag/spring.
+        val wsTransitioning = wsDepth > 0.02f && wsDepth < 0.98f
+        val hsTransitioning = hsDepth > 0.02f && hsDepth < 0.98f
+        val allowWsBlur = !isAmoled && LucentSurfaces.canBlurSibling(host, animating = wsTransitioning)
+        val allowHsBlur = !isAmoled && LucentSurfaces.canBlurSibling(host, animating = hsTransitioning)
 
         host.workspace?.let { ws ->
             val scale = 1f - 0.065f * maxOf(drawerProgress, spaceProgress * 0.65f, folderProgress * 0.35f, customizeProgress * 0.90f)
@@ -259,7 +266,7 @@ internal class HomeAppearanceController(
             ws.scaleX = if (motion) scale else 1f
             ws.scaleY = if (motion) scale else 1f
             ws.alpha = alpha
-            val rawBlur = if (allowBlur && !occluded) wsDepth * 20f * density else 0f
+            val rawBlur = if (allowWsBlur && !occluded) wsDepth * 20f * density else 0f
             val targetBlurPx = if (rawBlur >= 2f) round(rawBlur / blurStep) * blurStep else 0f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastWorkspaceBlurPx) {
                 lastWorkspaceBlurPx = targetBlurPx
@@ -276,7 +283,7 @@ internal class HomeAppearanceController(
             hs.scaleY = if (motion) hsScale else 1f
             val hsAlpha = if (occluded) 0f else (1f - maxOf(drawerProgress, spaceProgress)).coerceIn(0f, 1f)
             hs.alpha = hsAlpha
-            val rawBlur = if (allowBlur && !occluded) hsDepth * 16f * density else 0f
+            val rawBlur = if (allowHsBlur && !occluded) hsDepth * 16f * density else 0f
             val targetBlurPx = if (rawBlur >= 2f) round(rawBlur / blurStep) * blurStep else 0f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastHotseatBlurPx) {
                 lastHotseatBlurPx = targetBlurPx

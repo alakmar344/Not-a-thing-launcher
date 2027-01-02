@@ -118,6 +118,23 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
     private Drawable mBgSpringDrawable, mFgSpringDrawable;
     private SpringFloatValue mTranslateX, mTranslateY;
     private Path mScaledMaskPath;
+    // NT-v2.1: Subtle velocity-driven rotation tilt during drag gestures.
+    public static boolean sUseVelocityTilt = false;
+    private float mTiltAngle = 0f;
+    private final Runnable mTiltDecayRunnable = new Runnable() {
+        @Override
+        public void run() {
+            mTiltAngle *= 0.72f;
+            if (Math.abs(mTiltAngle) < 0.08f) {
+                mTiltAngle = 0f;
+                setRotation(0f);
+                return;
+            }
+            setRotation(mTiltAngle);
+            postOnAnimation(this);
+        }
+    };
+
     private Drawable mBadge;
     private int mItemType;
 
@@ -428,6 +445,9 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
     }
 
     public void cancelAnimation() {
+        removeCallbacks(mTiltDecayRunnable);
+        mTiltAngle = 0f;
+        setRotation(0f);
         if (mScaleAnim != null && mScaleAnim.isRunning()) {
             mScaleAnim.cancel();
         }
@@ -450,10 +470,19 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
      * @param touchY the y coordinate the user touched in DragLayer coordinates
      */
     public void move(int touchX, int touchY) {
-        if (touchX > 0 && touchY > 0 && mLastTouchX > 0 && mLastTouchY > 0
-                && mScaledMaskPath != null) {
-            mTranslateX.animateToPos(mLastTouchX - touchX);
-            mTranslateY.animateToPos(mLastTouchY - touchY);
+        if (touchX > 0 && touchY > 0 && mLastTouchX > 0 && mLastTouchY > 0) {
+            int dx = touchX - mLastTouchX;
+            if (mScaledMaskPath != null) {
+                mTranslateX.animateToPos(mLastTouchX - touchX);
+                mTranslateY.animateToPos(mLastTouchY - touchY);
+            }
+            if (sUseVelocityTilt && dx != 0) {
+                float target = Math.max(-6.5f, Math.min(6.5f, dx * 0.22f));
+                mTiltAngle = mTiltAngle * 0.55f + target * 0.45f;
+                setRotation(mTiltAngle);
+                removeCallbacks(mTiltDecayRunnable);
+                postOnAnimationDelayed(mTiltDecayRunnable, 32L);
+            }
         }
         mLastTouchX = touchX;
         mLastTouchY = touchY;

@@ -325,14 +325,17 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         }
     }
 
+    // NT-v2.1: Springy page-indicator pill glide controlled by product layer.
+    public static boolean sUseExpressivePillSpring = false;
+
     private void animateToPosition(float position) {
         mFinalPosition = position;
-        if (!enableLauncherVisualRefresh()
+        if (!enableLauncherVisualRefresh() && !sUseExpressivePillSpring
                 && Math.abs(mCurrentPosition - mFinalPosition) < SHIFT_THRESHOLD) {
             mCurrentPosition = mFinalPosition;
         }
         if (mAnimator == null && Float.compare(mCurrentPosition, position) != 0) {
-            float positionForThisAnim = enableLauncherVisualRefresh()
+            float positionForThisAnim = (enableLauncherVisualRefresh() || sUseExpressivePillSpring)
                     ? position
                     : (mCurrentPosition > mFinalPosition
                             ? mCurrentPosition - SHIFT_PER_ANIMATION
@@ -340,13 +343,10 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             mAnimator = ObjectAnimator.ofFloat(this, CURRENT_POSITION, positionForThisAnim);
             mAnimator.addListener(new AnimationCycleListener());
             mAnimator.setDuration(ANIMATION_DURATION);
-            if (enableLauncherVisualRefresh()) {
-                // If user performs fling with only 11% of the distance to go, we don't want the
-                // animation to be 150 ms long so we tether it to the scroll distance remaining.
-                // Large jump scrolls can be more than 1, so we cap the animation time.
+            if (enableLauncherVisualRefresh() || sUseExpressivePillSpring) {
                 float remainingScroll = Math.min(1, Math.abs(position - mCurrentPosition));
-                mAnimator.setDuration((long) (ANIMATION_DURATION * remainingScroll));
-                mAnimator.setInterpolator(new OvershootInterpolator());
+                mAnimator.setDuration(Math.max(80L, (long) (ANIMATION_DURATION * remainingScroll)));
+                mAnimator.setInterpolator(new OvershootInterpolator(1.15f));
                 mIsMoveAnimationQueued = false;
             }
             mAnimator.start();

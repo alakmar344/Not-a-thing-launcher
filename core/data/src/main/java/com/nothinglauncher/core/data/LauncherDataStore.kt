@@ -69,6 +69,8 @@ object LauncherDataStore {
         val CLOCK_FRAMELESS = booleanPreferencesKey("v15_clock_frameless")
         val ICON_STYLE = stringPreferencesKey("v15_icon_style")
         val ICON_SHAPE = stringPreferencesKey("v15_icon_shape")
+        val VISUAL_BLUR_ENABLED = booleanPreferencesKey("v21_visual_blur")
+        val ANIMATION_BLUR_ENABLED = booleanPreferencesKey("v21_animation_blur")
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -147,6 +149,8 @@ object LauncherDataStore {
                         clockFrameless = prefs[Keys.CLOCK_FRAMELESS] ?: cur.clockFrameless,
                         iconStyle = prefs[Keys.ICON_STYLE] ?: cur.iconStyle,
                         iconShape = prefs[Keys.ICON_SHAPE] ?: cur.iconShape,
+                        visualBlurEnabled = prefs[Keys.VISUAL_BLUR_ENABLED] ?: cur.visualBlurEnabled,
+                        animationBlurEnabled = prefs[Keys.ANIMATION_BLUR_ENABLED] ?: cur.animationBlurEnabled,
                     )
                 }
                 onHydrated?.invoke()
@@ -248,6 +252,16 @@ object LauncherDataStore {
         editAsync(context) { it[Keys.ICON_SHAPE] = safe }
     }
 
+    fun setVisualBlurEnabled(context: Context, enabled: Boolean) {
+        BootPrefs.update(context) { it.copy(visualBlurEnabled = enabled) }
+        editAsync(context) { it[Keys.VISUAL_BLUR_ENABLED] = enabled }
+    }
+
+    fun setAnimationBlurEnabled(context: Context, enabled: Boolean) {
+        BootPrefs.update(context) { it.copy(animationBlurEnabled = enabled) }
+        editAsync(context) { it[Keys.ANIMATION_BLUR_ENABLED] = enabled }
+    }
+
     /** Atomically applies a full [BootPrefs.BootSnapshot] preset and mirrors all keys to DataStore. */
     fun applySnapshot(context: Context, transform: (BootPrefs.BootSnapshot) -> BootPrefs.BootSnapshot) {
         val next = BootPrefs.update(context, transform)
@@ -265,6 +279,8 @@ object LauncherDataStore {
             prefs[Keys.CLOCK_FRAMELESS] = next.clockFrameless
             prefs[Keys.ICON_STYLE] = next.iconStyle
             prefs[Keys.ICON_SHAPE] = next.iconShape
+            prefs[Keys.VISUAL_BLUR_ENABLED] = next.visualBlurEnabled
+            prefs[Keys.ANIMATION_BLUR_ENABLED] = next.animationBlurEnabled
         }
     }
 

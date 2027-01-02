@@ -1,6 +1,6 @@
-# Design System — Lucent Glass 2.0 & NothingEnv (v2.0)
+# Design System — Lucent Glass 2.0 & NothingEnv (v2.1)
 
-Not a Thing Launcher **v2.0** evolves the unified **`NothingEnv` (`BootPrefs` → cached `ThemeSnapshot` → `NothingThemeHost`)** environment with **Lucent Glass 2.0**, **Contour Glow** optical rims, anti-banding micro-grain, **M3 Expressive** spring tokens, and native base AOSP glass/typography hooks.
+Not a Thing Launcher **v2.1** evolves the unified **`NothingEnv` (`BootPrefs` → cached `ThemeSnapshot` → `NothingThemeHost`)** environment with **live API 33+ rounded-box SDF AGSL Contour Glow**, **Visual vs. Animation blur split**, anti-banding micro-grain, **real spring physics**, and native base AOSP glass/typography hooks.
 
 ## Canonical Palette & WCAG 2.1 AA Tokens (`DesignTokens.kt`)
 
@@ -27,29 +27,30 @@ Every surface reads from the cached immutable `ThemeSnapshot` (invalidated only 
 - **Surface:** `System` / `Paper` / `Obsidian` / `AMOLED` (true `#000000` everywhere, including search dim, scrims, sheets, Desk HUD, and Debloater).
 - **Backdrop:** `Wallpaper` / `Solid` / `Dots`
 - **Look:** `Classic` / `Lucent` *(default, 70% Frost floor)* / `Adaptive` *(wallpaper-tinted satin)* + single **`Frost`** slider (`0%–100%`)
-- **Corner Language:** `Crisp` / `Balanced` / `Soft` — concentrically scales sheets (`28dp`), tiles (`26dp`), cards (`24dp`), dock (`20dp`), pills (`19dp`), controls (`14dp`), chips (`12dp`), inner icons (`10dp`), and dynamic `ViewOutlineProvider` widgets.
+- **Corner Language:** `Crisp` / `Balanced` / `Soft` — concentrically scales sheets (`28dp`), tiles (`26dp`), cards (`24dp`), dock (`20dp`), pills (`19dp`), controls (`14dp`), chips (`12dp`), inner icons (`10dp`), dynamic `ViewOutlineProvider` widgets, and AOSP `RoundedCornerEnforcement.sCornerRadiusScale`.
 - **Density Mode:** `Compact` / `Standard` / `Airy` — scales margins and paddings while keeping touch targets `>= 48dp`.
-- **Typography (`FontHelper` v2):** `Geist Sans`/`Mono` default (`SIL OFL 1.1`), plus true `Plus Jakarta Sans` (fixed `plus_jakarta.xml` weight mapping in v2.0) and `Space Grotesk` in Pixel Lab. Unused `space_mono` assets were retired in favor of `geist_mono_regular` across `-1 Space`.
+- **Typography (`FontHelper` v2):** `Geist Sans`/`Mono` default (`SIL OFL 1.1`), plus true `Plus Jakarta Sans` (fixed `plus_jakarta.xml` weight mapping) and `Space Grotesk` in Pixel Lab. Unused `space_mono` assets were retired in favor of `geist_mono_regular` across `-1 Space`.
 - **Accent:** Signal Red default, Cobalt, Warm Amber, Phosphor Green, Pure Mono, Dynamic, or Custom HCT Hue (`0°–360°`, Intensity `0%–100%`).
 
 ## Lucent Glass 2.0 & Honest Android 12+ Blur
 
 `LucentSurfaceDrawable` v2 + `LucentGlassShader` (`:core:design`) provide crisp optical depth with minimal GPU overhead:
 
-- **Contour Glow Optical Rim:** Directional top-lit rim highlight improving figure-ground separation over varied wallpapers and dark surfaces.
+- **Live API 33+ AGSL Rounded-Box SDF (`LucentGlassShader.contourShader()`):** Compiled once per process and wired directly inside `LucentSurfaceDrawable.draw()` using `iOrigin` + signed rounded-box distance (`sdRoundedBox` with `iRadius`). Draws a crisp top-lit optical bevel hugging curved corners with zero box-edge halos; automatically disabled on `AMOLED`, `CLASSIC`, `VisualTier.LITE`, and `ultraEcoMode`, with graceful fallback on API 31–32.
 - **Micro-Grain Dither:** Deterministic 64×64 `BitmapShader` (zero `java.util.Random` allocation) preventing OLED gradient banding on dark/AMOLED glass surfaces.
-- **API 33+ AGSL Helper (`LucentGlassShader.contourShader()`):** Reusable compiled-once `RuntimeShader` with graceful fallback on API 31–32 and layoutlib/Paparazzi renderers.
+- **Visual Blur vs. Animation Blur Split (Pixel Lab):** Independent `visualBlurEnabled` (settled backdrop blur) and `animationBlurEnabled` (live drag/spring blur) toggles stored in `BootPrefs` + `LauncherDataStore` let 120Hz devices keep calm settled glass while disabling live swipe blur churn.
 - **Zero `clipPath` Sheen Overhead:** Uses `drawRoundRect` sheen when `!squircle`.
-- **Single-Layer Native AOSP Glass:** `Folder.setSurfaceDrawable()` eliminates double background draws; `ArrowPopup.sUseUnifiedGlassCard` removes stacked opaque shortcut pills and hardcoded `google-sans-flex` font overrides.
+- **Single-Layer Native AOSP Glass:** `Folder.setSurfaceDrawable()` eliminates double background draws; `ArrowPopup.sUseUnifiedGlassCard` renders `0.5dp` inset hairline row dividers, expressive open/close scaling (`0.84 -> 1.015 -> 1.0`), and guarded `DeepShortcutTextView` typography.
 
 | Surface | Mechanism | Fallback (`LITE` / reduced motion / AMOLED) |
 | :--- | :--- | :--- |
-| **Home Dock, Search Pill, Widgets & Batch-Edit Bar (over live wallpaper)** | `LucentSurfaceDrawable` + Contour Glow + micro-grain. **Zero `RenderEffect`.** | Identical — 0 GPU blur cost |
-| **App Drawer, `-1 Space` & Expanded Folders** | `LucentSurfaces.canBlurSibling()` (API 31+, motion allowed, `!= LITE`, `!isAmoled`) with **4dp blur quantization** | Crisp satin scrim (pure `#000000` on AMOLED) |
+| **Home Dock, Search Pill, Widgets & Batch-Edit Bar (over live wallpaper)** | `LucentSurfaceDrawable` + live AGSL SDF rim + micro-grain. **Zero `RenderEffect`.** | Identical — 0 GPU blur cost |
+| **App Drawer, `-1 Space` & Expanded Folders** | `LucentSurfaces.canBlurSibling(context, animating)` (API 31+, Visual/Animation toggles, motion allowed, `!= LITE`, `!isAmoled`) with **4dp blur quantization** | Crisp satin scrim (pure `#000000` on AMOLED) |
 | **Bottom Sheets, Dialogs & Popups (separate window)** | `LucentSurfaces.canBlurOverlay()` (`WindowBlurHelper`, `Window.setBackgroundBlurRadius()`) | High-readability satin fallback with optical rim |
 
 ## Motion & Haptics
 
-- **`SpringMotion`:** Interruptible `SpringAnimation` presets (`SHEET`, `EXPRESSIVE`, `CALM`) plus v2.0 **M3 Expressive** tokens (`SPATIAL_FAST_*`, `SPATIAL_DEFAULT_*`, `EFFECT_CRISP_*`), honoring cached `VisualTier.motionAllowed()`, Battery Saver, reduced motion, Ultra Eco, and `VisualTier.LITE`.
-- **Base AOSP Motion & Flags:** Analytical damped-spring settle curve (`ζ=0.88`, `ω=19.5`) in `AllAppsTransitionController`, `enable_expressive_folder_expansion`, and `msdl_feedback` (`third_party/aosp/systemui/msdllib`).
+- **`SpringMotion`:** Interruptible `SpringAnimation` presets (`SHEET`, `EXPRESSIVE`, `CALM`) plus **M3 Expressive** tokens (`SPATIAL_FAST_*`, `SPATIAL_DEFAULT_*`, `EFFECT_CRISP_*`), honoring cached `VisualTier.motionAllowed()`, Battery Saver, reduced motion, Ultra Eco, and `VisualTier.LITE`.
+- **Base AOSP Motion & Flags:** Real velocity-handoff `SpringAnimation` (`mProgressSpring`) in `AllAppsTransitionController`, damped `DragView` velocity tilt (`±6.5°`), `SpringRelativeLayout` rubber-band spring overscroll (`stiffness=380f`, `damping=0.78f`), `PageIndicatorDots` spring glide (`OvershootInterpolator(1.15f)`), `DotRenderer.sHighContrastBorder`, `enable_expressive_folder_expansion`, `enable_launcher_visual_refresh`, and `msdl_feedback` (`third_party/aosp/systemui/msdllib`).
 - **`TactileEngine`:** `tick`, `detent`, `confirm`, and `softReject` haptics with synthesized audio **off by default**.
+

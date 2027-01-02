@@ -143,7 +143,7 @@ public final class Flags {
     public static boolean allAppsBlur() { return false; }
     public static boolean blurredHomeAnimation() { return false; }
     public static boolean enableMultiInstanceMenuTaskbar() { return false; }
-    public static boolean useNewIconForArchivedApps() { return false; }
+    public static boolean useNewIconForArchivedApps() { return true; }
     public static boolean letterFastScroller() { return false; }
     public static boolean ignoreThreeFingerTrackpadForNavHandleLongPress() { return false; }
     public static boolean workSchedulerInWorkProfile() { return false; }
@@ -162,9 +162,9 @@ public final class Flags {
     public static boolean enableContrastTiles() { return false; }
     public static boolean msdlFeedback() { return true; }
     public static boolean enableLauncherIconShapes() { return true; }
-    public static boolean enableLauncherVisualRefresh() { return false; }
+    public static boolean enableLauncherVisualRefresh() { return true; }
     public static boolean restoreArchivedShortcuts() { return false; }
-    public static boolean restoreArchivedAppIconsFromDb() { return false; }
+    public static boolean restoreArchivedAppIconsFromDb() { return true; }
     public static boolean enableMouseInteractionChanges() { return false; }
     public static boolean enableAltTabKqsOnConnectedDisplays() { return false; }
     public static boolean enableStrictMode() { return false; }
@@ -223,5 +223,5 @@ public final class Flags {
     public static boolean nudgePill() { return false; }
     public static boolean privateSpaceAddFloatingMaskView() { return false; }
     public static boolean enableQsbOnHotseat() { return true; }
-    public static boolean clearScrimOnReset() { return false; }
+    public static boolean clearScrimOnReset() { return true; }
 }
