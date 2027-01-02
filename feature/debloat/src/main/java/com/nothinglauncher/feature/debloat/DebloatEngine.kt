@@ -157,7 +157,14 @@ object DebloatEngine {
                 succeeded += pkg
             } else {
                 failed[pkg] = result
-                if (result.startsWith("ERR:INVALID_PACKAGE") || result.startsWith("ERR:HARD_BLOCKED")) {
+                // Definite non-execution failures leave no device change; keep ERR:TIMEOUT active
+                // because pm may have completed before the timeout elapsed.
+                val neverExecuted = result.startsWith("ERR:INVALID_PACKAGE") ||
+                    result.startsWith("ERR:HARD_BLOCKED") ||
+                    result.startsWith("ERR:NO_SHIZUKU") ||
+                    result.startsWith("ERR:REMOTE_DEAD") ||
+                    result.startsWith("ERR:IPC:")
+                if (neverExecuted) {
                     dao.markRestored(rowId)
                 }
             }

@@ -33,7 +33,10 @@ class VaultAuthActivity : FragmentActivity() {
         if (savedInstanceState != null) {
             launchedAuth = savedInstanceState.getBoolean(STATE_LAUNCHED, false)
             completed = savedInstanceState.getBoolean(STATE_COMPLETED, false)
-            if (launchedAuth || completed) return
+            if (completed) {
+                finish()
+                return
+            }
         }
         val km = getSystemService(KeyguardManager::class.java)
         if (km == null || !km.isDeviceSecure) {
@@ -72,6 +75,9 @@ class VaultAuthActivity : FragmentActivity() {
             }
         )
         biometricPrompt = prompt
+        // If rotated while the system prompt was active, BiometricPrompt reattaches the callback
+        // automatically once reconstructed above without launching a duplicate prompt.
+        if (launchedAuth) return
         try {
             val info = BiometricPrompt.PromptInfo.Builder()
                 .setTitle(title)
@@ -93,9 +99,11 @@ class VaultAuthActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
-        biometricPrompt?.cancelAuthentication()
-        if (!completed && token.isNotEmpty() && isFinishing) {
-            DeviceAuthGate.cancelAuthToken(token)
+        if (isFinishing) {
+            biometricPrompt?.cancelAuthentication()
+            if (!completed && token.isNotEmpty()) {
+                DeviceAuthGate.cancelAuthToken(token)
+            }
         }
         super.onDestroy()
     }

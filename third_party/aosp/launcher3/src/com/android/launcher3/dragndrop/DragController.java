@@ -611,7 +611,8 @@ public abstract class DragController<T extends ActivityContext>
         mCoordinatesTemp[0] = x;
         mCoordinatesTemp[1] = y;
         final Rect r = mRectTemp;
-        final ArrayList<DropTarget> dropTargets = mDropTargets;
+        // NT-v2: Snapshot targets to avoid mutation races during drop hit-testing.
+        final ArrayList<DropTarget> dropTargets = new ArrayList<>(mDropTargets);
         final int count = dropTargets.size();
         for (int i = count - 1; i >= 0; i--) {
             DropTarget target = dropTargets.get(i);

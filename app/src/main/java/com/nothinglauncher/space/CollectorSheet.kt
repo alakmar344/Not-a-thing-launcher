@@ -336,34 +336,44 @@ object CollectorSheet {
         if (uri == null) return true
         val appCtx = activity.applicationContext ?: activity
         val host = activeHostRef?.get() ?: activity
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
-            val saved = CollectorStore.importFromUri(appCtx, uri, label = "Sticker")
-            if (saved != null) {
-                CollectorWidget.invalidateCache()
-                Toast.makeText(appCtx, R.string.nt_pixel_lab_sticker_added, Toast.LENGTH_SHORT).show()
-                activeOnChanged?.invoke()
-                activeRefresh?.invoke()
-                // Offer an immediate optional rename right after import if sheet stays open.
-                if (activeDialog?.isShowing == true) {
-                    Sheets.showTextInput(
-                        host,
-                        host.getString(R.string.nt_collector_rename),
-                        saved.label,
-                        saved.label,
-                        maxLength = 40
-                    ) { updated ->
-                        if (updated.isNotBlank()) {
-                            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
-                                CollectorStore.renameItem(appCtx, saved.id, updated)
-                                CollectorWidget.invalidateCache()
-                                activeOnChanged?.invoke()
-                                activeRefresh?.invoke()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope.launch {
+            try {
+                val saved = CollectorStore.importFromUri(appCtx, uri, label = "Sticker")
+                if (saved != null) {
+                    CollectorWidget.invalidateCache()
+                    Toast.makeText(appCtx, R.string.nt_pixel_lab_sticker_added, Toast.LENGTH_SHORT).show()
+                    activeOnChanged?.invoke()
+                    activeRefresh?.invoke()
+                    // Offer an immediate optional rename right after import if sheet stays open and host is alive.
+                    if (activeDialog?.isShowing == true && !host.isFinishing && !host.isDestroyed) {
+                        Sheets.showTextInput(
+                            host,
+                            host.getString(R.string.nt_collector_rename),
+                            saved.label,
+                            saved.label,
+                            maxLength = 40
+                        ) { updated ->
+                            if (updated.isNotBlank()) {
+                                val renameScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+                                renameScope.launch {
+                                    try {
+                                        CollectorStore.renameItem(appCtx, saved.id, updated)
+                                        CollectorWidget.invalidateCache()
+                                        activeOnChanged?.invoke()
+                                        activeRefresh?.invoke()
+                                    } finally {
+                                        renameScope.cancel()
+                                    }
+                                }
                             }
                         }
                     }
+                } else {
+                    Toast.makeText(appCtx, R.string.nt_pixel_lab_sticker_failed, Toast.LENGTH_SHORT).show()
                 }
-            } else {
-                Toast.makeText(appCtx, R.string.nt_pixel_lab_sticker_failed, Toast.LENGTH_SHORT).show()
+            } finally {
+                scope.cancel()
             }
         }
         return true

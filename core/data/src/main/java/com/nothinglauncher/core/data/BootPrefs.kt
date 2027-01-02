@@ -213,11 +213,32 @@ object BootPrefs {
         return next
     }
 
-    /** Atomically updates the in-memory snapshot (invoking [transform] once) and persists via `apply()`. */
-    fun update(context: Context? = null, transform: (BootSnapshot) -> BootSnapshot): BootSnapshot {
+    private val listenerLock = Any()
+    @Volatile var revision: Long = 0L
+        private set
+
+    /** Atomically updates the in-memory snapshot (invoking [transform] once) and persists via `apply()` only on change. */
+    fun update(context: Context? = null, transform: (BootSnapshot) -> BootSnapshot): BootSnapshot =
+        updateInternal(context, expectedRevision = -1L, transform = transform)
+
+    /** Applies [transform] only if no newer mutation occurred since [expectedRevision]. */
+    fun updateIfRevisionMatches(
+        context: Context? = null,
+        expectedRevision: Long,
+        transform: (BootSnapshot) -> BootSnapshot,
+    ): BootSnapshot = updateInternal(context, expectedRevision, transform)
+
+    private fun updateInternal(
+        context: Context?,
+        expectedRevision: Long,
+        transform: (BootSnapshot) -> BootSnapshot,
+    ): BootSnapshot {
         val next: BootSnapshot
         val changed: Boolean
         synchronized(updateLock) {
+            if (expectedRevision >= 0L && revision != expectedRevision) {
+                return cached
+            }
             val sp = prefsRef ?: context?.let { ctx ->
                 try {
                     (ctx.applicationContext ?: ctx).getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -228,34 +249,40 @@ object BootPrefs {
             val prev = cached
             next = sanitize(transform(prev))
             changed = next != prev
-            cached = next
-            mutableState.value = next
-            sp?.edit()?.apply {
-                putString(K_THEME_MODE, next.themeMode.id)
-                putString(K_LOOK_PRESET, next.lookPreset.id)
-                putInt(K_FROST_PCT, next.frostLevelPct)
-                putString(K_FONT_FAMILY, next.fontFamily.id)
-                putFloat(K_ACCENT_HUE, next.accentHueDeg)
-                putInt(K_ACCENT_INTENSITY, next.accentIntensityPct)
-                putBoolean(K_WALLPAPER_TINT_ICONS, next.wallpaperTintIcons)
-                putBoolean(K_CLOCK_FRAMELESS, next.clockFrameless)
-                putString(K_ICON_STYLE, next.iconStyle)
-                putString(K_ICON_SHAPE, next.iconShape)
-                putBoolean(K_DEFAULTS_APPLIED, next.defaultsApplied)
-                putBoolean(K_V29_MIGRATED, next.v29Migrated)
-                putString(K_CORNER_LANGUAGE, next.cornerLanguage.id)
-                putString(K_DENSITY_MODE, next.densityMode.id)
-                putString(K_FOLDER_LAYOUT, next.folderLayout)
-                putBoolean(K_V15_MIGRATED, next.v15Migrated)
-                apply()
+            if (changed) {
+                cached = next
+                revision++
+                mutableState.value = next
+                sp?.edit()?.apply {
+                    putString(K_THEME_MODE, next.themeMode.id)
+                    putString(K_LOOK_PRESET, next.lookPreset.id)
+                    putInt(K_FROST_PCT, next.frostLevelPct)
+                    putString(K_FONT_FAMILY, next.fontFamily.id)
+                    putFloat(K_ACCENT_HUE, next.accentHueDeg)
+                    putInt(K_ACCENT_INTENSITY, next.accentIntensityPct)
+                    putBoolean(K_WALLPAPER_TINT_ICONS, next.wallpaperTintIcons)
+                    putBoolean(K_CLOCK_FRAMELESS, next.clockFrameless)
+                    putString(K_ICON_STYLE, next.iconStyle)
+                    putString(K_ICON_SHAPE, next.iconShape)
+                    putBoolean(K_DEFAULTS_APPLIED, next.defaultsApplied)
+                    putBoolean(K_V29_MIGRATED, next.v29Migrated)
+                    putString(K_CORNER_LANGUAGE, next.cornerLanguage.id)
+                    putString(K_DENSITY_MODE, next.densityMode.id)
+                    putString(K_FOLDER_LAYOUT, next.folderLayout)
+                    putBoolean(K_V15_MIGRATED, next.v15Migrated)
+                    apply()
+                }
             }
         }
         if (changed) {
-            for (listener in listeners) {
-                try {
-                    listener(next)
-                } catch (t: Throwable) {
-                    if (t is VirtualMachineError) throw t
+            synchronized(listenerLock) {
+                val latest = cached
+                for (listener in listeners) {
+                    try {
+                        listener(latest)
+                    } catch (t: Throwable) {
+                        if (t is VirtualMachineError) throw t
+                    }
                 }
             }
         }

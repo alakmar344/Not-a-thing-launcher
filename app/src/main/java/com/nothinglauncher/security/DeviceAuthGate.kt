@@ -160,7 +160,10 @@ object DeviceAuthGate {
                             BiometricPrompt.ERROR_HW_UNAVAILABLE,
                             BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL,
                             BiometricPrompt.ERROR_UNABLE_TO_PROCESS -> {
-                                launchCredentialFallback(activity, title, subtitle, onSuccess, onFailure)
+                                val msg = errString.takeIf { it.isNotBlank() }
+                                    ?: appCtx.getString(R.string.vault_auth_required)
+                                Toast.makeText(appCtx, msg, Toast.LENGTH_SHORT).show()
+                                onFailure?.invoke()
                             }
                             BiometricPrompt.ERROR_USER_CANCELED,
                             BiometricPrompt.ERROR_CANCELED -> onFailure?.invoke()

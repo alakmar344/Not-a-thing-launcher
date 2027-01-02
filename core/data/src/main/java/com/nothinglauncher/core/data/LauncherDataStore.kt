@@ -124,6 +124,7 @@ object LauncherDataStore {
         val appCtx = context.applicationContext ?: context
         if (!isMainProcess(appCtx) || hydrated) return
         hydrated = true
+        val startRevision = BootPrefs.revision
         scope.launch {
             try {
                 val prefs = preferencesFlow(appCtx).first()
@@ -131,7 +132,7 @@ object LauncherDataStore {
                     onHydrated?.invoke()
                     return@launch
                 }
-                BootPrefs.update(appCtx) { cur ->
+                BootPrefs.updateIfRevisionMatches(appCtx, startRevision) { cur ->
                     cur.copy(
                         lookPreset = prefs[Keys.LOOK_PRESET]?.let { BootPrefs.LookPreset.fromId(it) } ?: cur.lookPreset,
                         themeMode = prefs[Keys.THEME_MODE]?.let { BootPrefs.ThemeMode.fromId(it) } ?: cur.themeMode,

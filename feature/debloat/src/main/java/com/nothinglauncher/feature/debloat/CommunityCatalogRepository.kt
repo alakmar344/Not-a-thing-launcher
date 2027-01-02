@@ -70,9 +70,31 @@ object CommunityCatalogRepository {
         val entries: Map<String, CatalogEntry>,
     )
 
+    private fun exceedsUtf8Limit(s: String, maxBytes: Int): Boolean {
+        if (s.length > maxBytes) return true
+        if (s.length * 3 <= maxBytes) return false
+        var bytes = 0
+        var i = 0
+        while (i < s.length) {
+            val c = s[i].code
+            bytes += when {
+                c < 0x80 -> 1
+                c < 0x800 -> 2
+                c in 0xD800..0xDBFF -> {
+                    i++
+                    4
+                }
+                else -> 3
+            }
+            if (bytes > maxBytes) return true
+            i++
+        }
+        return false
+    }
+
     /** Parses either `uad_lists.json` object schema OR Canta array schema strictly. */
     fun parseCatalogJson(rawJson: String, source: String, nowMs: Long = System.currentTimeMillis()): LoadedCatalog? {
-        if (rawJson.toByteArray(Charsets.UTF_8).size > MAX_CATALOG_BYTES) return null
+        if (exceedsUtf8Limit(rawJson, MAX_CATALOG_BYTES)) return null
         return try {
             val root = json.parseToJsonElement(rawJson)
             val parsed = linkedMapOf<String, CatalogEntry>()

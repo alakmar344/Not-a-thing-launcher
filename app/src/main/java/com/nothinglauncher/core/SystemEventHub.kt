@@ -155,16 +155,23 @@ object SystemEventHub {
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
-            app.registerReceiver(rolloverReceiver, filter)
+            androidx.core.content.ContextCompat.registerReceiver(
+                app,
+                rolloverReceiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
             rolloverCtx = app
         } catch (_: Throwable) {
         }
     }
 
     private fun registerBatteryLocked(app: Context): BatterySnapshot? = try {
-        val sticky = app.registerReceiver(
+        val sticky = androidx.core.content.ContextCompat.registerReceiver(
+            app,
             batteryReceiver,
-            IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
         )
         batteryCtx = app
         (parseBattery(app, sticky) ?: lastBattery)?.also { lastBattery = it }
@@ -239,9 +246,11 @@ object SystemEventHub {
             noisyListeners += listener
             if (noisyCtx == null) {
                 try {
-                    app.registerReceiver(
+                    androidx.core.content.ContextCompat.registerReceiver(
+                        app,
                         noisyReceiver,
-                        IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+                        IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
                     )
                     noisyCtx = app
                 } catch (_: Throwable) {

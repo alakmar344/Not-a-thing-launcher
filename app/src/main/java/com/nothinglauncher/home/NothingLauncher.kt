@@ -966,7 +966,6 @@ class NothingLauncher : Launcher() {
                     if (pair.first is com.android.launcher3.model.data.WorkspaceItemInfo) pair else null
                 }
                 if (layout != null && eligible.size >= 2) {
-                    eligible.forEach { (_, view) -> (view.parent as? ViewGroup)?.removeView(view) }
                     val fi = addFolder(
                         layout,
                         LauncherSettings.Favorites.CONTAINER_DESKTOP,
@@ -974,12 +973,15 @@ class NothingLauncher : Launcher() {
                         plan.anchorX,
                         plan.anchorY
                     )
-                    fi.mInfo.title = plan.folderTitle
-                    eligible.forEach { (info, _) ->
-                        fi.folder.addFolderContent(info as com.android.launcher3.model.data.WorkspaceItemInfo)
-                        updated++
+                    if (fi != null) {
+                        eligible.forEach { (_, view) -> (view.parent as? ViewGroup)?.removeView(view) }
+                        fi.mInfo.title = plan.folderTitle
+                        eligible.forEach { (info, _) ->
+                            fi.folder.addFolderContent(info as com.android.launcher3.model.data.WorkspaceItemInfo)
+                            updated++
+                        }
+                        modelWriter.updateItemInDatabase(fi.mInfo)
                     }
-                    modelWriter.updateItemInDatabase(fi.mInfo)
                 }
             }
             is BatchEditController.BatchPlan.RemoveItems -> {

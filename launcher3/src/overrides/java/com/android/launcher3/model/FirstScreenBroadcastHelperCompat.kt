@@ -45,14 +45,27 @@ constructor(private val packageManagerHelper: PackageManagerHelper) {
         val pendingItemInstallerMap: Map<String, Set<String>> =
             createPendingItemsMap(userKeyToSessionMap ?: emptyMap())
 
+        // NT-v2: Skip expensive per-package getAppInstallerPackage() Binder IPC on non-restore boots.
+        if (!shouldAttachArchivingExtras && pendingItemInstallerMap.isEmpty()) {
+            return emptyList()
+        }
+
         val installingPackages = pendingItemInstallerMap.values.flatten().toSet()
 
         val installerAppCache = mutableMapOf<String, String?>()
         val installedItemInstallerMap: Map<String, List<ItemInfo>> =
-            createInstalledItemsMap(firstScreenItems, installingPackages, installerAppCache)
+            if (shouldAttachArchivingExtras) {
+                createInstalledItemsMap(firstScreenItems, installingPackages, installerAppCache)
+            } else {
+                emptyMap()
+            }
 
         val allInstalledWidgetsMap: Map<String, List<ItemInfo>> =
-            createInstalledItemsMap(allWidgets, installingPackages, installerAppCache)
+            if (shouldAttachArchivingExtras) {
+                createInstalledItemsMap(allWidgets, installingPackages, installerAppCache)
+            } else {
+                emptyMap()
+            }
 
         val allInstallers: Set<String> =
             pendingItemInstallerMap.keys +
@@ -172,6 +185,9 @@ constructor(private val packageManagerHelper: PackageManagerHelper) {
 
     @AnyThread
     private fun cloneOnMainThread(list: List<WorkspaceItemInfo>): List<WorkspaceItemInfo> {
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            return ArrayList(list)
+        }
         return try {
             Executors.MAIN_EXECUTOR.submit<ArrayList<WorkspaceItemInfo>> { ArrayList(list) }.get()
         } catch (e: Exception) {
@@ -188,21 +204,26 @@ constructor(private val packageManagerHelper: PackageManagerHelper) {
             if (totalItemCount <= MAX_BROADCAST_SIZE) return
             var extraItemCount = totalItemCount - MAX_BROADCAST_SIZE
 
-            while (extraItemCount > 0) {
-                when {
-                    pendingCollectionItems.isNotEmpty() -> pendingCollectionItems.removeLast()
-                    pendingHotseatItems.isNotEmpty() -> pendingHotseatItems.removeLast()
-                    installedHotseatItems.isNotEmpty() -> installedHotseatItems.removeLast()
-                    installedWidgets.isNotEmpty() -> installedWidgets.removeLast()
-                    pendingWidgetItems.isNotEmpty() -> pendingWidgetItems.removeLast()
-                    pendingWorkspaceItems.isNotEmpty() -> pendingWorkspaceItems.removeLast()
-                    installedWorkspaceItems.isNotEmpty() -> installedWorkspaceItems.removeLast()
+            fun trimTail(set: MutableSet<String>) {
+                val trim = minOf(extraItemCount, set.size)
+                if (trim <= 0) return
+                val keep = set.size - trim
+                val it = set.iterator()
+                var idx = 0
+                while (it.hasNext()) {
+                    it.next()
+                    if (idx++ >= keep) it.remove()
                 }
-                extraItemCount--
+                extraItemCount -= trim
             }
+            trimTail(pendingCollectionItems)
+            trimTail(pendingHotseatItems)
+            trimTail(installedHotseatItems)
+            trimTail(installedWidgets)
+            trimTail(pendingWidgetItems)
+            trimTail(pendingWorkspaceItems)
+            trimTail(installedWorkspaceItems)
         }
-
-        private fun MutableSet<String>.removeLast() = remove(last())
 
         @JvmField
         val DISABLE_INSTALLED_APPS_BROADCAST =

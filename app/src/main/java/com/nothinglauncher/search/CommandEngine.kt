@@ -948,6 +948,7 @@ object CommandEngine {
             val result = if (op == "+") base * (1.0 + pct) else base * (1.0 - pct)
             return if (result.isFinite()) fmtNum(result) else null
         }
+        if (clean.length > 128) return null
         return try {
             val normalized = clean
                 .replace(TRAILING_PCT_RE) { "(${it.groupValues[1]}/100.0)" }
@@ -968,9 +969,10 @@ object CommandEngine {
     private val jaroWinkler = info.debatty.java.stringsimilarity.JaroWinkler()
     private val DIACRITICS_RE = Regex("\\p{InCombiningDiacriticalMarks}+")
     private val GENERIC_PKG_SEGMENTS = setOf("com", "org", "net", "io", "co", "app", "android")
+    private const val MAX_SEARCH_QUERY_LEN = 96
 
     private fun normalizeSearchText(raw: String): String {
-        val trimmed = raw.trim()
+        val trimmed = raw.trim().take(MAX_SEARCH_QUERY_LEN)
         if (trimmed.isEmpty()) return ""
         val hasNonAscii = trimmed.any { it.code > 127 }
         val folded = if (hasNonAscii) {
@@ -982,9 +984,10 @@ object CommandEngine {
     }
 
     fun scoreApp(rawQuery: String, appTitle: String, packageName: String?): Int {
-        val titleScore = scoreApp(rawQuery, appTitle)
-        if (titleScore >= 55 || packageName.isNullOrBlank()) return titleScore
         val q = normalizeSearchText(rawQuery)
+        if (q.isEmpty()) return 0
+        val titleScore = scoreAppNormalized(q, appTitle)
+        if (titleScore >= 55 || packageName.isNullOrBlank()) return titleScore
         if (q.length < 2) return titleScore
         var bestPkgScore = 0
         for (segment in packageName.split('.', '_', '-')) {
@@ -994,7 +997,8 @@ object CommandEngine {
                 seg == q -> 50
                 seg.startsWith(q) -> 44
                 q.length >= 3 && seg.contains(q) -> 34
-                q.length >= 3 -> fuzzySimilarityScore(q, seg).coerceAtMost(30)
+                q.length >= 3 && kotlin.math.abs(seg.length - q.length) <= 3 ->
+                    fuzzySimilarityScore(q, seg).coerceAtMost(30)
                 else -> 0
             }
             if (candidate > bestPkgScore) bestPkgScore = candidate
@@ -1004,6 +1008,11 @@ object CommandEngine {
 
     fun scoreApp(rawQuery: String, appTitle: String): Int {
         val q = normalizeSearchText(rawQuery)
+        if (q.isEmpty()) return 0
+        return scoreAppNormalized(q, appTitle)
+    }
+
+    private fun scoreAppNormalized(q: String, appTitle: String): Int {
         val t = normalizeSearchText(appTitle)
         val qLen = q.length
         val tLen = t.length

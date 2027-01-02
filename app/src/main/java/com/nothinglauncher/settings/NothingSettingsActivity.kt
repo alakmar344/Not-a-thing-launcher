@@ -508,13 +508,12 @@ class NothingSettingsActivity : AppCompatActivity() {
             }
 
             statusRefreshers += {
-                @Suppress("UNCHECKED_CAST")
-                (surfaceRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(surfaces.indexOf(BootPrefs.snapshot.themeMode).coerceAtLeast(0))
-                @Suppress("UNCHECKED_CAST")
-                (lookRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(looks.indexOf(BootPrefs.snapshot.lookPreset).coerceAtLeast(0))
-                @Suppress("UNCHECKED_CAST")
-                (bgRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(bgs.indexOf(prefs.background).coerceAtLeast(0))
-                accentRow.rowSubtitle.text = getString(prefs.accentPalette.labelRes)
+                val hue = BootPrefs.snapshot.accentHueDeg
+                accentRow.rowSubtitle.text = if (hue >= 0f) {
+                    "Custom HCT (${hue.toInt()}°)"
+                } else {
+                    getString(prefs.accentPalette.labelRes)
+                }
                 @Suppress("UNCHECKED_CAST")
                 (iconRow.rowBelow.tag as? ((Int) -> Unit))?.invoke(iconStyles.indexOf(prefs.iconStyle).coerceAtLeast(0))
                 @Suppress("UNCHECKED_CAST")
@@ -625,7 +624,7 @@ class NothingSettingsActivity : AppCompatActivity() {
             SettingsUi.actionRow(card, getString(R.string.nt_setting_deep_debloat), getString(R.string.nt_setting_deep_debloat_sub)) {
                 DeclutterBridge.openDeepDebloat(this)
             }
-            SettingsUi.actionRow(card, getString(R.string.nt_share_title), "Share poster & NT2 setup code") {
+            SettingsUi.actionRow(card, getString(R.string.nt_share_title), "Share poster & NT3 setup code") {
                 ShareSetupSheet.show(this)
             }
             SettingsUi.actionRow(card, getString(R.string.nt_backup_export), null) {
@@ -787,8 +786,16 @@ class NothingSettingsActivity : AppCompatActivity() {
     private fun promptDefaultHome() {
         val rm = getSystemService(RoleManager::class.java)
         if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
-            @Suppress("DEPRECATION")
-            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
+            val launched = try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
+                true
+            } catch (_: android.content.ActivityNotFoundException) {
+                false
+            }
+            if (!launched) {
+                runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+            }
         } else {
             runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
         }
@@ -801,9 +808,9 @@ class NothingSettingsActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             packageManager.getPackageInfo(packageName, 0)
         }
-        info.versionName ?: "1.0"
+        info.versionName ?: com.nothinglauncher.BuildConfig.VERSION_NAME
     } catch (_: Throwable) {
-        "1.0"
+        com.nothinglauncher.BuildConfig.VERSION_NAME
     }
 
     @Deprecated("Deprecated in Java")

@@ -47,18 +47,30 @@ public class SessionCommitReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        Executors.MODEL_EXECUTOR.execute(() -> processIntent(context, intent));
+        // NT-v2: Keep broadcast alive until MODEL_EXECUTOR finishes processing.
+        final PendingResult pendingResult = goAsync();
+        Executors.MODEL_EXECUTOR.execute(() -> {
+            try {
+                processIntent(context, intent);
+            } finally {
+                pendingResult.finish();
+            }
+        });
     }
 
     @WorkerThread
     private static void processIntent(Context context, Intent intent) {
-        UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
+        UserHandle user = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                ? intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class)
+                : intent.getParcelableExtra(Intent.EXTRA_USER);
         if (!isEnabled(context, user)) {
             // User has decided to not add icons on homescreen.
             return;
         }
 
-        SessionInfo info = intent.getParcelableExtra(PackageInstaller.EXTRA_SESSION);
+        SessionInfo info = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                ? intent.getParcelableExtra(PackageInstaller.EXTRA_SESSION, SessionInfo.class)
+                : intent.getParcelableExtra(PackageInstaller.EXTRA_SESSION);
         if (!PackageInstaller.ACTION_SESSION_COMMITTED.equals(intent.getAction())
                 || info == null || user == null) {
             // Invalid intent.
@@ -106,9 +118,12 @@ public class SessionCommitReceiver extends BroadcastReceiver {
      * - Home Settings preference to add App Icons on Home Screen is set as disabled
      */
     public static boolean isEnabled(Context context, UserHandle user) {
-        if (Flags.privateSpaceRestrictItemDrag() && user != null
-                && UserCache.getInstance(context).getUserInfo(user).isPrivate()) {
-            return false;
+        if (Flags.privateSpaceRestrictItemDrag() && user != null) {
+            com.android.launcher3.util.UserIconInfo userInfo =
+                    UserCache.getInstance(context).getUserInfo(user);
+            if (userInfo != null && userInfo.isPrivate()) {
+                return false;
+            }
         }
         return LauncherPrefs.getPrefs(context).getBoolean(ADD_ICON_PREFERENCE_KEY, true);
     }

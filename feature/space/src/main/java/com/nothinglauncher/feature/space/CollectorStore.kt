@@ -201,8 +201,10 @@ object CollectorStore {
     }
 
     suspend fun removeItem(context: Context, item: CollectorItemEntity) = withContext(Dispatchers.IO) {
-        resolveSafeFile(collectorDir(context), item.fileName)?.delete()
-        runCatching { NothingDatabase.get(context) }.getOrNull()?.collectorDao()?.delete(item.id)
+        val deleted = runCatching { NothingDatabase.get(context).collectorDao().delete(item.id) }.isSuccess
+        if (deleted) {
+            resolveSafeFile(collectorDir(context), item.fileName)?.delete()
+        }
     }
 
     fun loadBitmap(context: Context, item: CollectorItemEntity, maxDimPx: Int = MAX_DIMENSION_PX): Bitmap? {

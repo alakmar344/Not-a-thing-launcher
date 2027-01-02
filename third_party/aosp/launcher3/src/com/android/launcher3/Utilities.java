@@ -628,7 +628,10 @@ public final class Utilities {
     }
 
     public static boolean isBinderSizeError(Exception e) {
-        return e.getCause() instanceof TransactionTooLargeException
+        // NT-v2: Match both direct and wrapped binder failures.
+        return e instanceof TransactionTooLargeException
+                || e instanceof DeadObjectException
+                || e.getCause() instanceof TransactionTooLargeException
                 || e.getCause() instanceof DeadObjectException;
     }
 

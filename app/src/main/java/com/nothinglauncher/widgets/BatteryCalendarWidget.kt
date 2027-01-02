@@ -116,11 +116,21 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             val want = com.nothinglauncher.perf.HomeSurfaceVisibility.isActive(row)
             if (want && !receiverRegistered) {
                 val filter = IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
-                appCtx.registerReceiver(receiver, filter)
+                val registered = try {
+                    androidx.core.content.ContextCompat.registerReceiver(
+                        appCtx,
+                        receiver,
+                        filter,
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                    )
+                    true
+                } catch (_: Throwable) {
+                    false
+                }
                 rolloverSub = com.nothinglauncher.core.SystemEventHub.subscribeRollover(appCtx) {
                     if (row.isAttachedToWindow) row.post { if (row.isAttachedToWindow) bindCalendar() }
                 }
-                receiverRegistered = true
+                receiverRegistered = registered || rolloverSub != null
                 bindCalendar()
             } else if (!want && receiverRegistered) {
                 rolloverSub?.invoke()

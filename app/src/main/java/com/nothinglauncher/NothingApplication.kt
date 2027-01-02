@@ -26,7 +26,7 @@ import com.nothinglauncher.perf.VisualTier
 /** Stock Launcher3 application plus unified v1.5 `NothingEnv` state hydration and runtime wiring. */
 class NothingApplication : LauncherApplication() {
 
-    private var lastBootSnapshot: BootPrefs.BootSnapshot? = null
+    @Volatile private var lastBootSnapshot: BootPrefs.BootSnapshot? = null
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     private val bootListener: (BootPrefs.BootSnapshot) -> Unit = { next ->

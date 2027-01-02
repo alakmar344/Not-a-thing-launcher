@@ -267,7 +267,7 @@ object NothingShortcuts {
 
         val dialog = Sheets.create(launcher, root)
         activeDialog = dialog
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             if (activeDialog === dialog) activeDialog = null
         }
 
