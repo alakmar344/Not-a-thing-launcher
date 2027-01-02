@@ -217,13 +217,14 @@ class DotGridDrawable(
     }
 
     override fun draw(canvas: Canvas) {
+        if (drawableAlpha <= 0) return
         val b = bounds
         canvas.drawRect(b, backgroundPaint)
-        if (!silkGradient && gridPaint.shader != null) canvas.drawRect(b, gridPaint)
-        if (ambientWarmPaint.shader != null) canvas.drawRect(b, ambientWarmPaint)
-        if (!silkGradient && lightPaint.shader != null) canvas.drawRect(b, lightPaint)
-        if (rippleActive && ripplePaint.shader != null) canvas.drawRect(b, ripplePaint)
-        if (vignette) canvas.drawRect(b, vignettePaint)
+        if (!silkGradient && gridPaint.shader != null && gridPaint.alpha > 0) canvas.drawRect(b, gridPaint)
+        if (ambientWarmPaint.shader != null && ambientWarmPaint.alpha > 0) canvas.drawRect(b, ambientWarmPaint)
+        if (!silkGradient && lightPaint.shader != null && lightPaint.alpha > 0) canvas.drawRect(b, lightPaint)
+        if (rippleActive && ripplePaint.shader != null && ripplePaint.alpha > 0) canvas.drawRect(b, ripplePaint)
+        if (vignette && vignettePaint.shader != null && vignettePaint.alpha > 0) canvas.drawRect(b, vignettePaint)
     }
 
     private fun baseGridAlpha(): Int = if (dimDots) 76 else 132

@@ -205,6 +205,18 @@ class NothingSearchAdapterProvider(
                     )
                 )
             )
+            holder.left.let { side ->
+                Tactile.press(side.title, 0.96f)
+                Tactile.press(side.card, 0.97f)
+                side.icons.forEach { Tactile.press(it, 0.92f) }
+                Tactile.press(side.miniQuad, 0.92f)
+            }
+            holder.right.let { side ->
+                Tactile.press(side.title, 0.96f)
+                Tactile.press(side.card, 0.97f)
+                side.icons.forEach { Tactile.press(it, 0.92f) }
+                Tactile.press(side.miniQuad, 0.92f)
+            }
             view.setTag(R.id.nt_view_holder_tag, holder)
         }
         bindSingleCluster(view.context, holder.left, item.left)
@@ -238,8 +250,6 @@ class NothingSearchAdapterProvider(
             Tactile.tick(it)
             SmartClusterSheet.show(ctx, cluster.title, cluster.apps)
         }
-        Tactile.press(side.title, 0.96f)
-        Tactile.press(side.card, 0.97f)
         side.title.setOnClickListener(openSheet)
         side.card.setOnClickListener(openSheet)
 
@@ -255,7 +265,6 @@ class NothingSearchAdapterProvider(
                 iv.visibility = View.VISIBLE
                 iv.contentDescription = app.componentName?.let { prefs.customAppLabels[it.flattenToString()] } ?: app.title
                 SmartClusterSheet.bindThemedIcon(ctx, iv, app, iconPx, prefs)
-                Tactile.press(iv, 0.92f)
                 iv.setOnClickListener { v ->
                     Tactile.tick(v)
                     SmartClusterSheet.launchApp(ctx, v, app)
@@ -274,7 +283,6 @@ class NothingSearchAdapterProvider(
             side.icons[3].setImageDrawable(null)
             side.miniQuad.visibility = View.VISIBLE
             side.miniQuad.contentDescription = ctx.getString(R.string.nt_cluster_open_cd, cluster.title, apps.size)
-            Tactile.press(side.miniQuad, 0.92f)
             side.miniQuad.setOnClickListener(openSheet)
             for (m in 0 until 4) {
                 val miniIv = side.miniIcons[m]
@@ -296,7 +304,6 @@ class NothingSearchAdapterProvider(
                 iv3.visibility = View.VISIBLE
                 iv3.contentDescription = fourth.componentName?.let { prefs.customAppLabels[it.flattenToString()] } ?: fourth.title
                 SmartClusterSheet.bindThemedIcon(ctx, iv3, fourth, iconPx, prefs)
-                Tactile.press(iv3, 0.92f)
                 iv3.setOnClickListener { v ->
                     Tactile.tick(v)
                     SmartClusterSheet.launchApp(ctx, v, fourth)

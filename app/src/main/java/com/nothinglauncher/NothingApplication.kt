@@ -56,7 +56,7 @@ class NothingApplication : LauncherApplication() {
 
     override fun onCreate() {
         // Frame-1 synchronous snapshot read (zero runBlocking, zero flash).
-        val initial = BootPrefs.init(this)
+        BootPrefs.init(this)
         BootPrefs.migrateFromLegacyIfNeeded(this)
         val boot = BootPrefs.snapshot
         lastBootSnapshot = boot

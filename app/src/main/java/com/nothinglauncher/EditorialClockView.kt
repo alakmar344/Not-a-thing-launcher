@@ -95,6 +95,12 @@ class EditorialClockView @JvmOverloads constructor(
     private var cal: Calendar = Calendar.getInstance()
     private var hourStr = "10"
     private var minStr = "09"
+    private var cachedHourStr = ""
+    private var cachedMinStr = ""
+    private var cachedTextSize = -1f
+    private var cachedTypeface: android.graphics.Typeface? = null
+    private var cachedHourW = 0f
+    private var cachedMinW = 0f
     private var colonVisible = true
     private var lastKey = -1
     private val visibilityListener = { updateRunning() }
@@ -168,8 +174,17 @@ class EditorialClockView @JvmOverloads constructor(
         val textSize = min(h * 0.90f, w * 0.35f).coerceAtLeast(32f * density)
         digitPaint.textSize = textSize
 
-        val hw = digitPaint.measureText(hourStr)
-        val mw = digitPaint.measureText(minStr)
+        val tf = digitPaint.typeface
+        if (cachedHourStr != hourStr || cachedMinStr != minStr || cachedTextSize != textSize || cachedTypeface !== tf) {
+            cachedHourStr = hourStr
+            cachedMinStr = minStr
+            cachedTextSize = textSize
+            cachedTypeface = tf
+            cachedHourW = digitPaint.measureText(hourStr)
+            cachedMinW = digitPaint.measureText(minStr)
+        }
+        val hw = cachedHourW
+        val mw = cachedMinW
         val dotR = (textSize * 0.056f).coerceIn(2.4f * density, 4.6f * density)
         val colonGap = textSize * 0.24f
         val totalW = hw + colonGap + mw

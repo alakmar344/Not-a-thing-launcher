@@ -126,10 +126,12 @@ class EssentialSpaceOverlay(
 
     val isShown: Boolean get() = progress > 0.01f
 
+    @androidx.annotation.VisibleForTesting
+    internal fun isViewMounted(): Boolean = rootView != null
+
     override fun onAttachedToWindow() {
         attached = true
         launcher.workspace?.setLauncherOverlay(this)
-        ensureViewMounted()
     }
 
     override fun onDetachedFromWindow() {
