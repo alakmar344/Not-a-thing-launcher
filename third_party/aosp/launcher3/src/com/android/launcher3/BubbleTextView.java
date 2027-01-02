@@ -576,8 +576,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         return flags;
     }
 
+    /** NT-v2: Enables themed icon rendering across all displays (drawer, search, predictions, home). */
+    public static boolean sThemeAllDisplays = false;
+
     protected boolean shouldUseTheme() {
-        return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER
+        return sThemeAllDisplays || mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER
                 || mDisplay == DISPLAY_TASKBAR;
     }
 

@@ -119,7 +119,7 @@ public final class Flags {
     public static boolean enableTwolineAllapps() { return false; }
     public static boolean enableTwolineToggle() { return true; }
     public static boolean enableResponsiveWorkspace() { return false; }
-    public static boolean enableFocusOutline() { return false; }
+    public static boolean enableFocusOutline() { return true; }
     public static boolean enableTaskbarNoRecreate() { return false; }
     public static boolean enableHomeTransitionListener() { return false; }
     public static boolean enableTaskbarPinning() { return false; }
@@ -158,10 +158,10 @@ public final class Flags {
     public static boolean enableTieredWidgetsByDefaultInPicker() { return false; }
     public static boolean showTaskbarPinningPopupFromAnywhere() { return false; }
     public static boolean enableLauncherOverviewInWindow() { return false; }
-    public static boolean useSystemRadiusForAppWidgets() { return false; }
+    public static boolean useSystemRadiusForAppWidgets() { return true; }
     public static boolean enableContrastTiles() { return false; }
-    public static boolean msdlFeedback() { return false; }
-    public static boolean enableLauncherIconShapes() { return false; }
+    public static boolean msdlFeedback() { return true; }
+    public static boolean enableLauncherIconShapes() { return true; }
     public static boolean enableLauncherVisualRefresh() { return false; }
     public static boolean restoreArchivedShortcuts() { return false; }
     public static boolean restoreArchivedAppIconsFromDb() { return false; }
@@ -177,10 +177,10 @@ public final class Flags {
     public static boolean enableTaskbarForDirectBoot() { return false; }
     public static boolean enableTaskbarUiThread() { return false; }
     public static boolean refactorTaskbarUiState() { return false; }
-    public static boolean enableExpressiveFolderExpansion() { return false; }
+    public static boolean enableExpressiveFolderExpansion() { return true; }
     public static boolean modelRepository() { return false; }
     public static boolean simplifiedLauncherModelBinding() { return false; }
-    public static boolean homeScreenEditImprovements() { return false; }
+    public static boolean homeScreenEditImprovements() { return true; }
     public static boolean enableWidgetPickerRefactor() { return false; }
     public static boolean enableReversibleHomeActionCorner() { return false; }
     public static boolean enableNewAllSetAnimation() { return false; }
@@ -222,6 +222,6 @@ public final class Flags {
     public static boolean privateSpaceRestrictItemDrag() { return false; }
     public static boolean nudgePill() { return false; }
     public static boolean privateSpaceAddFloatingMaskView() { return false; }
-    public static boolean enableQsbOnHotseat() { return false; }
+    public static boolean enableQsbOnHotseat() { return true; }
     public static boolean clearScrimOnReset() { return false; }
 }

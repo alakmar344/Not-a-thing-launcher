@@ -148,9 +148,12 @@ public class LauncherProvider extends ContentProvider {
             // 1. Ensure that externally added items have a valid item id. Don't update Folder ids
             // because items inside the folder need to reference the original ID as their container
             // id, or else be deleted.
+            // NT-v2: Avoid Integer unboxing NPE when callers pass _ID without ITEM_TYPE.
+            Integer existingType = values.getAsInteger(Favorites.ITEM_TYPE);
             if (values.containsKey(Favorites._ID)
-                    && Favorites.ITEM_TYPE_FOLDER != values.getAsInteger(Favorites.ITEM_TYPE)
-                    && Favorites.ITEM_TYPE_APP_PAIR != values.getAsInteger(Favorites.ITEM_TYPE)) {
+                    && (existingType == null
+                        || (Favorites.ITEM_TYPE_FOLDER != existingType
+                            && Favorites.ITEM_TYPE_APP_PAIR != existingType))) {
                 int id = controller.generateNewItemId();
                 values.put(LauncherSettings.Favorites._ID, id);
             }
@@ -233,6 +236,10 @@ public class LauncherProvider extends ContentProvider {
                     throw new SecurityException("Caller doesn't have write permission");
                 }
 
+                if (arg == null || arg.trim().isEmpty()) {
+                    b.putString(KEY_RESULT, FAILURE);
+                    return b;
+                }
                 LauncherComponentProvider
                         .get(getContext()).getLayoutImportExportHelper().importModelFromXml(arg);
                 b.putString(KEY_RESULT, SUCCESS);

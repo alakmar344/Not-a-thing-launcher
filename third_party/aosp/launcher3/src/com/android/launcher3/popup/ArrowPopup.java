@@ -77,6 +77,9 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
     protected int mCloseChildFadeStartDelay = 0;
     protected int mCloseChildFadeDuration = 140;
 
+    /** NT-v2: Enables a single frosted glass card backing with transparent shortcut rows. */
+    public static boolean sUseUnifiedGlassCard = false;
+
     @VisibleForTesting public static final int OPEN_DURATION_U = 200;
     private static final int OPEN_FADE_START_DELAY_U = 0;
     private static final int OPEN_FADE_DURATION_U = 83;
@@ -263,6 +266,10 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
                 }
 
                 if (isShortcutOrWrapper(view)) {
+                    if (sUseUnifiedGlassCard) {
+                        view.setBackground(null);
+                        continue;
+                    }
                     if (totalVisibleShortcuts == 1) {
                         view.setBackgroundResource(R.drawable.single_item_primary);
                     } else if (totalVisibleShortcuts > 1) {
@@ -277,7 +284,9 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
                     }
                 }
 
-                setChildColor(view, backgroundColor, colorAnimator);
+                if (!sUseUnifiedGlassCard) {
+                    setChildColor(view, backgroundColor, colorAnimator);
+                }
             }
         }
 

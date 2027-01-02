@@ -81,8 +81,16 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
      * Fall back to error layout instead of showing widget.
      */
     public void switchToErrorView() {
+        // NT-v2: Guard against unbound/custom widgets with null AppWidgetProviderInfo/provider.
+        android.appwidget.AppWidgetProviderInfo info = getAppWidgetInfo();
+        if (info == null || info.provider == null) {
+            removeAllViews();
+            View err = getErrorView();
+            if (err != null) addView(err);
+            return;
+        }
         // Update the widget with 0 Layout id, to reset the view to error view.
-        updateAppWidget(new RemoteViews(getAppWidgetInfo().provider.getPackageName(), 0));
+        updateAppWidget(new RemoteViews(info.provider.getPackageName(), 0));
     }
 
     @Override

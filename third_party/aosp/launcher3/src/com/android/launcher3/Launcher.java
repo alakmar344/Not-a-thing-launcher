@@ -1725,7 +1725,9 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         mAppWidgetHolder.stopListening();
         mAppWidgetHolder.destroy();
-        mWidgetVisibilityTracker.destroy();
+        if (mWidgetVisibilityTracker != null) {
+            mWidgetVisibilityTracker.destroy();
+        }
         mWidgetPickerDataProvider.destroy();
 
         TextKeyListener.getInstance().release();

@@ -69,7 +69,7 @@ object MindfulPauseManager {
     private fun trackDialog(dialog: Dialog) {
         trackedDialogs.removeAll { it.get() == null }
         trackedDialogs.add(java.lang.ref.WeakReference(dialog))
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             trackedDialogs.removeAll { it.get() == null || it.get() === dialog }
         }
     }

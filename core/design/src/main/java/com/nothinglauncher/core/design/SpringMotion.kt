@@ -26,6 +26,14 @@ object SpringMotion {
     const val CALM_STIFFNESS = 340f
     const val CALM_DAMPING = 0.90f
 
+    /** Material 3 Expressive spatial & effect tokens (v2.0 unified motion). */
+    const val SPATIAL_FAST_STIFFNESS = 800f
+    const val SPATIAL_FAST_DAMPING = 0.80f
+    const val SPATIAL_DEFAULT_STIFFNESS = 380f
+    const val SPATIAL_DEFAULT_DAMPING = 0.85f
+    const val EFFECT_CRISP_STIFFNESS = 1200f
+    const val EFFECT_CRISP_DAMPING = 0.98f
+
     fun springTo(
         view: View,
         property: DynamicAnimation.ViewProperty,

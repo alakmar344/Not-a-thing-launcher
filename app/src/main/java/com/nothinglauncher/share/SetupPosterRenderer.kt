@@ -26,7 +26,7 @@ import java.io.FileOutputStream
  * Renders Concept 4's museum-minimalist `1080×1350` Share Setup Poster PNG on Android [Canvas]:
  * - Crisp paper/obsidian dot backdrop
  * - Live miniature phone frame matching the user's current look, accent & icon style
- * - Compact `NT2:` recipe badge + scannable dot-matrix QR with Signal Red finder core
+ * - Compact `NT3:` recipe badge + scannable dot-matrix QR with Signal Red finder core
  */
 object SetupPosterRenderer {
 

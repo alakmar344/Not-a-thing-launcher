@@ -458,21 +458,25 @@ class NothingPrefs private constructor(context: Context) {
             putStr(K_RECENT_APPS, encoded)
         }
 
+    private val recentAppsLock = Any()
+
     fun recordAppLaunch(componentFlat: String) {
         if (componentFlat.isBlank()) return
         val pkg = componentFlat.substringBefore('/')
         if (pkg.isNotEmpty() && pkg in hiddenPackages) return
-        val current = recentComponents
-        if (current.firstOrNull() == componentFlat) return
-        val next = ArrayList<String>(8)
-        next += componentFlat
-        for (item in current) {
-            if (item != componentFlat) {
-                next += item
-                if (next.size == 8) break
+        synchronized(recentAppsLock) {
+            val current = recentComponents
+            if (current.firstOrNull() == componentFlat) return
+            val next = ArrayList<String>(8)
+            next += componentFlat
+            for (item in current) {
+                if (item != componentFlat) {
+                    next += item
+                    if (next.size == 8) break
+                }
             }
+            recentComponents = next
         }
-        recentComponents = next
     }
 
     // Focus timer & stopwatch shared state

@@ -344,6 +344,7 @@ class V15FeaturesTest {
         try {
             VisualTier.setForTests(null)
             shadowOf(pm).setIsPowerSaveMode(true)
+            VisualTier.invalidate()
             assertFalse("Battery Saver should disable general VisualTier motion", VisualTier.motionAllowed(activity))
 
             spyHost.addView(matrix, FrameLayout.LayoutParams(1000, 400))

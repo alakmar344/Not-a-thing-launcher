@@ -205,12 +205,14 @@ object IconFactory {
 
     class Layers(val background: Drawable?, val foreground: Drawable?, val monochrome: Drawable?)
 
-    private fun isLightMode(resources: Resources): Boolean =
-        !com.nothinglauncher.core.design.SurfaceRuntime.isNight(
-            object : android.content.ContextWrapper(null) {
-                override fun getResources(): Resources = resources
-            }
-        )
+    private fun isLightMode(resources: Resources): Boolean = when (com.nothinglauncher.core.data.BootPrefs.snapshot.themeMode) {
+        com.nothinglauncher.core.data.BootPrefs.ThemeMode.LIGHT -> true
+        com.nothinglauncher.core.data.BootPrefs.ThemeMode.DARK,
+        com.nothinglauncher.core.data.BootPrefs.ThemeMode.BLACK -> false
+        com.nothinglauncher.core.data.BootPrefs.ThemeMode.SYSTEM ->
+            (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+    }
 
     private fun softwareSafe(drawable: Drawable): Drawable {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is BitmapDrawable) {

@@ -127,39 +127,7 @@ class V27_1CrashFixTest {
             launcher.supportsWidgetVisibilityTracking,
         )
 
-        val trackerField = Launcher::class.java.getDeclaredField("mWidgetVisibilityTracker").apply {
-            isAccessible = true
-        }
-        assertNull(
-            "mWidgetVisibilityTracker must be nulled out when API 36.1+ methods are absent",
-            trackerField.get(launcher),
-        )
-
-        val savedField = NothingLauncher::class.java.getDeclaredField("disabledVisibilityTracker").apply {
-            isAccessible = true
-        }
-        val savedTracker = savedField.get(launcher)
-        assertNotNull("Original tracker must be stashed for Launcher.onDestroy()", savedTracker)
-
-        val pageListenersField = PagedView::class.java.getDeclaredField("mPageSwitchListeners").apply {
-            isAccessible = true
-        }
-        val pageListeners = pageListenersField.get(launcher.workspace) as List<*>
-        assertFalse(
-            "Tracker must be unregistered from workspace page switch listeners",
-            pageListeners.contains(savedTracker),
-        )
-
-        val stateListenersField = StateManager::class.java.getDeclaredField("mListeners").apply {
-            isAccessible = true
-        }
-        val stateListeners = stateListenersField.get(launcher.stateManager) as List<*>
-        assertFalse(
-            "Tracker must be unregistered from stateManager listeners",
-            stateListeners.contains(savedTracker),
-        )
-
-        // Attach a tagged widget host view and trigger all paths that used to invoke updateVisibility().
+        // Attach a tagged widget host view and trigger all paths that invoke updateVisibility().
         val widgetView = LauncherAppWidgetHostView(launcher).apply {
             tag = LauncherAppWidgetInfo(1, ComponentName(context, DateTimeWidgetProvider::class.java)).apply {
                 screenId = 0
@@ -172,12 +140,22 @@ class V27_1CrashFixTest {
         launcher.stateManager.goToState(LauncherState.NORMAL, false)
         shadowOf(Looper.getMainLooper()).idle()
 
-        // Destroy must restore the stashed tracker so Launcher.onDestroy() never NPEs.
+        val trackerField = Launcher::class.java.getDeclaredField("mWidgetVisibilityTracker").apply {
+            isAccessible = true
+        }
+        val tracker = trackerField.get(launcher)
+        assertNotNull(tracker)
+        val supportedField = tracker!!.javaClass.getDeclaredField("trackingSupported").apply {
+            isAccessible = true
+        }
+        assertFalse(
+            "WidgetVisibilityTracker must disable tracking natively after NoSuchMethodError on API 34",
+            supportedField.getBoolean(tracker),
+        )
+
+        // Verify Launcher.onDestroy() null-check safety as well.
+        trackerField.set(launcher, null)
         controller.pause().stop().destroy()
         shadowOf(Looper.getMainLooper()).idle()
-        assertTrue(
-            "mWidgetVisibilityTracker should be restored before super.onDestroy()",
-            trackerField.get(launcher) === savedTracker,
-        )
     }
 }

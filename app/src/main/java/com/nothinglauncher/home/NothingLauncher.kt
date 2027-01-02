@@ -124,9 +124,6 @@ class NothingLauncher : Launcher() {
         }
     }
 
-    // Kept as a field on NothingLauncher for V27_1CrashFixTest reflection parity.
-    private var disabledVisibilityTracker: Any? = null
-
     private val settlePageVisibility = Runnable {
         HomeSurfaceVisibility.setActivePage(window?.decorView, workspace?.currentPage ?: -1)
     }
@@ -202,7 +199,7 @@ class NothingLauncher : Launcher() {
         }
     }
 
-    private fun invalidateFolderIcons() {
+    internal fun invalidateFolderIcons() {
         val ws = workspace ?: return
         fun walk(v: View) {
             if (v is FolderIcon) {
@@ -345,7 +342,6 @@ class NothingLauncher : Launcher() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        widgetRecovery.disableVisibilityTrackerIfUnsupported { disabledVisibilityTracker = it }
         lastConfigWidthDp = resources.configuration.screenWidthDp
         lastConfigHeightDp = resources.configuration.screenHeightDp
         lastConfigNight = NothingIconLogic.isNight(this)
@@ -505,9 +501,6 @@ class NothingLauncher : Launcher() {
         com.nothinglauncher.space.CollectorSheet.dismissActive()
         batchDialog?.dismiss()
         batchDialog = null
-        widgetRecovery.restoreVisibilityTrackerForDestroy {
-            disabledVisibilityTracker.also { disabledVisibilityTracker = null }
-        }
         super.onDestroy()
     }
 
@@ -524,11 +517,11 @@ class NothingLauncher : Launcher() {
 
     override fun onAllAppsTransition(progress: Float) {
         appearance.drawerProgress = progress.coerceIn(0f, 1f)
-        appearance.syncSystemBarAppearance()
-        window?.decorView?.let { decor ->
-            decor.removeCallbacks(appearance.postSyncSystemBars)
-            decor.post(appearance.postSyncSystemBars)
-        }
+        val lightNav = !LucentSurfaces.isNight(this)
+        allAppsController.setDynamicNavScrimFlag(
+            if (lightNav) com.android.launcher3.util.SystemUiController.FLAG_LIGHT_NAV
+            else com.android.launcher3.util.SystemUiController.FLAG_DARK_NAV
+        )
         appearance.updateBackdropParallax(workspace?.scrollX ?: 0)
         appearance.updateOpticalDepth()
     }
@@ -567,15 +560,11 @@ class NothingLauncher : Launcher() {
         scrollChainUnsub = workspace?.let { ws ->
             LauncherBridge.addScrollListener(ws) { _, scrollX, _, _, _ ->
                 appearance.updateBackdropParallax(scrollX)
-                val dx = scrollX - lastWorkspaceScrollX
-                lastWorkspaceScrollX = scrollX
-                if (dx != 0) {
-                    val pages = (ws.childCount - 1).coerceAtLeast(1)
-                    val atEdge = scrollX <= 0 || scrollX >= ws.width * pages
+                if (scrollX != lastWorkspaceScrollX) {
+                    lastWorkspaceScrollX = scrollX
+                    ws.removeCallbacks(settlePageVisibility)
+                    ws.postDelayed(settlePageVisibility, 160L)
                 }
-                HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
-                ws.removeCallbacks(settlePageVisibility)
-                ws.postDelayed(settlePageVisibility, 140L)
             }
         }
         hierarchyChainUnsub?.invoke()
@@ -592,17 +581,19 @@ class NothingLauncher : Launcher() {
                             val f = snap.frostPct / 100f
                             val alphaByte = (((bStyle.opacityPct - 14f) + 18f * f) / 100f * 255f)
                                 .toInt().coerceIn(170, 248)
-                            child.background = com.nothinglauncher.core.design.LucentSurfaceDrawable(
-                                cornerRadiusPx = radius,
-                                darkMode = snap.isDark,
-                                density = d,
-                                tintColor = snap.adaptiveTint,
-                                style = com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD,
-                                frostOverrideAlpha = alphaByte,
-                                dynamicRuntime = true,
-                                amoled = snap.isAmoled,
-                                tintProvider = { LucentSurfaces.adaptiveTintColor(applicationContext) },
-                                amoledProvider = { com.nothinglauncher.core.data.BootPrefs.snapshot.themeMode == com.nothinglauncher.core.data.BootPrefs.ThemeMode.BLACK },
+                            child.setSurfaceDrawable(
+                                com.nothinglauncher.core.design.LucentSurfaceDrawable(
+                                    cornerRadiusPx = radius,
+                                    darkMode = snap.isDark,
+                                    density = d,
+                                    tintColor = snap.adaptiveTint,
+                                    style = com.nothinglauncher.core.design.LucentSurfaceDrawable.Style.CARD,
+                                    frostOverrideAlpha = alphaByte,
+                                    dynamicRuntime = true,
+                                    amoled = snap.isAmoled,
+                                    tintProvider = { LucentSurfaces.adaptiveTintColor(applicationContext) },
+                                    amoledProvider = { com.nothinglauncher.core.data.BootPrefs.snapshot.themeMode == com.nothinglauncher.core.data.BootPrefs.ThemeMode.BLACK },
+                                )
                             )
                             child.elevation = (bStyle.shadowAlphaPct * 0.45f) * d
                             child.findViewById<android.widget.TextView?>(com.android.launcher3.R.id.folder_name)?.let { tv ->
@@ -610,7 +601,6 @@ class NothingLauncher : Launcher() {
                                 com.nothinglauncher.core.FontHelper.applySelected(tv, com.nothinglauncher.core.FontHelper.Weight.MEDIUM)
                             }
                             com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(child)
-                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.94f)
                             appearance.animateFolderBlur(true, fromHotseat = child.info?.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT)
                         }
                         is PopupContainerWithArrow<*> -> {
@@ -621,7 +611,6 @@ class NothingLauncher : Launcher() {
                                 amoled = snap.isAmoled
                             )
                             com.nothinglauncher.core.FontHelper.applyRecursivePreservingWeight(child)
-                            com.nothinglauncher.core.design.SpringMotion.pulseScale(child, 0.95f)
                             appearance.animateFolderBlur(true, fromHotseat = false)
                         }
                     }
@@ -757,6 +746,7 @@ class NothingLauncher : Launcher() {
             super.getSupportedShortcuts(itemInfo) as Stream<SystemShortcut.Factory<*>>,
             Stream.of(
                 NothingShortcuts.BATCH_SELECT,
+                NothingShortcuts.FOLDER_COVER,
                 NothingShortcuts.TOGGLE_MINDFUL,
                 NothingShortcuts.CHANGE_ICON,
                 NothingShortcuts.RENAME_APP,
@@ -773,6 +763,42 @@ class NothingLauncher : Launcher() {
             prefs.removeQuickFolderFor(itemInfo.appWidgetId)
         }
         return removed
+    }
+
+    private var batchEditBar: BatchEditBar? = null
+
+    private fun ensureBatchEditBar(): BatchEditBar? {
+        val dl = dragLayer ?: return null
+        val existing = batchEditBar
+        if (existing != null && existing.parent === dl) return existing
+        val bar = BatchEditBar(
+            context = this,
+            onGroup = {
+                val plan = batchEdit.planGroupIntoFolder()
+                if (plan is BatchEditController.BatchPlan.GroupIntoFolder) {
+                    executeBatchPlan(plan)
+                    batchEditBar?.syncCount(0)
+                } else {
+                    showBatchActions()
+                }
+            },
+            onMove = { showBatchActions() },
+            onRemove = { showBatchActions() },
+            onClear = {
+                batchEdit.clear()
+                batchDialog?.dismiss()
+                batchDialog = null
+                batchEditBar?.syncCount(0)
+            }
+        )
+        val bottomMargin = (resources.displayMetrics.density * 28f).toInt() +
+            (rootView?.rootWindowInsets?.let {
+                androidx.core.view.WindowInsetsCompat.toWindowInsetsCompat(it)
+                    .getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
+            } ?: 0)
+        bar.attachTo(dl, bottomMargin)
+        batchEditBar = bar
+        return bar
     }
 
     internal fun toggleBatchSelect(itemInfo: ItemInfo) {
@@ -792,9 +818,10 @@ class NothingLauncher : Launcher() {
         if (!selected && !batchEdit.isActive) {
             batchDialog?.dismiss()
             batchDialog = null
+            batchEditBar?.syncCount(0)
             return
         }
-        showBatchActions()
+        ensureBatchEditBar()?.syncCount(batchEdit.count)
     }
 
     private fun showBatchActions() {
@@ -966,7 +993,6 @@ class NothingLauncher : Launcher() {
                     if (pair.first is com.android.launcher3.model.data.WorkspaceItemInfo) pair else null
                 }
                 if (layout != null && eligible.size >= 2) {
-                    eligible.forEach { (_, view) -> (view.parent as? ViewGroup)?.removeView(view) }
                     val fi = addFolder(
                         layout,
                         LauncherSettings.Favorites.CONTAINER_DESKTOP,
@@ -974,12 +1000,15 @@ class NothingLauncher : Launcher() {
                         plan.anchorX,
                         plan.anchorY
                     )
-                    fi.mInfo.title = plan.folderTitle
-                    eligible.forEach { (info, _) ->
-                        fi.folder.addFolderContent(info as com.android.launcher3.model.data.WorkspaceItemInfo)
-                        updated++
+                    if (fi != null) {
+                        eligible.forEach { (_, view) -> (view.parent as? ViewGroup)?.removeView(view) }
+                        fi.mInfo.title = plan.folderTitle
+                        eligible.forEach { (info, _) ->
+                            fi.folder.addFolderContent(info as com.android.launcher3.model.data.WorkspaceItemInfo)
+                            updated++
+                        }
+                        modelWriter.updateItemInDatabase(fi.mInfo)
                     }
-                    modelWriter.updateItemInDatabase(fi.mInfo)
                 }
             }
             is BatchEditController.BatchPlan.RemoveItems -> {
@@ -991,6 +1020,7 @@ class NothingLauncher : Launcher() {
             BatchEditController.BatchPlan.NoOp -> Unit
         }
         batchEdit.clear()
+        batchEditBar?.syncCount(0)
         if (updated > 0) {
             Toast.makeText(this, getString(R.string.nt_batch_done_fmt, updated), Toast.LENGTH_SHORT).show()
         }

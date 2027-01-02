@@ -26,7 +26,7 @@ import com.nothinglauncher.perf.VisualTier
 /** Stock Launcher3 application plus unified v1.5 `NothingEnv` state hydration and runtime wiring. */
 class NothingApplication : LauncherApplication() {
 
-    private var lastBootSnapshot: BootPrefs.BootSnapshot? = null
+    @Volatile private var lastBootSnapshot: BootPrefs.BootSnapshot? = null
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     private val bootListener: (BootPrefs.BootSnapshot) -> Unit = { next ->
@@ -134,6 +134,10 @@ class NothingApplication : LauncherApplication() {
                 context.startActivity(intent)
             }
         })
+        // v2.0: Configure base AOSP derivative seams directly (eliminating view-tree/reflection overrides).
+        com.android.launcher3.BubbleTextView.sThemeAllDisplays = true
+        com.android.launcher3.folder.Folder.sUseCustomTypography = true
+        com.android.launcher3.popup.ArrowPopup.sUseUnifiedGlassCard = true
         NothingIconLogic.registerThemeBridge()
         applyFirstRunDefaults()
         super.onCreate()

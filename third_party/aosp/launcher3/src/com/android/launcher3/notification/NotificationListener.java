@@ -65,7 +65,8 @@ public class NotificationListener extends NotificationListenerService {
     private final Handler mWorkerHandler;
     private final Ranking mTempRanking = new Ranking();
 
-    private boolean mIsConnected = false;
+    // NT-v2: Volatile across main/binder lifecycle threads and UI_HELPER_EXECUTOR.
+    private volatile boolean mIsConnected = false;
 
     /** Maps packages to their DotInfo's . */
     private final Map<PackageUserKey, DotInfo> mPackageUserToDotInfos = new HashMap<>();
@@ -220,7 +221,10 @@ public class NotificationListener extends NotificationListenerService {
         super.onListenerDisconnected();
         Log.i(TAG, "onListenerDisconnected");
         mIsConnected = false;
-        mSettingsCache.unregister(NOTIFICATION_BADGING_URI, mNotificationSettingsChangedListener);
+        // NT-v2: Guard against disconnect arriving before onListenerConnected initialized mSettingsCache.
+        if (mSettingsCache != null && mNotificationSettingsChangedListener != null) {
+            mSettingsCache.unregister(NOTIFICATION_BADGING_URI, mNotificationSettingsChangedListener);
+        }
         onNotificationFullRefresh();
     }
 
@@ -240,7 +244,9 @@ public class NotificationListener extends NotificationListenerService {
 
     @Override
     public void onNotificationRankingUpdate(RankingMap rankingMap) {
-        mWorkerHandler.obtainMessage(MSG_RANKING_UPDATE, rankingMap).sendToTarget();
+        if (rankingMap != null) {
+            mWorkerHandler.obtainMessage(MSG_RANKING_UPDATE, rankingMap).sendToTarget();
+        }
     }
 
     @WorkerThread
@@ -251,12 +257,14 @@ public class NotificationListener extends NotificationListenerService {
         if (oldGroupKey == null || !oldGroupKey.equals(newGroupKey)) {
             // The group key has changed.
             mNotificationGroupKeyMap.put(childKey, newGroupKey);
-            if (oldGroupKey != null && mNotificationGroupMap.containsKey(oldGroupKey)) {
+            if (oldGroupKey != null) {
                 // Remove the child key from the old group.
                 NotificationGroup oldGroup = mNotificationGroupMap.get(oldGroupKey);
-                oldGroup.removeChildKey(childKey);
-                if (oldGroup.isEmpty()) {
-                    mNotificationGroupMap.remove(oldGroupKey);
+                if (oldGroup != null) {
+                    oldGroup.removeChildKey(childKey);
+                    if (oldGroup.isEmpty()) {
+                        mNotificationGroupMap.remove(oldGroupKey);
+                    }
                 }
             }
         }
@@ -284,17 +292,27 @@ public class NotificationListener extends NotificationListenerService {
     @WorkerThread
     private boolean notificationIsValidForUI(StatusBarNotification sbn) {
         Notification notification = sbn.getNotification();
+        if (notification == null) {
+            return false;
+        }
         updateGroupKeyIfNecessary(sbn);
 
-        getCurrentRanking().getRanking(sbn.getKey(), mTempRanking);
+        RankingMap rankingMap = getCurrentRanking();
+        if (rankingMap == null || !rankingMap.getRanking(sbn.getKey(), mTempRanking)) {
+            return false;
+        }
         if (!mTempRanking.canShowBadge()) {
             return false;
         }
-        if (mTempRanking.getChannel().getId().equals(NotificationChannel.DEFAULT_CHANNEL_ID)) {
+        NotificationChannel channel = mTempRanking.getChannel();
+        if (channel != null && NotificationChannel.DEFAULT_CHANNEL_ID.equals(channel.getId())) {
             // Special filtering for the default, legacy "Miscellaneous" channel.
             if ((notification.flags & Notification.FLAG_ONGOING_EVENT) != 0) {
                 return false;
             }
+        }
+        if (notification.extras == null) {
+            return false;
         }
 
         CharSequence title = notification.extras.getCharSequence(Notification.EXTRA_TITLE);

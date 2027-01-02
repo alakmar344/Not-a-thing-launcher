@@ -59,7 +59,11 @@ class WidgetVisibilityTracker(
         updateVisibility()
     }
 
+    // NT-v2: Guard API 36.1+ AppWidgetHostView visibility tracking natively without overlay reflection.
+    private var trackingSupported = true
+
     private fun updateVisibility() {
+        if (!trackingSupported) return
         val inNormalState = stateManager.currentStableState == LauncherState.NORMAL
         val noFloatingViews =
             AbstractFloatingView.getAnyView<AbstractFloatingView>(activityContext, TYPE_ALL) == null
@@ -69,10 +73,15 @@ class WidgetVisibilityTracker(
                 (view.tag as? LauncherAppWidgetInfo)?.screenId?.let {
                     workspace.getPageIndexForScreenId(it)
                 } ?: return@forEach
-            if (inNormalState && noFloatingViews && pageIndex in visiblePages) {
-                view.startVisibilityTracking()
-            } else {
-                view.stopVisibilityTracking()
+            try {
+                if (inNormalState && noFloatingViews && pageIndex in visiblePages) {
+                    view.startVisibilityTracking()
+                } else {
+                    view.stopVisibilityTracking()
+                }
+            } catch (_: NoSuchMethodError) {
+                trackingSupported = false
+                return
             }
         }
     }

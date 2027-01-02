@@ -103,5 +103,8 @@ object Intents {
     } catch (_: Exception) {
         Toast.makeText(context, R.string.nt_notifications_gesture_hint, Toast.LENGTH_SHORT).show()
         false
+    } catch (_: LinkageError) {
+        Toast.makeText(context, R.string.nt_notifications_gesture_hint, Toast.LENGTH_SHORT).show()
+        false
     }
 }

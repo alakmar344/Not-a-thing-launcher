@@ -166,7 +166,7 @@ public class AllAppsTransitionController
 
     private final Launcher mLauncher;
     private final AnimatedFloat mAllAppScale = new AnimatedFloat(this::onScaleProgressChanged);
-    private final int mNavScrimFlag;
+    private int mNavScrimFlag;
 
     @Nullable private Animator.AnimatorListener mAllAppsSearchBackAnimationListener;
 
@@ -205,6 +205,11 @@ public class AllAppsTransitionController
         mAllAppScale.value = 1;
         mLauncher.addOnDeviceProfileChangeListener(this);
         mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(mLauncher.getApplicationContext());
+    }
+
+    /** NT-v2: Updates nav bar scrim icon polarity dynamically on live theme switches without Activity restart. */
+    public void setDynamicNavScrimFlag(int flag) {
+        mNavScrimFlag = flag;
     }
 
     public float getShiftRange() {
@@ -416,8 +421,24 @@ public class AllAppsTransitionController
         }
     }
 
+    // NT-v2: Analytical damped-spring curve (omega0 ~19.5 rad/s, zeta ~0.88) preserving AnimatorSet compatibility.
+    private static final Interpolator SPRING_SETTLE_INTERPOLATOR = t -> {
+        if (t <= 0f) return 0f;
+        if (t >= 1f) return 1f;
+        final double zeta = 0.88;
+        final double omega = 19.5;
+        final double scaledT = t * 0.42;
+        final double omegaD = omega * Math.sqrt(1.0 - zeta * zeta);
+        final double env = Math.exp(-zeta * omega * scaledT);
+        final double value = 1.0 - env * (Math.cos(omegaD * scaledT)
+                + (zeta * omega / omegaD) * Math.sin(omegaD * scaledT));
+        return (float) Math.min(1.04, Math.max(0.0, value));
+    };
+
     public Animator createSpringAnimation(float... progressValues) {
-        return ObjectAnimator.ofFloat(this, ALL_APPS_PROGRESS, progressValues);
+        ObjectAnimator anim = ObjectAnimator.ofFloat(this, ALL_APPS_PROGRESS, progressValues);
+        anim.setInterpolator(SPRING_SETTLE_INTERPOLATOR);
+        return anim;
     }
 
     /**

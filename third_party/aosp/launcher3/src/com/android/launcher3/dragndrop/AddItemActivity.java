@@ -277,6 +277,9 @@ public class AddItemActivity extends BaseActivity
     }
 
     private PackageItemInfo setupShortcut() {
+        if (mRequest.getShortcutInfo() == null) {
+            return null;
+        }
         PinShortcutRequestActivityInfo shortcutInfo =
                 new PinShortcutRequestActivityInfo(mRequest, this);
         mWidgetCell.getWidgetView().setTag(new PendingAddShortcutInfo(shortcutInfo));
@@ -287,8 +290,12 @@ public class AddItemActivity extends BaseActivity
     }
 
     private PackageItemInfo setupWidget() {
+        android.appwidget.AppWidgetProviderInfo rawInfo = mRequest.getAppWidgetProviderInfo(this);
+        if (rawInfo == null) {
+            return null;
+        }
         final LauncherAppWidgetProviderInfo widgetInfo = LauncherAppWidgetProviderInfo
-                .fromProviderInfo(this, mRequest.getAppWidgetProviderInfo(this));
+                .fromProviderInfo(this, rawInfo);
         if (widgetInfo.minSpanX > mIdp.numColumns || widgetInfo.minSpanY > mIdp.numRows) {
             // Cannot add widget
             return null;

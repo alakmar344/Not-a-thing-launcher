@@ -65,3 +65,4 @@ and [`../FEATURES.md`](../FEATURES.md) instead.
 | `site-v29_0/` | Previous product website (`index.html`, `styles.css`, `app.js`) prior to the full redesign |
 | `v29.1/` | Complete snapshot of `README.md`, `docs/*.md`, and product website (`index.html`, `styles.css`, `app.js`, `site-assets/`) prior to the V0 clean-slate reboot |
 | `v1.0/` | Complete snapshot of `README.md`, `AGENTS.md`, `docs/*.md`, and product website (`index.html`, `styles.css`, `app.js`, `theme-init.js`, `vercel.json`, `site-assets/`) prior to the v1.5 cohesive system overhaul |
+| `v1.5/` | Complete snapshot of `README.md`, `AGENTS.md`, `docs/*.md`, and product website (`index.html`, `styles.css`, `app.js`, `theme-init.js`, `vercel.json`, `site-assets/`) prior to the v2.0 customized AOSP Launcher3 evolution |

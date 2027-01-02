@@ -1,0 +1,5 @@
+v2.0 — Custom AOSP Foundation, Lucent Glass 2.0 & Peak Speed
+- Minimal, tracked base AOSP Launcher3 (android-16.0.0_r4) customizations eliminate search/widget reflection, Folder double-draw, Popup stacked pills, and per-onMeasure drawer layout fighting.
+- Lucent Glass 2.0 with Contour Glow optical rims, anti-banding micro-grain, API 33+ AGSL RuntimeShader helper, 4dp quantized blur, M3 Expressive spring tokens, and enabled AOSP 16 expressive spring folders + MSDL haptics.
+- Folder Cover Mode (tap opens first app, swipe up opens folder), persistent frosted Batch-Edit glass bar, and DrawerFolderStore for manual in-drawer folders alongside Smart Clusters.
+- Major performance & security hardening: cached power-save IPC, cached ThemeSnapshot, swipe-safe widget visibility, IME translationY animations, signature-locked LauncherProvider, Debloat/Vault/DataStore race fixes, and fixed baseline-prof descriptors.

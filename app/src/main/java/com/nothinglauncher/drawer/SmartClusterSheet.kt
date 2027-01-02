@@ -48,7 +48,7 @@ object SmartClusterSheet {
         val root = LayoutInflater.from(context).inflate(R.layout.sheet_smart_cluster, null)
         val dialog = Sheets.create(context, root)
         currentDialog = dialog
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             if (currentDialog === dialog) currentDialog = null
         }
         root.findViewById<TextView>(R.id.smartClusterTitle).text = title

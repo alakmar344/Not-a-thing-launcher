@@ -64,7 +64,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/derived_app_name"
         android:theme="@style/AppTheme"
-        tools:replace="android:name,android:icon,android:label,android:fullBackupContent">
+        tools:replace="android:name,android:icon,android:label">
 
         <activity
             android:name="com.nothinglauncher.home.NothingLauncher"

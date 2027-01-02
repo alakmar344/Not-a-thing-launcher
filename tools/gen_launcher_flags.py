@@ -20,6 +20,13 @@ OUT = os.path.join(ROOT, "launcher3/src/config/java/com/android/launcher3/Flags.
 ENABLED = {
     "enable_twoline_toggle",
     "enable_cursor_hover_states",
+    "enable_launcher_icon_shapes",
+    "enable_expressive_folder_expansion",
+    "msdl_feedback",
+    "use_system_radius_for_app_widgets",
+    "home_screen_edit_improvements",
+    "enable_focus_outline",
+    "enable_qsb_on_hotseat",
 }
 
 # Flags gated on runtime Android API level because upstream Launcher3 accesses API 35+

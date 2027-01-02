@@ -42,9 +42,13 @@ class LauncherCustomizationProvider : ContentProviderProxy() {
 
         // Temporary change until the clients migrate to the new permission
         val source = callingAttributionSource?.packageName ?: throw genericAccessException()
-        val signatures =
-            ctx.packageManager.getPackageInfo(source, PackageManager.GET_SIGNATURES)?.signatures
-                ?: throw genericAccessException()
+        // NT-v2: Handle uninstalled caller gracefully and use GET_SIGNING_CERTIFICATES (API 28+).
+        val signingInfo = try {
+            ctx.packageManager.getPackageInfo(source, PackageManager.GET_SIGNING_CERTIFICATES)?.signingInfo
+        } catch (_: PackageManager.NameNotFoundException) {
+            throw genericAccessException()
+        } ?: throw genericAccessException()
+        val signatures = signingInfo.apkContentsSigners ?: throw genericAccessException()
         val signature =
             MessageDigest.getInstance("SHA-256")
                 .apply { signatures.forEach { update(it.toByteArray()) } }

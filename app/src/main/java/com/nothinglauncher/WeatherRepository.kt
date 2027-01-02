@@ -414,11 +414,13 @@ object WeatherRepository {
                 return@firstNotNullOfOrNull null
             }
             if (!dto.success) return@firstNotNullOfOrNull null
-            val lat = dto.latitude ?: return@firstNotNullOfOrNull null
-            val lon = dto.longitude ?: return@firstNotNullOfOrNull null
-            if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) {
+            val rawLat = dto.latitude ?: return@firstNotNullOfOrNull null
+            val rawLon = dto.longitude ?: return@firstNotNullOfOrNull null
+            if (!rawLat.isFinite() || !rawLon.isFinite() || rawLat !in -90.0..90.0 || rawLon !in -180.0..180.0) {
                 return@firstNotNullOfOrNull null
             }
+            val lat = round(rawLat * 100.0) / 100.0
+            val lon = round(rawLon * 100.0) / 100.0
             val city = dto.city?.trim().orEmpty().take(80)
                 .ifBlank { dto.region?.trim().orEmpty().take(80) }
                 .ifBlank { "LOCAL" }

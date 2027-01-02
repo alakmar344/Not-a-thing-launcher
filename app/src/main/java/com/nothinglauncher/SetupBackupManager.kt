@@ -335,7 +335,7 @@ object SetupBackupManager {
         passBox.addView(errorView)
         container.addView(passBox)
 
-        dialog.setOnDismissListener {
+        Sheets.addOnDismissListener(dialog) {
             etPass.text?.clear()
             etConfirm.text?.clear()
             if (!handedOffToPicker) clearPendingExport()
@@ -580,7 +580,7 @@ object SetupBackupManager {
 
         val dialog = Sheets.create(activity, container)
         DeviceAuthGate.applySecureWindow(dialog)
-        dialog.setOnDismissListener { etPass?.text?.clear() }
+        Sheets.addOnDismissListener(dialog) { etPass?.text?.clear() }
 
         val actions = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -697,7 +697,8 @@ object SetupBackupManager {
                 var total = 0
                 while (true) {
                     val n = input.read(buf)
-                    if (n <= 0) break
+                    if (n < 0) break
+                    if (n == 0) continue
                     total += n
                     if (total > MAX_BACKUP_BYTES) return null
                     out.write(buf, 0, n)

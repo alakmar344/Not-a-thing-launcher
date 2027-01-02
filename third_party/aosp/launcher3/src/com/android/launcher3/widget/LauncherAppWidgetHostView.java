@@ -131,7 +131,9 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     @Override
     public void setAppWidget(int appWidgetId, AppWidgetProviderInfo info) {
         super.setAppWidget(appWidgetId, info);
-        if (!mTrackingWidgetUpdate && appWidgetId != INVALID_APPWIDGET_ID) {
+        // NT-v2: Guard against null info/provider when tracing widget creation.
+        if (!mTrackingWidgetUpdate && appWidgetId != INVALID_APPWIDGET_ID
+                && info != null && info.provider != null) {
             mTrackingWidgetUpdate = true;
             Trace.beginAsyncSection(TRACE_METHOD_NAME + info.provider, appWidgetId);
             Log.i(TAG, "App widget created with id: " + appWidgetId);
@@ -141,9 +143,11 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
     @Override
     public void updateAppWidget(RemoteViews remoteViews) {
         if (mTrackingWidgetUpdate && remoteViews != null) {
+            AppWidgetProviderInfo info = getAppWidgetInfo();
             Log.i(TAG, "App widget with id: " + getAppWidgetId() + " loaded");
             Trace.endAsyncSection(
-                    TRACE_METHOD_NAME + getAppWidgetInfo().provider, getAppWidgetId());
+                    TRACE_METHOD_NAME + (info != null ? info.provider : "unknown"),
+                    getAppWidgetId());
             mTrackingWidgetUpdate = false;
         }
         mLastRemoteViews = remoteViews;
@@ -191,8 +195,9 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
         // scrollable.
         for (int i = 0; i < this.getChildCount(); i++) {
             View child = this.getChildAt(i);
-            final Integer layoutId = (Integer) child.getTag(android.R.id.widget_frame);
-            if (layoutId != null) {
+            Object tag = child.getTag(android.R.id.widget_frame);
+            // NT-v2: Avoid ClassCastException if a widget uses a non-Integer tag.
+            if (tag instanceof Integer layoutId) {
                 // The layout id is only set to 0 when RemoteViews is created from
                 // DrawInstructions.
                 return NO_LAYOUT_ID.equals(layoutId);

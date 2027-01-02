@@ -31,12 +31,57 @@ class NothingFolderIcon @JvmOverloads constructor(
 
     private var glassBg: GlassPreviewBackground? = null
     private val tmpIconRect = Rect()
+    private var touchDownY = 0f
+    private var swipeOpenedFolder = false
 
     override fun onFinishInflate() {
         super.onFinishInflate()
         val bg = GlassPreviewBackground(context)
         glassBg = bg
         setFolderBackground(bg)
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        val folderId = mInfo?.id?.toLong() ?: -1L
+        val isCover = folderId >= 0L && FolderCoverStore.isCover(context, folderId)
+        if (isCover) {
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    touchDownY = event.y
+                    swipeOpenedFolder = false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val slop = (28f * resources.displayMetrics.density)
+                    if (!swipeOpenedFolder && touchDownY - event.y > slop) {
+                        swipeOpenedFolder = true
+                        folder?.animateOpen()
+                        return true
+                    }
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (swipeOpenedFolder) {
+                        swipeOpenedFolder = false
+                        return true
+                    }
+                    val isTap = (event.eventTime - event.downTime) < android.view.ViewConfiguration.getLongPressTimeout()
+                    val lead = if (isTap) getPreviewItemsOnPage(0).firstOrNull() as? ItemInfoWithIcon else null
+                    val intent = lead?.intent
+                    if (intent != null) {
+                        try {
+                            val launch = android.content.Intent(intent)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(launch)
+                            com.nothinglauncher.Tactile.tick(this)
+                            return true
+                        } catch (_: Throwable) {
+                            // Fall through to opening the folder normally if the lead app cannot launch.
+                        }
+                    }
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> swipeOpenedFolder = false
+            }
+        }
+        return super.onTouchEvent(event)
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -62,15 +107,15 @@ class NothingFolderIcon @JvmOverloads constructor(
             val bounds = bg.currentDrawBounds()
             val wellSize = bounds.width().coerceAtLeast(1)
             val save = canvas.save()
-            val clipPath = android.graphics.Path()
+            tmpClipPath.rewind()
             val isCircle = NothingPrefs.get(context).iconShape == NothingPrefs.IconShape.CIRCLE
-            val bf = RectF(bounds)
+            tmpClipRectF.set(bounds)
             if (isCircle) {
-                clipPath.addOval(bf, android.graphics.Path.Direction.CW)
+                tmpClipPath.addOval(tmpClipRectF, android.graphics.Path.Direction.CW)
             } else {
-                com.nothinglauncher.OpticalShapes.buildSquirclePath(clipPath, bf.left, bf.top, bf.right, bf.bottom)
+                com.nothinglauncher.OpticalShapes.buildSquirclePath(tmpClipPath, tmpClipRectF.left, tmpClipRectF.top, tmpClipRectF.right, tmpClipRectF.bottom)
             }
-            canvas.clipPath(clipPath)
+            canvas.clipPath(tmpClipPath)
             val indices = if (layout == FolderArchitect.Layout.STACK) slots.indices.reversed() else slots.indices
             for (idx in indices) {
                 val item = previewItems.getOrNull(idx) as? ItemInfoWithIcon ?: continue
@@ -91,6 +136,9 @@ class NothingFolderIcon @JvmOverloads constructor(
         drawDot(canvas)
     }
 
+    private val tmpClipPath = android.graphics.Path()
+    private val tmpClipRectF = RectF()
+
     private class GlassPreviewBackground(private val ctx: Context) : PreviewBackground(ctx) {
         private var boxSize = 0
         private var boxLeft = 0
@@ -101,12 +149,10 @@ class NothingFolderIcon @JvmOverloads constructor(
         private var lastFrostPct = -1
         private var lastLook: BootPrefs.LookPreset? = null
         private var lastBoxSize = 0
-        private var restClipWidth = 0f
-        private val clipBounds = RectF()
         private val tmpBounds = Rect()
 
         fun currentDrawBounds(): Rect {
-            val scale = currentScale()
+            val scale = getScale().coerceIn(0.8f, 1.35f)
             val scaledSize = if (scale == 1f) boxSize else (boxSize * scale).roundToInt()
             val expand = (scaledSize - boxSize) / 2
             val left = boxLeft - expand
@@ -127,18 +173,6 @@ class NothingFolderIcon @JvmOverloads constructor(
             boxSize = dp.folderIconSizePx
             boxLeft = (availableSpaceX - boxSize) / 2
             boxTop = topPadding + dp.folderIconOffsetYPx
-            restClipWidth = 0f
-        }
-
-        private fun currentScale(): Float {
-            clipPath.computeBounds(clipBounds, true)
-            val cw = clipBounds.width()
-            if (restClipWidth <= 0f && cw > 0f) {
-                restClipWidth = cw
-                return 1f
-            }
-            val base = if (restClipWidth > 0f) restClipWidth else boxSize * 1.125f
-            return if (base > 0f && cw > 0f) (cw / base).coerceIn(0.8f, 1.35f) else 1f
         }
 
         override fun drawBackground(canvas: Canvas) {

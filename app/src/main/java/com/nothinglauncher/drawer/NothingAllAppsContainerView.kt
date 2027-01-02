@@ -263,9 +263,9 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
         applyBalancedRecyclerPadding()
     }
 
+    override fun isCustomBottomSearchLayout(): Boolean = true
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        // Guard against AOSP internal setupHeader() / replaceAppsRVContainer() resetting RelativeLayout rules.
-        applyBottomSearchLayoutRules()
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
@@ -371,8 +371,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                     lastImeLiftPx = (imeBottom - navBottom).coerceAtLeast(0)
                     (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
                     updateBottomSearchScrim()
-                    applyBalancedRecyclerPadding()
                     return insets
+                }
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    applyBalancedRecyclerPadding()
                 }
             }
         )

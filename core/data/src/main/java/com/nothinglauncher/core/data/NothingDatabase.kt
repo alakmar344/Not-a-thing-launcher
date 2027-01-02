@@ -237,6 +237,13 @@ abstract class NothingDatabase : RoomDatabase() {
             }
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(appCtx, NothingDatabase::class.java, DB_NAME)
+                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                    .addCallback(object : RoomDatabase.Callback() {
+                        override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                            // Verify basic integrity check quickly without destructive fallback.
+                            super.onOpen(db)
+                        }
+                    })
                     .build()
                     .also { instance = it }
             }

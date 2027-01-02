@@ -890,7 +890,7 @@ class EssentialSpaceOverlay(
         val (checkDone, checkTotal) = com.nothinglauncher.feature.space.ChecklistLogic.progress(prefs.essentialNote)
         val priorityCount = NotificationDigestRepository.current(launcher).priorityCount
 
-        fun renderDeck(eventTitle: String?, eventWhen: String?) {
+        fun renderDeck(target: View, eventTitle: String?, eventWhen: String?) {
             val deck = com.nothinglauncher.feature.space.NowBriefEngine.compose(
                 com.nothinglauncher.feature.space.NowBriefEngine.BriefInput(
                     localTime = localTime,
@@ -906,8 +906,8 @@ class EssentialSpaceOverlay(
                     checklistTotal = checkTotal,
                 )
             )
-            view.findViewById<TextView>(R.id.essentialBriefingHeadline).text = deck.greeting
-            val subView = view.findViewById<TextView>(R.id.essentialBriefingSub)
+            target.findViewById<TextView>(R.id.essentialBriefingHeadline).text = deck.greeting
+            val subView = target.findViewById<TextView>(R.id.essentialBriefingSub)
             val deckLine = deck.items.take(2).joinToString("   ·   ") {
                 if (it.detail.isNotBlank() && it.badge == "NEXT") "${it.detail} · ${it.title}" else it.title
             }
@@ -916,14 +916,15 @@ class EssentialSpaceOverlay(
             subView.isVisible = sub.isNotBlank()
         }
 
-        renderDeck(null, null)
+        renderDeck(view, null, null)
         val appCtx = launcher.applicationContext ?: launcher
         val viewRef = java.lang.ref.WeakReference(view)
         com.android.launcher3.util.Executors.MODEL_EXECUTOR.execute {
             val event = HardwareControlRepository.queryNextCalendarEvent(appCtx)
             com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
-                if (viewRef.get() != null && !launcher.isFinishing && !launcher.isDestroyed) {
-                    renderDeck(event?.title, event?.timeLabel)
+                val target = viewRef.get()
+                if (target != null && !launcher.isFinishing && !launcher.isDestroyed) {
+                    renderDeck(target, event?.title, event?.timeLabel)
                 }
             }
         }

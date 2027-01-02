@@ -35,7 +35,8 @@ public class AppWidgetsRestoredReceiver extends BroadcastReceiver {
             final int[] oldIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_OLD_IDS);
             final int[] newIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS);
             if (oldIds != null && newIds != null && oldIds.length == newIds.length) {
-                LauncherPrefs.get(context).putSync(
+                // NT-v2: Avoid synchronous disk fsync on main thread inside BroadcastReceiver.
+                LauncherPrefs.get(context).put(
                         OLD_APP_WIDGET_IDS.to(IntArray.wrap(oldIds).toConcatString()),
                         APP_WIDGET_IDS.to(IntArray.wrap(newIds).toConcatString()));
                 FileLog.d(TAG, "onReceive: Valid Widget IDs received."

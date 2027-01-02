@@ -60,6 +60,8 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
     // The amount of pixels to shift down and overlap with the rest of the content.
     private final int mContentOverlap;
+    // NT-v2: Subclasses (e.g., bottom-anchored DrawerSearchBox) can opt out of workspace-grid shrink/shift.
+    protected boolean mUseCustomLayout = false;
 
     public AppsSearchContainerLayout(Context context) {
         this(context, null);
@@ -83,6 +85,16 @@ public class AppsSearchContainerLayout extends ExtendedEditText
                 getResources().getDimensionPixelSize(R.dimen.all_apps_search_bar_content_overlap);
     }
 
+    /** NT-v2: Direct access to the search bar controller (eliminates overlay reflection). */
+    public AllAppsSearchBarController getSearchBarController() {
+        return mSearchBarController;
+    }
+
+    /** NT-v2: Replaces the search algorithm cleanly without reflection. */
+    public void setSearchAlgorithm(com.android.launcher3.search.SearchAlgorithm<AdapterItem> algorithm) {
+        mSearchBarController.setSearchAlgorithm(algorithm);
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -97,6 +109,10 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (mUseCustomLayout) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            return;
+        }
         // Update the width to match the grid padding
         DeviceProfile dp = mLauncher.getDeviceProfile();
         int myRequestedWidth = getSize(widthMeasureSpec);
@@ -116,6 +132,9 @@ public class AppsSearchContainerLayout extends ExtendedEditText
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
+        if (mUseCustomLayout) {
+            return;
+        }
 
         // Shift the widget horizontally so that its centered in the parent (b/63428078)
         View parent = (View) getParent();

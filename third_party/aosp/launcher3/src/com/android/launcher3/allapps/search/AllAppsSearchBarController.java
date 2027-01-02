@@ -68,6 +68,14 @@ public class AllAppsSearchBarController
         mSearchAlgorithm = searchAlgorithm;
     }
 
+    /** NT-v2: Replaces the active search algorithm directly without reflection. */
+    public void setSearchAlgorithm(SearchAlgorithm<AdapterItem> searchAlgorithm) {
+        if (mSearchAlgorithm != null) {
+            mSearchAlgorithm.cancel(true);
+        }
+        mSearchAlgorithm = searchAlgorithm;
+    }
+
     @Override
     public void beforeTextChanged(CharSequence charSequence, int i, int i1, int i2) {
         // Do nothing

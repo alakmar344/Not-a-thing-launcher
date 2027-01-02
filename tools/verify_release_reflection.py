@@ -279,7 +279,15 @@ def main():
                 if not classes[n]['abstract']:
                     need(n, NOARG_CTOR, RBO, f'Overrides.getObject({b}.class) fallback')
 
-    # 3. Direct reflective fields required by LauncherBridge and NothingLauncher.
+    # 3. Direct reflective fields required only if overlay sources still reflect on them.
+    source_blob = []
+    for root in a.sources:
+        for dp, _, fs in os.walk(root):
+            for f in fs:
+                if f.endswith(('.java', '.kt')) and 'third_party/aosp' not in dp:
+                    source_blob.append(open(os.path.join(dp, f), errors='ignore').read())
+    overlay_text = '\n'.join(source_blob)
+
     required_fields = [
         (
             'com.android.launcher3.allapps.search.AppsSearchContainerLayout',
@@ -294,20 +302,24 @@ def main():
         (
             'com.android.launcher3.Launcher',
             'mWidgetVisibilityTracker',
-            'NothingLauncher.disableWidgetVisibilityTrackerIfUnsupported',
+            'HomeWidgetRecoveryController.disableVisibilityTrackerIfUnsupported',
         ),
     ]
     for cls_name, field_name, why in required_fields:
+        if f'"{field_name}"' not in overlay_text:
+            continue
         checked += 1
         if cls_name not in classes:
             errors.append(f'{cls_name}: class missing from release dex ({why})')
         elif field_name not in classes[cls_name].get('fields', set()):
             errors.append(f'{cls_name}: field {field_name} stripped/obfuscated ({why})')
 
-    # 4. Shizuku UserService AIDL + WorkManager worker reflection targets.
+    # 4. Shizuku UserService AIDL, WorkManager worker, and string-launched Activities.
     for cls_name, ctor, why in [
         ('com.nothinglauncher.feature.debloat.DebloatUserService', NOARG_CTOR, 'Shizuku UserService IPC'),
         ('com.nothinglauncher.feature.debloat.IDebloatService$Stub', None, 'Shizuku AIDL Binder Stub'),
+        ('com.nothinglauncher.feature.debloat.DebloatActivity', NOARG_CTOR, 'CommandEngine setClassName'),
+        ('com.nothinglauncher.feature.debloat.DeclutterActivity', NOARG_CTOR, 'CommandEngine setClassName'),
         ('com.nothinglauncher.WeatherRepository$WeatherRefreshWorker', '(Landroid/content/Context;Landroidx/work/WorkerParameters;)V', 'WorkManager reflection'),
     ]:
         if ctor is not None:

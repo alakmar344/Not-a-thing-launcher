@@ -78,6 +78,11 @@ public class PreviewBackground extends DelegatedCellDrawing {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     float mScale = 1f;
+
+    /** NT-v2: Exposes live preview accept/hover scale cleanly without path bounds inference. */
+    public float getScale() {
+        return mScale;
+    }
     private int mBgColor;
     private int mStrokeColor;
     private float mStrokeWidth;

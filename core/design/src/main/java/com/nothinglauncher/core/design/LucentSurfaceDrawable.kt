@@ -430,12 +430,14 @@ class LucentSurfaceDrawable(
         )
 
         val rimColors = when {
-            curAmoled -> intArrayOf(0x2EFFFFFF, 0x18FFFFFF, 0x10FFFFFF)
-            darkMode -> intArrayOf(0x26FFFFFF, 0x12FFFFFF, 0x0AFFFFFF)
-            else -> intArrayOf(0x48FFFFFF, 0x18141517, 0x1A141517)
+            curAmoled -> intArrayOf(0x3CFFFFFF, 0x1AFFFFFF, 0x12FFFFFF)
+            darkMode -> intArrayOf(0x34FFFFFF, 0x16FFFFFF, 0x0CFFFFFF)
+            else -> intArrayOf(0x66FFFFFF, 0x1C141517, 0x1E141517)
         }
-        rimPaint.shader = LinearGradient(l, t, l, b, rimColors, floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        rimPaint.shader = LinearGradient(l, t, l, b, rimColors, floatArrayOf(0f, 0.42f, 1f), Shader.TileMode.CLAMP)
     }
+
+    private val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun draw(canvas: Canvas) {
         if (path.isEmpty) return
@@ -452,16 +454,50 @@ class LucentSurfaceDrawable(
         }
         canvas.drawPath(path, bodyPaint)
         if (appliedLook != Look.CLASSIC && style != Style.TILE_FLAT) {
-            val save = canvas.save()
-            canvas.clipPath(path)
-            canvas.drawRect(sheenRect, sheenPaint)
-            if (pressed) drawHotspot(canvas, 0x1AFFFFFF, 0x14141517)
-            canvas.restoreToCount(save)
+            if (effectiveTopOnly) {
+                canvas.drawPath(path, sheenPaint)
+                if (darkMode) {
+                    val grain = LucentGlassShader.grainShader()
+                    if (grain != null) {
+                        grainPaint.shader = grain
+                        grainPaint.alpha = if (appliedAmoled) 18 else 26
+                        canvas.drawPath(path, grainPaint)
+                    }
+                }
+                if (pressed) {
+                    val save = canvas.save()
+                    canvas.clipPath(path)
+                    drawHotspot(canvas, 0x1AFFFFFF, 0x14141517)
+                    canvas.restoreToCount(save)
+                }
+            } else if (!squircle) {
+                // Avoid expensive stencil clipPath pass on rounded-rect capsules/cards.
+                canvas.drawRoundRect(rect, effectiveRadius, effectiveRadius, sheenPaint)
+                if (darkMode) {
+                    val grain = LucentGlassShader.grainShader()
+                    if (grain != null) {
+                        grainPaint.shader = grain
+                        grainPaint.alpha = if (appliedAmoled) 18 else 26
+                        canvas.drawRoundRect(rect, effectiveRadius, effectiveRadius, grainPaint)
+                    }
+                }
+                if (pressed) drawHotspot(canvas, 0x1AFFFFFF, 0x14141517)
+            } else {
+                val save = canvas.save()
+                canvas.clipPath(path)
+                canvas.drawRect(sheenRect, sheenPaint)
+                if (pressed) drawHotspot(canvas, 0x1AFFFFFF, 0x14141517)
+                canvas.restoreToCount(save)
+            }
         } else if (pressed) {
-            val save = canvas.save()
-            canvas.clipPath(path)
-            drawHotspot(canvas, 0x18FFFFFF, 0x12141517)
-            canvas.restoreToCount(save)
+            if (!squircle) {
+                drawHotspot(canvas, 0x18FFFFFF, 0x12141517)
+            } else {
+                val save = canvas.save()
+                canvas.clipPath(path)
+                drawHotspot(canvas, 0x18FFFFFF, 0x12141517)
+                canvas.restoreToCount(save)
+            }
         }
 
         if (effectiveTopOnly) {

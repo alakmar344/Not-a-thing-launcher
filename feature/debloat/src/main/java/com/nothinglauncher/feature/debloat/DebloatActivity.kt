@@ -57,9 +57,9 @@ import rikka.shizuku.Shizuku
  */
 class DebloatActivity : AppCompatActivity() {
 
-    private var catalog: CommunityCatalogRepository.LoadedCatalog? = null
-    private var service: IDebloatService? = null
-    private var isServiceBound = false
+    @Volatile private var catalog: CommunityCatalogRepository.LoadedCatalog? = null
+    @Volatile private var service: IDebloatService? = null
+    @Volatile private var isServiceBound = false
     private var preferUninstallKeepData = false
     private var statusView: TextView? = null
     private var batchBtn: MaterialButton? = null
@@ -118,17 +118,20 @@ class DebloatActivity : AppCompatActivity() {
                 NothingDatabase.get(this@DebloatActivity).debloatJournalDao().getActiveEntries()
             }
             val script = DebloatEngine.buildAdbRestoreScript(entries)
-            withContext(Dispatchers.IO) {
+            val wrote = withContext(Dispatchers.IO) {
                 runCatching {
-                    contentResolver.openOutputStream(uri)?.use { it.write(script.toByteArray(Charsets.UTF_8)) }
-                }
+                    val out = contentResolver.openOutputStream(uri) ?: return@runCatching false
+                    out.use { it.write(script.toByteArray(Charsets.UTF_8)) }
+                    true
+                }.getOrDefault(false)
             }
             if (!isFinishing && !isDestroyed) {
-                Toast.makeText(
-                    this@DebloatActivity,
-                    "Exported restore-bloat.txt (${entries.size} active entries).",
-                    Toast.LENGTH_SHORT
-                ).show()
+                val msg = if (wrote) {
+                    "Exported restore-bloat.txt (${entries.size} active entries)."
+                } else {
+                    "Failed to export restore-bloat.txt."
+                }
+                Toast.makeText(this@DebloatActivity, msg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -205,7 +208,7 @@ class DebloatActivity : AppCompatActivity() {
         val ink = snap.ink
         val secondary = snap.inkSecondary
         val fontName = when (BootPrefs.snapshot.fontFamily) {
-            BootPrefs.FontFamily.PLUS_JAKARTA -> "plus_jakarta_sans"
+            BootPrefs.FontFamily.PLUS_JAKARTA -> "plus_jakarta"
             BootPrefs.FontFamily.SPACE_GROTESK -> "space_grotesk"
             else -> "geist"
         }
@@ -317,7 +320,7 @@ class DebloatActivity : AppCompatActivity() {
             addView(safetyRow)
         })
 
-        adapter = SimpleRowAdapter(dark, ink, secondary, geist) { item -> onRowAction(item) }
+        adapter = SimpleRowAdapter(snap.surfaceRaised, ink, secondary, geist) { item -> onRowAction(item) }
         val recycler = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@DebloatActivity)
             this.adapter = this@DebloatActivity.adapter
@@ -434,6 +437,13 @@ class DebloatActivity : AppCompatActivity() {
                 PackageManager.MATCH_ALL
             ).mapNotNull { it.activityInfo?.packageName }.toSet()
         }.getOrDefault(emptySet())
+        val recentsPkg = runCatching {
+            val resId = resources.getIdentifier("config_recentsComponentName", "string", "android")
+            if (resId != 0) {
+                val flat = resources.getString(resId)
+                ComponentName.unflattenFromString(flat)?.packageName
+            } else null
+        }.getOrNull()
         return HardBlocklist.DynamicProtectedState(
             selfPackage = packageName,
             defaultSms = sms,
@@ -441,6 +451,7 @@ class DebloatActivity : AppCompatActivity() {
             defaultIme = ime,
             activeWebView = webView,
             emergencyPackage = emergency,
+            activeRecentsProvider = recentsPkg,
             installedLaunchers = launchers,
         )
     }
@@ -450,7 +461,9 @@ class DebloatActivity : AppCompatActivity() {
             val (state, loaded) = withContext(Dispatchers.IO) {
                 val dynState = resolveProtectedState()
                 val pm = packageManager
-                val list = pm.getInstalledApplications(PackageManager.MATCH_ALL)
+                @Suppress("DEPRECATION")
+                val flags = PackageManager.MATCH_DISABLED_COMPONENTS or PackageManager.MATCH_UNINSTALLED_PACKAGES
+                val list = pm.getInstalledApplications(flags)
                     .mapNotNull { ai ->
                         val isSystem = (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0
                         if (!isSystem) return@mapNotNull null
@@ -626,7 +639,7 @@ class DebloatActivity : AppCompatActivity() {
     )
 
     private class SimpleRowAdapter(
-        private val dark: Boolean,
+        private val cardBg: Int,
         private val ink: Int,
         private val secondary: Int,
         private val typeface: android.graphics.Typeface?,
@@ -645,7 +658,7 @@ class DebloatActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(10), dp(10), dp(10))
                 background = GradientDrawable().apply {
                     cornerRadius = 14f * d
-                    setColor(if (dark) 0xFF1A1D24.toInt() else Color.WHITE)
+                    setColor(cardBg)
                 }
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                     bottomMargin = dp(6)

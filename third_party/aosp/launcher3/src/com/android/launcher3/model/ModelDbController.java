@@ -151,7 +151,8 @@ public class ModelDbController {
     public Cursor query(String[] projection, String selection,
             String[] selectionArgs, String sortOrder) {
         createDbIfNotExists();
-        SQLiteDatabase db = mOpenHelper.getWritableDatabase();
+        // NT-v2: Read-only queries should not acquire a writable database lock unnecessarily.
+        SQLiteDatabase db = mOpenHelper.getReadableDatabase();
         Cursor result = db.query(
                 TABLE_NAME, projection, selection, selectionArgs, null, null, sortOrder);
 

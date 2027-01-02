@@ -436,8 +436,16 @@ class LauncherEntryActivity : AppCompatActivity() {
     private fun promptDefaultHome() {
         val rm = getSystemService(RoleManager::class.java)
         if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
-            @Suppress("DEPRECATION")
-            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
+            val launched = try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
+                true
+            } catch (_: android.content.ActivityNotFoundException) {
+                false
+            }
+            if (!launched) {
+                runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+            }
         } else {
             runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
         }

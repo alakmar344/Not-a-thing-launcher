@@ -237,9 +237,11 @@ internal class HomeAppearanceController(
     /** Blurs sibling workspace/hotseat nodes *underneath* open overlays (never the overlay itself). */
     fun updateOpticalDepth() {
         val motion = VisualTier.motionAllowed(host)
-        val allowBlur = LucentSurfaces.canBlurSibling(host)
+        val isAmoled = LucentSurfaces.isAmoled(host)
+        val allowBlur = LucentSurfaces.canBlurSibling(host) && !isAmoled
         val density = host.resources.displayMetrics.density
-        val blurStep = (2f * density).coerceAtLeast(1f)
+        // v2.0: 4dp step quantization halves RenderEffect uploads during swipe gestures.
+        val blurStep = (4f * density).coerceAtLeast(1f)
         val occluded = drawerProgress >= 0.99f || spaceProgress >= 0.99f
         HomeSurfaceVisibility.setWorkspaceVisible(host.window?.decorView, !occluded)
 
@@ -257,12 +259,12 @@ internal class HomeAppearanceController(
             ws.scaleX = if (motion) scale else 1f
             ws.scaleY = if (motion) scale else 1f
             ws.alpha = alpha
-            val rawBlur = if (allowBlur && !occluded) wsDepth * 22f * density else 0f
-            val targetBlurPx = if (rawBlur >= 1f) round(rawBlur / blurStep) * blurStep else 0f
+            val rawBlur = if (allowBlur && !occluded) wsDepth * 20f * density else 0f
+            val targetBlurPx = if (rawBlur >= 2f) round(rawBlur / blurStep) * blurStep else 0f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastWorkspaceBlurPx) {
                 lastWorkspaceBlurPx = targetBlurPx
                 ws.setRenderEffect(
-                    if (targetBlurPx >= 1f) RenderEffect.createBlurEffect(targetBlurPx, targetBlurPx, Shader.TileMode.CLAMP)
+                    if (targetBlurPx >= 2f) RenderEffect.createBlurEffect(targetBlurPx, targetBlurPx, Shader.TileMode.CLAMP)
                     else null
                 )
             }
@@ -274,12 +276,12 @@ internal class HomeAppearanceController(
             hs.scaleY = if (motion) hsScale else 1f
             val hsAlpha = if (occluded) 0f else (1f - maxOf(drawerProgress, spaceProgress)).coerceIn(0f, 1f)
             hs.alpha = hsAlpha
-            val rawBlur = if (allowBlur && !occluded) hsDepth * 18f * density else 0f
-            val targetBlurPx = if (rawBlur >= 1f) round(rawBlur / blurStep) * blurStep else 0f
+            val rawBlur = if (allowBlur && !occluded) hsDepth * 16f * density else 0f
+            val targetBlurPx = if (rawBlur >= 2f) round(rawBlur / blurStep) * blurStep else 0f
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && targetBlurPx != lastHotseatBlurPx) {
                 lastHotseatBlurPx = targetBlurPx
                 hs.setRenderEffect(
-                    if (targetBlurPx >= 1f) RenderEffect.createBlurEffect(targetBlurPx, targetBlurPx, Shader.TileMode.CLAMP)
+                    if (targetBlurPx >= 2f) RenderEffect.createBlurEffect(targetBlurPx, targetBlurPx, Shader.TileMode.CLAMP)
                     else null
                 )
             }

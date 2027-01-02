@@ -82,25 +82,63 @@ object VisualTier {
     /** Call after changing [NothingPrefs.visualQuality]; views pick it up when home is rebuilt. */
     fun invalidate() {
         cached = null
+        cachedPowerSave = null
     }
 
     /** Screenshot tests render a fixed tier regardless of the host machine. */
     fun setForTests(tier: Tier?) {
         testOverride = tier
+        cachedPowerSave = null
     }
 
     fun isTestOverrideActive(): Boolean = testOverride != null
 
+    @Volatile private var cachedPowerSave: Boolean? = null
+    @Volatile private var powerSaveReceiverRegistered = false
+    private val powerSaveReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: android.content.Intent?) {
+            val pm = context.getSystemService(PowerManager::class.java)
+            cachedPowerSave = pm?.isPowerSaveMode == true
+        }
+    }
+
+    private fun isPowerSaveCached(context: Context): Boolean {
+        val current = cachedPowerSave
+        if (current != null && powerSaveReceiverRegistered) return current
+        val app = context.applicationContext ?: context
+        if (!powerSaveReceiverRegistered) {
+            synchronized(this) {
+                if (!powerSaveReceiverRegistered) {
+                    try {
+                        app.registerReceiver(
+                            powerSaveReceiver,
+                            android.content.IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+                        )
+                        powerSaveReceiverRegistered = true
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+        }
+        val fresh = try {
+            app.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+        } catch (_: Throwable) {
+            false
+        }
+        cachedPowerSave = fresh
+        return fresh
+    }
+
     /**
      * Whether decorative motion may run now: not when the user turned animations off
-     * (accessibility / developer options) or Battery Saver is on. Cheap enough to ask per use.
+     * (accessibility / developer options) or Battery Saver is on. Uses cached receiver state
+     * so 60/90/120Hz animation frames incur zero per-frame Binder IPC.
      */
     fun motionAllowed(context: Context): Boolean {
         if (testOverride != null) return false
         if (!ValueAnimator.areAnimatorsEnabled()) return false
         if (NothingPrefs.get(context).ultraEcoMode) return false
-        val pm = context.getSystemService(PowerManager::class.java)
-        return pm?.isPowerSaveMode != true
+        return !isPowerSaveCached(context)
     }
 
     /** Effects a surface should draw, resolved from [current]. */

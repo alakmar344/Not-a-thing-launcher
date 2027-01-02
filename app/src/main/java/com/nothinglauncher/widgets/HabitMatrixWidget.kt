@@ -259,7 +259,7 @@ class HabitMatrixWidget(context: Context) : NothingWidget(context) {
             val root = LayoutInflater.from(context).inflate(R.layout.sheet_habit_log, null)
             val dialog = Sheets.create(context, root)
             activeHistoryDialog = java.lang.ref.WeakReference(dialog)
-            dialog.setOnDismissListener {
+            Sheets.addOnDismissListener(dialog) {
                 if (activeHistoryDialog?.get() === dialog) activeHistoryDialog = null
             }
 

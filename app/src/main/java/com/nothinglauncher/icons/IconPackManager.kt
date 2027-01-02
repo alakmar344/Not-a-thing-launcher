@@ -87,6 +87,29 @@ object IconPackManager {
         return loadPackDrawable(context, source, drawableName)
     }
 
+    private val drawableIdCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val parseLock = Any()
+
+    private fun resolveDrawableId(packRes: Resources, packPackage: String, drawableName: String): Int {
+        val key = "$packPackage:$drawableName"
+        drawableIdCache[key]?.let { return it }
+        val resId = packRes.getIdentifier(drawableName, "drawable", packPackage)
+        if (drawableIdCache.size < 4096) drawableIdCache[key] = resId
+        return resId
+    }
+
+    private fun getOrParseComponentMap(packRes: Resources, packPackage: String): Map<String, String> {
+        componentMapCache[packPackage]?.let { return it }
+        synchronized(parseLock) {
+            componentMapCache[packPackage]?.let { return it }
+            val parsed = parseAppFilter(packRes, packPackage)
+            if (parsed.isNotEmpty() && componentMapCache.size < 16) {
+                componentMapCache[packPackage] = parsed
+            }
+            return parsed
+        }
+    }
+
     fun loadPackDrawable(context: Context, packPackage: String, drawableName: String): Drawable? {
         if (packPackage.isBlank() || drawableName.isBlank()) return null
         return try {
@@ -94,7 +117,7 @@ object IconPackManager {
                 ?: context.packageManager.getResourcesForApplication(packPackage).also {
                     if (packResCache.size < 16) packResCache[packPackage] = it
                 }
-            val resId = packRes.getIdentifier(drawableName, "drawable", packPackage)
+            val resId = resolveDrawableId(packRes, packPackage, drawableName)
             if (resId != 0) androidx.core.content.res.ResourcesCompat.getDrawable(packRes, resId, null)
             else null
         } catch (_: Throwable) {
@@ -109,9 +132,7 @@ object IconPackManager {
                 ?: context.packageManager.getResourcesForApplication(packPackage).also {
                     if (packResCache.size < 16) packResCache[packPackage] = it
                 }
-            val map = componentMapCache[packPackage] ?: parseAppFilter(packRes, packPackage).also {
-                if (it.isNotEmpty() && componentMapCache.size < 16) componentMapCache[packPackage] = it
-            }
+            val map = getOrParseComponentMap(packRes, packPackage)
             map.values.asSequence().filter { it.isNotBlank() }.distinct().sorted().take(limit).toList()
         } catch (_: Throwable) {
             emptyList()
@@ -125,14 +146,12 @@ object IconPackManager {
                 ?: context.packageManager.getResourcesForApplication(packPackage).also {
                     if (packResCache.size < 16) packResCache[packPackage] = it
                 }
-            val map = componentMapCache[packPackage] ?: parseAppFilter(packRes, packPackage).also {
-                if (it.isNotEmpty() && componentMapCache.size < 16) componentMapCache[packPackage] = it
-            }
+            val map = getOrParseComponentMap(packRes, packPackage)
             val key = "ComponentInfo{${component.packageName}/${component.className}}"
             val drawableName = map[key]
                 ?: map["ComponentInfo{${component.packageName}/${component.shortClassName}}"]
                 ?: return null
-            val resId = packRes.getIdentifier(drawableName, "drawable", packPackage)
+            val resId = resolveDrawableId(packRes, packPackage, drawableName)
             if (resId != 0) androidx.core.content.res.ResourcesCompat.getDrawable(packRes, resId, null)
             else null
         } catch (_: Throwable) {
