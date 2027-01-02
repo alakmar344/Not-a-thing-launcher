@@ -30,14 +30,18 @@ object LucentGlassShader {
         layout(color) uniform half4 iTint;
 
         half4 main(float2 fragCoord) {
-            float2 uv = (fragCoord - iOrigin) / max(iResolution, float2(1.0));
-            // Soft top-lit specular gradient with subtle diagonal sheen inspired by optical glass.
-            float topGlow = pow(max(0.0, 1.0 - uv.y * 1.65), 2.2);
-            float sideBias = 0.85 + 0.15 * (1.0 - abs(uv.x - 0.35));
-            float edgeY = min(uv.y, 1.0 - uv.y);
-            float edgeX = min(uv.x, 1.0 - uv.x);
-            float rim = smoothstep(0.09, 0.0, min(edgeX, edgeY));
-            float alpha = clamp((topGlow * sideBias * 0.14 + rim * 0.12) * iStrength, 0.0, 0.30);
+            float2 res = max(iResolution, float2(1.0));
+            float2 local = fragCoord - iOrigin;
+            float2 uv = local / res;
+            float2 halfSize = res * 0.5;
+            float r = min(max(iRadius, 0.0), min(halfSize.x, halfSize.y));
+            float2 q = abs(local - halfSize) - halfSize + r;
+            float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+            float bevel = clamp(min(res.x, res.y) * 0.032, 1.5, 8.0);
+            float rim = smoothstep(-bevel, -0.25, sdf) * smoothstep(1.0, -0.25, sdf);
+            float topBias = 0.35 + 0.65 * clamp(1.0 - uv.y * 1.15, 0.0, 1.0);
+            float topSheen = pow(max(0.0, 1.0 - uv.y * 2.2), 2.4) * 0.055;
+            float alpha = clamp((topSheen + rim * topBias * 0.095) * iStrength, 0.0, 0.16);
             return half4(iTint.rgb * alpha, alpha);
         }
     """

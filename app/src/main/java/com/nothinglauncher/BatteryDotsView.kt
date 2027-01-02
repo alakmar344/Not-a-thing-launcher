@@ -166,7 +166,7 @@ class BatteryDotsView @JvmOverloads constructor(
     }
 
     private fun applyBatterySnapshot(snap: com.nothinglauncher.core.SystemEventHub.BatterySnapshot) {
-        if (snap.percent >= 0) level = snap.percent
+        if (snap.levelPct >= 0) level = snap.levelPct
         charging = snap.charging
     }
 
