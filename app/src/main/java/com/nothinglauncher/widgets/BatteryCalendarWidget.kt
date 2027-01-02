@@ -117,12 +117,7 @@ class BatteryCalendarWidget(context: Context) : NothingWidget(context) {
             if (want && !receiverRegistered) {
                 val filter = IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
                 val registered = try {
-                    androidx.core.content.ContextCompat.registerReceiver(
-                        appCtx,
-                        receiver,
-                        filter,
-                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
-                    )
+                    appCtx.registerReceiver(receiver, filter)
                     true
                 } catch (_: Throwable) {
                     false

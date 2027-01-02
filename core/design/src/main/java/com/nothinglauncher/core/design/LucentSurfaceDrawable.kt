@@ -454,7 +454,23 @@ class LucentSurfaceDrawable(
         }
         canvas.drawPath(path, bodyPaint)
         if (appliedLook != Look.CLASSIC && style != Style.TILE_FLAT) {
-            if (!squircle) {
+            if (effectiveTopOnly) {
+                canvas.drawPath(path, sheenPaint)
+                if (darkMode) {
+                    val grain = LucentGlassShader.grainShader()
+                    if (grain != null) {
+                        grainPaint.shader = grain
+                        grainPaint.alpha = if (appliedAmoled) 18 else 26
+                        canvas.drawPath(path, grainPaint)
+                    }
+                }
+                if (pressed) {
+                    val save = canvas.save()
+                    canvas.clipPath(path)
+                    drawHotspot(canvas, 0x1AFFFFFF, 0x14141517)
+                    canvas.restoreToCount(save)
+                }
+            } else if (!squircle) {
                 // Avoid expensive stencil clipPath pass on rounded-rect capsules/cards.
                 canvas.drawRoundRect(rect, effectiveRadius, effectiveRadius, sheenPaint)
                 if (darkMode) {

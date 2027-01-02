@@ -82,11 +82,13 @@ object VisualTier {
     /** Call after changing [NothingPrefs.visualQuality]; views pick it up when home is rebuilt. */
     fun invalidate() {
         cached = null
+        cachedPowerSave = null
     }
 
     /** Screenshot tests render a fixed tier regardless of the host machine. */
     fun setForTests(tier: Tier?) {
         testOverride = tier
+        cachedPowerSave = null
     }
 
     fun isTestOverrideActive(): Boolean = testOverride != null
@@ -108,11 +110,9 @@ object VisualTier {
             synchronized(this) {
                 if (!powerSaveReceiverRegistered) {
                     try {
-                        androidx.core.content.ContextCompat.registerReceiver(
-                            app,
+                        app.registerReceiver(
                             powerSaveReceiver,
-                            android.content.IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-                            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+                            android.content.IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
                         )
                         powerSaveReceiverRegistered = true
                     } catch (_: Throwable) {

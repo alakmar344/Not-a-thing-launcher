@@ -70,21 +70,21 @@ object CommunityCatalogRepository {
         val entries: Map<String, CatalogEntry>,
     )
 
-    private fun exceedsUtf8Limit(s: String, maxBytes: Int): Boolean {
-        if (s.length > maxBytes) return true
-        if (s.length * 3 <= maxBytes) return false
-        var bytes = 0
+    private fun exceedsUtf8Limit(s: String, maxBytes: Long): Boolean {
+        if (s.length.toLong() > maxBytes) return true
+        if (s.length.toLong() * 3L <= maxBytes) return false
+        var bytes = 0L
         var i = 0
         while (i < s.length) {
             val c = s[i].code
             bytes += when {
-                c < 0x80 -> 1
-                c < 0x800 -> 2
+                c < 0x80 -> 1L
+                c < 0x800 -> 2L
                 c in 0xD800..0xDBFF -> {
                     i++
-                    4
+                    4L
                 }
-                else -> 3
+                else -> 3L
             }
             if (bytes > maxBytes) return true
             i++

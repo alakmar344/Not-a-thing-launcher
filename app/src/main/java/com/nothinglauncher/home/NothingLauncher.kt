@@ -124,9 +124,6 @@ class NothingLauncher : Launcher() {
         }
     }
 
-    // Kept as a field on NothingLauncher for V27_1CrashFixTest reflection parity.
-    private var disabledVisibilityTracker: Any? = null
-
     private val settlePageVisibility = Runnable {
         HomeSurfaceVisibility.setActivePage(window?.decorView, workspace?.currentPage ?: -1)
     }
@@ -202,7 +199,7 @@ class NothingLauncher : Launcher() {
         }
     }
 
-    private fun invalidateFolderIcons() {
+    internal fun invalidateFolderIcons() {
         val ws = workspace ?: return
         fun walk(v: View) {
             if (v is FolderIcon) {

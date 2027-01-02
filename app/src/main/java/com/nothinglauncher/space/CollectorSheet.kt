@@ -346,7 +346,9 @@ object CollectorSheet {
                     activeOnChanged?.invoke()
                     activeRefresh?.invoke()
                     // Offer an immediate optional rename right after import if sheet stays open and host is alive.
-                    if (activeDialog?.isShowing == true && !host.isFinishing && !host.isDestroyed) {
+                    val hostAlive = (host as? Activity)?.let { !it.isFinishing && !it.isDestroyed }
+                        ?: (!activity.isFinishing && !activity.isDestroyed)
+                    if (activeDialog?.isShowing == true && hostAlive) {
                         Sheets.showTextInput(
                             host,
                             host.getString(R.string.nt_collector_rename),

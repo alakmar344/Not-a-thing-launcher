@@ -30,6 +30,7 @@ ALLOWED_EXPORTED_COMPONENTS = {
     "com.android.launcher3.LauncherProvider",
     "com.android.launcher3.graphics.LauncherCustomizationProvider",
     "rikka.shizuku.ShizukuProvider",
+    "androidx.work.impl.background.systemjob.SystemJobService",
     "androidx.work.impl.diagnostics.DiagnosticsReceiver",
     "androidx.work.impl.background.systemalarm.RescheduleReceiver",
     "androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver",

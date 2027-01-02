@@ -320,7 +320,7 @@ class DebloatActivity : AppCompatActivity() {
             addView(safetyRow)
         })
 
-        adapter = SimpleRowAdapter(snap.card, ink, secondary, geist) { item -> onRowAction(item) }
+        adapter = SimpleRowAdapter(snap.surfaceRaised, ink, secondary, geist) { item -> onRowAction(item) }
         val recycler = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@DebloatActivity)
             this.adapter = this@DebloatActivity.adapter
