@@ -6,6 +6,42 @@ dates.
 
 ## [Unreleased]
 
+## [2.1] — Full AOSP Plan, Live AGSL Glass & Manual Drawer Folders (2027-01-02)
+
+### Added
+- **Live API 33+ AGSL Rounded-Box SDF Shader (`LucentGlassShader.kt`, `LucentSurfaceDrawable.kt`):** Wired `contourShader()` directly inside `LucentSurfaceDrawable.draw()` with an exact `iOrigin` uniform and a signed rounded-box SDF (`sdRoundedBox` using `iRadius`) for crisp, top-lit optical bevels that hug curved corners without box-edge halos; automatically disabled on `AMOLED`, `CLASSIC`, `VisualTier.LITE`, and `ultraEcoMode`.
+- **Visual Blur vs. Animation Blur Split (`BootPrefs.kt`, `LauncherDataStore.kt`, `LauncherStateStore.kt`, `LucentSurfaces.kt`, `HomeAppearanceController.kt`, `PixelLabActivity.kt`):** Added independent `visualBlurEnabled` (settled backdrop blur) and `animationBlurEnabled` (live drag/spring blur) controls synced through `BootPrefs`, `LauncherDataStore`, and Pixel Lab so 120Hz devices can disable live transition blur while keeping settled frosted depth.
+- **Manual In-Drawer Folders UI (`DrawerFoldersSheet.kt`, `sheet_drawer_menu.xml`, `DrawerMenuSheet.kt`, `NothingAllAppsContainerView.kt`):** Added a **Drawer Folders** entry in the drawer overflow menu (`⋮`) supporting create, rename, app checklist edit, tap-to-open via `SmartClusterSheet`, and delete. Saved manual folders pin ahead of automatic Smart Clusters (deduplicated from auto buckets and hashed into `lastClusterSignature`).
+- **Predictive Back Scrub (`NothingLauncher.kt`, `EssentialSpaceOverlay.kt`):** Overrode `getOnBackAnimationCallback()` (API 34+, preserving AOSP priority for action mode, active drags, and floating views) so predictive back smoothly scrubs `-1 Space` closed 1:1 with the finger and nudges/fades `BatchEditBar`.
+- **v2.1 Regression Suite (`V21FullPlanTest.kt`):** Added tests for `DragView.sUseVelocityTilt`, `SpringRelativeLayout.sUseRubberBandOverscroll`, `PageIndicatorDots.sUseExpressivePillSpring`, `DotRenderer.sHighContrastBorder`, `RoundedCornerEnforcement.sCornerRadiusScale` live sync, `AllAppsTransitionController.animateToProgressWithVelocity()`, AOSP 16 flag assertions, blur-split gating, `contourEnabled` gating, `menuDrawerFolders`, predictive back overrides, and `BatteryDotsView` `SystemEventHub` migration.
+
+### Changed
+- **8 Additional Base AOSP Customizations (`33` total source files vs. `v1.5`, `third_party/aosp/PATCHES.md`):**
+  - `DragView.java`: damped velocity-driven drag tilt (`±6.5°`, `sUseVelocityTilt = true`).
+  - `SpringRelativeLayout.java`: rubber-band spring overscroll (`stiffness = 380f`, `damping = 0.78f`, `sUseRubberBandOverscroll = true`).
+  - `AllAppsTransitionController.java`: real `SpringAnimation` (`mProgressSpring`) with `animateToProgressWithVelocity(target, startVelocity)`.
+  - `ArrowPopup.java` & `DeepShortcutTextView.java`: `0.5dp` inset hairline top dividers between visible rows in `sUseUnifiedGlassCard` mode, expressive open/close scale curve (`0.84 -> 1.015 -> 1.0`), and guarded `GOOGLE_SANS_FLEX_LABEL_LARGE` typeface override.
+  - `RoundedCornerEnforcement.java`: `sCornerRadiusScale` synced live to `BootPrefs.snapshot.cornerLanguage.scale`.
+  - `DotRenderer.java`: `sDotSizeScale` and `sHighContrastBorder = true`.
+  - `PageIndicatorDots.java`: `sUseExpressivePillSpring = true` with `OvershootInterpolator(1.15f)` spring glide.
+  - `PinRequestHelper.java`: replaced blocking `SystemClock.sleep()` on single-threaded `MODEL_EXECUTOR` with `postDelayed()`.
+  - `DatabaseHelper.java`: upgraded downgrade/upgrade wipe logs to `Log.e` with schema versions and DB path.
+- **Additional AOSP 16 Flags (`tools/gen_launcher_flags.py`):** Enabled `clear_scrim_on_reset`, `use_new_icon_for_archived_apps`, `restore_archived_app_icons_from_db`, and `enable_launcher_visual_refresh`. Intentionally kept `all_apps_blur = false` so `HomeAppearanceController` remains the single blur owner without double-blurring.
+- **Performance & Lazy Mounting:** Removed eager `ensureViewMounted()` from `EssentialSpaceOverlay.onAttachedToWindow()` (now lazy-mounts on first gesture/open); migrated `BatteryDotsView` off its duplicate `ACTION_BATTERY_CHANGED` `BroadcastReceiver` onto `SystemEventHub.subscribeBattery()` / `readBatterySticky()`; hoisted `Tactile.press` listeners out of `NothingSearchAdapterProvider.bindSingleCluster()` into holder creation; skipped zero-alpha full-screen passes in `DotGridDrawable.draw()`; cached `measureText()` widths in `BatteryDotsView`, `EditorialClockView`, and `WeatherDotsView`.
+- **Archive, Website & Metadata:** Snapshotted `v2.0` untouched in `docs/archive/v2.0/`; bumped `versionName` to `"2.1"` (`versionCode 5100`); refreshed 26/33 Paparazzi goldens, 15 `docs/site-assets/*.png` renders, and `og-preview.png`; synced `README.md`, `docs/`, `fdroid/com.nothinglauncher.yml`, `obtainium/com.nothinglauncher.json`, and `fastlane/metadata/android/en-US/changelogs/5100.txt`.
+
+### Fixed
+- **Robolectric SDK 37 `Flags.class` Collision (`V0Phase1LibraryMigrationTest.kt`, `V15CohesiveSystemTest.kt`):** Pinned the last two unpinned Robolectric test classes to `@Config(sdk = [34])` matching the rest of the suite after discovering Robolectric's `17-robolectric` `android-all` jar bundles a different `com.android.launcher3.Flags` class lacking `enableLauncherVisualRefresh()` (`android-37.0/android.jar` itself does not).
+- **Intentionally Retained:** `StartActivityParams.java` keeps `FLAG_MUTABLE` (empty result `PendingIntent` requires mutability for platform result extras) and `coreLibraryDesugaringEnabled true` stays enabled (`NotificationListener.java:114` `Stream.toList()` on `minSdk 31`). Live HWUI `RenderEffect.createBlurEffect` with 4dp quantization + Visual/Animation split is used instead of a static offscreen snapshot `RenderNode` to avoid stale ticking widgets underneath open folders/sheets.
+
+### Verification
+- `python3 tools/verify_aosp_patches.py --manifest app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`: **33 modified file(s) vs `v1.5`, 33 documented**; merged manifest audit **0 errors**.
+- `recordPaparazziDebug`, `testDebugUnitTest` & `verifyPaparazziDebug`: **293/293 tests passed across 46 suites** (0 failures, 0 errors, 0 skipped; 33 Paparazzi goldens, 26 updated and visually inspected after the rounded-box SDF polish).
+- `assembleDebug`, `assembleRelease` & `lintVitalRelease`: **PASSED**; **`verifyReleaseReflection`: 27 reflective targets checked, 0 problem(s)**.
+- Local unsigned `app-release-unsigned.apk`: `6,589,505` bytes (`6.28 MiB` / `6.59 MB`, `+18,504` B vs `v2.0`; `classes.dex`: `4,482,196` bytes, `+20,836` B; `classes2.dex`: `1,364` bytes; `resources.arsc`: `679,456` bytes, `+1,192` B); `DEPENDENCY_INFO_BLOCK` absent; `assets/dexopt/baseline.prof` present.
+- `nt_config.xml`: `custom_widget_providers` **20 entries unchanged** (append-only); `docs/archive/v2.0/**`: untouched snapshot.
+- Note: `/dev/kvm` is unavailable here (and local Maven Central returned `HTTP/2 429`, bypassed locally via Google's Maven Central mirror init script without touching `settings.gradle`). Live 90/120Hz Perfetto frame traces, AGSL/blur GPU timings, and on-device Shizuku `--user 0` execution require physical hardware testing.
+
 ## [2.0] — Custom AOSP Foundation, Lucent Glass 2.0 & Peak Speed (2027-01-02)
 
 ### Added
