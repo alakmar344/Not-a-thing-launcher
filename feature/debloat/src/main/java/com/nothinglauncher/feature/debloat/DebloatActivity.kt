@@ -208,7 +208,7 @@ class DebloatActivity : AppCompatActivity() {
         val ink = snap.ink
         val secondary = snap.inkSecondary
         val fontName = when (BootPrefs.snapshot.fontFamily) {
-            BootPrefs.FontFamily.PLUS_JAKARTA -> "plus_jakarta_sans"
+            BootPrefs.FontFamily.PLUS_JAKARTA -> "plus_jakarta"
             BootPrefs.FontFamily.SPACE_GROTESK -> "space_grotesk"
             else -> "geist"
         }

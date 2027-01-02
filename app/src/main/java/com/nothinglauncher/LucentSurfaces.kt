@@ -48,12 +48,26 @@ object LucentSurfaces {
             Color.TRANSPARENT
         }
 
-    /** Resolves the single authoritative [ThemeSnapshot] for [context]. */
+    private class CachedSnapshot(
+        val bootRev: Long,
+        val isDark: Boolean,
+        val isAmoled: Boolean,
+        val rawAccent: Int,
+        val adaptiveTint: Int,
+        val focusMuted: Boolean,
+        val density: Float,
+        val value: ThemeSnapshot,
+    )
+
+    @Volatile private var cachedSnap: CachedSnapshot? = null
+
+    /** Resolves (and caches) the single authoritative [ThemeSnapshot] for [context]. */
     fun snapshot(
         context: Context,
         darkMode: Boolean = isNight(context),
         amoled: Boolean = darkMode && BootPrefs.snapshot.themeMode == BootPrefs.ThemeMode.BLACK,
     ): ThemeSnapshot {
+        val bootRev = BootPrefs.revision
         val boot = BootPrefs.snapshot
         val prefs = NothingPrefs.get(context)
         val look = currentLook()
@@ -63,18 +77,38 @@ object LucentSurfaces {
         } else {
             null
         }
-        return ThemeSnapshot.resolve(
+        val effectiveAccent = modeOverride ?: rawAccent
+        val adaptiveTint = if (look == LucentSurfaceDrawable.Look.ADAPTIVE) adaptiveTintColor(context) else Color.TRANSPARENT
+        val focusMuted = prefs.focusMode
+        val density = context.resources.displayMetrics.density
+
+        val hit = cachedSnap
+        if (hit != null &&
+            hit.bootRev == bootRev &&
+            hit.isDark == darkMode &&
+            hit.isAmoled == amoled &&
+            hit.rawAccent == effectiveAccent &&
+            hit.adaptiveTint == adaptiveTint &&
+            hit.focusMuted == focusMuted &&
+            hit.density == density
+        ) {
+            return hit.value
+        }
+
+        val resolved = ThemeSnapshot.resolve(
             isDark = darkMode,
             isAmoled = amoled,
             look = look,
             frostPct = boot.frostLevelPct,
-            adaptiveTint = if (look == LucentSurfaceDrawable.Look.ADAPTIVE) adaptiveTintColor(context) else Color.TRANSPARENT,
-            rawAccent = modeOverride ?: rawAccent,
-            focusMuted = prefs.focusMode,
+            adaptiveTint = adaptiveTint,
+            rawAccent = effectiveAccent,
+            focusMuted = focusMuted,
             cornerScale = boot.cornerLanguage.scale,
             densityScale = boot.densityMode.scale,
-            density = context.resources.displayMetrics.density,
+            density = density,
         )
+        cachedSnap = CachedSnapshot(bootRev, darkMode, amoled, effectiveAccent, adaptiveTint, focusMuted, density, resolved)
+        return resolved
     }
 
     /** Scales a base corner radius (px) by the user's global CornerLanguage setting. */

@@ -371,8 +371,11 @@ class NothingAllAppsContainerView @JvmOverloads constructor(
                     lastImeLiftPx = (imeBottom - navBottom).coerceAtLeast(0)
                     (mSearchContainer as? DrawerSearchBox)?.applyBottomInsets(lastNavBottomInset, lastImeLiftPx)
                     updateBottomSearchScrim()
-                    applyBalancedRecyclerPadding()
                     return insets
+                }
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    applyBalancedRecyclerPadding()
                 }
             }
         )

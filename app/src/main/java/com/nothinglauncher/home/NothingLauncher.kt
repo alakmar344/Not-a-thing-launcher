@@ -563,15 +563,11 @@ class NothingLauncher : Launcher() {
         scrollChainUnsub = workspace?.let { ws ->
             LauncherBridge.addScrollListener(ws) { _, scrollX, _, _, _ ->
                 appearance.updateBackdropParallax(scrollX)
-                val dx = scrollX - lastWorkspaceScrollX
-                lastWorkspaceScrollX = scrollX
-                if (dx != 0) {
-                    val pages = (ws.childCount - 1).coerceAtLeast(1)
-                    val atEdge = scrollX <= 0 || scrollX >= ws.width * pages
+                if (scrollX != lastWorkspaceScrollX) {
+                    lastWorkspaceScrollX = scrollX
+                    ws.removeCallbacks(settlePageVisibility)
+                    ws.postDelayed(settlePageVisibility, 160L)
                 }
-                HomeSurfaceVisibility.setActivePage(window?.decorView, -1)
-                ws.removeCallbacks(settlePageVisibility)
-                ws.postDelayed(settlePageVisibility, 140L)
             }
         }
         hierarchyChainUnsub?.invoke()
@@ -1027,6 +1023,7 @@ class NothingLauncher : Launcher() {
             BatchEditController.BatchPlan.NoOp -> Unit
         }
         batchEdit.clear()
+        batchEditBar?.syncCount(0)
         if (updated > 0) {
             Toast.makeText(this, getString(R.string.nt_batch_done_fmt, updated), Toast.LENGTH_SHORT).show()
         }
